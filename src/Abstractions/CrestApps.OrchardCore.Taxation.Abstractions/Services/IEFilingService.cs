@@ -64,6 +64,13 @@ public interface IEFileFormat
     LocalizationSource DisplayName { get; }
 
     /// <summary>
+    /// Gets a value indicating whether a person can file the format's file by hand. A format that only its own channel
+    /// takes returns <see langword="false"/>, so a manual channel is not offered for it.
+    /// </summary>
+    bool CanFileByHand
+        => true;
+
+    /// <summary>
     /// Gets whether the format writes a document.
     /// </summary>
     /// <param name="target">The document.</param>

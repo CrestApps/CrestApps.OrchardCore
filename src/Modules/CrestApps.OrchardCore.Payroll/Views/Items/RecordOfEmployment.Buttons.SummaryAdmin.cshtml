@@ -1,0 +1,4 @@
+@using CrestApps.OrchardCore.Payroll.Core.Canada
+@model ShapeViewModel<RecordOfEmployment>
+
+<a asp-action="Edit" asp-controller="RecordsOfEmployment" asp-route-id="@Model.Value.ItemId" class="btn btn-primary btn-sm">@(Model.Value.Status == RecordOfEmploymentStatus.Issued ? T["View"] : T["Edit"])</a>

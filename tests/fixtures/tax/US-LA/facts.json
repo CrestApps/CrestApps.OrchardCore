@@ -1,0 +1,402 @@
+{
+  "jurisdiction": "US-LA",
+  "status": "complete",
+  "gaps": [
+    "Daily payroll: R-1306 (PDF p. 2, printed 1) says 365 pay periods, but every cell of the daily tables of 2026 and 2027 is built with 260. A decision is needed for daily pay (the per-day deduction is 35.27 or 49.52 in 2026)",
+    "2027 comes from the emergency rule (180 days); the forms page had no 2027 R-1306 on 2026-12-29. The rule has no worked examples",
+    "The 2026 emergency rule is a scan with a poor text layer: its formulas and deductions were read (p. 1, last pages) and agree with R-1306; its cells were not compared one by one"
+  ],
+  "sources": [
+    {
+      "id": "us-la-web-forms",
+      "agency": "Louisiana Department of Revenue",
+      "title": "Tax Forms for Businesses, withholding (list of R-1306 and R-1300 editions)",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.louisiana.gov/tax-forms/businesses/?tax_type=withholding",
+      "sha256": "3f5c0a1c22ccb1b35a7e9b12819a06935d381c3d8420c8c6e1fbd67198014e36",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-web-rules",
+      "agency": "Louisiana Department of Revenue",
+      "title": "Rules & Regulations (list of the withholding table rules)",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.louisiana.gov/tax-policy/rules-regulations?entry=adopted_rules",
+      "sha256": "8544b810045bd1ac95a2b9c95e4dab633d0b3105f08f8a7650eca101b8de4743",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-web-withholding",
+      "agency": "Louisiana Department of Revenue",
+      "title": "Withholding",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.louisiana.gov/businesses/widely-used-tax-types/withholding/",
+      "sha256": "dcb34697889b2e24f2086cef7c0ebaa607854eae30ed59e76c71c132b883dad4",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-web-withholding-faqs",
+      "agency": "Louisiana Department of Revenue",
+      "title": "Withholding FAQs",
+      "edition": "Updated June 29, 2026",
+      "url": "https://revenue.louisiana.gov/tax-professionals/general-resources/withholding-faqs/",
+      "sha256": "41ab2a68d06b31902ce2e506bcd6470be2ed6a2d1a99c9932175b77935386c6b",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-faq-309",
+      "agency": "Louisiana Department of Revenue",
+      "title": "Why do the withholding tables use 3.09%?",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/income-tax-reform/why-do-the-withholding-tables-use-3-09/",
+      "sha256": "33cf1393043fd0c6fe79d740bd29c078455ed20379e81cc6256a18a32992611a",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-faq-midpoint",
+      "agency": "Louisiana Department of Revenue",
+      "title": "In the withholding formula, what does the phrase \"midpoint of salary ranges\" refer to with regard to the variable S?",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/income-tax-reform/in-the-withholding-formula-what-does-the-phrase-midpoint-of-salary-ranges-refer-to-with-regard-to-the-variable-s/",
+      "sha256": "00e4a0c23e8f6a01ef288a3b9dceb4326e889f8631d10083f8b3b741bd9a0b52",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-faq-what-income",
+      "agency": "Louisiana Department of Revenue",
+      "title": "On what income are employers required to withhold income tax?",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/withholding-tax/on-what-income-are-employers-required-to-withhold-income-tax/",
+      "sha256": "c5344797ac8144214766d0bacf60e98cc58d1bac815083e6009f923586ae9d32",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-faq-how-often",
+      "agency": "Louisiana Department of Revenue",
+      "title": "How often must I submit my withholding tax?",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/withholding-tax/how-often-must-i-submit-my-withholding-tax/",
+      "sha256": "95d81777ff0a4f5b02a55e474f9ce2a4de61bd0531e08899ccf315a39b4c805d",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-faq-cafeteria",
+      "agency": "Louisiana Department of Revenue",
+      "title": "Are employee's pre-tax contributions to a qualified cafeteria plan subject to withholding income tax?",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/withholding-tax/are-employees-pretax-contributions-to-a-qualified-cafeteria-plan-subject-to-withholding-income-tax/",
+      "sha256": "ea068d6561b66f3264f9eb5844bdc0d507b4caee17e82a2851917c4d0cbdf4cd",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-faq-l3-w2",
+      "agency": "Louisiana Department of Revenue",
+      "title": "Are employers required to file Form L-3 and the employees' W-2 forms electronically?",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/withholding-tax/are-employers-required-to-file-form-l3-and-the-employees-w2-forms-electronically/",
+      "sha256": "9c12da0f5233b1dea57c560c0187a70f7414677f9afcabdc98afc1f057596e91",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-faq-supplemental",
+      "agency": "Louisiana Department of Revenue",
+      "title": "Are supplemental wage and vacation payments subject to withholding?",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/withholding-tax/are-supplemental-wage-and-vacation-payments-subject-to-withholding/",
+      "sha256": "7403c620bdaa04a78cfe92abbf4cdc979da6ae7a7ee0abe9d32c8fcc03312e15",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-faq-payments-due",
+      "agency": "Louisiana Department of Revenue",
+      "title": "When are my payments due?",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/withholding-tax/when-are-my-payments-due/",
+      "sha256": "1ee537e6d9d0c45a1980bf77ca8acfda24b9a762ce79b3e755f7ee5fb1fa7a9f",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-faq-l1-due",
+      "agency": "Louisiana Department of Revenue",
+      "title": "When must I file Form L-1?",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/withholding-tax/when-must-i-file-form-l1/",
+      "sha256": "c221dd2975ef43713d4dd8273df7f67b6e1f3ddc8c2c319026ce3e3b12637464",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-r1306-2026",
+      "agency": "Louisiana Department of Revenue",
+      "title": "R-1306, Louisiana Withholding Tables and Formulas",
+      "edition": "R-1306 (1/26), effective on or after January 1, 2026",
+      "url": "https://dam.ldr.la.gov/taxforms/1306-1-26.pdf",
+      "sha256": "894da1932daa836b9817ccb1515ba81913838cb2957f7948368c4e67a2daab27",
+      "fetched": "2026-12-29",
+      "pages": 21,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-la-er-2026",
+      "agency": "Louisiana Department of Revenue",
+      "title": "Emergency Rule LAC 61:I.1501, Income Tax Withholding Tables (scanned)",
+      "edition": "effective January 1, 2026",
+      "url": "https://dam.ldr.la.gov/lawspolicies/Emergency%20Rule%20LAC%2061.I.1501%20Withholding%20Tables%20signed.pdf",
+      "sha256": "195018c770fb20855eed1fad3e5e47de313d345b216f3be0b933530316b8c7bb",
+      "fetched": "2026-12-29",
+      "pages": 21,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-la-er-2027",
+      "agency": "Louisiana Department of Revenue",
+      "title": "Declaration of Emergency, Income Tax Withholding Tables (LAC 61:I.1501)",
+      "edition": "effective January 1, 2027, for 180 days unless renewed, revoked or replaced by the final Rule (document mark 2701#003; dated 2026-12-23 on the rules page)",
+      "url": "https://dam.ldr.la.gov/lawspolicies/2027%20Withholding%20Tables.pdf",
+      "sha256": "9b42e868c61a50c5952812cebd24f893263b93d6ea1d942455a1c1ab3025c60a",
+      "fetched": "2026-12-29",
+      "pages": 7,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-l4-2026",
+      "agency": "Louisiana Department of Revenue",
+      "title": "R-1300, Employee's Withholding Certificate (L-4)",
+      "edition": "R-1300 (1/26)",
+      "url": "https://dam.ldr.la.gov/taxforms/1300-1-26-F.pdf",
+      "sha256": "eac8ccbef4ee2681719094ae5af22be403c2d0751cadf7a69b4825f2ff1a99ee",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-l1i-2027",
+      "agency": "Louisiana Department of Revenue",
+      "title": "R-1201i, Instructions for Employer's Return of Louisiana Withholding Tax (Form L-1)",
+      "edition": "R-1201i (1/27)",
+      "url": "https://dam.ldr.la.gov/taxforms/1201i-1-27.pdf",
+      "sha256": "92e121a4d59d131c9f3b21774c8870544368a8d524a7813c76cb4122d9d32f02",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-la-r1306-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Divide the standard deduction claimed by the number of pay periods N: 0 for none; 12,875 single or married separate; 25,750 married joint, qualified surviving spouse or head of household [p. 2]",
+        "Subtract it from the employee's salary for the pay period S; a negative result counts as zero [p. 2]",
+        "Multiply by 3.09%: W = (S - (standard deduction / N)) x .0309 [p. 2]",
+        "Add or subtract the per-period adjustment of Form L-4 line 7; the result cannot be below zero [L-4 p. 1]"
+      ],
+      "statuses": [
+        "no-deduction (0)",
+        "single or married-separate (1)",
+        "married-joint, qualified surviving spouse or head-of-household (2)"
+      ],
+      "figures": {
+        "standardDeduction": {
+          "value": {
+            "0": 0,
+            "1": 12875,
+            "2": 25750
+          },
+          "page": 2
+        },
+        "payPeriods": {
+          "value": {
+            "daily": 365,
+            "weekly": 52,
+            "biweekly": 26,
+            "semimonthly": 24,
+            "monthly": 12,
+            "annual": 1
+          },
+          "page": 2,
+          "source": "us-la-r1306-2026",
+          "note": "R-1306 prints 365 for daily payroll; the daily TABLES of both years are built with 260. "
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.0309
+          }
+        ],
+        "_page": 2
+      },
+      "noCertificate": "Withhold without any standard deduction (column 0) [L-4 p. 1]",
+      "supplemental": "Same method as regular pay, also when paid separately; no flat rate [us-la-faq-supplemental]",
+      "rounding": "No rule stated; the examples and tables are to the cent",
+      "extraNotes": [
+        "The table instructions on p. 3 say an employee who claims 2 uses 'column 1'; this is a printing error, the tables have a column 2 that follows the formula",
+        "The formula uses 3.09%, not the 3% income tax rate, to provide a cushion [us-la-faq-309]",
+        "The 2026 tables began as an emergency rule (180 days from January 1, 2026); the 2027 rule's history cites its adoption, LR 52:749 (May 2026)"
+      ]
+    },
+    {
+      "source": "us-la-er-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Divide the standard deduction claimed by the number of pay periods N: 0 for none; 13,313 single or married separate; 26,626 married joint, qualified surviving spouse or head of household [p. 1, 7]",
+        "Subtract it from the employee's salary for the pay period S; a negative result counts as zero [p. 7; the zero rule is printed in R-1306 (1/26) p. 2]",
+        "Multiply by 3.09%: W = (S - (standard deduction / N)) x .0309 [p. 7]",
+        "Add or subtract the per-period adjustment of Form L-4 line 7; the result cannot be below zero [L-4 p. 1]"
+      ],
+      "statuses": [
+        "no-deduction (0)",
+        "single or married-separate (1)",
+        "married-joint, qualified surviving spouse or head-of-household (2)"
+      ],
+      "figures": {
+        "standardDeduction": {
+          "value": {
+            "0": 0,
+            "1": 13313,
+            "2": 26626
+          },
+          "page": 1
+        },
+        "payPeriods": {
+          "value": {
+            "daily": 365,
+            "weekly": 52,
+            "biweekly": 26,
+            "semimonthly": 24,
+            "monthly": 12,
+            "annual": 1
+          },
+          "page": 2,
+          "source": "us-la-r1306-2026",
+          "note": "R-1306 prints 365 for daily payroll; the daily TABLES of both years are built with 260. The 2027 rule itself does not list the numbers."
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.0309
+          }
+        ],
+        "_page": 7
+      },
+      "noCertificate": "Withhold without any standard deduction (column 0) [L-4 p. 1]",
+      "supplemental": "Same method as regular pay, also when paid separately; no flat rate [us-la-faq-supplemental]",
+      "rounding": "No rule stated; the examples and tables are to the cent",
+      "extraNotes": [
+        "Employers begin with the first payment of wages after December 31, 2026 [p. 1]",
+        "The deduction allowed on the 2027 returns may differ slightly (CPI-U of January 2027) [p. 1]",
+        "The emergency rule ends after 180 days (about June 30, 2027) unless renewed or replaced by the final rule [p. 1]: check then"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "R-1300 (L-4)",
+    "edition": "R-1300 (1/26)",
+    "source": "us-la-l4-2026",
+    "fields": [
+      {
+        "name": "DeductionStatus",
+        "label": "3. Select one: No deduction; Single or married filing separately; Married filing jointly, qualifying surviving spouse, or head of household",
+        "kind": "choice",
+        "values": [
+          "no-deduction",
+          "single-or-married-separate",
+          "married-joint-surviving-spouse-or-head-of-household"
+        ]
+      },
+      {
+        "name": "Deductions",
+        "label": "6. Total number of deductions claimed in Block A (0, 1 or 2)",
+        "kind": "count",
+        "values": [
+          "0",
+          "1",
+          "2"
+        ]
+      },
+      {
+        "name": "Adjustment",
+        "label": "7. Adjustments: any increase or decrease in the amount of tax to be withheld each pay period (decreases as a negative amount)",
+        "kind": "amount",
+        "values": []
+      }
+    ],
+    "exemptRule": "The form has no exempt claim",
+    "notes": "An employee must file a new certificate within 10 days if the number of deductions decreases. Form L-4E is the military spouse exemption (not read)."
+  },
+  "residency": {
+    "nonresidents": "Income tax is withheld on all wages earned in Louisiana, resident or not [us-la-faq-what-income].",
+    "reciprocity": [],
+    "residentCredit": "An employer in a state with an income tax withholds that state's tax on wages earned there, even for a Louisiana resident, who claims a credit on the Louisiana return. For work in a state without an income tax, Louisiana tax is withheld from a Louisiana resident [us-la-faq-what-income].",
+    "convenience": null
+  },
+  "pretax": "Pre-tax contributions to a qualified cafeteria plan are not subject to withholding [us-la-faq-cafeteria]. 401(k) and HSA were not found on the pages read.",
+  "returns": {
+    "forms": [
+      "Form L-1, quarterly, electronic only, due the last day of the month after the quarter; for semimonthly payers the 15th of that month. A zero return is required [us-la-faq-l1-due, us-la-web-withholding]",
+      "Payments: quarterly under $500 withheld a month, monthly from $500 to under $5,000, semimonthly at $5,000 or more [us-la-faq-how-often]",
+      "Payment due dates: quarterly and monthly the last day of the following month; semimonthly the end of the month for the 1st to 15th and the 15th of the following month for the rest [us-la-faq-payments-due]",
+      "Form L-3, yearly reconciliation, electronic, January 31 or 30 days after final wages [us-la-web-withholding]",
+      "L-1 instructions (R-1201i, 1/27) p. 1: due April 30, July 31, October 31 and January 31; returns and payments electronic from January 1, 2026; a return is due even with no tax withheld"
+    ],
+    "w2": "Electronic filing of all information returns is required from 50 Forms W-2 [us-la-faq-l3-w2]."
+  },
+  "check": {
+    "cells": 5010,
+    "matched": 5010,
+    "examples": 2,
+    "matchedExamples": 2,
+    "differences": [
+      "None, with 260 pay periods for daily. With the 365 printed in R-1306 p. 2, the daily cells of columns 1 and 2 do not match (333 cells of 2026)"
+    ]
+  }
+}

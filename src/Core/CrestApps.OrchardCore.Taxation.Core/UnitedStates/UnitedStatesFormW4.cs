@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
+using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
+using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Taxation.Core.UnitedStates;
@@ -20,6 +22,12 @@ public static class UnitedStatesIncomeTax
     /// a state's withholding guide).
     /// </summary>
     public const string StateCertificateMethod = "UnitedStatesStateCertificate";
+
+    /// <summary>
+    /// The name of the withholding method of a state's formula, with every amount as data
+    /// (<see cref="UnitedStatesStateFormulaWithholdingMethod"/>).
+    /// </summary>
+    public const string StateFormulaMethod = "UnitedStatesStateFormula";
 
     /// <summary>The election fields of Form W-4.</summary>
     public static class Fields
@@ -85,53 +93,23 @@ public static class UnitedStatesIncomeTax
     /// later), from the year's publication.
     /// </summary>
     public const string NonresidentAlienAddition = "NonresidentAlienAddition";
-}
 
-/// <summary>
-/// The fields of Form W-4, the employee's federal withholding certificate, for the US jurisdiction.
-/// </summary>
-public static class UnitedStatesElectionFields
-{
     /// <summary>
-    /// Creates the field set.
+    /// The amount added to a year of wages of a nonresident alien whose Form W-4 is from 2019 or earlier and who was first
+    /// paid before 2020.
     /// </summary>
-    /// <returns>The field set.</returns>
-    public static ElectionFieldSet Create()
-    {
-        var set = new ElectionFieldSet
-        {
-            Jurisdiction = UnitedStatesIncomeTax.Jurisdiction,
-            DisplayName = LocalizationSource.Create("Form W-4 (federal withholding)", typeof(UnitedStatesElectionFields)),
-        };
+    public const string NonresidentAlienAdditionOlderForm = "NonresidentAlienAddition.2019";
 
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.FormYear, LocalizationSource.Create("Form year", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Choice)
-        {
-            Choices =
-            [
-                ("2020", LocalizationSource.Create("2020 or later", typeof(UnitedStatesElectionFields))),
-                ("2019", LocalizationSource.Create("2019 or earlier (allowances)", typeof(UnitedStatesElectionFields))),
-            ],
-        });
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.FilingStatus, LocalizationSource.Create("Filing status (Step 1c)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Choice)
-        {
-            Choices =
-            [
-                (UnitedStatesIncomeTax.FilingStatuses.Single, LocalizationSource.Create("Single or married filing separately", typeof(UnitedStatesElectionFields))),
-                (UnitedStatesIncomeTax.FilingStatuses.MarriedFilingJointly, LocalizationSource.Create("Married filing jointly or qualifying surviving spouse", typeof(UnitedStatesElectionFields))),
-                (UnitedStatesIncomeTax.FilingStatuses.HeadOfHousehold, LocalizationSource.Create("Head of household", typeof(UnitedStatesElectionFields))),
-            ],
-        });
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.MultipleJobs, LocalizationSource.Create("Multiple jobs or spouse works (Step 2c)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Boolean));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.Dependents, LocalizationSource.Create("Dependents and other credits, a year (Step 3)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.OtherIncome, LocalizationSource.Create("Other income, a year (Step 4a)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.Deductions, LocalizationSource.Create("Deductions, a year (Step 4b)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.ExtraWithholding, LocalizationSource.Create("Extra withholding each pay period (Step 4c)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.Allowances, LocalizationSource.Create("Allowances (form from 2019 or earlier)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Integer));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.Exempt, LocalizationSource.Create("Exempt from withholding", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Boolean));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.NonresidentAlien, LocalizationSource.Create("Nonresident alien", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Boolean));
+    /// <summary>
+    /// The hours of a week after which overtime pay is qualified overtime compensation (Form W-2, box 12 code TT), of the
+    /// federal income tax rule.
+    /// </summary>
+    public const string QualifiedOvertimeHours = "QualifiedOvertime.Hours";
 
-        return set;
-    }
+    /// <summary>
+    /// The part of the regular rate that is qualified for each of those hours, such as 0.5.
+    /// </summary>
+    public const string QualifiedOvertimePremium = "QualifiedOvertime.Premium";
 }
 
 /// <summary>
@@ -163,6 +141,9 @@ public sealed class UnitedStatesFormW4WithholdingMethod : IIncomeTaxWithholdingM
         new(UnitedStatesIncomeTax.AdjustmentMarriedFilingJointly, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("Line 1g adjustment, married filing jointly")),
         new(UnitedStatesIncomeTax.Adjustment, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("Line 1g adjustment, other statuses")),
         new(UnitedStatesIncomeTax.NonresidentAlienAddition, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("Amount added to a nonresident alien's year of wages"), Required: false),
+        new(UnitedStatesIncomeTax.NonresidentAlienAdditionOlderForm, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("The same, with a form from 2019 or earlier"), Required: false),
+        new(UnitedStatesIncomeTax.QualifiedOvertimeHours, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("Hours a week before overtime is qualified (Form W-2, code TT)"), Required: false),
+        new(UnitedStatesIncomeTax.QualifiedOvertimePremium, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("Part of the regular rate that is qualified, such as 0.5"), Required: false),
     ];
 
     /// <inheritdoc />
@@ -194,11 +175,17 @@ public sealed class UnitedStatesFormW4WithholdingMethod : IIncomeTaxWithholdingM
 
         if (context.Value(UnitedStatesIncomeTax.Fields.FormYear) == "2019")
         {
+            // The amount a nonresident alien with an older form has added to the wages (Publication 15-T, table 1).
+            if (context.Value(UnitedStatesIncomeTax.Fields.NonresidentAlien) == "true")
+            {
+                annual += Math.Max(0, context.Parameter(UnitedStatesIncomeTax.NonresidentAlienAdditionOlderForm));
+            }
+
             // Lines 1j to 1l: the allowances, on the standard table of single or married.
             var allowances = Math.Max(0, context.Amount(UnitedStatesIncomeTax.Fields.Allowances)) * (context.Rule.AllowanceAmount ?? 0);
             var table = status == UnitedStatesIncomeTax.FilingStatuses.MarriedFilingJointly ? status : UnitedStatesIncomeTax.FilingStatuses.Single;
 
-            return Math.Max(0, await context.ComputeTableAsync(table, Math.Max(0, annual - allowances), cancellationToken) / periods);
+            return Math.Max(0, await context.AmountAtAsync(table, Math.Max(0, annual - allowances), cancellationToken) / periods);
         }
 
         var multipleJobs = context.Value(UnitedStatesIncomeTax.Fields.MultipleJobs) == "true";
@@ -219,7 +206,7 @@ public sealed class UnitedStatesFormW4WithholdingMethod : IIncomeTaxWithholdingM
         }
 
         // Step 2: the tentative withholding for a period; step 3: less the credits for a period.
-        var tentative = await context.ComputeTableAsync(multipleJobs ? status + UnitedStatesIncomeTax.MultipleJobsSuffix : status, Math.Max(0, annual), cancellationToken) / periods;
+        var tentative = await context.AmountAtAsync(multipleJobs ? status + UnitedStatesIncomeTax.MultipleJobsSuffix : status, Math.Max(0, annual), cancellationToken) / periods;
         var credits = Math.Max(0, context.Amount(UnitedStatesIncomeTax.Fields.Dependents)) / periods;
 
         return Math.Max(0, tentative - credits);

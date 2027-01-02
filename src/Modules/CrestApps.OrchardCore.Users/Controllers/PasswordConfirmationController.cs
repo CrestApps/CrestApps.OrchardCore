@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Users.Filters;
 using CrestApps.OrchardCore.Users.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -12,6 +13,7 @@ namespace CrestApps.OrchardCore.Users.Controllers;
 /// it. Failed tries count toward the account's lockout, like a sign-in.
 /// </summary>
 [Admin]
+[KeepNotifications]
 public sealed class PasswordConfirmationController : Controller
 {
     private readonly IPasswordConfirmation _confirmation;

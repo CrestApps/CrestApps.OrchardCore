@@ -82,7 +82,9 @@ internal sealed class PayHistoryRecipeStepSchema : IRecipeStep
                 ("Hours", Number("The hours.")),
                 ("Rate", Number("The rate.")),
                 ("Amount", Number("The amount, positive.")),
-                ("TaxableWages", Number("The wages the tax was worked out on; required on a tax line.")))
+                ("TaxableWages", Number("The wages the tax was worked out on; required on a tax line.")),
+                ("SubjectWages", Number("The wages the tax is on before any wage base or exemption, which returns report; the taxable wages when left out.")),
+                ("LocalCode", Text("The code of the local place whose rate was used, such as a county's.")))
             .Required("Type", "Amount");
 
         _cached ??= new JsonSchemaBuilder()
@@ -106,6 +108,9 @@ internal sealed class PayHistoryRecipeStepSchema : IRecipeStep
                             ("Currency", Text("The three-letter currency code.")),
                             ("Gross", Number("The gross pay.")),
                             ("Net", Number("The net pay.")),
+                            ("SalariedHours", Number("The hours a salary paid for, which no line has: a state's file or a tax that goes by hours needs them.")),
+                            ("SalariedHoursWorked", Number("The part of SalariedHours that was worked, leave taken off.")),
+                            ("SalariedHoursAtSites", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object)).Description("The part of SalariedHours recorded at a site: SiteTeamId, Hours and Worked. The rest is of the person's own site.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Final", "Paid", "Voided").Description("The statement's status: Final (imported as Paid), Paid or Voided. A statement without one is refused as a draft.")),
                             ("Lines", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(line).Description("The statement's lines: earnings, deductions, contributions and taxes.")),
                             ("Payments", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object)).Description("How the net pay was paid: Method, BankAccountId, Amount and Reference, such as a check number.")),

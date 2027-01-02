@@ -1,0 +1,722 @@
+{
+  "source": "https://apps.cra-arc.gc.ca/ebci/rhpd/",
+  "publisher": "Canada Revenue Agency",
+  "title": "Payroll Deductions Online Calculator (PDOC)",
+  "version": "2026-12-03",
+  "retrieved": "2026-12-30",
+  "note": "Results of the calculator for each case, entered by hand through its pages with the basic personal amounts it fills in. A Quebec case has no Quebec income tax: PDOC doesn't work it out.",
+  "cases": [
+    {
+      "name": "on-max-done",
+      "province": "CA-ON",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "taxesToDate": {
+        "CA-CPP": 4230.45,
+        "CA-CPP2": 416,
+        "CA-EI": 1123.07
+      },
+      "pensionableToDate": 85000,
+      "insurableToDate": 68900,
+      "expected": {
+        "CA-FIT": 784.45,
+        "CA-ON-PIT": 435.49,
+        "CA-CPP": 0.0,
+        "CA-CPP2": 0.0,
+        "CA-EI": 0.0
+      }
+    },
+    {
+      "name": "on-pm6-almost",
+      "province": "CA-ON",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "pensionableMonths": "6",
+      "taxesToDate": {
+        "CA-CPP": 2100
+      },
+      "pensionableToDate": 36000,
+      "expected": {
+        "CA-FIT": 754.78,
+        "CA-ON-PIT": 414.61,
+        "CA-CPP": 15.23,
+        "CA-CPP2": 148.0,
+        "CA-EI": 81.5
+      }
+    },
+    {
+      "name": "on-pm6-over",
+      "province": "CA-ON",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "pensionableMonths": "6",
+      "taxesToDate": {
+        "CA-CPP": 2037.88
+      },
+      "pensionableToDate": 36000,
+      "expected": {
+        "CA-FIT": 752.06,
+        "CA-ON-PIT": 412.79,
+        "CA-CPP": 77.35,
+        "CA-CPP2": 148.0,
+        "CA-EI": 81.5
+      }
+    },
+    {
+      "name": "on-small-bonus",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 60,
+      "bonus": 1000,
+      "expected": {
+        "CA-FIT": 100.0,
+        "CA-ON-PIT": 50.0,
+        "CA-CPP": 0.0,
+        "CA-CPP2": 0.0,
+        "CA-EI": 17.28
+      }
+    },
+    {
+      "name": "on-small-bonus-over",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 60,
+      "bonus": 3000,
+      "expected": {
+        "CA-FIT": 0.0,
+        "CA-ON-PIT": 0.0,
+        "CA-CPP": 0.0,
+        "CA-CPP2": 0.0,
+        "CA-EI": 49.88
+      }
+    },
+    {
+      "name": "on-small-5000",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 50,
+      "bonus": 2400,
+      "expected": {
+        "CA-FIT": 240.0,
+        "CA-ON-PIT": 120.0,
+        "CA-CPP": 0.0,
+        "CA-CPP2": 0.0,
+        "CA-EI": 39.94
+      }
+    },
+    {
+      "name": "qc-max-done",
+      "province": "CA-QC",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "taxesToDate": {
+        "CA-QC-QPP": 4479.3,
+        "CA-QC-QPP2": 416,
+        "CA-EI-QC": 895.7
+      },
+      "pensionableToDate": 85000,
+      "insurableToDate": 68900,
+      "expected": {
+        "CA-FIT": 652.93,
+        "CA-QC-QPP": 0.0,
+        "CA-QC-QPP2": 0.0,
+        "CA-EI-QC": 0.0
+      }
+    },
+    {
+      "name": "on-pm7",
+      "province": "CA-ON",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "pensionableMonths": "7",
+      "taxesToDate": {
+        "CA-CPP": 2450
+      },
+      "pensionableToDate": 42000,
+      "expected": {
+        "CA-FIT": 755.34,
+        "CA-ON-PIT": 415.16,
+        "CA-CPP": 17.76,
+        "CA-CPP2": 139.33,
+        "CA-EI": 81.5
+      }
+    },
+    {
+      "name": "on-max-almost",
+      "province": "CA-ON",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "taxesToDate": {
+        "CA-CPP": 4200,
+        "CA-EI": 1120
+      },
+      "pensionableToDate": 72000,
+      "insurableToDate": 68700,
+      "expected": {
+        "CA-FIT": 758.16,
+        "CA-ON-PIT": 417.89,
+        "CA-CPP": 30.45,
+        "CA-CPP2": 96.0,
+        "CA-EI": 3.07
+      }
+    },
+    {
+      "name": "qc-small-bonus",
+      "province": "CA-QC",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 60,
+      "bonus": 1000,
+      "expected": {
+        "CA-FIT": 100.0,
+        "CA-QC-QPP": 0.0,
+        "CA-QC-QPP2": 0.0,
+        "CA-EI-QC": 13.78
+      }
+    },
+    {
+      "name": "on-max-flag",
+      "province": "CA-ON",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "maximumsReached": true,
+      "expected": {
+        "CA-FIT": 784.45,
+        "CA-ON-PIT": 435.49,
+        "CA-CPP": 0.0,
+        "CA-CPP2": 0.0,
+        "CA-EI": 0.0
+      }
+    },
+    {
+      "name": "qc-ei-ie",
+      "province": "CA-QC",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "taxesToDate": {
+        "CA-EI-QC": 800
+      },
+      "insurableToDate": 67000,
+      "expected": {
+        "CA-FIT": 642.36,
+        "CA-QC-QPP": 306.52,
+        "CA-QC-QPP2": 0.0,
+        "CA-EI-QC": 65.0
+      }
+    },
+    {
+      "name": "com-on",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 4000,
+      "commission": {
+        "remuneration": 90000,
+        "expenses": 10000
+      },
+      "expected": {
+        "CA-FIT": 408.96,
+        "CA-ON-PIT": 216.29,
+        "CA-CPP": 234.0,
+        "CA-CPP2": 0.0,
+        "CA-EI": 65.2
+      }
+    },
+    {
+      "name": "com-on-days",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 4000,
+      "commission": {
+        "remuneration": 90000,
+        "expenses": 10000,
+        "days": 30
+      },
+      "expected": {
+        "CA-FIT": 408.96,
+        "CA-ON-PIT": 216.29,
+        "CA-CPP": 220.88,
+        "CA-CPP2": 0.0,
+        "CA-EI": 65.2
+      }
+    },
+    {
+      "name": "com-bc",
+      "province": "CA-BC",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 5000,
+      "commission": {
+        "remuneration": 60000,
+        "expenses": 100,
+        "days": 45
+      },
+      "expected": {
+        "CA-FIT": 443.15,
+        "CA-BC-PIT": 198.26,
+        "CA-CPP": 271.83,
+        "CA-CPP2": 0.0,
+        "CA-EI": 81.5
+      }
+    },
+    {
+      "name": "com-on-high",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 20000,
+      "commission": {
+        "remuneration": 150000,
+        "expenses": 20000,
+        "days": 31
+      },
+      "expected": {
+        "CA-FIT": 2680.35,
+        "CA-ON-PIT": 1483.54,
+        "CA-CPP": 1172.31,
+        "CA-CPP2": 0.0,
+        "CA-EI": 326.0
+      }
+    },
+    {
+      "name": "com-qc",
+      "province": "CA-QC",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 4000,
+      "commission": {
+        "remuneration": 90000,
+        "expenses": 10000
+      },
+      "expected": {
+        "CA-FIT": 339.36,
+        "CA-QC-QPP": 247.76,
+        "CA-QC-QPP2": 0.0,
+        "CA-EI-QC": 52.0
+      }
+    },
+    {
+      "name": "com-qc-days",
+      "province": "CA-QC",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 4000,
+      "commission": {
+        "remuneration": 90000,
+        "expenses": 10000,
+        "days": 30
+      },
+      "expected": {
+        "CA-FIT": 339.36,
+        "CA-QC-QPP": 233.88,
+        "CA-QC-QPP2": 0.0,
+        "CA-EI-QC": 52.0
+      }
+    },
+    {
+      "name": "tr-on-to-qc",
+      "province": "CA-QC",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "taxesToDate": {
+        "CA-QC-QPP": 500,
+        "CA-CPP": 3500
+      },
+      "pensionableToDate": 70000,
+      "expected": {
+        "CA-FIT": 640.96,
+        "CA-QC-QPP": 273.42,
+        "CA-QC-QPP2": 16.0,
+        "CA-EI-QC": 65.0
+      }
+    },
+    {
+      "name": "tr-qc-to-on",
+      "province": "CA-ON",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "taxesToDate": {
+        "CA-CPP": 400,
+        "CA-QC-QPP": 3700
+      },
+      "pensionableToDate": 70000,
+      "expected": {
+        "CA-FIT": 767.64,
+        "CA-ON-PIT": 424.24,
+        "CA-CPP": 289.49,
+        "CA-CPP2": 16.0,
+        "CA-EI": 81.5
+      }
+    },
+    {
+      "name": "tr-on-to-qc-mid",
+      "province": "CA-QC",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "taxesToDate": {
+        "CA-CPP": 2100
+      },
+      "pensionableToDate": 40000,
+      "expected": {
+        "CA-FIT": 642.92,
+        "CA-QC-QPP": 306.52,
+        "CA-QC-QPP2": 0.0,
+        "CA-EI-QC": 65.0
+      }
+    },
+    {
+      "name": "tr-qc-to-on-mid",
+      "province": "CA-ON",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "taxesToDate": {
+        "CA-QC-QPP": 2300
+      },
+      "pensionableToDate": 40000,
+      "expected": {
+        "CA-FIT": 771.11,
+        "CA-ON-PIT": 426.63,
+        "CA-CPP": 289.49,
+        "CA-CPP2": 0.0,
+        "CA-EI": 81.5
+      }
+    },
+    {
+      "name": "tr-on-to-qc-2",
+      "province": "CA-QC",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "taxesToDate": {
+        "CA-CPP": 4230.45,
+        "CA-CPP2": 216
+      },
+      "pensionableToDate": 80000,
+      "expected": {
+        "CA-FIT": 610.62,
+        "CA-QC-QPP": 0.0,
+        "CA-QC-QPP2": 200.0,
+        "CA-EI-QC": 65.0
+      }
+    },
+    {
+      "name": "tr-qc-to-on-2",
+      "province": "CA-ON",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "taxesToDate": {
+        "CA-QC-QPP": 4479.3,
+        "CA-QC-QPP2": 216
+      },
+      "pensionableToDate": 80000,
+      "expected": {
+        "CA-FIT": 732.45,
+        "CA-ON-PIT": 400.67,
+        "CA-CPP": 0.0,
+        "CA-CPP2": 200.0,
+        "CA-EI": 81.5
+      }
+    },
+    {
+      "name": "on-6000",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 26,
+      "income": 6000,
+      "expected": {
+        "CA-FIT": 1029.2,
+        "CA-ON-PIT": 602.06,
+        "CA-CPP": 348.99,
+        "CA-CPP2": 0.0,
+        "CA-EI": 97.8
+      }
+    },
+    {
+      "name": "on-w1000",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 1000,
+      "expected": {
+        "CA-FIT": 81.61,
+        "CA-ON-PIT": 45.8,
+        "CA-CPP": 55.5,
+        "CA-CPP2": 0.0,
+        "CA-EI": 16.3
+      }
+    },
+    {
+      "name": "on-2500-b5000",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 26,
+      "income": 2500,
+      "bonus": 5000,
+      "expected": {
+        "CA-FIT": 1213.77,
+        "CA-ON-PIT": 568.66,
+        "CA-CPP": 438.24,
+        "CA-CPP2": 0.0,
+        "CA-EI": 122.25
+      }
+    },
+    {
+      "name": "bc-3000-mar",
+      "province": "CA-BC",
+      "payDate": "2026-03-13",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 341.15,
+        "CA-BC-PIT": 142.88,
+        "CA-CPP": 170.49,
+        "CA-CPP2": 0.0,
+        "CA-EI": 48.9
+      }
+    },
+    {
+      "name": "bc-3000-aug",
+      "province": "CA-BC",
+      "payDate": "2026-08-14",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 341.15,
+        "CA-BC-PIT": 156.39,
+        "CA-CPP": 170.49,
+        "CA-CPP2": 0.0,
+        "CA-EI": 48.9
+      }
+    },
+    {
+      "name": "bc-1200",
+      "province": "CA-BC",
+      "payDate": "2026-03-13",
+      "periods": 26,
+      "income": 1200,
+      "expected": {
+        "CA-FIT": 59.72,
+        "CA-BC-PIT": 16.02,
+        "CA-CPP": 63.39,
+        "CA-CPP2": 0.0,
+        "CA-EI": 19.56
+      }
+    },
+    {
+      "name": "ab-m8000",
+      "province": "CA-AB",
+      "payDate": "2026-03-31",
+      "periods": 12,
+      "income": 8000,
+      "expected": {
+        "CA-FIT": 1043.58,
+        "CA-AB-PIT": 507.55,
+        "CA-CPP": 458.65,
+        "CA-CPP2": 0.0,
+        "CA-EI": 130.4
+      }
+    },
+    {
+      "name": "ab-m3000",
+      "province": "CA-AB",
+      "payDate": "2026-03-31",
+      "periods": 12,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 181.14,
+        "CA-AB-PIT": 71.4,
+        "CA-CPP": 161.15,
+        "CA-CPP2": 0.0,
+        "CA-EI": 48.9
+      }
+    },
+    {
+      "name": "qc-2500",
+      "province": "CA-QC",
+      "payDate": "2026-03-13",
+      "periods": 26,
+      "income": 2500,
+      "expected": {
+        "CA-FIT": 201.29,
+        "CA-QC-QPP": 149.02,
+        "CA-QC-QPP2": 0.0,
+        "CA-EI-QC": 32.5
+      }
+    },
+    {
+      "name": "qc-2500-b3000",
+      "province": "CA-QC",
+      "payDate": "2026-03-13",
+      "periods": 26,
+      "income": 2500,
+      "bonus": 3000,
+      "expected": {
+        "CA-FIT": 685.03,
+        "CA-QC-QPP": 338.02,
+        "CA-QC-QPP2": 0.0,
+        "CA-EI-QC": 71.5
+      }
+    },
+    {
+      "name": "on-pm6",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 26,
+      "income": 2500,
+      "pensionableMonths": "6",
+      "expected": {
+        "CA-FIT": 249.49,
+        "CA-ON-PIT": 133.96,
+        "CA-CPP": 140.74,
+        "CA-CPP2": 0.0,
+        "CA-EI": 40.75
+      }
+    },
+    {
+      "name": "on-pm6-high",
+      "province": "CA-ON",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 6000,
+      "pensionableMonths": "6",
+      "expected": {
+        "CA-FIT": 1038.67,
+        "CA-ON-PIT": 607.39,
+        "CA-CPP": 348.99,
+        "CA-CPP2": 0.0,
+        "CA-EI": 97.8
+      }
+    },
+    {
+      "name": "qc-pm6-almost",
+      "province": "CA-QC",
+      "payDate": "2026-11-20",
+      "periods": 26,
+      "income": 5000,
+      "pensionableMonths": "6",
+      "taxesToDate": {
+        "CA-QC-QPP": 2200
+      },
+      "pensionableToDate": 36000,
+      "expected": {
+        "CA-FIT": 627.9,
+        "CA-QC-QPP": 39.65,
+        "CA-QC-QPP2": 148.0,
+        "CA-EI-QC": 65.0
+      }
+    },
+    {
+      "name": "on-cpp-exempt",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 26,
+      "income": 2500,
+      "pensionExempt": true,
+      "expected": {
+        "CA-FIT": 263.82,
+        "CA-ON-PIT": 139.54,
+        "CA-CPP": 0.0,
+        "CA-CPP2": 0.0,
+        "CA-EI": 40.75
+      }
+    },
+    {
+      "name": "on-ei-exempt",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 26,
+      "income": 2500,
+      "insuranceExempt": true,
+      "expected": {
+        "CA-FIT": 248.28,
+        "CA-ON-PIT": 133.52,
+        "CA-CPP": 140.74,
+        "CA-CPP2": 0.0,
+        "CA-EI": 0.0
+      }
+    },
+    {
+      "name": "on-small-b1",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 50,
+      "bonus": 1000,
+      "earlierBonuses": 2000,
+      "expected": {
+        "CA-FIT": 0.0,
+        "CA-ON-PIT": 0.0,
+        "CA-CPP": 0.0,
+        "CA-CPP2": 0.0,
+        "CA-EI": 17.12
+      }
+    },
+    {
+      "name": "on-b1",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 26,
+      "income": 2500,
+      "bonus": 5000,
+      "earlierBonuses": 2000,
+      "expected": {
+        "CA-FIT": 1218.33,
+        "CA-ON-PIT": 570.31,
+        "CA-CPP": 438.24,
+        "CA-CPP2": 0.0,
+        "CA-EI": 122.25
+      }
+    },
+    {
+      "name": "on-w70-b3000",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 70,
+      "bonus": 3000,
+      "expected": {
+        "CA-FIT": 0.0,
+        "CA-ON-PIT": 0.0,
+        "CA-CPP": 178.66,
+        "CA-CPP2": 0.0,
+        "CA-EI": 50.04
+      }
+    },
+    {
+      "name": "com-on-pm6",
+      "province": "CA-ON",
+      "payDate": "2026-03-13",
+      "periods": 52,
+      "income": 3000,
+      "commission": {
+        "remuneration": 60000,
+        "expenses": 5000
+      },
+      "pensionableMonths": "6",
+      "expected": {
+        "CA-FIT": 236.22,
+        "CA-ON-PIT": 128.84,
+        "CA-CPP": 174.5,
+        "CA-CPP2": 0.0,
+        "CA-EI": 48.9
+      }
+    }
+  ]
+}

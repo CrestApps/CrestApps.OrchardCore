@@ -432,15 +432,30 @@ public sealed class PayProfileTests
             profile.WorkerType = PayWorkerType.Contractor;
             profile.OvertimeStatus = OvertimeStatus.Exempt;
             profile.Tipped = true;
+            profile.TippedOccupationCodes = ["102", "000"];
+            profile.ExemptFromFederalOvertime = true;
+            profile.FarmWorker = true;
+            profile.OccupationCode = "43-3031";
+            profile.WorkAreaCode = "31";
+            profile.Gender = PayProfileGender.Female;
+            profile.WithholdFromFirstPayment = true;
+            profile.UnemploymentJurisdiction = "US-NV";
+            profile.ExemptPrograms = ["US-FUTA"];
             profile.BackupWithholding = true;
             profile.LegalName = "Lee A. Park";
             profile.HomeAddress = new CrestApps.OrchardCore.Addresses.Models.Address { AddressLine1 = "1 Main St", City = "Springfield", Region = "IL", PostalCode = "62701", Country = "US" };
+            profile.Residences = [new PayrollResidence { Address = profile.HomeAddress }];
             profile.WorkSiteTeamId = "site1";
             profile.Elections = [new TaxElection { Jurisdiction = "US", EffectiveFrom = new DateOnly(2026, 1, 1), Values = new() { ["FilingStatus"] = "Single" }, EnteredBy = "admin", EnteredUtc = new DateTime(2026, 1, 2, 15, 0, 0, DateTimeKind.Utc) }];
             profile.Distribution = [new NetPayRow { Method = NetPayMethod.Check, Split = NetPaySplit.Remainder }];
             profile.DefaultAllocation = new PayInputAllocation { DepartmentTeamId = "dept1", ActivityCode = "A1", Job = "J1" };
             profile.RetroPayFrom = new DateOnly(2026, 3, 1);
             profile.Status = PayProfileStatus.OnLeave;
+            profile.WithholdFromFirstPayment = true;
+            profile.Residences = [new PayrollResidence { FirstDay = new DateOnly(2026, 1, 1), Address = new CrestApps.OrchardCore.Addresses.Models.Address { AddressLine1 = "2 Oak St", City = "Gary", Region = "IN", PostalCode = "46402", Country = "US" } }];
+            profile.UnemploymentJurisdiction = "US-IL";
+            profile.ExemptPrograms = ["US-CO-FAMLI"];
+            profile.NewHireReports = [new NewHireReport { HiredOn = new DateOnly(2026, 1, 5), ReportedOn = new DateOnly(2026, 1, 9), Reference = "NEW-1", ReportedBy = "admin" }];
             await services.GetRequiredService<IPayProfileService>().SetTaxIdAsync(profile, "123456789");
             await manager.CreateAsync(profile);
 
@@ -480,6 +495,15 @@ public sealed class PayProfileTests
         Assert.Empty(errors);
         Assert.All(properties, property => Assert.Equal(Json(property.GetValue(original)), Json(property.GetValue(imported))));
         Assert.Equal((original.TaxId.Hint, original.TaxIdHash), (imported.TaxId.Hint, imported.TaxIdHash));
+
+        // Another file changes nothing marked here, and adds the hire it knows of.
+        step["Profiles"]![0]!["NewHireReports"] = JsonNode.Parse("""[ { "HiredOn": "2026-01-05", "ReportedOn": "2026-02-01", "Reference": "OTHER" }, { "HiredOn": "2026-06-01", "ReportedOn": "2026-06-05", "Reference": "NEW-2" } ]""");
+
+        await harness.RunAsync(services => ActivatorUtilities.CreateInstance<PayProfilesRecipeStep>(services).ExecuteAsync(new RecipeExecutionContext { Name = PayrollConstants.PayProfilesRecipeStepName, Step = step }));
+
+        imported = await harness.RunAsync(async services => await services.GetRequiredService<IPayProfileManager>().FindByIdAsync(original.ItemId), commit: false);
+
+        Assert.Equal(["NEW-1", "NEW-2"], imported.NewHireReports.Select(report => report.Reference));
     }
 
     [Fact]

@@ -1,0 +1,209 @@
+{
+  "jurisdiction": "US-AK",
+  "status": "partial",
+  "gaps": [
+    "The layout for a file with several employers (its header record is mentioned on p. 1) is another document.",
+    "Whether the occupational and geographic codes are required is not said in this document.",
+    "No sample row and no line ending are printed.",
+    "The due date is a field of the report form TQ01C, not a printed rule; see returns.json."
+  ],
+  "pageNumbers": "PDF page numbers, not the numbers printed on the pages",
+  "sources": [
+    {
+      "id": "us-ak-ui-csv-2016-05",
+      "agency": "Alaska Department of Labor and Workforce Development, Employment Security Tax",
+      "title": "Single Filer Specifications and General Guidelines",
+      "edition": "Revised 5/17/2016",
+      "url": "https://labor.alaska.gov/estax/forms/single-filer-csv-guidlines.pdf",
+      "sha256": "f4404a0ea78b438122b46331a563ae5e4a4d7e05a24aab09b21dfeee98768d75",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "dueDates": {
+    "rule": null,
+    "source": "us-ak-ui-csv-2016-05",
+    "page": null
+  },
+  "wages": {
+    "total": "Column H [p. 2]",
+    "excess": "Not in the file",
+    "taxable": "Not in the file; worked out by the system [p. 2]",
+    "note": null
+  },
+  "personWithoutWages": {
+    "leftOut": true,
+    "text": "\"Remove all employees with no wages (zero) in the quarter from the file\" [p. 1]"
+  },
+  "additions": {
+    "hours": false,
+    "weeks": false,
+    "occupationCode": "Column K [p. 2]",
+    "county": "Geographic code, column L [p. 2]",
+    "plant": false,
+    "other": []
+  },
+  "formats": [
+    {
+      "code": "CSV",
+      "name": "Wage detail of one employer",
+      "kind": "csv",
+      "source": "us-ak-ui-csv-2016-05",
+      "recordLength": null,
+      "lineEnding": null,
+      "encoding": null,
+      "fileName": ".csv",
+      "header": false,
+      "recordOrder": "One row per employee",
+      "rules": [
+        "No spaces at the ends, no quotes, no headings, no blank lines, no total [p. 1]",
+        "No negative wages [p. 1]"
+      ],
+      "records": [
+        {
+          "code": "row",
+          "name": "One row per employee",
+          "required": true,
+          "columns": [
+            {
+              "column": 1,
+              "name": "Employer account number",
+              "maxLength": 8,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "5, 6 or 7 digits; leading zeros are not necessary",
+              "page": 2,
+              "label": "A"
+            },
+            {
+              "column": 2,
+              "name": "Reporting year",
+              "maxLength": 4,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "CCYY",
+              "page": 2,
+              "label": "B"
+            },
+            {
+              "column": 3,
+              "name": "Reporting quarter",
+              "maxLength": 1,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "1, 2, 3 or 4",
+              "page": 2,
+              "label": "C"
+            },
+            {
+              "column": 4,
+              "name": "Social Security number",
+              "maxLength": 9,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "9 digits with leading zeros, no hyphens; blank when not received",
+              "page": 2,
+              "label": "D"
+            },
+            {
+              "column": 5,
+              "name": "Employee last name",
+              "maxLength": 25,
+              "type": "A",
+              "use": "required",
+              "value": null,
+              "text": "Letters and hyphens; no commas, spaces or parentheses",
+              "page": 2,
+              "label": "E"
+            },
+            {
+              "column": 6,
+              "name": "Employee first name",
+              "maxLength": 15,
+              "type": "A",
+              "use": "required",
+              "value": null,
+              "text": "Letters only; no commas, spaces or parentheses",
+              "page": 2,
+              "label": "F"
+            },
+            {
+              "column": 7,
+              "name": "Employee middle initial",
+              "maxLength": 1,
+              "type": "A",
+              "use": "optional",
+              "value": null,
+              "text": "Can be blank",
+              "page": 2,
+              "label": "G"
+            },
+            {
+              "column": 8,
+              "name": "Employee total reportable wages",
+              "maxLength": 9,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "With decimal point, no $ or commas: 1000.95 or 623; at most 9,999,999.99",
+              "page": 2,
+              "label": "H"
+            },
+            {
+              "column": 9,
+              "name": "Project code",
+              "maxLength": 1,
+              "type": "AN",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not currently being used. Leave blank.",
+              "page": 2,
+              "label": "I"
+            },
+            {
+              "column": 10,
+              "name": "Hourly rate",
+              "maxLength": 20,
+              "type": "AN",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not currently being used. Leave blank.",
+              "page": 2,
+              "label": "J"
+            },
+            {
+              "column": 11,
+              "name": "Occupational code",
+              "maxLength": 10,
+              "type": "AN",
+              "use": null,
+              "value": null,
+              "text": "6 or 8 digit code; decimals and dashes allowed when part of a valid code",
+              "page": 2,
+              "label": "K"
+            },
+            {
+              "column": 12,
+              "name": "Geographic code",
+              "maxLength": 2,
+              "type": "N",
+              "use": null,
+              "value": null,
+              "text": "2 digit code",
+              "page": 2,
+              "label": "L"
+            }
+          ],
+          "repeat": "one per employee"
+        }
+      ],
+      "samples": []
+    }
+  ]
+}

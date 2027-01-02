@@ -1,0 +1,39 @@
+@model TaxAgencyViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="LookbackPeriod">
+    <label asp-for="LookbackPeriod" class="ocat-label">@T["Period"]</label>
+    <div class="ocat-limited">
+        <select asp-for="LookbackPeriod" asp-items="Model.LookbackPeriods" class="form-select">
+            <option value="">@T["The agency assigns the schedule"]</option>
+        </select>
+        <span asp-validation-for="LookbackPeriod" class="text-danger"></span>
+        <span class="hint">@T["The earlier taxes that decide an employer's schedule."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="MonthlyAverage" type="checkbox" class="form-check-input" />
+            <label asp-for="MonthlyAverage" class="form-check-label">@T["The average month counts, not the total"]</label>
+        </div>
+    </div>
+</div>
+
+<p class="text-muted">@T["From the lowest amount up. Leave the amount of the last schedule empty: it is for anything more. Save to get another empty row."]</p>
+<span asp-validation-for="Bands" class="text-danger"></span>
+
+@for (var i = 0; i < Model.Bands.Count; i++)
+{
+    <div class="row g-3 mb-3" data-agency-band>
+        <div class="col-12 col-sm-6 col-lg-4">
+            <label asp-for="Bands[i].UpTo" class="form-label">@T["Taxes up to"]</label>
+            <input asp-for="Bands[i].UpTo" type="number" min="0" step="0.01" class="form-control" />
+        </div>
+        <div class="col-12 col-sm-6 col-lg-4">
+            <label asp-for="Bands[i].Schedule" class="form-label">@T["Schedule"]</label>
+            <select asp-for="Bands[i].Schedule" asp-items="Model.ScheduleNames" class="form-select">
+                <option value="">@T["Not used"]</option>
+            </select>
+        </div>
+    </div>
+}

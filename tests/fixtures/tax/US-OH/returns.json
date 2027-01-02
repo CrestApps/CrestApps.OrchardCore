@@ -1,0 +1,417 @@
+{
+  "jurisdiction": "US-OH",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-oh-bulk-guide-b-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "Bulk Filing Implementation Guide Part B, File Types and Formats",
+      "edition": "file of 01/22/2026, pages marked Revised January 2025",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/Bulk%20Filing%20Guide/BulkFilingImplementationGuideB_OHTAX_01222026.pdf",
+      "sha256": "1c18be9093f97266b1aca4306f10930c74de50a91313210a173d5545249d09a6",
+      "fetched": "2026-12-30",
+      "pages": 70,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-due-dates-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "Ohio and School District Employer Withholding Tax Due Dates, 2025-2026",
+      "edition": "Rev. 3/26",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025-2026%20NYP%20Updates/Due_Dates_2025-2026.pdf",
+      "sha256": "8a38860359aa53804d0e67032c240967abd23fb86ce8f29272ecd2da7bac4ca2",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-oh-guidelines-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "2026 Ohio Employer and School District Withholding Tax Filing Guidelines",
+      "edition": "Rev. 11/25",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025-2026%20NYP%20Updates/2026_OH_Employer_School_District_Withholding_Tax_Filing_Guidelines.pdf",
+      "sha256": "d9d0bfd7ca19115cfc69a52382b9ac88ee1a244cecf3ae872dc3c995796c8f4a",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-oac-4141-11-01",
+      "agency": "Ohio Administrative Code",
+      "title": "Rule 4141-11-01",
+      "edition": "last updated September 10, 2026",
+      "url": "https://codes.ohio.gov/ohio-administrative-code/rule-4141-11-01",
+      "sha256": "751c625b3b8411ea2d3bd483c202033a70c997c7dd022ce95b3f5b1dad8b3ceb",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-small-business-guide-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "2026 Ohio Small Business Tax Guide",
+      "edition": "2026",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/documents/Small_Business_Tax_Guide_2026.pdf",
+      "sha256": "674c0f7b8eb7d86c8dc18fee4d31b33a239ceaf67dddc83e2c53832222c0c896",
+      "fetched": "2026-12-30",
+      "pages": 33,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-ui-new-employers",
+      "agency": "Ohio Department of Job and Family Services",
+      "title": "UI Tax for New Employers",
+      "edition": "web page, read 2026-12-30",
+      "url": "https://jfs.ohio.gov/unemployment-services/for-employers/file-unemployment-taxes/ui-tax-for-new-employers",
+      "sha256": "629e947b9c6b511a47d78b110ff25836b507cf61922e5ead998d01d40429dfae",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-ui-quarterly-page",
+      "agency": "Ohio Department of Job and Family Services",
+      "title": "Filing Quarterly Reports",
+      "edition": "web page, read 2026-12-30",
+      "url": "https://jfs.ohio.gov/unemployment-services/for-employers/file-unemployment-taxes/tax-resources/filing-quarterly-reports",
+      "sha256": "b380177737635c3cd612dfd6252f49d87ffa846f2d258c5fc7d9a463d2eb7815",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "IT 501",
+      "title": "Return for Income Tax Withheld",
+      "kind": "withholding",
+      "edition": null,
+      "period": "quarterly or monthly",
+      "whoFiles": "Employers that withhold Ohio income tax and are not partial-weekly payers",
+      "dueDate": {
+        "rule": "Quarterly payers: the last day of the month after the quarter; monthly payers: the 15th of the following month",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01"
+        }
+      },
+      "electronic": "Required",
+      "linesFrom": "Fields of the bulk filing guide",
+      "lines": [
+        {
+          "number": "WHTotalTax",
+          "label": "Total Ohio tax withheld for the period",
+          "enter": "Zero or more",
+          "calculation": null,
+          "page": 35
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "Printed line numbers not found (the return is in OH|TAX eServices)"
+      ],
+      "cites": [
+        {
+          "source": "us-oh-due-dates-2026",
+          "page": 1,
+          "what": "due dates 2026"
+        },
+        {
+          "source": "us-oh-guidelines-2026",
+          "page": 1,
+          "what": "who files"
+        },
+        {
+          "source": "us-oh-guidelines-2026",
+          "page": 2,
+          "what": "filing frequency"
+        },
+        {
+          "source": "us-oh-bulk-guide-b-2026",
+          "page": 35,
+          "what": "field"
+        }
+      ]
+    },
+    {
+      "form": "IT 941",
+      "title": "Employer's Annual Reconciliation of Income Tax Withheld",
+      "kind": "reconciliation",
+      "edition": null,
+      "period": "yearly",
+      "whoFiles": "Every employer that withholds",
+      "dueDate": {
+        "rule": "January 31 of the following year; 15 days after the business is sold or closed",
+        "dates": {
+          "2026": "2027-02-01"
+        }
+      },
+      "electronic": "Required",
+      "linesFrom": "Fields of the bulk filing guide",
+      "lines": [
+        {
+          "number": "PriorYearPaid",
+          "label": "Payment for, or credit carried over from, the previous year",
+          "enter": "Zero or more",
+          "calculation": null,
+          "page": 36
+        },
+        {
+          "number": "CurrentYearWithheld",
+          "label": "Ohio tax withheld, January to December",
+          "enter": "Twelve amounts",
+          "calculation": null,
+          "page": 36
+        },
+        {
+          "number": "CurrentYearPaid",
+          "label": "Ohio gross payroll, January to December",
+          "enter": "Twelve amounts; the field name says paid, the guide defines it as gross payroll",
+          "calculation": null,
+          "page": 36
+        },
+        {
+          "number": "RefundElect",
+          "label": "Refund of the overpayment requested",
+          "enter": "X; a credit to the next year is not taken",
+          "calculation": null,
+          "page": 38
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-oh-guidelines-2026",
+          "page": 2,
+          "what": "who and when"
+        },
+        {
+          "source": "us-oh-small-business-guide-2026",
+          "page": 11,
+          "what": "closing the business"
+        },
+        {
+          "source": "us-oh-bulk-guide-b-2026",
+          "page": 35,
+          "what": "fields"
+        },
+        {
+          "source": "us-oh-bulk-guide-b-2026",
+          "page": 36,
+          "what": "fields"
+        },
+        {
+          "source": "us-oh-bulk-guide-b-2026",
+          "page": 38,
+          "what": "fields"
+        }
+      ]
+    },
+    {
+      "form": "SD 101",
+      "title": "Return for School District Income Tax Withheld",
+      "kind": "withholding",
+      "edition": null,
+      "period": "quarterly or monthly",
+      "whoFiles": "Employers with employees who live in a taxing school district",
+      "dueDate": {
+        "rule": "As Form IT 501",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01"
+        }
+      },
+      "electronic": "Required",
+      "linesFrom": "Fields of the bulk filing guide",
+      "lines": [
+        {
+          "number": "LocalTaxAmount",
+          "label": "Tax withheld for each school district",
+          "enter": "With the four-digit district number, repeated for each district; zero or more",
+          "calculation": null,
+          "page": 38
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-oh-due-dates-2026",
+          "page": 1,
+          "what": "due dates 2026"
+        },
+        {
+          "source": "us-oh-guidelines-2026",
+          "page": 3,
+          "what": "who files"
+        },
+        {
+          "source": "us-oh-bulk-guide-b-2026",
+          "page": 38,
+          "what": "fields"
+        }
+      ]
+    },
+    {
+      "form": "SD 141",
+      "title": "Annual Reconciliation of School District Income Tax Withheld",
+      "kind": "reconciliation",
+      "edition": null,
+      "period": "yearly",
+      "whoFiles": "Employers that withhold school district income tax",
+      "dueDate": {
+        "rule": "January 31 of the following year; 15 days after the business is sold or closed",
+        "dates": {
+          "2026": "2027-02-01"
+        }
+      },
+      "electronic": "Required",
+      "linesFrom": "Fields of the bulk filing guide",
+      "lines": [
+        {
+          "number": "LocalTaxAmount",
+          "label": "Tax withheld for the year for each school district",
+          "enter": "With the district number",
+          "calculation": null,
+          "page": 39
+        },
+        {
+          "number": "CreditAmount",
+          "label": "Total previously paid for the year for each school district",
+          "enter": "One for each LocalTaxAmount",
+          "calculation": null,
+          "page": 39
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-oh-guidelines-2026",
+          "page": 3,
+          "what": "who files"
+        },
+        {
+          "source": "us-oh-small-business-guide-2026",
+          "page": 11,
+          "what": "when"
+        },
+        {
+          "source": "us-oh-bulk-guide-b-2026",
+          "page": 39,
+          "what": "fields"
+        }
+      ]
+    },
+    {
+      "form": null,
+      "title": "Quarterly contribution and wage report",
+      "kind": "unemployment",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Every employer subject to chapter 4141, also without employees or wages",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter: April 30, July 31, October 31 and January 31; the next business day",
+        "dates": null
+      },
+      "electronic": "Required: The SOURCE; the director may accept other ways",
+      "linesFrom": "The list of the web page; the numbers are ours",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Employee name",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Social Security number",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Number of weeks worked",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Number of covered workers who worked on the 12th of the month for each month of the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Total wages paid during the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Total out-of-state wages paid during the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Employee or officer",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Location Name",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "No form and no upload layout are public; a person can look in The SOURCE"
+      ],
+      "cites": [
+        {
+          "source": "us-oh-ui-quarterly-page",
+          "page": 1,
+          "what": "who, when, how"
+        },
+        {
+          "source": "us-oh-ui-new-employers",
+          "page": 1,
+          "what": "content, due dates"
+        },
+        {
+          "source": "us-oh-oac-4141-11-01",
+          "page": 1,
+          "what": "rule"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "Form IT 942 (quarterly return of electronic funds payers) is not named in the 2026 guides read, so it is not recorded",
+    "2027 due dates not published on the pages read"
+  ]
+}

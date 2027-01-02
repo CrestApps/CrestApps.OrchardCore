@@ -1,0 +1,8 @@
+{
+  "source": "us-il-700t-2027",
+  "cells": 4323,
+  "wageInBracket": null,
+  "rounding": "not stated; amounts are printed to the cent",
+  "page": 5,
+  "notes": "Pages 5-22. status 'all': no filing status. The allowances column is Line 1 of IL-W-4 only; for each Line 2 allowance subtract daily $0.14, weekly $0.95, bi-weekly $1.90, semi-monthly $2.06, monthly $4.13. The booklet does not say which wage of the bracket it used; the cells equal the formula at the middle of the bracket. Only printed amounts are rows: a blank cell means no tax (the formula gives zero or less for every blank cell). Rows with an empty 'to' are the '$X or more' rows: the amount is the tax at 'from', and 4.95% of the wages above 'from' is added."
+}

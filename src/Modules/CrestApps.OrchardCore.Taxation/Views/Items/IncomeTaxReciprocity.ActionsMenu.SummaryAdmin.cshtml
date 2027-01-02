@@ -1,0 +1,3 @@
+@model ShapeViewModel<IncomeTaxReciprocity>
+
+<a asp-action="Delete" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the reciprocity agreement? From the next pay, the state of work withholds even with a certificate on file. To end an agreement from a day on, give it a last day instead."]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

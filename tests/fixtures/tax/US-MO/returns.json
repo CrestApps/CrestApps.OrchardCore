@@ -1,0 +1,337 @@
+{
+  "jurisdiction": "US-MO",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-mo-mo941",
+      "agency": "Missouri Department of Revenue",
+      "title": "Form MO-941, Employer's Return of Income Taxes Withheld",
+      "edition": "Revised 06-2022",
+      "url": "https://dor.mo.gov/forms/MO-941.pdf",
+      "sha256": "ce84f254d56293675f945c53d8bfb6de3872b156521e6d9d6a4a664b97f4a63d",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mo-modes4-2019",
+      "agency": "Missouri Division of Employment Security",
+      "title": "MODES-4, Quarterly Contribution and Wage Report",
+      "edition": "01-19",
+      "url": "https://labor.mo.gov/media/22491/download",
+      "sha256": "27d8d9b074467fb9414d9afeb3f028bd23f25fc155a09611828ac76a326db528",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mo-modes4-instr-2026-11",
+      "agency": "Missouri Division of Employment Security",
+      "title": "MODES-4-5, Instructions for Completing the Missouri Quarterly Contribution and Wage Report",
+      "edition": "11-26",
+      "url": "https://labor.mo.gov/media/21311/download",
+      "sha256": "e8fd9ac5f5748c68165ac7c0a281f749fb95bcf5f7f91474a99e8a446e09f106",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mo-quarterly-reports-page",
+      "agency": "Missouri Department of Labor and Industrial Relations",
+      "title": "Quarterly Reports (web page)",
+      "edition": null,
+      "url": "https://labor.mo.gov/des/employers/quarterly-reports",
+      "sha256": "944a2fe67165e220e594bdc435b257f1be8df71e91b982b1108449c48b19fdf3",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "MO-941",
+      "title": "Employer's Return of Income Taxes Withheld",
+      "kind": "withholding",
+      "edition": "Revised 06-2022",
+      "period": "by filing frequency",
+      "whoFiles": "Every employer with a Missouri withholding account; zero when nothing was withheld",
+      "dueDate": {
+        "rule": "See Form 2414W (not printed on the return)",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Withholding this period",
+          "enter": "All state tax withheld in the period; zero when none",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Compensation deduction",
+          "enter": "The amount kept for paying on time",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Existing credit(s) or overpayment(s)",
+          "enter": "The credit to use for this period",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Balance due",
+          "enter": "",
+          "calculation": "Line 1 - line 2 - line 3",
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Additions to tax",
+          "enter": "Paid late: 5%; filed late: 5% a month, up to 25%",
+          "calculation": "(Line 1 - line 3) x the percentage",
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Interest",
+          "enter": "",
+          "calculation": "(Line 1 - line 3) x the yearly rate / 365 (366 in a leap year) x days late",
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Total amount due or overpaid",
+          "enter": "An overpayment is negative",
+          "calculation": "Line 4 + 5 + 6",
+          "page": 1
+        }
+      ],
+      "rules": [
+        "An amended return needs proof of the change: W-2C, or the payroll ledger when no W-2 was issued [p. 2]"
+      ],
+      "gaps": [
+        "The due dates are in Form 2414W, https://dor.mo.gov/forms/ , which was not read"
+      ],
+      "cites": [
+        {
+          "source": "us-mo-mo941",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-mo-mo941",
+          "page": 2,
+          "what": "instructions"
+        }
+      ]
+    },
+    {
+      "form": "MODES-4",
+      "title": "Quarterly Contribution and Wage Report",
+      "kind": "unemployment",
+      "edition": "01-19, the edition the department offers",
+      "period": "quarterly",
+      "whoFiles": "Every liable employer, also with a 0% rate, reimbursing, or without wages",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter",
+        "dates": null
+      },
+      "electronic": "Required from 50 employees",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Employer name and address",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "MO employer account number",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Calendar quarter",
+          "enter": "And year",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Total wages paid",
+          "enter": "Zero when no wages were paid",
+          "calculation": "The total of item 18 on the report and the continuation sheets",
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Wages paid in excess of the base per worker per year",
+          "enter": "Per worker over the yearly base; wages paid to the worker by a predecessor, and taxable wages reported to another state, count toward the base; no excess of earlier quarters",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Taxable wages",
+          "enter": "Also when zero",
+          "calculation": "Item 4 - item 5",
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Taxes due",
+          "enter": "",
+          "calculation": "Item 6 x your rate",
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Interest assessment due to federal advances",
+          "enter": "Leave blank; the division tells the employer about a federal interest assessment or automation adjustment",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "9",
+          "label": "Interest charges per month if paid after the due date",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Late report penalty charges",
+          "enter": "10% or $100, whichever is greater, after the last day of the month after the due date; 20% or $200 after the last day of the second month",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "11",
+          "label": "Outstanding amounts",
+          "enter": "Any amount outstanding or credit",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "12",
+          "label": "Total payment",
+          "enter": "",
+          "calculation": "Item 7 plus or minus items 8, 9, 10 and 11",
+          "page": 2
+        },
+        {
+          "number": "13",
+          "label": "Number of covered workers",
+          "enter": "Full and part-time workers of each month in the pay period with the 12th; workers on strike in that week are not counted; zero when none",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "14",
+          "label": "Federal ID number",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "15",
+          "label": "Due date of the report and penalty dates",
+          "enter": "Printed",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "16",
+          "label": "SSN",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "17",
+          "label": "First name, middle initial, last name",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "18",
+          "label": "Total wages",
+          "enter": "Gross wages before deductions except federally allowed deductions such as a cafeteria plan; only cash wages for domestic and agricultural workers",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "19",
+          "label": "Multi-state",
+          "enter": "An X when wages were reported to another state in the calendar year",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "20",
+          "label": "Probationary",
+          "enter": "28 consecutive days or less: the first and last day worked",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "21",
+          "label": "Page totals",
+          "enter": "Total number of pages",
+          "calculation": null,
+          "page": 3
+        }
+      ],
+      "rules": [
+        "The taxable wage base is $9,500 for 2025, $9,000 for 2026 and $8,500 for 2027 [us-mo-modes4-instr-2026-11 p. 2]"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-mo-modes4-2019",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-mo-quarterly-reports-page",
+          "page": 1,
+          "what": "due date, electronic filing"
+        },
+        {
+          "source": "us-mo-modes4-instr-2026-11",
+          "page": 1,
+          "what": "who files, items 4 and 5"
+        },
+        {
+          "source": "us-mo-modes4-instr-2026-11",
+          "page": 2,
+          "what": "items 6 to 17"
+        },
+        {
+          "source": "us-mo-modes4-instr-2026-11",
+          "page": 3,
+          "what": "items 18 to 21"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The yearly reconciliation (MO W-3) form refused the download (403); its fields are in the RV record in tests/fixtures/tax/w2-states.json"
+  ]
+}

@@ -1,0 +1,424 @@
+{
+  "jurisdiction": "US-IA",
+  "status": "complete",
+  "gaps": [
+    "The 2026 edition of Form IA W-4 is no longer on the forms page; the certificate below is the 2027 edition. The 2027 table instructions say line numbers may differ on forms before 2026.",
+    "The information page still carries figures for employees with several jobs and nonresident aliens written for 2025 ($15,000, $29,200, $30,000); they were not taken as formula figures."
+  ],
+  "sources": [
+    {
+      "id": "us-ia-formula-2026",
+      "agency": "Iowa Department of Revenue",
+      "title": "Iowa Withholding Formula",
+      "edition": "Effective January 1, 2026; released November 2025",
+      "url": "https://revenue.iowa.gov/media/53/download?inline",
+      "sha256": "690911fa64266dffe9b21eac207220c18762dd4d02a4ca4807eb8ff02c8ca0e2",
+      "fetched": "2026-12-29",
+      "pages": 6,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ia-tables-2026",
+      "agency": "Iowa Department of Revenue",
+      "title": "Iowa Withholding Tables, All Tables (Excel workbook)",
+      "edition": "Effective January 1, 2026; released November 2025",
+      "url": "https://revenue.iowa.gov/media/54/download?inline",
+      "sha256": "be4318f2abec2fb685a144ac26d24c44ba0515befde32057fa7ab6b5da5e092e",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ia-tables-instructions-2026",
+      "agency": "Iowa Department of Revenue",
+      "title": "Iowa Withholding Tables, instructions",
+      "edition": "Effective January 1, 2026; released November 2025",
+      "url": "https://revenue.iowa.gov/media/52/download?inline",
+      "sha256": "a832d8c3a8271e43f9aa43edaf58608c5618f476a4b4c4945ab36c16079a5b07",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ia-formula-2027",
+      "agency": "Iowa Department of Revenue",
+      "title": "Iowa Withholding Formula",
+      "edition": "Effective January 1, 2027; released November 2026",
+      "url": "https://revenue.iowa.gov/media/61/download?inline",
+      "sha256": "f237d4fb3edc162e0db1e40306fe51395f09d17826fbc3dd30dbdcf3eab0ace0",
+      "fetched": "2026-12-29",
+      "pages": 6,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ia-tables-2027",
+      "agency": "Iowa Department of Revenue",
+      "title": "Iowa Withholding Tables, All Tables (Excel workbook)",
+      "edition": "Effective January 1, 2027; released November 2026",
+      "url": "https://revenue.iowa.gov/media/62/download?inline",
+      "sha256": "f202d55d87fb36461c23d2f28c05f9841f842e2e155179a5722641cb541685eb",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ia-tables-instructions-2027",
+      "agency": "Iowa Department of Revenue",
+      "title": "Iowa Withholding Tables, instructions",
+      "edition": "Effective January 1, 2027; released November 2026",
+      "url": "https://revenue.iowa.gov/media/60/download?inline",
+      "sha256": "96c045eebb1cb25b4889a813251fce773ba3045d946c19a83c706aa96e6a6fbd",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ia-w4-2027",
+      "agency": "Iowa Department of Revenue",
+      "title": "2027 IA W-4 Employee Withholding Allowance Certificate (44-019)",
+      "edition": "44-019a, 11/16/2026",
+      "url": "https://revenue.iowa.gov/media/4324/download?inline",
+      "sha256": "8ad980778223bcd255f83ba9b42ca4fbee211a1c7a9ba209cd09d044ec093f99",
+      "fetched": "2026-12-29",
+      "pages": 5,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ia-44-016",
+      "agency": "Iowa Department of Revenue",
+      "title": "Employee's Statement of Nonresidence in Iowa (44-016)",
+      "edition": "10/3/2024",
+      "url": "https://revenue.iowa.gov/media/2318/download?inline",
+      "sha256": "f4799154b7224566621bd5dd5265d19a4fa779f2b13ae92dc54b126d85f451be",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2024-10-03",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ia-web-info",
+      "agency": "Iowa Department of Revenue",
+      "title": "Iowa Withholding Tax Information",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.iowa.gov/taxes/tax-guidance/withholding-tax/iowa-withholding-tax-information",
+      "sha256": "db67cf45fba75d8afed3891c9b2609ca7e3563a444b4e5cba6827aa5c484fb8d",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ia-web-due-dates",
+      "agency": "Iowa Department of Revenue",
+      "title": "Filing Frequency & Return Due Dates",
+      "edition": "as served 2026-12-29",
+      "url": "https://revenue.iowa.gov/taxes/file-my-taxes/business-taxes/filing-frequency-return-due-dates",
+      "sha256": "250da91677701640c5a5bb02cf2bc0bb17ea1f0aaa927ae7d82414e8b58e679b",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-ia-formula-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "T1 = G - D: the gross taxable wages of the pay period less the deduction of the pay period for the filing status [p. 1-2]",
+        "T2 = T1 x 3.80% (R) [p. 3]",
+        "T3 = T2 - (W / P): W is the total allowance amount in dollars on the IA W-4 from 2024 on, or the number of allowances x $40 on one from 2023 or earlier; P is the number of pay periods in a year [p. 3]",
+        "T4 = T3 + A: add the additional amount asked for on the IA W-4 [p. 3]",
+        "Other pay periods: annual wages = wages x periods, steps 1 to 3 with the annual amounts, divide T3 by the periods, then add A [p. 3-4]"
+      ],
+      "statuses": [
+        "other: 'Other' on a 2024 or later form, or married filing jointly whose spouse also has earned income, or no status given; 'Single (or married but legally separated)' or missing on a 2023 or earlier form",
+        "head-of-household: 'Head of Household' on a 2024 or later form",
+        "married: 'Married filing jointly or qualified surviving spouse' with 'No' or nothing for the spouse's earned income; 'Married' on a 2023 or earlier form"
+      ],
+      "figures": {
+        "rate": {
+          "value": 0.038,
+          "page": 3
+        },
+        "deduction": {
+          "other": {
+            "daily": 50,
+            "weekly": 250,
+            "biweekly": 500,
+            "semimonthly": 541.67,
+            "monthly": 1083.33,
+            "annual": 13000,
+            "page": 2
+          },
+          "head-of-household": {
+            "daily": 75,
+            "weekly": 375,
+            "biweekly": 750,
+            "semimonthly": 812.5,
+            "monthly": 1625,
+            "annual": 19500,
+            "page": 2
+          },
+          "married": {
+            "daily": 100,
+            "weekly": 500,
+            "biweekly": 1000,
+            "semimonthly": 1083.33,
+            "monthly": 2166.67,
+            "annual": 26000,
+            "page": 2
+          }
+        },
+        "allowancePerCountOn2023OrEarlierForm": {
+          "value": 40,
+          "page": 3
+        },
+        "payPeriods": {
+          "daily": 260,
+          "weekly": 52,
+          "biweekly": 26,
+          "semimonthly": 24,
+          "monthly": 12,
+          "annual": 1,
+          "page": 3
+        }
+      },
+      "brackets": {
+        "other": [
+          {
+            "over": 0,
+            "rate": 0.038
+          }
+        ],
+        "head-of-household": [
+          {
+            "over": 0,
+            "rate": 0.038
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0.038
+          }
+        ],
+        "_page": 3
+      },
+      "noCertificate": "Withhold at an allowance amount of zero [Iowa Withholding Tax Information page, citing rule 701-307.3(3)a]; a missing status uses the 'other' deduction [p. 2].",
+      "supplemental": "If federal tax is withheld at a flat rate, Iowa tax is withheld at 3.8%; if the payment is included with regular wages, the two are combined and the tables or formula are used [Iowa Withholding Tax Information page, rule 701-307.2(1)c].",
+      "rounding": "Not stated in the formula. The ten examples of each year carry the full amounts through the steps and round only the result to the cent (2027 example 3: 1,325.96 x 3.80% - 160 / 26 = 44.2326, printed 44.23). The published tables differ: every cell matches only when T2 is rounded to the cent before the allowance is subtracted, which moves some cells by 0.01. The table instructions say the amounts are 'rounded to the nearest cent'.",
+      "extraNotes": [
+        "The formula does not say what to do when T3 is below zero; the tables show 0."
+      ]
+    },
+    {
+      "source": "us-ia-formula-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "T1 = G - D: the gross taxable wages of the pay period less the deduction of the pay period for the filing status [p. 1-2]",
+        "T2 = T1 x 3.80% (R) [p. 3]",
+        "T3 = T2 - (W / P): W is the total allowance amount in dollars on the IA W-4 from 2024 on, or the number of allowances x $40 on one from 2023 or earlier; P is the number of pay periods in a year [p. 3]",
+        "T4 = T3 + A: add the additional amount asked for on the IA W-4 [p. 3]",
+        "Other pay periods: annual wages = wages x periods, steps 1 to 3 with the annual amounts, divide T3 by the periods, then add A [p. 3]"
+      ],
+      "statuses": [
+        "other: 'Other' on a 2024 or later form, or married filing jointly whose spouse also has earned income, or no status given; 'Single (or married but legally separated)' or missing on a 2023 or earlier form",
+        "head-of-household: 'Head of Household' on a 2024 or later form",
+        "married: 'Married filing jointly or qualified surviving spouse' with 'No' or nothing for the spouse's earned income; 'Married' on a 2023 or earlier form"
+      ],
+      "figures": {
+        "rate": {
+          "value": 0.038,
+          "page": 3
+        },
+        "deduction": {
+          "other": {
+            "daily": 51.54,
+            "weekly": 257.69,
+            "biweekly": 515.38,
+            "semimonthly": 558.33,
+            "monthly": 1116.67,
+            "annual": 13400,
+            "page": 2
+          },
+          "head-of-household": {
+            "daily": 77.4,
+            "weekly": 387.02,
+            "biweekly": 774.04,
+            "semimonthly": 838.54,
+            "monthly": 1677.08,
+            "annual": 20125,
+            "page": 2
+          },
+          "married": {
+            "daily": 103.08,
+            "weekly": 515.38,
+            "biweekly": 1030.77,
+            "semimonthly": 1116.67,
+            "monthly": 2233.33,
+            "annual": 26800,
+            "page": 2
+          }
+        },
+        "allowancePerCountOn2023OrEarlierForm": {
+          "value": 40,
+          "page": 3
+        },
+        "payPeriods": {
+          "daily": 260,
+          "weekly": 52,
+          "biweekly": 26,
+          "semimonthly": 24,
+          "monthly": 12,
+          "annual": 1,
+          "page": 3
+        }
+      },
+      "brackets": {
+        "other": [
+          {
+            "over": 0,
+            "rate": 0.038
+          }
+        ],
+        "head-of-household": [
+          {
+            "over": 0,
+            "rate": 0.038
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0.038
+          }
+        ],
+        "_page": 3
+      },
+      "noCertificate": "Withhold at an allowance amount of zero [Iowa Withholding Tax Information page, citing rule 701-307.3(3)a]; a missing status uses the 'other' deduction [p. 2].",
+      "supplemental": "If federal tax is withheld at a flat rate, Iowa tax is withheld at 3.8%; if the payment is included with regular wages, the two are combined and the tables or formula are used [Iowa Withholding Tax Information page, rule 701-307.2(1)c].",
+      "rounding": "Not stated in the formula. The ten examples of each year carry the full amounts through the steps and round only the result to the cent (2027 example 3: 1,325.96 x 3.80% - 160 / 26 = 44.2326, printed 44.23). The published tables differ: every cell matches only when T2 is rounded to the cent before the allowance is subtracted, which moves some cells by 0.01. The table instructions say the amounts are 'rounded to the nearest cent'.",
+      "extraNotes": [
+        "The formula does not say what to do when T3 is below zero; the tables show 0."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "IA W-4 (44-019)",
+    "edition": "2027 (11/16/2026)",
+    "source": "us-ia-w4-2027",
+    "fields": [
+      {
+        "name": "FilingStatus",
+        "label": "Filing Status",
+        "kind": "choice",
+        "values": [
+          "Other (Including Single)",
+          "Head of Household",
+          "Qualifying Surviving Spouse",
+          "Married Filing Jointly"
+        ]
+      },
+      {
+        "name": "SpouseHasEarnedIncome",
+        "label": "If Married Filing Jointly, does your spouse also have earned income?",
+        "kind": "bool"
+      },
+      {
+        "name": "PersonalAllowances",
+        "label": "1. Personal allowances",
+        "kind": "amount"
+      },
+      {
+        "name": "DependentAllowances",
+        "label": "2. Allowances for dependents. You may claim $40 for each dependent you claim on your Iowa income tax return",
+        "kind": "amount"
+      },
+      {
+        "name": "ItemizedAllowances",
+        "label": "3. Allowances for itemized deductions",
+        "kind": "amount"
+      },
+      {
+        "name": "AdjustmentAllowances",
+        "label": "4. Allowances for adjustments to income",
+        "kind": "amount"
+      },
+      {
+        "name": "DependentCareAllowances",
+        "label": "5. Allowances for child and dependent care credit",
+        "kind": "amount"
+      },
+      {
+        "name": "PersonalExemptionCredit",
+        "label": "6. Personal exemption credit allowed for federal purposes",
+        "kind": "amount"
+      },
+      {
+        "name": "TotalAllowances",
+        "label": "7. Total allowances. Add lines 1 through 6",
+        "kind": "amount"
+      },
+      {
+        "name": "AdditionalAmount",
+        "label": "8. Additional amount, if any, you want deducted each pay period",
+        "kind": "amount"
+      },
+      {
+        "name": "Exempt",
+        "label": "If you do not expect to owe any Iowa income tax and have a right to a full refund of ALL income tax withheld, enter \"EXEMPT\" here, and the year effective here",
+        "kind": "bool"
+      },
+      {
+        "name": "ExemptMilitarySpouse",
+        "label": "Check this box if you are claiming an exemption from Iowa income tax as a military spouse",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": "The exempt claim names the year it is effective; to claim exemption next year, a new W-4 is due on or before February 15. Nonresidents may not claim it [IA W-4 p. 1-2].",
+    "olderForms": "A form from 2023 or earlier stays valid: count of allowances x $40, statuses 'Single (or married but legally separated)' and 'Married' [formula p. 2-3]."
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages of nonresidents working in Iowa at the same rate as for residents. Railroad, airline and trucking employees in interstate commerce who work in another state too: not withheld for nonresidents [information page].",
+    "reciprocity": [
+      {
+        "state": "US-IL",
+        "certificate": "44-016 Employee's Statement of Nonresidence in Iowa (Illinois residents working in Iowa); Illinois Form IL-W-5-NR for Iowa residents working in Illinois",
+        "page": "information page"
+      }
+    ],
+    "residentCredit": "Not stated, apart from the Illinois agreement: wages of an Iowa resident working in Illinois are taxed only by Iowa [information page].",
+    "convenience": null
+  },
+  "pretax": "Withholding generally follows federal wages. 'Certain payments made by the employer into employee retirement plans or for employee health insurance' are not wages [formula p. 1; information page]. Section 125 and HSA are not named.",
+  "returns": {
+    "forms": [
+      "Quarterly return (44-095, filed electronically): every employer, each quarter",
+      "Filing frequency: quarterly under $6,000 a year, monthly from $6,000 to $120,000, semimonthly above $120,000 [information page]",
+      "Monthly filers: two monthly payments and a quarterly return each quarter; semimonthly filers: six semimonthly payments and a quarterly return [information page]"
+    ],
+    "dueDates": "Quarterly return and payment: last day of the month after the quarter. Monthly payments (first two months of a quarter): the 15th of the following month. Semimonthly payments: the 25th for the 1st to 15th, the 10th of the following month for the rest [due dates page].",
+    "w2": "W-2s and 1099s with Iowa withholding are filed electronically by February 15; nothing to file when no Iowa tax was withheld [information page]."
+  },
+  "check": {
+    "cells": 62370,
+    "matched": 62370,
+    "examples": 56,
+    "matchedExamples": 56,
+    "differences": [],
+    "notes": [
+      "Cells: T2 rounded to the cent, then the allowance share, then the result to the cent. Without that middle rounding 27416 of 31328 cells (2026) and 24181 of 31042 (2027) match and the rest differ by 0.01. Formula examples: rounded only at the end (20 of 20). With the middle rounding five of the 2027 examples (3, 4, 5, 9, 10) would differ by 0.01. Table examples: last amount of the column plus 3.80% of the excess (36 of 36).",
+      "All six pay periods of both workbooks were compared, not only the CSV files kept here (2026: 31328 cells, 2027: 31042)."
+    ]
+  }
+}

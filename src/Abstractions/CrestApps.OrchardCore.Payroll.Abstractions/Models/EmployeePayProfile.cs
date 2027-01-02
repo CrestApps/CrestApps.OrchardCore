@@ -44,10 +44,51 @@ public sealed class EmployeePayProfile : CatalogItem, IModifiedUtcAwareModel
     public bool Tipped { get; set; }
 
     /// <summary>
+    /// Gets or sets the occupation codes of the person's tips on a year's statement, such as a W-2's box 14b: up to two
+    /// of three digits, with 000 for an occupation whose tips don't qualify.
+    /// </summary>
+    public IList<string> TippedOccupationCodes { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether the federal overtime rule doesn't cover the person, though their overtime is paid because a
+    /// state, a contract or the employer asks for it: none of it is reported as qualified overtime.
+    /// </summary>
+    public bool ExemptFromFederalOvertime { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the person does farm work, whose federal taxes are deposited and filed apart from those of
+    /// other employees (Form 943 in the United States).
+    /// </summary>
+    public bool FarmWorker { get; set; }
+
+    /// <summary>
+    /// Gets or sets the code of the person's job in the Standard Occupational Classification, such as 43-3031, for a state
+    /// whose quarterly wage report asks for it, such as Alaska's.
+    /// </summary>
+    public string OccupationCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the code of the area the person works in, from the state's own list, for a state whose quarterly wage
+    /// report asks for it, such as Alaska's.
+    /// </summary>
+    public string WorkAreaCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the person's gender, for a state whose quarterly wage report asks for it, such as Vermont's.
+    /// </summary>
+    public PayProfileGender Gender { get; set; }
+
+    /// <summary>
     /// Gets or sets whether a contractor's payments are withheld on (the agency said so); a contractor with no tax id on
     /// file is withheld on anyway.
     /// </summary>
     public bool BackupWithholding { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a contractor withheld on is withheld on from the first payment of a year, instead of from the
+    /// one that reaches the year's reporting amount: the payer had to report the year before, or withheld then.
+    /// </summary>
+    public bool WithholdFromFirstPayment { get; set; }
 
     /// <summary>
     /// Gets or sets the person's tax id, protected; only its last characters show.
@@ -68,6 +109,24 @@ public sealed class EmployeePayProfile : CatalogItem, IModifiedUtcAwareModel
     /// Gets or sets the home address, for taxes and forms.
     /// </summary>
     public Address HomeAddress { get; set; }
+
+    /// <summary>
+    /// Gets or sets where the person lived from each day on, when a move matters to taxes: the one in effect on a day
+    /// comes before <see cref="HomeAddress"/>. Empty when the person never moved.
+    /// </summary>
+    public IList<PayrollResidence> Residences { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the state whose unemployment insurance covers the person, such as US-NV, or <see langword="null"/> to
+    /// go by where they work. The legal test asks where the work is localized, based and directed from.
+    /// </summary>
+    public string UnemploymentJurisdiction { get; set; }
+
+    /// <summary>
+    /// Gets or sets the tax programs the person is approved to be exempt from, such as US-WA-LTC for private long-term
+    /// care insurance.
+    /// </summary>
+    public IList<string> ExemptPrograms { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the work site, a site team whose jurisdictions apply to the work.
@@ -95,6 +154,11 @@ public sealed class EmployeePayProfile : CatalogItem, IModifiedUtcAwareModel
     public DateOnly? RetroPayFrom { get; set; }
 
     /// <summary>
+    /// Gets or sets the hires of the person that were reported to the state's directory of new hires.
+    /// </summary>
+    public IList<NewHireReport> NewHireReports { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets whether the person is paid.
     /// </summary>
     public PayProfileStatus Status { get; set; } = PayProfileStatus.Active;
@@ -108,6 +172,47 @@ public sealed class EmployeePayProfile : CatalogItem, IModifiedUtcAwareModel
     /// Gets or sets when it last changed.
     /// </summary>
     public DateTime? ModifiedUtc { get; set; }
+
+    /// <summary>
+    /// Gets where the person lived on a day.
+    /// </summary>
+    /// <param name="day">The day.</param>
+    /// <returns>The address, or <see langword="null"/>.</returns>
+    public Address HomeAddressOn(DateOnly day)
+        => Residences is { Count: > 0 }
+            ? Residences.Where(residence => residence.FirstDay <= day).OrderByDescending(residence => residence.FirstDay).FirstOrDefault()?.Address ?? HomeAddress
+            : HomeAddress;
+
+    /// <summary>
+    /// Records a move: the address becomes the home address, and the one before it is kept for the days before the move.
+    /// </summary>
+    /// <param name="address">The new address.</param>
+    /// <param name="firstDay">The first day the person lives there, or <see langword="null"/> to correct the address on file.</param>
+    public void MoveTo(Address address, DateOnly? firstDay)
+    {
+        Residences ??= [];
+
+        if (firstDay is not { } day)
+        {
+            // A correction: the latest residence takes it, for every day it covers.
+            if (Residences.OrderByDescending(residence => residence.FirstDay).FirstOrDefault() is { } latest)
+            {
+                latest.Address = address;
+            }
+
+            HomeAddress = address;
+
+            return;
+        }
+
+        if (Residences.Count == 0 && HomeAddress is not null)
+        {
+            Residences.Add(new PayrollResidence { Address = HomeAddress });
+        }
+
+        Residences = [.. Residences.Where(residence => residence.FirstDay != day), new PayrollResidence { FirstDay = day, Address = address }];
+        HomeAddress = Residences.OrderByDescending(residence => residence.FirstDay).First().Address;
+    }
 
     /// <summary>
     /// Gets the election of a jurisdiction in effect on a day.

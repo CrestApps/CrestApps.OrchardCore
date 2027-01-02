@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Currencies;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Reports;
@@ -193,7 +194,7 @@ public sealed class PayrollSummaryReport : PayrollReportBase, IReport
         }
 
         var rows = statements
-            .SelectMany(statement => statement.Lines.Select(line => (statement.Currency, Line: line)))
+            .SelectMany(statement => statement.Lines.Where(line => !line.IsRecordOnly).Select(line => (statement.Currency, Line: line)))
             .GroupBy(entry => (entry.Line.Type, entry.Line.Payer, Name: entry.Line.Description ?? entry.Line.TaxCode ?? entry.Line.PayCodeId, entry.Currency))
             .OrderBy(group => group.Key.Type)
             .ThenBy(group => group.Key.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -258,7 +259,7 @@ public sealed class CashRequirementReport : PayrollReportBase, IReport
             Day(run.PayDate, context),
             employers.GetValueOrDefault(run.EmployerId) ?? run.EmployerId,
             run.Number,
-            run.Status.ToString(),
+            PayRunTitles.StatusName(run.Status, S),
             Money(run.Totals.Net, null),
             Money(run.Totals.EmployerTaxes, null),
             Money(run.Totals.EmployerContributions, null),

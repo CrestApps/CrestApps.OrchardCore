@@ -526,7 +526,7 @@ The built-in provider (`IncomeTaxRulesProvider`) works out the `IncomeTaxRule`s 
 | --- | --- |
 | `Jurisdiction`, `CollectedBy` | Any level; another agency that collects it (a province's tax the CRA collects is `CA-ON` collected by `CA`). |
 | `ByPlaceOfWork` | Match the jurisdiction by where the person works (Canada's province of employment), never where they live: with no place of work in the country known, a rule below the country applies nowhere and the result warns. |
-| `ExceptJurisdictions` | People it doesn't apply to (`CA-QC` for the Canada Pension Plan). |
+| `ExceptJurisdictions` | People it doesn't apply to (`CA-QC` for the Canada Pension Plan). On a country's tax that isn't by place of work, the places whose own tax replaces it: the pay for work done there isn't taxed once the payer is registered there (`US-PR` and the other territories for `US-FIT`). |
 | `Category`, `IncomeKinds`, `Payer` | The income taxed, the kinds of income, who pays. |
 | `Source` | The kind of rule, chosen in **Add income tax rule** and fixed afterwards; it decides which fields the editor shows (see below). |
 | `Method` with `Rate`, `FixedAmount`, `TaxTableId` | A Taxation calculation method, or a country's withholding method with its `Tables` and `Parameters`. |
@@ -536,6 +536,7 @@ The built-in provider (`IncomeTaxRulesProvider`) works out the `IncomeTaxRule`s 
 | `ElectionsFrom` | The jurisdiction whose election the rule reads instead of its own, such as `US-MI` for `US-MI-DETROIT`. |
 | `ExemptionAllowance` | For a flat rate rule: each `Exemptions` claimed on the election (of `ElectionsFrom`, or its own jurisdiction; none when that election is exempt) lowers a year's income by this amount, so the tax is the rate on the period's income less a period's share of the exemptions, never below zero. It doesn't take the election's exemption or extra withholding. |
 | `DeductedTaxCodes` | For a withholding method that deducts the employee's other taxes of the same pay, such as the state certificate method's Social Security and Medicare. |
+| `CreditedTaxCodes` | For Form W-4 withholding: the employee's taxes of the same pay taken off the tax, never below zero (the Northern Mariana Islands' wage and salary tax off their income tax). |
 | `WageBase`, `WageThreshold` | The most income taxed in a year; only the year's income above an amount (a second tier). |
 | `YearlyExemption` | An amount never taxed, taken off each pay in proportion to the periods of a year, cut to cents. |
 | `YearlyMaximum` | The most tax in a year. |
@@ -550,6 +551,18 @@ Contributions and flat taxes are worked out first, then withholding methods that
 ### Verifying rules
 
 The **Income tax rules** list shows a **Verified** or **Not verified** badge on each rule, and **Verify** in a row's actions marks it checked by the signed-in user now (`IncomeTaxRulesController.Verify`, with an optional `source`). Verifying needs **Verify income tax rules** (`TaxationPermissions.VerifyIncomeTaxRules`, security critical, Administrator by default). Any change to a rule clears the mark: `IncomeTaxRuleHandler` keeps `VerifiedBy`, `VerifiedUtc` and `VerificationSource` only when the values handed to the manager carry `VerifiedUtc` (the Verify action, or a recipe or deployment plan of a rule verified where it was exported); an edit on the page or an import without it clears them. The mark is informational only and never blocks a calculation.
+
+### Hear when a rule is saved
+
+`IIncomeTaxRuleObserver.SavedAsync(rule, added)` runs after a rule was added or changed on a page, by a recipe or by a deployment plan. Register an observer with `TryAddEnumerable` as a scoped service. Payroll uses one to look for pay the rule applies to. An observer adds no check to a rule.
+
+### Rules that end
+
+`IIncomeTaxRulesEndingService.ListAsync` finds the tax codes whose last version ends within 45 days (`IncomeTaxRulesEndingService.NoticeDays`), or ended already, with no version for the next day, when somebody needs the tax the day after. A rule with **Ends for good** (`EndsForGood`) is left out. Who needs a tax comes from `IIncomeTaxPayerSource`: a module that pays income registers one (`NeedsAsync(rule, payDate)`), as Payroll does for its employers' registrations; without one nothing is ever said to end.
+
+- `IIncomeTaxRuleRecipeFinder` looks through the site's recipes for an `IncomeTaxRules` step with a version of the tax for the next day, so the page can name the recipe and link to **Payroll tax updates**, where its rules are added. It never adds them by itself.
+- **Income tax rules that end** (`IncomeTaxRulesEndingBackgroundTask`, once a day) sends the notification type `TaxRulesEnding` (`TaxationConstants.TaxRulesEndingNotificationType`, with Notifications on) to everyone with **Manage income tax rules**, once for each tax and last day.
+- The `IncomeTaxRulesEnding` view component shows the same as a banner, and nothing when no rule ends. The **Income tax rules** and Payroll's **Pay runs** pages show it; another module invokes it by name.
 
 ### Rule sources
 
@@ -589,9 +602,9 @@ An `IIncomeTaxWithholdingMethod` declares its tables (optional ones with `Requir
 | Pack | Election forms | Methods | Recipe |
 | --- | --- | --- | --- |
 | United States Income Tax | Form W-4 (`US`), state withholding certificate (`US-*`) | `UnitedStatesFormW4` (Publication 15-T percentage method), `UnitedStatesStateCertificate` (a state's annualized method) | `IncomeTaxUnitedStatesFederal2026`, `IncomeTaxUnitedStatesFederal2027` |
-| Canada Income Tax | TD1 (`CA`), provincial TD1 (`CA-*`), TP-1015.3 (`CA-QC`) | `CanadaFederal` and `CanadaProvincial` (CRA T4127, Option 1, with the bonus method), `QuebecTP1015` (Revenu Québec TP-1015.F) | `IncomeTaxCanada2026` |
+| Canada Income Tax | TD1 (`CA`), provincial TD1 (`CA-*`), TP-1015.3 (`CA-QC`) | `CanadaFederal` and `CanadaProvincial` (CRA T4127, Option 1, with the bonus method), `QuebecTP1015` (Revenu Québec TP-1015.F) | `IncomeTaxCanada2026`, `IncomeTaxCanada2027` |
 
-The Canada recipe ships every province and territory, the July 1, 2026 changes for British Columbia, Newfoundland and Labrador and Prince Edward Island, CPP and CPP2 with the basic exemption, EI with the employer's 1.4 times, and in Quebec QPP, QPP2, QPIP and the reduced EI rate. A province's own items are parameters of its rule: a basic amount that falls with net income (Manitoba, Yukon), Alberta's supplemental credit, Yukon's employment credit, Ontario's surtax, health premium table and tax reduction, and British Columbia's tax reduction. The bracket tables carry small fixed amounts so the progressive method gives exactly R × A − K with the CRA's rounded constants.
+The Canada recipes ship every province and territory (2026 with the July 1 changes for British Columbia, Newfoundland and Labrador and Prince Edward Island), CPP and CPP2 with the basic exemption, EI with the employer's 1.4 times, and in Quebec QPP, QPP2, QPIP and the reduced EI rate. A province's own items are parameters of its rule: a basic amount that falls with net income (Manitoba, Yukon), Alberta's supplemental credit, Yukon's employment credit, Ontario's surtax, health premium table and tax reduction, and British Columbia's tax reduction. Both methods withhold on a bonus at a flat rate when the year's pay with it is at or below `LumpSumThreshold`, and by the year a person paid commissions estimated on Form TD1X (`CommissionRemuneration` and `CommissionExpenses` on the `CA` election; the contributions of that year come from the rule's `PensionExemption`, `SecondPensionRate`, `SecondPensionMaximum`, `EiRate`, `EiQuebecRate` and `QpipRate`). The bracket tables carry small fixed amounts so the progressive method gives exactly R × A − K with the CRA's rounded constants.
 
 ### United States: state and local taxes
 
@@ -629,9 +642,86 @@ A city or other local tax is a flat rate rule of its own jurisdiction. Michigan'
   "Category": "IncomeTax", "Payer": "Employee", "EffectiveFrom": "2026-01-01" }
 ```
 
-A resident of a taxing city pays only its resident rate; anyone else who works in a taxing city pays its nonresident rate; with neither, no city tax. The payer must be registered in the city's jurisdiction (or the rule names `CollectedBy`). A contribution such as Massachusetts' paid family and medical leave is a flat rate rule of category `SocialInsurance` with its wage base. Payroll resolves the home jurisdictions from the home address (`US-MI-DETROIT` for a Detroit address) and the work jurisdictions from the work site team or the employer.
+A resident of a taxing city pays only its resident rate; anyone else who works in a taxing city pays its nonresident rate; with neither, no city tax. To withhold for both cities, as Michigan's do, leave out the group and give the resident rule a `ResidentCredit` of `Difference` with its `ResidentCreditMaximumShare`, as the shipped rules have. The payer must be registered in the city's jurisdiction (or the rule names `CollectedBy`). A contribution such as Massachusetts' paid family and medical leave is a flat rate rule of category `SocialInsurance` with its wage base. Payroll resolves the home jurisdictions from the home address (`US-MI-DETROIT` for a Detroit address) and the work jurisdictions from the work site team or the employer.
 
-Form W-4's election adds **Nonresident alien** (`UnitedStatesIncomeTax.Fields.NonresidentAlien`): for a form from 2020 or later, the rule's `NonresidentAlienAddition` parameter (`UnitedStatesIncomeTax.NonresidentAlienAddition`, 16,100 in the 2026 recipe, from Publication 15-T) is added to the year's wages before withholding.
+Form W-4's election adds **Nonresident alien** (`UnitedStatesIncomeTax.Fields.NonresidentAlien`): for a form from 2020 or later, the rule's `NonresidentAlienAddition` parameter (`UnitedStatesIncomeTax.NonresidentAlienAddition`, 16,100 in the 2026 recipe, from Publication 15-T) is added to the year's wages before withholding. The same rule has `QualifiedOvertime.Hours` (40) and `QualifiedOvertime.Premium` (0.5), which Payroll uses for Form W-2's code TT; a site that updates gets them on the federal rules it has.
+
+### United States: shipped state and local rules
+
+Each state and year is a recipe, `income-tax-us-{state}-{year}.recipe.json`, with the state's income tax, unemployment insurance, disability, paid leave, other wage taxes and local taxes. The user manual's [Payroll tax coverage](../user-manual/finance/payroll-tax-coverage.md) lists them.
+
+**A state's formula is data.** The method `UnitedStatesStateFormula` (`UnitedStatesStateFormulaWithholdingMethod`) works out a year: wages times the periods, less deductions and allowances, on brackets or one rate, plus amounts added, less credits, and back to a period with the state's rounding. Every amount is a parameter named in `UnitedStatesStateFormulaKeys`, and a parameter's name can end with a filing status or certificate code (`StandardDeduction.C`). A state never has code of its own. With `ReadsFederalForm`, a person without the state's own certificate is withheld on by the federal Form W-4; `FederalExemption` follows its exempt claim too, and `DeductionReplacesStandard` lets the state certificate's deduction, zero included, replace the standard one (Colorado's DR 0004).
+
+**Certificates.** The withholding certificates are records (`IncomeTaxCertificate`: `Jurisdiction`, `Name`, `Fields`, `ExemptionEndsMonth`, `ExemptionEndsDay`, `EffectiveFrom`, `EffectiveTo`), edited under **Commerce > Taxation > Withholding certificates**, with the form's own lines, statuses and codes. The recipes `payroll-tax-certificates-us.recipe.json` and `payroll-tax-certificates-canada.recipe.json` add them when the country's feature is turned on or updated, and keep what the site changed. The `IncomeTaxCertificates` recipe and deployment step carries them. Read the lines of a day with `IIncomeTaxCertificateManager.GetElectionsAsync`, never by the options alone.
+
+**Fields of a rule added for the states:**
+
+| Field | Use |
+| --- | --- |
+| `SupplementalRates`, `SupplementalBasis` | A flat rate for each kind of supplemental pay (New York's bonus rate), and how supplemental pay without a flat rate is withheld on: with the pay of the period (`Period`), with a year of the regular pay when it is paid apart (`Year`), on its own (`Alone`), or always with a year of the regular pay and the year's earlier supplemental pay (`YearToDate`, for Massachusetts' surtax). |
+| `ResidentCredit` | What the home state withholds from someone the state of work withholds on: its whole tax (`None`), what its tax is over the other one (`Difference`), or nothing on those wages (`NotWithheld`). On a city's rule, it is about another city of the same state. |
+| `ResidentCreditMaximumShare` | The most of the home's tax, as a percent of it, that `Difference` takes off (50 in Michigan's cities, whose residents get credit up to the city's own nonresident rate). When the work of a period was done in several places, `Difference` takes off at most the home's tax on the part done where the other tax is. |
+| `NewPayerValue` | The rate of an employer the agency hasn't assigned one, with `PayerValue`. |
+| `MinimumEmployees`, `MaximumEmployees` | The employer sizes the rule is for, counted from `IncomeTaxPayerFacts.Employees`. |
+| `Program` | A program a person can be exempt from, or an employer can have its own plan for. |
+| `HourlyAmount`, `WeeklyAmount`, `WeeklyMaximum`, `MonthlyAmount`, `MonthlyThreshold`, `QuarterlyAmount` | Amounts by the hour, week (a city's service fee; the parameter `WeeklyAmount/12` has the amount the city prints for a period of the year), month (a head tax) and quarter. |
+| `EndsForGood` | The tax was abolished, so no later rule is expected. |
+| `SourceId`, `SourcePage`, `Evidence` | The document the figures were read from, and how far they were compared with it (`Entered`, `Compared`, `Checked`, `Reviewed`). A change made on the site sets it back. |
+
+**Contributions owed for some months.** A rule with `ProratedByMonths` is owed from the month of `ContributionsFrom` to the month of `ContributionsTo` on the person's election (`ContributionMonths`): its `YearlyMaximum` and `WageThreshold` are those months' part of the year's, and nothing is taken outside them. `ThresholdIncomeOf` names the taxes whose income of the year the threshold then counts. `MaximumSharedWith` names taxes on the same earnings that count toward the maximum, each turned into this rule's rate: CPP and QPP, for a person who moves in the year.
+
+**Places.** `IncomeTaxRequest.Places` splits a pay by where it was earned, each with its jurisdictions, share and hours. A rule by place of work is worked out on its share. `UnemploymentJurisdiction` names the one state whose unemployment insurance covers the person.
+
+**Reciprocity.** The agreements between states are records (`IncomeTaxReciprocity`: `Home`, `Work`, `Certificate`, `EffectiveFrom`, `EffectiveTo`), edited under **Commerce > Taxation > Reciprocity agreements**. United States Income Tax adds the 60 agreements between states from the recipe `payroll-tax-reciprocity-us.recipe.json` when it is turned on or updated, and keeps what the site changed. The `IncomeTaxReciprocity` recipe and deployment step carries them. An agreement applies by pay date, on its first and last day too. With the certificate on file (`ReciprocityCertificate` on the election of the state of work), only the home state withholds.
+
+**Taxes by code.** A place that has no address of its own (a Pennsylvania school district, an Indiana county) has its rate or amount in the rule's parameters by code: `LocalRate` and its resident and nonresident variants. The person's codes are `LocalCode` and `WorkLocalCode` on the state's election (`IncomeTaxLocalCodes`). A missing or unknown code is the problem `NoLocalCode`.
+
+**Wages a state counts differently.** `Income`, `SupplementalIncome` and the year's amounts can have the key `{Category}@{Jurisdiction}`, such as `IncomeTax@US-PA`. A rule of that jurisdiction reads it before the category's.
+
+#### Taxes that weren't calculated
+
+The taxes a site is expected to have rules for are records (`IncomeTaxCoverage`: `TaxCode`, `Jurisdiction`, `CollectedBy`, `Category`, `ByPlaceOfWork`, `ExceptJurisdictions`, `Optional`, `HasUnlistedPlaces`, `EffectiveFrom`, `EffectiveTo`), edited under **Commerce > Taxation > Expected taxes**. United States Income Tax adds 258 from the recipe `payroll-tax-expected-us.recipe.json` and Canada Income Tax adds 33 from `payroll-tax-expected-canada.recipe.json`, when they are turned on or updated, and they keep what the site changed. The `IncomeTaxCoverage` recipe and deployment step carries them. A tax with a first day is asked for from that pay date on.
+
+A country pack calls `services.AddIncomeTaxCountry("US")`. When the site has no expected tax of that country, the pay stops with the problem `NoExpectedTaxes`: an empty list never reads as no taxes.
+
+A registered payer with none of a covered tax's rules in effect gets an `IncomeTaxProblem` in `IncomeTaxResult.Problems` (`RuleEnded`, `NoRuleForJurisdiction`, `NoPayerValue`, `NoPlaceOfWork`, `NoLocalCode`, `NoHours`, `TableNotInEffect`), and Payroll stops the pay. A coverage marked `Optional` only warns. **Commerce** → **Taxation** → **Payroll tax coverage** (`PayrollTaxCoverageReport`) shows the same for a whole year.
+
+#### Payroll tax updates
+
+**Commerce** → **Taxation** → **Payroll tax updates** (`IncomeTaxUpdatesController`, `ShippedIncomeTaxRuleCatalog`, `ShippedIncomeTaxComparison`) compares the shipped recipes with the site's rules by id and adds what is missing. It replaces a rule that differs only when someone checks it. The jurisdictions listed first come from every `IIncomeTaxJurisdictionProvider`; Payroll's gives those of its employers.
+
+The same page offers the **lists of records** modules add from recipes: withholding certificates, expected taxes, reciprocity agreements, tax agencies and holidays, garnishment limits, state pay rules, tipped occupations, new hire rules, file layouts and local tax codes. Each is an `IShippedTaxRecordSource` and is listed for a person with the permission of its own page. A record is found by the recipe's `ItemId`, and every member the recipe writes is compared. To offer a list of your own, call `AddShippedTaxRecords` in the startup that adds its migration:
+
+```csharp
+services.AddShippedTaxRecords<TaxAgency, ITaxAgencyManager>(new ShippedTaxRecordsOptions<TaxAgency>
+{
+    Id = "tax-agencies-us",
+    Name = LocalizationSource.Create<TaxAgenciesStartup>("Tax agencies (United States)"),
+    Permission = PayrollPermissions.ManagePaySetup,
+    ModuleId = typeof(TaxAgenciesStartup).Assembly.GetName().Name,
+    RecipeFileNames = ["payroll-tax-agencies-us.recipe.json"],
+    StepName = PayrollConstants.TaxAgenciesRecipeStepName,
+    EntriesName = "Agencies",
+    NameOf = (_, agency) => agency.Name,
+});
+```
+
+#### Where the figures come from
+
+- `tests/fixtures/tax/{jurisdiction}` holds the figures with their document and page (`facts.json`, `programs.json`, `local.json`), the amounts agencies print (`cells.csv`, `tables.json`) and their worked examples (`examples.json`). `sources.json` is the register of documents.
+- `utilities/payroll-tax/build_state_recipes.py` writes the recipes from them. Never edit a state recipe by hand.
+- The tests compare every printed amount with what the engine calculates, and list each exception with its reason.
+- To add a year or a change, follow `docs/engineering/payroll/new-tax-year.md`. For checks with cases the builder never sees, see `docs/engineering/payroll/tax-cases.md`.
+
+Known limits:
+
+- Pennsylvania's local services tax isn't caught up when a year's pay first passes the exemption amount.
+- The quarterly payroll minimum of Newark and Jersey City isn't checked: an employer under it deletes the rule.
+- Kentucky's city and county fees aren't credited against each other, and Brandenburg's and Irvington's, which exempt all of a low year's pay, have no rule.
+- Ohio's municipal taxes have no rates. `HasUnlistedPlaces` on an expected tax, such as Kentucky's income tax, marks the states where a place without a rule or an expected tax gets a warning.
+- Washington workers' compensation takes one hourly rate for each employer, not one for each risk class.
+- When a state's rate notice has parts no rule names, include them in the assigned rate.
+- An unemployment tax the company doesn't owe is an assigned rate of 0, not a missing rule.
 
 ## Tax forms
 
@@ -642,6 +732,7 @@ Form W-4's election adds **Nonresident alien** (`UnitedStatesIncomeTax.Fields.No
 - **Fields** (`TaxFormField`: `Number`, `Label`, `Level` `Recipient` or `Filing`, `Formula`, `AddToFiling`, `AcceptsReportedAmounts`, `Print`). A recipient field is worked out from one recipient's records; a filing field from every reported recipient's, after the totals of the recipient fields added up on the filing. `TaxFormFormulas.Compile` orders the fields by what their formulas read and refuses a cycle, an unknown field or function, two fields of one number at one level, a filing field numbered like a totaled recipient field, and aggregates. `TaxFormHandler` runs it when a form is saved or imported.
 - **Formulas** are Orchard Core's Data Pipelines formula language (`ExpressionCompiler`, with the built-in functions), over a row whose slot 0 holds a `TaxFormFormulaContext` (the form, the period, the services, the recipients so far and the source's `Data`) and whose other slots hold the fields. Every form can call `VALUE`, `TOTAL`, `RECIPIENTS`, `ISACCOUNT`, `FILINGYEAR` and `FILINGQUARTER` (`TaxFormFunctions`).
 - **Sources.** A module that prepares forms registers a source, `services.AddTaxFormSource(name, displayName, description, reportedAmountsLabel)` or `services.AddTaxFormSource(new TaxFormSource(...) { HasRecipients = false, HasPeriod = false, RequiresJurisdiction = false })` for a source whose forms have only filing fields, no period of their own and an optional jurisdiction (the editor then hides the recipients, the statement and the period, and `TaxFormHandler` refuses a recipient field), and its functions, `services.AddTaxFormFunctions<T>()`: an `ITaxFormFunctionProvider` whose `Source` names it (or `null` for every form). A form's formulas see the built-ins, every form's functions and its source's (`TaxFormFunctionCatalog.For(source)`), never data pipelines or reports. A function reads what the source handed it with `TaxFormFormulaContext.DataOf<T>(context)`. The source can keep settings on the form (`form.Put(settings)`) and add a card to the editor with a `DisplayDriver<TaxForm>`.
+- **Checks of a source's own settings.** `ITaxFormValidator`, registered with `TryAddEnumerable`, checks what a source's module keeps on a form, such as Payroll's due months and day. The form handler runs it, so the editor, a recipe and a deployment plan follow the same rules.
 - **Working a form out.** The source builds `TaxFormRecipientInput`s (what each recipient's formulas read, plus a tag of its own) and what the filing reads, and calls `TaxFormEvaluator.Evaluate`, with `ReportedAmount` for fields that accept reported amounts (pay codes, for Payroll). The result has the recipients reported (each recipient's condition, `RecipientCondition`, or any field not zero), the filing's fields and the notes of the failed checks. The source stores the filing in its own record.
 - **Usage.** `services.AddTaxFormUsage<T>()` (`ITaxFormUsage`) tells the page what uses a form, such as Payroll's filings: a used form keeps its name and is turned off rather than deleted.
 - **Seeding from a recipe.** `TaxFormRecipeSeeder.SeedAsync(moduleId, recipeFileName)` adds the forms of a module's tax forms recipe (its `Recipes` folder) that a site doesn't have yet, by name, without running the recipe's other steps. A feature's data migration calls it, so turning the feature on, or updating a site that had it on, gives the forms; Payroll's country features and Tax Returns use it.
@@ -847,13 +938,13 @@ The **Tax E-Filing** feature (`CrestApps.OrchardCore.Taxation.EFiling`) files do
 
 | Interface | Registration | Responsibility |
 | --- | --- | --- |
-| `IEFileTargetProvider` (`TargetType`, `FindAsync`, `CanFileAsync`, `AcceptedAsync`) | `services.AddEFileTargetProvider<T>()` | Describes a kind of document as an `EFileTarget` (with `NotFileableReason` when it can't be filed now), checks who may file it, and marks it filed once accepted. Tax returns (`TaxReturn`) are built in: a return must be `Ready` and its period over (in the site's time zone), and needs `FileTaxReturns` |
-| `IEFileFormat` (`Name`, `DisplayName`, `CanWrite`, `WriteAsync(target, submission)`) | `services.AddEFileFormat<T>()` | Writes a target into an `EFilePayload`; its `Problems` stop the submission. The submission, not saved yet, carries the `Options` chosen and `IsTest`. `TaxReturnJson` writes any return as JSON and needs the registration number |
+| `IEFileTargetProvider` (`TargetType`, `FindAsync`, `CanFileAsync`, `AcceptedAsync`) | `services.AddEFileTargetProvider<T>()` | Describes a kind of document as an `EFileTarget` (with `NotFileableReason` when it can't be filed now), checks who may file it, and marks it filed once accepted. Tax returns (`TaxReturn`) are built in: a return must be `Ready` and its period over (in the site's time zone), and needs `FileTaxReturns`. `EFileTarget.Url` is the page people work on the document, where filing it brings them back. `EFileTarget.IsPrivate` makes the download of its files ask for the password first, for a document with names and pay. The page of another kind of document shows the card by invoking the `EFiling` view component with `targetType` and `targetId`; payroll filings do (see [Payroll](payroll.md#electronic-filing-and-combined-returns)) |
+| `IEFileFormat` (`Name`, `DisplayName`, `CanFileByHand`, `CanWrite`, `WriteAsync(target, submission)`) | `services.AddEFileFormat<T>()` | Writes a target into an `EFilePayload`; its `Problems` stop the submission. The submission, not saved yet, carries the `Options` chosen and `IsTest`. `TaxReturnJson` writes any return as JSON and needs the registration number. A format only one provider reads returns `false` from `CanFileByHand`, so no manual channel is offered for it ([TaxBandits](taxbandits.md) does) |
 | `IEFileTransport` (`Name`, `DisplayName`, `IsManual`, `SupportsTestSubmissions`, `CanSend`, `SendAsync`, `CheckAsync`) | `services.AddEFileTransport<T>()` | Sends the file and asks for the agency's answer. A channel with `SupportsTestSubmissions` sends a submission marked `IsTest` to the agency's test system. `Manual` hands over the file to download; the person records the answer |
 
 `IEFilingService.SubmitAsync(request, user)` takes an `EFileSubmissionRequest`: the `Target`, the `Format` and `Transport` names, `IsTest`, and the `Options` for the format and the channel, kept on the submission. The `SubmitAsync(target, format, transport, user)` extension sends no options and no test. It refuses a test through a channel that takes none, a target already accepted (a test's acceptance does not count) or with a submission waiting, builds the file, sends it (a channel that throws leaves the submission `Failed`), and records the answer; `CheckAsync` asks a channel that is not manual; `RecordAnswerAsync(submission, accepted, confirmationNumber, filedOn, message, user)` records the answer to a manual submission. An accepted submission marks the document filed through its target provider (for a return, `MarkFiledAsync` with the confirmation number and the channel's name); when that fails, the submission stays `Submitted`. The **Tax e-filing acknowledgements** background task asks the channels for the answers to up to 50 submissions every 15 minutes.
 
-**Test submissions.** An agency's acceptance testing (a state's ATS, for example) answers *accepted* without filing anything. A submission marked `IsTest`, asked for on the submit form or set by a channel whose `EFileTransportResult.IsTest` says it sent the file to a test system, is recorded with the agency's answer and confirmation number, but its acceptance never calls the target provider: the return stays ready to file, and a test the agency accepted does not stop the real submission.
+**Test submissions.** An agency's acceptance testing (a state's ATS, for example) answers *accepted* without filing anything. A submission marked `IsTest`, asked for on the submit form or set by a channel whose `EFileTransportResult.IsTest` says it sent the file to a test system, is recorded with the agency's answer and confirmation number, but its acceptance never calls the target provider: the return stays ready to file, and a test the agency accepted, or never answered, does not stop the real submission.
 
 **The submit form.** The **Electronic filing** card's form is built through `IDisplayManager<EFileSubmissionRequest>`. E-Filing's driver edits the format and channel and, when a channel offered takes tests, the **Test submission** box; a pack adds a display driver that edits its own choices into `request.Options` (such as whether the agency debits the payment and on which day), checking `request.Target` so they show only for its documents. The format reads them in `WriteAsync` and the channel in `SendAsync`, from `submission.Options`.
 

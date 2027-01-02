@@ -1,0 +1,88 @@
+@model GarnishmentLimitViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Type">
+    <label asp-for="Type" class="ocat-label">@T["Kind"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Type" class="form-select">
+            <option value="Support">@T["Support (child or spousal)"]</option>
+            <option value="FederalTaxLevy">@T["Federal tax levy"]</option>
+            <option value="StateTaxLevy">@T["State tax levy"]</option>
+            <option value="Bankruptcy">@T["Bankruptcy"]</option>
+            <option value="StudentLoan">@T["Student loan"]</option>
+            <option value="Creditor">@T["Creditor"]</option>
+            <option value="Other">@T["Other"]</option>
+        </select>
+        <span asp-validation-for="Type" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="FirstDay">
+    <label asp-for="FirstDay" class="ocat-label">@T["First day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="FirstDay" class="form-control" type="date" />
+        <span asp-validation-for="FirstDay" class="text-danger"></span>
+        <span class="hint">@T["An order takes the limit in effect on its own first day. Leave it empty when the limit always applied."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="LastDay">
+    <label asp-for="LastDay" class="ocat-label">@T["Last day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="LastDay" class="form-control" type="date" />
+        <span asp-validation-for="LastDay" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty while the limit applies."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="LimitPercent">
+    <label asp-for="LimitPercent" class="ocat-label">@T["Limit (% of disposable earnings)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="LimitPercent" class="form-control" type="number" min="0" max="100" step="0.01" />
+        <span asp-validation-for="LimitPercent" class="text-danger"></span>
+        <span class="hint">@T["The most the orders may take. Leave it empty for no percent limit."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="LimitPercentWithDependents">
+    <label asp-for="LimitPercentWithDependents" class="ocat-label">@T["Limit with another spouse or child (%)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="LimitPercentWithDependents" class="form-control" type="number" min="0" max="100" step="0.01" />
+        <span asp-validation-for="LimitPercentWithDependents" class="text-danger"></span>
+        <span class="hint">@T["For support orders, when the person supports a spouse or child the order doesn't cover."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ArrearsPoints">
+    <label asp-for="ArrearsPoints" class="ocat-label">@T["Added for old arrears (points)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ArrearsPoints" class="form-control" type="number" min="0" max="100" step="0.01" />
+        <span asp-validation-for="ArrearsPoints" class="text-danger"></span>
+        <span class="hint">@T["For support orders that collect support more than 12 weeks overdue."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ProtectedWeeklyAmount">
+    <label asp-for="ProtectedWeeklyAmount" class="ocat-label">@T["Pay left each week"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ProtectedWeeklyAmount" class="form-control" type="number" min="0" step="0.01" />
+        <span asp-validation-for="ProtectedWeeklyAmount" class="text-danger"></span>
+        <span class="hint">@T["The orders never take pay below this much a week, such as 30 times the federal minimum wage. Leave it empty for no such rule."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Priority">
+    <label asp-for="Priority" class="ocat-label">@T["Order of withholding"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Priority" class="form-control" type="number" min="1" />
+        <span asp-validation-for="Priority" class="text-danger"></span>
+        <span class="hint">@T["The kind with the lowest number is withheld first."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Source">
+    <label asp-for="Source" class="ocat-label">@T["Official document"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Source" class="form-control" />
+        <span asp-validation-for="Source" class="text-danger"></span>
+        <span class="hint">@T["Its id in the source register."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="SourcePage">
+    <label asp-for="SourcePage" class="ocat-label">@T["Page"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SourcePage" class="form-control" />
+        <span asp-validation-for="SourcePage" class="text-danger"></span>
+    </div>
+</div>

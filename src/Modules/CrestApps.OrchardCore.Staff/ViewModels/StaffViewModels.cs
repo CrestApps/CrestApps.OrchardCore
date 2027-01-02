@@ -269,6 +269,8 @@ public class StaffPickerViewModel
 
     public string InitialItemsJson { get; set; }
 
+    public bool IncludeInactive { get; set; }
+
     public bool SmallButton { get; set; }
 
     public bool Required { get; set; }

@@ -1,0 +1,571 @@
+{
+  "name": "PayrollCanadaEmployerLevies",
+  "displayName": "Canada Payroll: employer levies of the provinces",
+  "description": "Adds the payroll taxes only the employer pays to a province, for an employer registered in it: the employer health taxes of Ontario (CA-ON), British Columbia (CA-BC), Manitoba (CA-MB) and Newfoundland and Labrador (CA-NL), and Quebec's contributions related to labour standards and to the workforce skills development fund (CA-QC), with a yearly form for each health tax. It holds no rate and no exemption: enter each year's from the province's notice or guide under Canada on the employer, or pay runs for people of that province stop. Where a levy counts only part of each person's yearly pay, such as Quebec's for labour standards, enter that maximum as the wage base of its rule.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "canada",
+    "employer health tax",
+    "levies"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax.Canada",
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll",
+        "CrestApps.OrchardCore.Payroll.Canada"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4ed6v6wwyf5tm0nkg8ewz3sg43",
+          "TaxCode": "CA-ON-EHT",
+          "Name": "Ontario Employer Health Tax",
+          "Jurisdiction": "CA-ON",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "PayerValue": "Rate"
+        },
+        {
+          "ItemId": "4h16wgmh24q1yka1fyj5th8t1n",
+          "TaxCode": "CA-BC-EHT",
+          "Name": "British Columbia Employer Health Tax",
+          "Jurisdiction": "CA-BC",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "PayerValue": "Rate"
+        },
+        {
+          "ItemId": "4pv5avwazffsr0fr0cyf6cekg6",
+          "TaxCode": "CA-MB-HEL",
+          "Name": "Manitoba Health and Post Secondary Education Tax Levy (employer)",
+          "Jurisdiction": "CA-MB",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "PayerValue": "Rate"
+        },
+        {
+          "ItemId": "44va9teab91pa61rmayqr7dbvt",
+          "TaxCode": "CA-NL-HAPSET",
+          "Name": "Newfoundland and Labrador Health and Post Secondary Education Tax (employer)",
+          "Jurisdiction": "CA-NL",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "PayerValue": "Rate"
+        },
+        {
+          "ItemId": "47sjm7dqtz6xfbd1xd31aqrfvn",
+          "TaxCode": "CA-QC-LS",
+          "Name": "Quebec contribution related to labour standards (employer)",
+          "Jurisdiction": "CA-QC",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "PayerValue": "Rate"
+        },
+        {
+          "ItemId": "4nf2vm7015mvxn6r6am6jc52am",
+          "TaxCode": "CA-QC-WSDRF",
+          "Name": "Quebec workforce skills development fund (employer)",
+          "Jurisdiction": "CA-QC",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "PayerValue": "Rate"
+        }
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "CA-ON-EHT",
+          "DisplayName": "Ontario employer health tax return (yearly)",
+          "Description": "What the year's payroll owes of the Ontario Employer Health Tax: the payroll of people who work in Ontario, less the exemption, at the rate entered on the employer's Canada card, with what the pays accrued, the payments recorded and what is left. The agency's own return is filed on its site.",
+          "Source": "Payroll",
+          "Jurisdiction": "CA-ON",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "Checks": [
+            {
+              "Condition": "LEVY('CA-ON-EHT', 'Rate') >= 0",
+              "Note": "The employer has no figures for the Ontario Employer Health Tax in this year: enter them under Canada on the employer. Until then the amount due is what the pays accrued."
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "Payroll",
+              "Label": "Payroll of people who work in Ontario",
+              "Level": "Filing",
+              "Formula": "TAXABLE('CA-ON-EHT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Exemption",
+              "Label": "Exemption",
+              "Level": "Filing",
+              "Formula": "LEVY('CA-ON-EHT', 'Exemption')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Rate",
+              "Label": "Rate (percent)",
+              "Level": "Filing",
+              "Formula": "LEVY('CA-ON-EHT', 'Rate')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Credit",
+              "Label": "Taken off the levy",
+              "Level": "Filing",
+              "Formula": "LEVY('CA-ON-EHT', 'Credit')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Due",
+              "Label": "Levy due for the year",
+              "Level": "Filing",
+              "Formula": "LEVYDUE('CA-ON-EHT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Accrued",
+              "Label": "Levy accrued on the pays",
+              "Level": "Filing",
+              "Formula": "TAX('CA-ON-EHT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Difference",
+              "Label": "Due over accrued (below zero when too much was accrued)",
+              "Level": "Filing",
+              "Formula": "[Due] - [Accrued]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Paid",
+              "Label": "Payments recorded",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('CA-ON')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Balance",
+              "Label": "Left to pay (below zero when overpaid)",
+              "Level": "Filing",
+              "Formula": "[Due] - [Paid]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            }
+          ],
+          "Statement": null,
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": null,
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "CA-BC-EHT",
+          "DisplayName": "British Columbia employer health tax return (yearly)",
+          "Description": "What the year's payroll owes of the British Columbia Employer Health Tax: the payroll of people who work in British Columbia, less the exemption, at the rate entered on the employer's Canada card, with what the pays accrued, the payments recorded and what is left. The agency's own return is filed on its site.",
+          "Source": "Payroll",
+          "Jurisdiction": "CA-BC",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "Checks": [
+            {
+              "Condition": "LEVY('CA-BC-EHT', 'Rate') >= 0",
+              "Note": "The employer has no figures for the British Columbia Employer Health Tax in this year: enter them under Canada on the employer. Until then the amount due is what the pays accrued."
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "Payroll",
+              "Label": "Payroll of people who work in British Columbia",
+              "Level": "Filing",
+              "Formula": "TAXABLE('CA-BC-EHT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Exemption",
+              "Label": "Exemption",
+              "Level": "Filing",
+              "Formula": "LEVY('CA-BC-EHT', 'Exemption')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Rate",
+              "Label": "Rate (percent)",
+              "Level": "Filing",
+              "Formula": "LEVY('CA-BC-EHT', 'Rate')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Credit",
+              "Label": "Taken off the levy",
+              "Level": "Filing",
+              "Formula": "LEVY('CA-BC-EHT', 'Credit')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Due",
+              "Label": "Levy due for the year",
+              "Level": "Filing",
+              "Formula": "LEVYDUE('CA-BC-EHT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Accrued",
+              "Label": "Levy accrued on the pays",
+              "Level": "Filing",
+              "Formula": "TAX('CA-BC-EHT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Difference",
+              "Label": "Due over accrued (below zero when too much was accrued)",
+              "Level": "Filing",
+              "Formula": "[Due] - [Accrued]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Paid",
+              "Label": "Payments recorded",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('CA-BC')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Balance",
+              "Label": "Left to pay (below zero when overpaid)",
+              "Level": "Filing",
+              "Formula": "[Due] - [Paid]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            }
+          ],
+          "Statement": null,
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": null,
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "CA-MB-HEL",
+          "DisplayName": "Manitoba health and education levy return (yearly)",
+          "Description": "What the year's payroll owes of the Manitoba Health and Post Secondary Education Tax Levy: the payroll of people who work in Manitoba, less the exemption, at the rate entered on the employer's Canada card, with what the pays accrued, the payments recorded and what is left. The agency's own return is filed on its site.",
+          "Source": "Payroll",
+          "Jurisdiction": "CA-MB",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "Checks": [
+            {
+              "Condition": "LEVY('CA-MB-HEL', 'Rate') >= 0",
+              "Note": "The employer has no figures for the Manitoba Health and Post Secondary Education Tax Levy in this year: enter them under Canada on the employer. Until then the amount due is what the pays accrued."
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "Payroll",
+              "Label": "Payroll of people who work in Manitoba",
+              "Level": "Filing",
+              "Formula": "TAXABLE('CA-MB-HEL')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Exemption",
+              "Label": "Exemption",
+              "Level": "Filing",
+              "Formula": "LEVY('CA-MB-HEL', 'Exemption')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Rate",
+              "Label": "Rate (percent)",
+              "Level": "Filing",
+              "Formula": "LEVY('CA-MB-HEL', 'Rate')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Credit",
+              "Label": "Taken off the levy",
+              "Level": "Filing",
+              "Formula": "LEVY('CA-MB-HEL', 'Credit')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Due",
+              "Label": "Levy due for the year",
+              "Level": "Filing",
+              "Formula": "LEVYDUE('CA-MB-HEL')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Accrued",
+              "Label": "Levy accrued on the pays",
+              "Level": "Filing",
+              "Formula": "TAX('CA-MB-HEL')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Difference",
+              "Label": "Due over accrued (below zero when too much was accrued)",
+              "Level": "Filing",
+              "Formula": "[Due] - [Accrued]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Paid",
+              "Label": "Payments recorded",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('CA-MB')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Balance",
+              "Label": "Left to pay (below zero when overpaid)",
+              "Level": "Filing",
+              "Formula": "[Due] - [Paid]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            }
+          ],
+          "Statement": null,
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": null,
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "CA-NL-HAPSET",
+          "DisplayName": "Newfoundland and Labrador health and education tax return (yearly)",
+          "Description": "What the year's payroll owes of the Newfoundland and Labrador Health and Post Secondary Education Tax: the payroll of people who work in Newfoundland and Labrador, less the exemption, at the rate entered on the employer's Canada card, with what the pays accrued, the payments recorded and what is left. The agency's own return is filed on its site.",
+          "Source": "Payroll",
+          "Jurisdiction": "CA-NL",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "Checks": [
+            {
+              "Condition": "LEVY('CA-NL-HAPSET', 'Rate') >= 0",
+              "Note": "The employer has no figures for the Newfoundland and Labrador Health and Post Secondary Education Tax in this year: enter them under Canada on the employer. Until then the amount due is what the pays accrued."
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "Payroll",
+              "Label": "Payroll of people who work in Newfoundland and Labrador",
+              "Level": "Filing",
+              "Formula": "TAXABLE('CA-NL-HAPSET')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Exemption",
+              "Label": "Exemption",
+              "Level": "Filing",
+              "Formula": "LEVY('CA-NL-HAPSET', 'Exemption')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Rate",
+              "Label": "Rate (percent)",
+              "Level": "Filing",
+              "Formula": "LEVY('CA-NL-HAPSET', 'Rate')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Credit",
+              "Label": "Taken off the levy",
+              "Level": "Filing",
+              "Formula": "LEVY('CA-NL-HAPSET', 'Credit')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Due",
+              "Label": "Levy due for the year",
+              "Level": "Filing",
+              "Formula": "LEVYDUE('CA-NL-HAPSET')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Accrued",
+              "Label": "Levy accrued on the pays",
+              "Level": "Filing",
+              "Formula": "TAX('CA-NL-HAPSET')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Difference",
+              "Label": "Due over accrued (below zero when too much was accrued)",
+              "Level": "Filing",
+              "Formula": "[Due] - [Accrued]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Paid",
+              "Label": "Payments recorded",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('CA-NL')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "Balance",
+              "Label": "Left to pay (below zero when overpaid)",
+              "Level": "Filing",
+              "Formula": "[Due] - [Paid]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            }
+          ],
+          "Statement": null,
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": null,
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

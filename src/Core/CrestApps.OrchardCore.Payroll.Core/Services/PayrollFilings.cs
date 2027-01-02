@@ -1,13 +1,13 @@
-using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.Data.YesSql.Indexes;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Payroll.Core.Indexes;
 using CrestApps.OrchardCore.Payroll.Core.TaxForms;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
@@ -19,7 +19,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
-using OrchardCore.Notifications.Models;
 using YesSql;
 using YesSql.Indexes;
 using YesSql.Services;
@@ -266,289 +265,6 @@ public sealed class PayrollFilingManager : CatalogManager<PayrollFiling>, IPayro
 }
 
 /// <summary>
-/// Checks deposits: an employer, a jurisdiction, a period, an amount above zero and the day it was paid.
-/// </summary>
-public sealed class TaxDepositHandler : CatalogEntryHandlerBase<TaxDeposit>
-{
-    private readonly IClock _clock;
-
-    internal readonly IStringLocalizer S;
-
-    /// <summary>Initializes a new instance of the <see cref="TaxDepositHandler"/> class.</summary>
-    /// <param name="clock">The clock.</param>
-    /// <param name="stringLocalizer">The string localizer.</param>
-    public TaxDepositHandler(IClock clock, IStringLocalizer<TaxDepositHandler> stringLocalizer)
-    {
-        _clock = clock;
-        S = stringLocalizer;
-    }
-
-    /// <inheritdoc />
-    public override Task InitializingAsync(InitializingContext<TaxDeposit> context, CancellationToken cancellationToken = default)
-    {
-        CatalogDeploymentSerializer.Populate(context.Model, context.Data);
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public override Task InitializedAsync(InitializedContext<TaxDeposit> context, CancellationToken cancellationToken = default)
-    {
-        context.Model.CreatedUtc = _clock.UtcNow;
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public override Task UpdatingAsync(UpdatingContext<TaxDeposit> context, CancellationToken cancellationToken = default)
-    {
-        CatalogDeploymentSerializer.Populate(context.Model, context.Data);
-        context.Model.ModifiedUtc = _clock.UtcNow;
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public override Task ValidatingAsync(ValidatingContext<TaxDeposit> context, CancellationToken cancellationToken = default)
-    {
-        var deposit = context.Model;
-
-        if (string.IsNullOrEmpty(deposit.EmployerId) || string.IsNullOrEmpty(deposit.Jurisdiction))
-        {
-            context.Result.Fail(new ValidationResult(S["A deposit is of an employer's taxes to a jurisdiction."], [nameof(TaxDeposit.Jurisdiction)]));
-        }
-
-        if (deposit.PeriodStart == default || deposit.PeriodEnd < deposit.PeriodStart)
-        {
-            context.Result.Fail(new ValidationResult(S["Give the period the deposit pays."], [nameof(TaxDeposit.PeriodStart)]));
-        }
-
-        if (deposit.Amount <= 0)
-        {
-            context.Result.Fail(new ValidationResult(S["The amount is more than zero."], [nameof(TaxDeposit.Amount)]));
-        }
-
-        if (deposit.PaidOn == default)
-        {
-            context.Result.Fail(new ValidationResult(S["Give the day the deposit was made."], [nameof(TaxDeposit.PaidOn)]));
-        }
-
-        return Task.CompletedTask;
-    }
-}
-
-/// <summary>
-/// Stamps filings; a filed filing never changes again except to be marked amended.
-/// </summary>
-public sealed class PayrollFilingHandler : CatalogEntryHandlerBase<PayrollFiling>
-{
-    private readonly IClock _clock;
-
-    /// <summary>Initializes a new instance of the <see cref="PayrollFilingHandler"/> class.</summary>
-    /// <param name="clock">The clock.</param>
-    public PayrollFilingHandler(IClock clock)
-    {
-        _clock = clock;
-    }
-
-    /// <inheritdoc />
-    public override Task InitializingAsync(InitializingContext<PayrollFiling> context, CancellationToken cancellationToken = default)
-    {
-        CatalogDeploymentSerializer.Populate(context.Model, context.Data);
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public override Task InitializedAsync(InitializedContext<PayrollFiling> context, CancellationToken cancellationToken = default)
-    {
-        context.Model.CreatedUtc = _clock.UtcNow;
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public override Task UpdatingAsync(UpdatingContext<PayrollFiling> context, CancellationToken cancellationToken = default)
-    {
-        CatalogDeploymentSerializer.Populate(context.Model, context.Data);
-        context.Model.ModifiedUtc = _clock.UtcNow;
-
-        return Task.CompletedTask;
-    }
-}
-
-/// <summary>
-/// Works out the tax liabilities of an employer: the tax lines (both sides) of its final statements, grouped by
-/// jurisdiction and group (withholding, unemployment) into the periods of the registration's deposit schedule
-/// (unemployment by quarter), with the deposits recorded and the due date of each. Reversals count with their pay date.
-/// </summary>
-public sealed class TaxLiabilityService : ITaxLiabilityService
-{
-    private readonly PayStatementStore _statements;
-    private readonly IEmployerManager _employers;
-    private readonly ITaxDepositManager _deposits;
-
-    /// <summary>Initializes a new instance of the <see cref="TaxLiabilityService"/> class.</summary>
-    /// <param name="statements">The statements.</param>
-    /// <param name="employers">The employers.</param>
-    /// <param name="deposits">The deposits.</param>
-    public TaxLiabilityService(PayStatementStore statements, IEmployerManager employers, ITaxDepositManager deposits)
-    {
-        _statements = statements;
-        _employers = employers;
-        _deposits = deposits;
-    }
-
-    /// <inheritdoc />
-    public async Task<IReadOnlyList<TaxLiabilityPeriod>> ListAsync(string employerId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
-    {
-        var employer = await _employers.FindByIdAsync(employerId, cancellationToken);
-
-        if (employer is null)
-        {
-            return [];
-        }
-
-        var fromDay = PayrollFilingDays.Day(from);
-        var toDay = PayrollFilingDays.Day(to);
-        var statements = (await _statements.ListAsync(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay, cancellationToken))
-            .Where(statement => statement.Status is not PayStatementStatus.Draft);
-        var periods = new Dictionary<string, TaxLiabilityPeriod>(StringComparer.Ordinal);
-
-        foreach (var statement in statements)
-        {
-            foreach (var line in statement.Lines.Where(line => line.Type == PayLineType.Tax && !string.IsNullOrEmpty(line.Jurisdiction)))
-            {
-                // A tax another jurisdiction's agency collects is owed to that agency, with its own taxes.
-                var jurisdiction = string.IsNullOrEmpty(line.RemittedTo) ? line.Jurisdiction : line.RemittedTo;
-                var group = line.TaxCategory switch
-                {
-                    IncomeTaxCategories.Unemployment => TaxLiabilityGroups.Unemployment,
-
-                    // Withheld from a contractor's payments: not a payroll tax, deposited and filed on its own.
-                    IncomeTaxCategories.ContractorWithholding => TaxLiabilityGroups.NonPayrollWithholding,
-                    _ => TaxLiabilityGroups.Withholding,
-                };
-                var schedule = group == TaxLiabilityGroups.Unemployment
-                    ? DepositSchedules.Quarterly
-                    : employer.Registrations.FirstOrDefault(registration => string.Equals(registration.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(registration.DepositFrequency))?.DepositFrequency ?? DepositSchedules.Monthly;
-                var (start, end, due) = Period(schedule, statement.PayDate);
-                var period = new TaxLiabilityPeriod { EmployerId = employerId, Jurisdiction = jurisdiction, Group = group, Schedule = schedule, PeriodStart = start, PeriodEnd = end, DueDate = due, Currency = statement.Currency };
-
-                if (!periods.TryGetValue(period.Key, out var existing))
-                {
-                    periods[period.Key] = existing = period;
-                }
-
-                if (line.Payer == PayLinePayer.Employer)
-                {
-                    existing.EmployerTaxes += line.Amount;
-                }
-                else
-                {
-                    existing.EmployeeTaxes += line.Amount;
-                }
-            }
-        }
-
-        foreach (var deposit in await _deposits.ListAsync(employerId, from, to.AddYears(1), cancellationToken))
-        {
-            var match = periods.Values.FirstOrDefault(period => string.Equals(period.Jurisdiction, deposit.Jurisdiction, StringComparison.OrdinalIgnoreCase) && period.Group == deposit.Group && period.PeriodStart == deposit.PeriodStart);
-
-            if (match is not null)
-            {
-                match.Deposited += deposit.Amount;
-            }
-        }
-
-        return [.. periods.Values.OrderBy(period => period.DueDate).ThenBy(period => period.Jurisdiction, StringComparer.Ordinal)];
-    }
-
-    /// <summary>
-    /// Gets the liability period of a pay date under a deposit schedule, and its due date: monthly by the 15th of the
-    /// next month; semi-weekly, Wednesday to Friday by the next Wednesday and Saturday to Tuesday by the next Friday;
-    /// quarterly by the last day of the month after the quarter, or by its 15th (Canada); twice a month by the 25th and
-    /// the next 10th; four times a month by the third working day after each part; yearly by the last day of January.
-    /// Due dates are not moved off weekends and holidays, but the working days of the four-times schedule skip weekends.
-    /// </summary>
-    /// <param name="schedule">The schedule.</param>
-    /// <param name="payDate">The pay date.</param>
-    /// <returns>The period and its due date.</returns>
-    public static (DateOnly Start, DateOnly End, DateOnly Due) Period(string schedule, DateOnly payDate)
-    {
-        switch (schedule)
-        {
-            case DepositSchedules.SemiWeekly:
-                {
-                    // Wednesday to Friday, or Saturday to Tuesday.
-                    var offset = ((int)payDate.DayOfWeek - (int)DayOfWeek.Wednesday + 7) % 7;
-                    var midweek = offset <= 2;
-                    var start = midweek ? payDate.AddDays(-offset) : payDate.AddDays(-(offset - 3));
-                    var end = midweek ? start.AddDays(2) : start.AddDays(3);
-                    var due = midweek ? end.AddDays(5) : end.AddDays(3);
-
-                    return (start, end, due);
-                }
-
-            case DepositSchedules.Quarterly:
-                {
-                    var first = new DateOnly(payDate.Year, (((payDate.Month - 1) / 3) * 3) + 1, 1);
-                    var last = first.AddMonths(3).AddDays(-1);
-
-                    return (first, last, first.AddMonths(4).AddDays(-1));
-                }
-
-            case DepositSchedules.QuarterlyMidMonth:
-                {
-                    var first = new DateOnly(payDate.Year, (((payDate.Month - 1) / 3) * 3) + 1, 1);
-
-                    return (first, first.AddMonths(3).AddDays(-1), first.AddMonths(3).AddDays(14));
-                }
-
-            case DepositSchedules.TwiceMonthly:
-                {
-                    var first = new DateOnly(payDate.Year, payDate.Month, 1);
-
-                    return payDate.Day <= 15
-                        ? (first, first.AddDays(14), first.AddDays(24))
-                        : (first.AddDays(15), first.AddMonths(1).AddDays(-1), first.AddMonths(1).AddDays(9));
-                }
-
-            case DepositSchedules.FourTimesMonthly:
-                {
-                    var first = new DateOnly(payDate.Year, payDate.Month, 1);
-                    var part = Math.Min(3, (payDate.Day - 1) / 7);
-                    var start = first.AddDays(part * 7);
-                    var end = part == 3 ? first.AddMonths(1).AddDays(-1) : start.AddDays(6);
-                    var due = end;
-
-                    for (var days = 0; days < 3;)
-                    {
-                        due = due.AddDays(1);
-
-                        if (due.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
-                        {
-                            days++;
-                        }
-                    }
-
-                    return (start, end, due);
-                }
-
-            case DepositSchedules.Annual:
-                return (new DateOnly(payDate.Year, 1, 1), new DateOnly(payDate.Year, 12, 31), new DateOnly(payDate.Year + 1, 1, 31));
-
-            default:
-                {
-                    var first = new DateOnly(payDate.Year, payDate.Month, 1);
-
-                    return (first, first.AddMonths(1).AddDays(-1), first.AddMonths(1).AddDays(14));
-                }
-        }
-    }
-}
-
-/// <summary>
 /// The default <see cref="IPayrollFilingService"/>.
 /// </summary>
 public sealed class PayrollFilingService : IPayrollFilingService
@@ -557,13 +273,10 @@ public sealed class PayrollFilingService : IPayrollFilingService
     private readonly IEnumerable<IPayrollFilingForm> _forms;
     private readonly ITaxFormManager _taxForms;
     private readonly TaxFormFunctionCatalog _functions;
-    private readonly PayStatementStore _statements;
-    private readonly IPayCodeManager _codes;
-    private readonly IPayProfileManager _profiles;
-    private readonly ITaxDepositManager _deposits;
     private readonly IEmployerManager _employers;
     private readonly IPayRunManager _runs;
     private readonly IClock _clock;
+    private readonly PayrollFilingContextLoader _contexts;
     private readonly IServiceProvider _services;
 
     internal readonly IStringLocalizer S;
@@ -573,13 +286,10 @@ public sealed class PayrollFilingService : IPayrollFilingService
     /// <param name="forms">The forms modules add in code.</param>
     /// <param name="taxForms">Taxation's tax forms; those of the Payroll source are filed here.</param>
     /// <param name="functions">The functions of the tax forms' formulas.</param>
-    /// <param name="statements">The statements.</param>
-    /// <param name="codes">The pay codes.</param>
-    /// <param name="profiles">The pay profiles.</param>
-    /// <param name="deposits">The deposits.</param>
     /// <param name="employers">The employers.</param>
     /// <param name="runs">The pay runs.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="contexts">Loads what a filing is prepared from.</param>
     /// <param name="services">The services.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public PayrollFilingService(
@@ -587,13 +297,10 @@ public sealed class PayrollFilingService : IPayrollFilingService
         IEnumerable<IPayrollFilingForm> forms,
         ITaxFormManager taxForms,
         TaxFormFunctionCatalog functions,
-        PayStatementStore statements,
-        IPayCodeManager codes,
-        IPayProfileManager profiles,
-        ITaxDepositManager deposits,
         IEmployerManager employers,
         IPayRunManager runs,
         IClock clock,
+        PayrollFilingContextLoader contexts,
         IServiceProvider services,
         IStringLocalizer<PayrollFilingService> stringLocalizer)
     {
@@ -601,13 +308,10 @@ public sealed class PayrollFilingService : IPayrollFilingService
         _forms = forms;
         _taxForms = taxForms;
         _functions = functions;
-        _statements = statements;
-        _codes = codes;
-        _profiles = profiles;
-        _deposits = deposits;
         _employers = employers;
         _runs = runs;
         _clock = clock;
+        _contexts = contexts;
         _services = services;
         S = stringLocalizer;
     }
@@ -709,7 +413,99 @@ public sealed class PayrollFilingService : IPayrollFilingService
     }
 
     /// <inheritdoc />
-    public async Task<PayrollFilingResult> MarkFiledAsync(PayrollFiling filing, DateOnly filedOn, string reference, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    public async Task<PayrollFilingResult> CorrectAsync(PayrollFiling filing, PayrollFilingCorrection correction, bool remove, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filing);
+        ArgumentNullException.ThrowIfNull(correction);
+
+        var result = new PayrollFilingResult { Filing = filing };
+
+        if (filing.Status != PayrollFilingStatus.Draft)
+        {
+            result.Errors.Add(S["Amounts are typed on a draft only: amend a filed form to correct it."]);
+
+            return result;
+        }
+
+        var employer = await _employers.FindByIdAsync(filing.EmployerId, cancellationToken);
+        var definition = employer is null ? null : (await FormsForAsync(employer, cancellationToken)).FirstOrDefault(candidate => string.Equals(candidate.Name, filing.Form, StringComparison.OrdinalIgnoreCase));
+
+        if (definition is null)
+        {
+            result.Errors.Add(S["The form is not available any more."]);
+
+            return result;
+        }
+
+        var level = string.IsNullOrEmpty(correction.ProfileId) ? TaxFormFieldLevel.Filing : TaxFormFieldLevel.Recipient;
+        var typed = new PayrollFilingCorrection
+        {
+            ProfileId = string.IsNullOrEmpty(correction.ProfileId) ? null : correction.ProfileId,
+            Jurisdiction = string.IsNullOrEmpty(correction.Jurisdiction) ? null : correction.Jurisdiction,
+            Box = correction.Box?.Trim(),
+            Amount = correction.Amount,
+            Reason = string.IsNullOrWhiteSpace(correction.Reason) ? null : correction.Reason.Trim(),
+            EnteredBy = user?.Identity?.Name,
+            EnteredUtc = _clock.UtcNow,
+        };
+
+        if (await PayrollFilingCorrections.RefusalAsync(_services, filing, typed, user, HelperLocalizer.Of(_services, typeof(PayrollFilingCorrections), S), cancellationToken) is { } refusal)
+        {
+            result.Errors.Add(refusal);
+
+            return result;
+        }
+
+        if (!remove)
+        {
+            if ((definition as PayrollTaxFormFiling)?.Form.Fields.Any(field => field.Level == level && field.CanBeCorrected && string.Equals(field.Number, typed.Box, StringComparison.Ordinal)) != true)
+            {
+                result.Errors.Add(S["The form takes no typed amount for {0}.", typed.Box ?? string.Empty]);
+            }
+
+            if (level == TaxFormFieldLevel.Recipient && !filing.People.Any(person => person.ProfileId == typed.ProfileId && string.Equals(person.Jurisdiction ?? string.Empty, typed.Jurisdiction ?? string.Empty, StringComparison.OrdinalIgnoreCase)))
+            {
+                result.Errors.Add(S["Choose a person with a statement in the filing."]);
+            }
+
+            if (typed.Reason is null)
+            {
+                result.Errors.Add(S["Say why the amount is typed: the filing keeps it."]);
+            }
+
+            if (!result.Succeeded)
+            {
+                return result;
+            }
+        }
+
+        var typedBefore = filing.Corrections.Count;
+
+        filing.Corrections = [.. filing.Corrections.Where(existing => existing.ProfileId != typed.ProfileId
+            || !string.Equals(existing.Jurisdiction ?? string.Empty, typed.Jurisdiction ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(existing.Box, typed.Box, StringComparison.Ordinal))];
+
+        var isReplaced = filing.Corrections.Count < typedBefore;
+
+        if (!remove)
+        {
+            filing.Corrections.Add(typed);
+        }
+
+        if (!await TryFillAsync(employer, definition, filing, user, result, cancellationToken))
+        {
+            return result;
+        }
+
+        await _filings.UpdateAsync(filing, cancellationToken: cancellationToken);
+        await PayrollFilingCorrections.TellAsync(_services, filing, typed, remove ? PayrollActivityKind.FilingAmountRemoved : isReplaced ? PayrollActivityKind.FilingAmountReplaced : PayrollActivityKind.FilingAmountAdded, user, cancellationToken);
+        await TellAsync(PayrollFilingChangeKind.Prepared, filing.EmployerId, filing.Year, filing, user, cancellationToken);
+
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<PayrollFilingResult> MarkFiledAsync(PayrollFiling filing, DateOnly filedOn, string reference, ClaimsPrincipal user, bool oldValuesConfirmed = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filing);
 
@@ -729,13 +525,22 @@ public sealed class PayrollFilingService : IPayrollFilingService
             return result;
         }
 
+        if (filing.OldValues.Count > 0 && !oldValuesConfirmed)
+        {
+            result.Errors.Add(S["The filing uses values of an earlier year: {0}. Confirm them, or add this year's to the form and prepare the filing again.", string.Join(", ", filing.OldValues.Select(value => $"{value.Name} ({value.Year})"))]);
+
+            return result;
+        }
+
         filing.Status = PayrollFilingStatus.Filed;
         filing.FiledOn = filedOn;
         filing.Reference = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim();
         await _filings.UpdateAsync(filing, cancellationToken: cancellationToken);
 
         // The filing this one amends is now amended.
-        if (!string.IsNullOrEmpty(filing.AmendsId) && await _filings.FindByIdAsync(filing.AmendsId, cancellationToken) is { } amended)
+        var amended = await _filings.FindAmendedAsync(filing, cancellationToken);
+
+        if (amended is not null)
         {
             amended.Status = PayrollFilingStatus.Amended;
             await _filings.UpdateAsync(amended, cancellationToken: cancellationToken);
@@ -743,21 +548,9 @@ public sealed class PayrollFilingService : IPayrollFilingService
 
         await TellAsync(PayrollFilingChangeKind.Filed, filing.EmployerId, filing.Year, filing, user, cancellationToken);
 
-        // Each person with a statement in it is told their form is ready, with no amount.
         if (await FindFormAsync(filing.Form, cancellationToken) is { HasPersonStatements: true } definition)
         {
-            foreach (var person in filing.People)
-            {
-                await StaffNotices.SendAsync(_services, person.StaffMemberId, new NotificationMessage
-                {
-                    Subject = S["Your {0} for {1} is ready", _services.GetService<IStringLocalizerFactory>()?.Localize(definition.DisplayName).Value ?? definition.Name, filing.Period],
-                    Summary = S["Open 'My pay' to see it and download it."],
-                    TextBody = S["Your tax form is ready in 'My pay'."],
-                    Url = $"~/Admin/my-pay/tax-forms/{filing.ItemId}",
-                    Type = PayrollConstants.TaxFormReadyNotificationType,
-                    ReferenceId = filing.ItemId,
-                }, cancellationToken);
-            }
+            await PayrollFilingNotices.TellPeopleAsync(_services, filing, amended, definition, HelperLocalizer.Of(_services, typeof(PayrollFilingNotices), S), cancellationToken);
         }
 
         return result;
@@ -795,6 +588,18 @@ public sealed class PayrollFilingService : IPayrollFilingService
         amendment.Quarter = filing.Quarter;
         amendment.AmendsId = filing.ItemId;
 
+        // What a person typed on the filed form is still what they know; it can be typed again or taken back.
+        amendment.Corrections = [.. filing.Corrections.Select(correction => new PayrollFilingCorrection
+        {
+            ProfileId = correction.ProfileId,
+            Jurisdiction = correction.Jurisdiction,
+            Box = correction.Box,
+            Amount = correction.Amount,
+            Reason = correction.Reason,
+            EnteredBy = correction.EnteredBy,
+            EnteredUtc = correction.EnteredUtc,
+        })];
+
         if (!await TryFillAsync(employer, definition, amendment, user, result, cancellationToken))
         {
             return result;
@@ -818,7 +623,7 @@ public sealed class PayrollFilingService : IPayrollFilingService
         {
             if (run.Status is not (PayRunStatus.Paid or PayRunStatus.Canceled))
             {
-                blockers.Add(S["{0} (paid {1}) is {2}: process or cancel it.", PayRunTitles.Name(run, S), run.PayDate.ToString("d", System.Globalization.CultureInfo.CurrentCulture), run.Status.ToString()]);
+                blockers.Add(S["{0} (pay date {1}) is {2}. Finish paying it, or cancel it if nothing was paid.", PayRunTitles.Name(run, S), run.PayDate.ToString("d", System.Globalization.CultureInfo.CurrentCulture), PayRunTitles.Status(run.Status, S)]);
             }
         }
 
@@ -926,41 +731,24 @@ public sealed class PayrollFilingService : IPayrollFilingService
         var (from, to) = definition.IsQuarterly
             ? (new DateOnly(filing.Year, ((filing.Quarter - 1) * 3) + 1, 1), new DateOnly(filing.Year, ((filing.Quarter - 1) * 3) + 1, 1).AddMonths(3).AddDays(-1))
             : (new DateOnly(filing.Year, 1, 1), new DateOnly(filing.Year, 12, 31));
-        var employerId = employer.ItemId;
-        var fromDay = PayrollFilingDays.Day(from);
-        var toDay = PayrollFilingDays.Day(to);
-        var statements = (await _statements.ListAsync(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay, cancellationToken))
-            .Where(statement => statement.Status is not PayStatementStatus.Draft)
-            .OrderBy(statement => statement.PayDate)
-            .ToList();
-        var profiles = new Dictionary<string, EmployeePayProfile>(StringComparer.Ordinal);
+        var context = await _contexts.LoadAsync(employer, filing, from, to, cancellationToken);
 
-        foreach (var profileId in statements.Select(statement => statement.ProfileId).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
-        {
-            if (await _profiles.FindByIdAsync(profileId, cancellationToken) is { } profile)
-            {
-                profiles[profileId] = profile;
-            }
-        }
+        context.Services = _services;
 
         filing.Boxes.Clear();
         filing.People.Clear();
         filing.Notes.Clear();
+        filing.Schedules.Clear();
+        filing.OldValues.Clear();
         filing.PreparedBy = user?.Identity?.Name;
         filing.PreparedUtc = _clock.UtcNow;
 
-        await definition.PrepareAsync(new PayrollFilingContext
+        await definition.PrepareAsync(context, cancellationToken);
+
+        foreach (var contributor in _services.GetServices<IPayrollFilingContributor>())
         {
-            Employer = employer,
-            Filing = filing,
-            From = from,
-            To = to,
-            Statements = statements,
-            Codes = (await _codes.GetAllAsync(cancellationToken)).ToDictionary(code => code.ItemId, StringComparer.Ordinal),
-            Profiles = profiles,
-            Deposits = await _deposits.ListAsync(employerId, from, to, cancellationToken),
-            Services = _services,
-        }, cancellationToken);
+            await contributor.ContributeAsync(context, cancellationToken);
+        }
     }
 }
 
@@ -983,8 +771,19 @@ public static class PayrollFilingsServiceCollectionExtensions
         services.TryAddScoped<ICatalogManager<TaxDeposit>>(serviceProvider => serviceProvider.GetRequiredService<ITaxDepositManager>());
         services.TryAddScoped<ICatalogManager<PayrollFiling>>(serviceProvider => serviceProvider.GetRequiredService<IPayrollFilingManager>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<PayrollFiling>, PayrollFilingHandler>());
+        services.TryAddSingleton<IBankingCalendar, FederalReserveBankingCalendar>();
+        services.TryAddSingleton<TaxDepositCalendar>();
+        services.AddTaxAgenciesCore();
+        services.TryAddScoped<PayrollFilingContextLoader>();
         services.TryAddScoped<ITaxLiabilityService, TaxLiabilityService>();
         services.TryAddScoped<IPayrollFilingService, PayrollFilingService>();
+        services.TryAddScoped<IPayrollTaxDueService, PayrollTaxDueService>();
+        services.TryAddScoped<IPayrollTaxDueNotifier, PayrollTaxDueNotifier>();
+        services.TryAddScoped<PayTaxReviewStore>();
+        services.TryAddScoped<PayTaxReviews>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<PayrollFiling>, PayrollFilingAmendsHandler>());
+        services.TryAddScoped<IMissingTaxService, MissingTaxService>();
+        services.TryAddScoped<INewHireService, NewHireService>();
         services.AddTaxFormsCore();
         services.AddTaxFormSource(
             PayrollConstants.TaxFormSource,
@@ -992,6 +791,7 @@ public static class PayrollFilingsServiceCollectionExtensions
             global::OrchardCore.Localization.LocalizationSource.Create<PayrollFilingService>("Pay statements: the forms an employer files with the final statements of a quarter or a year, such as Forms 941 and W-2 or the T4."),
             global::OrchardCore.Localization.LocalizationSource.Create<PayrollFilingService>("Pay codes"));
         services.AddTaxFormFunctions<PayrollTaxFormFunctions>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ITaxFormValidator, PayrollTaxFormValidator>());
 
         return services;
     }

@@ -1,0 +1,132 @@
+{
+  "jurisdiction": "US-UT",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ut-ui-handbook",
+      "agency": "Utah Department of Workforce Services",
+      "title": "Utah unemployment insurance employer handbook",
+      "edition": "read 2026-12-30",
+      "url": "https://jobs.utah.gov/ui/employer/public/handbook/Employer_Handbook.pdf",
+      "sha256": "89ffcf4705ef06d9e40f3d5daec0914861cd1ba59a8889d3746a8ca69683f1c3",
+      "fetched": "2026-12-30",
+      "pages": 52,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "33H",
+      "title": "Utah Employer Quarterly Wage List and Contribution Report",
+      "kind": "unemployment",
+      "edition": "REV 1213, as printed in the handbook",
+      "period": "quarterly",
+      "whoFiles": "Every employer, also without wages",
+      "dueDate": {
+        "rule": "The last day of the month following the end of the quarter",
+        "dates": null
+      },
+      "electronic": "Required from 250 employees",
+      "linesFrom": "Boxes of the form; the numbers 1 to 8 are ours",
+      "lines": [
+        {
+          "number": "Employees",
+          "label": "Number of Employees this quarter",
+          "enter": "Full-time, part-time, intermittent and temporary employees on the 12th of each month",
+          "calculation": null,
+          "page": 43
+        },
+        {
+          "number": "Wage list",
+          "label": "Social Security number, name, total wages paid to employee for this quarter",
+          "enter": "Gross wages before deductions, without a qualified section 125 cafeteria plan; whole dollars only; more employees on Form 33HA",
+          "calculation": null,
+          "page": 43
+        },
+        {
+          "number": "1",
+          "label": "Grand Total Wages (All Pages)",
+          "enter": "",
+          "calculation": "The sum of the wage list",
+          "page": 43
+        },
+        {
+          "number": "2",
+          "label": "Wages in Excess",
+          "enter": "Above the taxable wage base, per employee and year",
+          "calculation": null,
+          "page": 43
+        },
+        {
+          "number": "3",
+          "label": "Subject Wages",
+          "enter": "",
+          "calculation": "Grand total wages - wages in excess",
+          "page": 43
+        },
+        {
+          "number": "4",
+          "label": "Contribution Rate",
+          "enter": "Printed on the form",
+          "calculation": null,
+          "page": 43
+        },
+        {
+          "number": "5",
+          "label": "Contribution Due",
+          "enter": "",
+          "calculation": "Subject wages x contribution rate",
+          "page": 43
+        },
+        {
+          "number": "6",
+          "label": "Interest",
+          "enter": "1% per month, simple",
+          "calculation": null,
+          "page": 43
+        },
+        {
+          "number": "7",
+          "label": "Late Penalty",
+          "enter": "5% for each 15 days, at most 25%, at least $25.00",
+          "calculation": null,
+          "page": 43
+        },
+        {
+          "number": "8",
+          "label": "Total Payment Due",
+          "enter": "",
+          "calculation": null,
+          "page": 43
+        }
+      ],
+      "rules": [
+        "Corrections of earlier quarters on Form-3ADJ and Form-3HADJ or online, never on this report [p. 44]",
+        "Wage list penalty: $50 for each 15 days, at most $250 [p. 44]"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ut-ui-handbook",
+          "page": 10,
+          "what": "due date"
+        },
+        {
+          "source": "us-ut-ui-handbook",
+          "page": 43,
+          "what": "form"
+        },
+        {
+          "source": "us-ut-ui-handbook",
+          "page": 44,
+          "what": "instructions"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The withholding return and reconciliation of the State Tax Commission are at files.tax.utah.gov, which this session may not open; a person can open https://tax.utah.gov/withholding"
+  ]
+}

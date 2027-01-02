@@ -1,0 +1,298 @@
+{
+  "jurisdiction": "US-MO",
+  "status": "partial",
+  "gaps": [
+    "St. Louis: no 2027 edition of W-10/P-10 yet; the 2027 rates come from the standing web page",
+    "St. Louis: the ordinance (chapters 5.22 and 5.23) is on library.municode.com, blocked by the network settings, so the rule for nonresidents of an employer in the city who work outside it rests on the web pages alone"
+  ],
+  "sources": [
+    {
+      "id": "us-mo-stlouis-w10p10-2026",
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Form W-10, Employer's Quarterly Earnings Tax Return of Taxes Withheld, and Form P-10, Payroll Expense Tax Quarterly Return, with instructions",
+      "edition": "v.2026",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/documents/upload/W10P10_2026.pdf",
+      "sha256": "5adf0f6488b76505b5499da8ade1c24e6385214a46125d0f8167330595bc1087",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mo-stlouis-payroll-page",
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Employer Withholding and Payroll Expense Tax Information (web page)",
+      "edition": "as fetched 2026-12-30, no edition date and no end date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/payroll-tax-info.cfm",
+      "sha256": "b75f42b1890513cf10b280dbbfff217ea37566474276a7d0d3edf0152f2a71ee",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mo-stlouis-taxable-items",
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Taxable and Non-Taxable Items (web page)",
+      "edition": "as fetched 2026-12-30, no edition date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/taxable-items.cfm",
+      "sha256": "8e207277258baeb89ee31b247e9617841c4a2c7f1192c8eaa6fc6598f5276e23",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mo-stlouis-individual-page",
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Individual Earnings Tax Information (web page)",
+      "edition": "as fetched 2026-12-30, no edition date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/individual-earnings-tax-info.cfm",
+      "sha256": "28ca12934e8dda74c96a675556626d201c15807c4807e4ec2116c47f0dfab3ba",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mo-stlouis-w2-specs",
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "W-2 Reporting Specifications (web page)",
+      "edition": "as fetched 2026-12-30, no edition date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/w2-specifications.cfm",
+      "sha256": "2fa94cf7f5b45f8f4c3b8d143c9dacfca4bddb2baa397a0afc5a4cc7b19f15a3",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mo-stlouis-forms-page",
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Earnings Tax Forms and Documents (web page)",
+      "edition": "as fetched 2026-12-30, no edition date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/documents/index.cfm",
+      "sha256": "db33d16ab65858315c1ecdeee6fdcda393205b2ae962d2d5f86cd1b485376316",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mo-stlouis-calendar",
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Tax Due Dates (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/calendar.cfm",
+      "sha256": "8ac7b4201c6365b9cac71bb2913d07e2fd57e233f583c5dd6820dc8b0b317f80",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mo-kc-tax-faqs",
+      "agency": "City of Kansas City, Missouri",
+      "title": "Tax FAQs, and the employer pages of the Revenue Division",
+      "edition": "As shown in January 2027",
+      "url": "https://www.kcmo.gov/city-hall/departments/finance/tax-home/tax-faqs",
+      "sha256": "154a68bc4af25d12408b901aac3cec520459a71a96cd9fd0f891f22be4106ae3",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The earnings tax is a 1 percent tax on an individual's earned income. The monies earned by residents are subject to it regardless of where they are earned. Nonresidents are required to pay it on income earned within city limits. Taxable earnings are gross compensation less contributions to cafeteria plans and qualified deferred compensation plans."
+    }
+  ],
+  "taxes": [
+    {
+      "code": "KC",
+      "place": "Kansas City",
+      "jurisdiction": "US-MO-KANSAS CITY",
+      "level": "City",
+      "name": "Kansas City earnings tax",
+      "payer": "employee",
+      "kind": "income",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mo-kc-tax-faqs",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mo-kc-tax-faqs",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "Gross compensation less cafeteria plan and qualified deferred compensation contributions, much as box 1 of Form W-2 [us-mo-kc-tax-faqs p. 1]",
+      "rules": [
+        "Residents wherever they work; nonresidents on the work done in the city [us-mo-kc-tax-faqs p. 1]"
+      ],
+      "returns": {
+        "forms": "RD-110 each quarter, by the last day of the next month; RD-113 by January 31 [us-mo-kc-tax-faqs p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "STL",
+      "place": "St. Louis",
+      "jurisdiction": "US-MO-ST. LOUIS",
+      "level": "City",
+      "name": "St. Louis earnings tax",
+      "payer": "employee",
+      "kind": "income",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mo-stlouis-w10p10-2026",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mo-stlouis-payroll-page",
+            "page": 1,
+            "note": "Standing web page with no year and no end date; the 2027 edition of the W-10/P-10 form is not published yet (404 on 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Gross earnings: salaries, wages, commissions, bonuses, tips, severance, sick pay, group term life over 50,000, personal use of a company car. NOT taxed: section 125-129 cafeteria plans (medical premiums, HSA), deferred compensation under sections 401, 403, 414, 457 and 501, stock options, third party sick pay from insurers. So both pre-tax retirement and section 125 reduce the wages [us-mo-stlouis-taxable-items p. 1; us-mo-stlouis-w10p10-2026 p. 2]",
+      "rules": [
+        "Residents of the city: withheld wherever they work; nonresidents: on work in the city [us-mo-stlouis-individual-page p. 1; us-mo-stlouis-payroll-page p. 1]",
+        "A day with any portion worked in the city counts as a day worked in the city [us-mo-stlouis-individual-page p. 1]",
+        "The city tells employers located in the city to withhold on all employees regardless of the work location [us-mo-stlouis-payroll-page p. 1]; a nonresident then gets the tax for whole days worked outside back with Form E-1R, days verified by the employer, within one year [us-mo-stlouis-individual-page p. 1; us-mo-stlouis-forms-page p. 1]",
+        "Every employer, resident or not, with one or more persons working or living in the city must withhold [us-mo-stlouis-w10p10-2026 p. 2]",
+        "People who move in or out during the year owe only on wages earned while living or working in the city [us-mo-stlouis-individual-page p. 1]",
+        "No exemption amount and no minimum number of days is stated"
+      ],
+      "returns": {
+        "forms": [
+          "W-10, quarterly, due April 30, July 31, October 31 and January 31; write NONE when no wages were paid [us-mo-stlouis-w10p10-2026 p. 2]",
+          "W-11, for the first two months of a quarter when 1,500 or more was withheld in either month; credited on line 4 of W-10 [us-mo-stlouis-w10p10-2026 p. 2; us-mo-stlouis-forms-page p. 1]",
+          "W-3 reconciliation with the W-2 forms, due January 31 [us-mo-stlouis-payroll-page p. 1]"
+        ],
+        "penalty": "5% a month up to 25%, plus interest of 1% a month [us-mo-stlouis-w10p10-2026 p. 2]"
+      },
+      "w2": "No box 20 name is stated. W-2 file for 25 or more employees in the city: RS record, position 308 tax type code C, 309-319 St. Louis taxable wages, 320-330 St. Louis tax withheld; on CD or flash drive [us-mo-stlouis-w2-specs p. 1]"
+    },
+    {
+      "code": "STLPE",
+      "place": "St. Louis",
+      "jurisdiction": "US-MO-ST. LOUIS",
+      "level": "City",
+      "name": "St. Louis payroll expense tax",
+      "payer": "employer",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.005,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mo-stlouis-w10p10-2026",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.005,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mo-stlouis-payroll-page",
+            "page": 1,
+            "note": "Standing web page with no year and no end date; the 2027 edition of the W-10/P-10 form is not published yet (404 on 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Gross compensation of employees for work in the city. Section 125 benefits and pre-tax retirement ARE taxed here, unlike the earnings tax. Not taxed: tips, third party sick pay, supplemental unemployment benefits, workers compensation, travel reimbursements [us-mo-stlouis-taxable-items p. 1]",
+      "rules": [
+        "Paid by the employer, not withheld [us-mo-stlouis-payroll-page p. 1]",
+        "Exempt employers: religious and charitable organizations, not-for-profit civic, social service or fraternal organizations, hospitals and schools, the State of Missouri and the United States; the organization sends the city its proof [us-mo-stlouis-payroll-page p. 1]",
+        "Businesses located only at the airport are not subject [us-mo-stlouis-payroll-page p. 1]",
+        "Covers payroll within the city only [us-mo-stlouis-w10p10-2026 p. 1]"
+      ],
+      "returns": {
+        "forms": [
+          "P-10, quarterly, filed together with W-10, due April 30, July 31, October 31 and January 31 [us-mo-stlouis-w10p10-2026 p. 2]"
+        ]
+      },
+      "w2": null
+    }
+  ]
+}

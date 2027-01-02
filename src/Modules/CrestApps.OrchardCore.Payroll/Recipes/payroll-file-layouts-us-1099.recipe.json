@@ -1,0 +1,247 @@
+{
+  "name": "PayrollUnitedStates1099FileLayouts",
+  "displayName": "United States payroll: the layout of the 1099-NEC file",
+  "description": "The columns of the Internal Revenue Service's IRIS Taxpayer Portal file of Forms 1099-NEC, a layout for each tax year. They are added when United States Payroll Filings is turned on; run the recipe to put them back.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "united states",
+    "payroll",
+    "1099-nec"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "PayrollFileLayouts",
+      "Layouts": [
+        {
+          "ItemId": "4azme88jgaq04rdppmmvycn5qn",
+          "Format": "ContractorForms",
+          "File": "US",
+          "Name": "Internal Revenue Service",
+          "FirstYear": 2025,
+          "LastYear": 2025,
+          "Layout": {
+            "MaximumForms": 250,
+            "NameLength": 40,
+            "PersonNameLength": 20,
+            "AddressLength": 35,
+            "CityLength": 40,
+            "Columns": [
+              {
+                "Name": "Form Type",
+                "Value": "1099-NEC"
+              },
+              {
+                "Name": "Tax Year",
+                "Key": "form.year"
+              },
+              {
+                "Name": "Payer TIN Type",
+                "Value": "EIN"
+              },
+              {
+                "Name": "Payer Taxpayer ID Number",
+                "Key": "payer.tin"
+              },
+              {
+                "Name": "Payer Name Type",
+                "Value": "B"
+              },
+              {
+                "Name": "Payer Business or Entity Name Line 1",
+                "Key": "payer.name1"
+              },
+              {
+                "Name": "Payer Business or Entity Name Line 2",
+                "Key": "payer.name2"
+              },
+              {
+                "Name": "Payer First Name"
+              },
+              {
+                "Name": "Payer Middle Name"
+              },
+              {
+                "Name": "Payer Last Name (Surname)"
+              },
+              {
+                "Name": "Payer Suffix"
+              },
+              {
+                "Name": "Payer Country",
+                "Value": "US"
+              },
+              {
+                "Name": "Payer Address Line 1",
+                "Key": "payer.address1"
+              },
+              {
+                "Name": "Payer Address Line 2",
+                "Key": "payer.address2"
+              },
+              {
+                "Name": "Payer City/Town",
+                "Key": "payer.city"
+              },
+              {
+                "Name": "Payer State/Province/Territory",
+                "Key": "payer.state"
+              },
+              {
+                "Name": "Payer ZIP/Postal Code",
+                "Key": "payer.zip"
+              },
+              {
+                "Name": "Payer Phone Type",
+                "Value": "D",
+                "When": "payer.phone"
+              },
+              {
+                "Name": "Payer Phone",
+                "Key": "payer.phone"
+              },
+              {
+                "Name": "Recipient TIN Type",
+                "Value": "EIN",
+                "PersonValue": "SSN"
+              },
+              {
+                "Name": "Recipient Taxpayer ID Number",
+                "Key": "recipient.tin"
+              },
+              {
+                "Name": "Recipient Name Type",
+                "Value": "B",
+                "PersonValue": "I"
+              },
+              {
+                "Name": "Recipient Business or Entity Name Line 1",
+                "Key": "recipient.name1"
+              },
+              {
+                "Name": "Recipient Business or Entity Name Line 2",
+                "Key": "recipient.name2"
+              },
+              {
+                "Name": "Recipient First Name",
+                "Key": "recipient.first"
+              },
+              {
+                "Name": "Recipient Middle Name",
+                "Key": "recipient.middle"
+              },
+              {
+                "Name": "Recipient Last Name (Surname)",
+                "Key": "recipient.last"
+              },
+              {
+                "Name": "Recipient Suffix",
+                "Key": "recipient.suffix"
+              },
+              {
+                "Name": "Recipient Country",
+                "Value": "US"
+              },
+              {
+                "Name": "Recipient Address Line 1",
+                "Key": "recipient.address1"
+              },
+              {
+                "Name": "Recipient Address Line 2",
+                "Key": "recipient.address2"
+              },
+              {
+                "Name": "Recipient City/Town",
+                "Key": "recipient.city"
+              },
+              {
+                "Name": "Recipient State/Province/Territory",
+                "Key": "recipient.state"
+              },
+              {
+                "Name": "Recipient ZIP/Postal Code",
+                "Key": "recipient.zip"
+              },
+              {
+                "Name": "Office Code"
+              },
+              {
+                "Name": "Form Account Number"
+              },
+              {
+                "Name": "2nd TIN Notice",
+                "Value": "N"
+              },
+              {
+                "Name": "Box 1 - Nonemployee Compensation",
+                "Key": "form.compensation"
+              },
+              {
+                "Name": "Box 2 - Payer made direct sales totaling $5,000 or more of consumer products to a recipient for resale",
+                "Value": "N"
+              },
+              {
+                "Name": "Box 3 - Excess golden parachute payments"
+              },
+              {
+                "Name": "Box 4 - Federal income tax withheld",
+                "Key": "form.withheld"
+              },
+              {
+                "Name": "Combined Federal/State Filing (CF/SF)"
+              },
+              {
+                "Name": "State 1"
+              },
+              {
+                "Name": "State 1 - State Tax Withheld"
+              },
+              {
+                "Name": "State 1 - State/Payer state number"
+              },
+              {
+                "Name": "State 1 - State income"
+              },
+              {
+                "Name": "State 1 - Local income tax withheld"
+              },
+              {
+                "Name": "State 1 - Special Data Entries"
+              },
+              {
+                "Name": "State 2"
+              },
+              {
+                "Name": "State 2 - State Tax Withheld"
+              },
+              {
+                "Name": "State 2 - State/Payer state number"
+              },
+              {
+                "Name": "State 2 - State income"
+              },
+              {
+                "Name": "State 2 - Local income tax withheld"
+              },
+              {
+                "Name": "State 2 - Special Data Entries"
+              }
+            ]
+          },
+          "SourceTitle": "1099-NEC Template Formatting Guidelines TY2025 (January 14, 2026); Publication 5717, section 3.5"
+        }
+      ]
+    }
+  ]
+}

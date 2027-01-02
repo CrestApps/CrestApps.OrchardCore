@@ -43,6 +43,17 @@ public interface IIncomeTaxProvider
     /// </returns>
     Task<IReadOnlySet<string>> GetElectionJurisdictionsAsync(DateOnly date, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlySet<string>>(null);
+
+    /// <summary>
+    /// Gets the taxes that may be owed on a payment and that the provider can't work out, without working anything out:
+    /// the same problems as <see cref="IncomeTaxResult.Problems"/>. No income is needed in the request, so a payroll
+    /// asks again just before it pays.
+    /// </summary>
+    /// <param name="request">The payment.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The problems. The default is none.</returns>
+    Task<IReadOnlyList<IncomeTaxProblem>> GetProblemsAsync(IncomeTaxRequest request, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<IncomeTaxProblem>>([]);
 }
 
 /// <summary>
@@ -94,6 +105,24 @@ public sealed class IncomeTaxRequest
     /// <summary>Gets or sets the pay date.</summary>
     public DateOnly PayDate { get; set; }
 
+    /// <summary>
+    /// Gets or sets the next pay date of the earner's schedule, for a tax owed once a quarter, or <see langword="null"/> to
+    /// go by <see cref="PeriodsPerYear"/>.
+    /// </summary>
+    public DateOnly? NextPayDate { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether an earlier payment of the period, a bonus paid alone, left the extra
+    /// withholding of the period to this one.
+    /// </summary>
+    public bool ExtraWithholdingLeft { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the earlier payments of the period had only supplemental pay. A method that
+    /// withholds on supplemental pay by itself, such as Canada's, took no extra withholding from them.
+    /// </summary>
+    public bool EarlierPayWasSupplemental { get; set; }
+
     /// <summary>Gets or sets the pay periods in a year.</summary>
     public int PeriodsPerYear { get; set; }
 
@@ -130,6 +159,46 @@ public sealed class IncomeTaxRequest
     /// wage bases, yearly maximums and a second payment in a period.
     /// </summary>
     public IDictionary<string, IncomeTaxToDate> TaxesToDate { get; set; } = new Dictionary<string, IncomeTaxToDate>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets the part of <see cref="SupplementalIncome"/> of each kind that may have a rate of its own, by the kind
+    /// and then by the tax category.
+    /// </summary>
+    public IDictionary<string, IDictionary<string, decimal>> SupplementalIncomeByKind { get; set; } = new Dictionary<string, IDictionary<string, decimal>>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets or sets where the work of the period was done, with each place's part of it; empty when it was all done at
+    /// <see cref="WorkJurisdictions"/>.
+    /// </summary>
+    public IList<IncomeTaxPlace> Places { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the hours worked in the period, for taxes on hours, or <see langword="null"/> when they aren't known.
+    /// </summary>
+    public decimal? Hours { get; set; }
+
+    /// <summary>
+    /// Gets or sets the state whose unemployment insurance covers the person, or <see langword="null"/> to go by where
+    /// they live and work.
+    /// </summary>
+    public string UnemploymentJurisdiction { get; set; }
+
+    /// <summary>
+    /// Gets or sets what is known of the payer on the pay date: how many people it employs in a place and its approved
+    /// private plans.
+    /// </summary>
+    public IncomeTaxPayerFacts PayerFacts { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets the codes and programs the person is exempt from, such as long-term care insurance of their own.
+    /// </summary>
+    public IList<string> ExemptPrograms { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the year's payments are taxed from the first one, whatever a rule's
+    /// <see cref="IncomeTaxRule.PaymentThreshold"/>.
+    /// </summary>
+    public bool PaymentThresholdReached { get; set; }
 
     /// <summary>Gets or sets the currency of the amounts.</summary>
     public string Currency { get; set; }
@@ -183,6 +252,12 @@ public sealed class IncomeTaxElection
     /// <summary>Gets or sets the jurisdiction.</summary>
     public string Jurisdiction { get; set; }
 
+    /// <summary>
+    /// Gets or sets the first day the election applies, or <see langword="null"/> when it isn't known. A claim to be exempt
+    /// that lasts for a year ends by it.
+    /// </summary>
+    public DateOnly? EffectiveFrom { get; set; }
+
     /// <summary>Gets or sets the values, by field name.</summary>
     public Dictionary<string, string> Values { get; set; } = new(StringComparer.Ordinal);
 
@@ -206,8 +281,22 @@ public sealed class IncomeTaxToDate
     /// <summary>Gets or sets the tax earlier this calendar year.</summary>
     public decimal YearTax { get; set; }
 
+    /// <summary>Gets or sets the tax earlier this calendar month.</summary>
+    public decimal MonthTax { get; set; }
+
+    /// <summary>Gets or sets the income the tax was worked out on earlier this calendar month.</summary>
+    public decimal MonthTaxableIncome { get; set; }
+
+    /// <summary>Gets or sets the tax earlier this calendar quarter.</summary>
+    public decimal QuarterTax { get; set; }
+
     /// <summary>Gets or sets the income taxed by earlier payments of this pay period.</summary>
     public decimal PeriodTaxableIncome { get; set; }
+
+    /// <summary>
+    /// Gets or sets the tax of the earlier payments of the same period.
+    /// </summary>
+    public decimal PeriodTax { get; set; }
 
     /// <summary>Gets or sets the part of <see cref="PeriodTaxableIncome"/> withheld on at a flat supplemental rate.</summary>
     public decimal PeriodFlatIncome { get; set; }
@@ -221,8 +310,13 @@ public sealed class IncomeTaxResult
     /// <summary>Gets the tax lines.</summary>
     public IList<IncomeTaxLine> Lines { get; } = [];
 
-    /// <summary>Gets the warnings, such as a rule whose table is missing.</summary>
+    /// <summary>Gets the warnings: information that stops nothing, such as a tax that starts after the pay date.</summary>
     public IList<string> Warnings { get; } = [];
+
+    /// <summary>
+    /// Gets the taxes that may be owed and were not worked out, such as one whose rule ended or whose table is missing.
+    /// </summary>
+    public IList<IncomeTaxProblem> Problems { get; } = [];
 }
 
 /// <summary>
@@ -250,6 +344,23 @@ public sealed class IncomeTaxLine
 
     /// <summary>Gets or sets who pays.</summary>
     public IncomeTaxPayer Payer { get; set; }
+
+    /// <summary>
+    /// Gets or sets the income the tax is on before any wage base, threshold or exemption: what an agency calls the total
+    /// or subject wages.
+    /// </summary>
+    public decimal SubjectIncome { get; set; }
+
+    /// <summary>
+    /// Gets or sets the code of the local place whose rate was used, such as a county's, or <see langword="null"/>.
+    /// </summary>
+    public string LocalCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the program the tax pays for, such as US-CO-FAMLI, or <see langword="null"/> for a tax that isn't a
+    /// program's.
+    /// </summary>
+    public string Program { get; set; }
 
     /// <summary>Gets or sets the income the tax was worked out on.</summary>
     public decimal TaxableIncome { get; set; }

@@ -53,7 +53,7 @@
     <label asp-for="ExceptJurisdictions" class="ocat-label">@T["Not for people in"]</label>
     <div class="ocat-limited">
         <input asp-for="ExceptJurisdictions" class="form-control text-uppercase" placeholder="CA-QC" />
-        <span class="hint">@T["Jurisdictions, separated by commas, whose people the tax doesn't apply to, such as CA-QC for the Canada Pension Plan (Quebec has its own)."]</span>
+        <span class="hint">@T["Jurisdictions, separated by commas, whose people the tax doesn't apply to, such as CA-QC for the Canada Pension Plan (Quebec has its own). For a country's tax: places whose own tax replaces it for the work done there, once the employer is registered there, such as US-PR."]</span>
     </div>
 </div>
 <div class="ocat-wrapper">
@@ -115,5 +115,24 @@
             <option value="Employee">@T["The earner (withheld from pay)"]</option>
             <option value="Employer">@T["The payer (on top of pay)"]</option>
         </select>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="MinimumEmployees" class="ocat-label">@T["Size of the payer"]</label>
+    <div class="ocat-end">
+        <div class="input-group">
+            <span class="input-group-text">@T["from"]</span>
+            <input asp-for="MinimumEmployees" class="form-control" inputmode="numeric" aria-label="@T["Fewest employees"]" />
+            <span class="input-group-text">@T["to"]</span>
+            <input asp-for="MaximumEmployees" class="form-control" inputmode="numeric" aria-label="@T["Most employees"]" />
+        </div>
+        <span class="hint">@T["How many employees a payer has for the tax to apply; empty for any number. An employer keeps its number for each jurisdiction."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Program" class="ocat-label">@T["Program"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Program" class="form-control text-uppercase" placeholder="US-CO-FAMLI" />
+        <span class="hint">@T["The program the tax pays for. An employer with a private plan in its place, or a person exempt from it, doesn't pay the taxes with this name. Empty for a tax that isn't a program's."]</span>
     </div>
 </div>

@@ -1,0 +1,9 @@
+@model List<Employer>
+
+<div class="alert alert-warning" role="status" data-open-pay-tax-reviews>
+    <p class="mb-1">@T["A tax rule was added or changed for pay that went out already. Check that pay, and decide what to do about it."]</p>
+    @foreach (var employer in Model)
+    {
+        <a class="alert-link me-3" asp-action="Index" asp-controller="MissingTaxes" asp-area="CrestApps.OrchardCore.Payroll" asp-route-employerId="@employer.ItemId">@(Model.Count == 1 ? T["Missing taxes"] : employer.Name)</a>
+    }
+</div>

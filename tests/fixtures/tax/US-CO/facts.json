@@ -1,0 +1,256 @@
+{
+  "jurisdiction": "US-CO",
+  "status": "complete",
+  "gaps": [
+    "DR 1098 prints no wage tables and no worked example. The examples recorded for each year are results of the department's own DR 1098 calculator (a spreadsheet), recalculated with the wages and certificates listed.",
+    "Neither DR 1098 nor the withholding guide has a rate or a method for supplemental wages: the pay of the period is taxed as a whole."
+  ],
+  "sources": [
+    {
+      "id": "us-co-dr1098-2026",
+      "agency": "Colorado Department of Revenue",
+      "title": "DR 1098, 2026 Colorado Withholding Worksheet for Employers",
+      "edition": "10/21/25",
+      "url": "https://tax.colorado.gov/sites/default/files/documents/DR_1098_Colorado_Withholding_Worksheet_for_Employees.pdf",
+      "sha256": "b6376eaa0f531162e81fb9ddb7782295f5f50f5ba8823e27361c02aac8a279b5",
+      "fetched": "2026-12-31",
+      "pages": 3,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-co-dr1098-2027",
+      "agency": "Colorado Department of Revenue",
+      "title": "DR 1098, 2027 Colorado Withholding Worksheet for Employers",
+      "edition": "11/17/26",
+      "url": "https://tax.colorado.gov/sites/default/files/2026-11/DR_1098_2027.pdf",
+      "sha256": "afd0c3acf4003d51022c06e053ce0bd1e7fe239953b7f909c0d8b63baa380363",
+      "fetched": "2026-12-31",
+      "pages": 4,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-co-dr1098-calculator-2026",
+      "agency": "Colorado Department of Revenue",
+      "title": "DR 1098 Withholding Calculator, for use during 2026 (spreadsheet)",
+      "edition": "November 2025",
+      "url": "https://tax.colorado.gov/sites/default/files/documents/DR_1098_Withholding_Calculator_Nov_2025_Revision_for_2026.xlsx",
+      "sha256": "7addcab146b9eeb9d3056016fbb5f4753488905fdfd19e91a07084ac6ba32cd0",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-co-dr1098-calculator-2027",
+      "agency": "Colorado Department of Revenue",
+      "title": "DR 1098 Withholding Calculator, for use during 2027 (spreadsheet)",
+      "edition": "November 2026",
+      "url": "https://tax.colorado.gov/sites/default/files/2026-11/DR_1098_Withholding_Calculator_Nov_2026_Revision_for_2027.xlsx",
+      "sha256": "ec8149a5bf85ca3d806116bda4108972e08289cb718a14cb02370abe83b29ffd",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-co-dr0004-2026",
+      "agency": "Colorado Department of Revenue",
+      "title": "DR 0004, 2026 Colorado Employee Withholding Certificate",
+      "edition": "10/29/25",
+      "url": "https://tax.colorado.gov/sites/default/files/documents/DR_0004_2026.pdf",
+      "sha256": "1a80db7f68059e0cf337740bcf82fab9939f743b4d5078111c2c9880a38ba48a",
+      "fetched": "2026-12-31",
+      "pages": 5,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-co-dr0004-2027",
+      "agency": "Colorado Department of Revenue",
+      "title": "DR 0004, 2027 Colorado Employee Withholding Certificate",
+      "edition": "11/13/26",
+      "url": "https://tax.colorado.gov/sites/default/files/2026-11/DR0004_2027.pdf",
+      "sha256": "673dc2873c9f843030895a496b02e817dd3bd05ef4f11fbb5da1eab6a86e62f4",
+      "fetched": "2026-12-31",
+      "pages": 7,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-co-withholding-guide",
+      "agency": "Colorado Department of Revenue",
+      "title": "Colorado Wage Withholding Tax Guide (web page)",
+      "edition": "read 2026-12-31",
+      "url": "https://tax.colorado.gov/withholding-tax-guide",
+      "sha256": "e725fe6c54c24dedf2eb554a7df878c4acb09746b59165fd68460d374b7ce442",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-co-dr1098-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Annual wages = taxable wages of the period x pay periods (lines 1a to 1c) [p. 1]",
+        "Less DR 0004 line 2, zero included; without a DR 0004, or with line 2 blank, $11,000 for married filing jointly or qualifying surviving spouse on Form W-4 step 1(c), $5,500 otherwise; not below zero (2a, 2b) [p. 1]",
+        "x 4.40%, / pay periods (2c, 2d) [p. 1]",
+        "Plus DR 0004 line 3 (2e, 2f) [p. 1]"
+      ],
+      "statuses": [
+        "single",
+        "married-filing-jointly",
+        "head-of-household"
+      ],
+      "figures": {
+        "rate": {
+          "value": 0.044,
+          "page": 1
+        },
+        "defaultAllowance": {
+          "value": {
+            "single": 5500,
+            "marriedFilingJointly": 11000,
+            "headOfHousehold": 5500
+          },
+          "page": 1
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.044
+          }
+        ],
+        "_page": 1
+      },
+      "noCertificate": "No Form W-4 and no DR 0004: single [p. 1, rule 4]",
+      "supplemental": "Not mentioned.",
+      "rounding": "None stated.",
+      "extraNotes": [
+        "Exempt on Form W-4 without a DR 0004: withhold zero [p. 1, rule 3]"
+      ]
+    },
+    {
+      "source": "us-co-dr1098-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "steps": [
+        "Annual wages = taxable wages of the period x pay periods (lines 1a to 1c) [p. 1]",
+        "Less DR 0004 line 2, zero included; without a DR 0004, or with line 2 blank, by Form W-4 step 1(c): $11,000 married filing jointly or qualifying surviving spouse, $5,500 single or married filing separately, $8,500 head of household; not below zero (1d, 1e) [p. 1]",
+        "Tax by the withholding table (2) [p. 2]",
+        "Less the tax credit allowance, only from a 2027 DR 0004 line 3; not below zero (3a, 3b) [p. 1]",
+        "/ pay periods (3c), plus line 4 of a 2027 DR 0004 or line 3 of a 2022 to 2026 one (3d, 3e) [p. 1]"
+      ],
+      "statuses": [
+        "single",
+        "married-filing-jointly",
+        "head-of-household"
+      ],
+      "figures": {
+        "defaultAllowance": {
+          "value": {
+            "single": 5500,
+            "marriedFilingJointly": 11000,
+            "headOfHousehold": 8500
+          },
+          "page": 1
+        },
+        "lowerBracketWithholding": {
+          "value": {
+            "0": 0,
+            "25000": 925,
+            "100000": 4075,
+            "500000": 21675,
+            "750000": 40175,
+            "1000000": 59925
+          },
+          "page": 2
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.037
+          },
+          {
+            "over": 25000,
+            "rate": 0.042
+          },
+          {
+            "over": 100000,
+            "rate": 0.044
+          },
+          {
+            "over": 500000,
+            "rate": 0.074
+          },
+          {
+            "over": 750000,
+            "rate": 0.079
+          },
+          {
+            "over": 1000000,
+            "rate": 0.084
+          }
+        ],
+        "_page": 2
+      },
+      "noCertificate": "No Form W-4 and no DR 0004: single [p. 1, rule 4]",
+      "supplemental": "Not mentioned.",
+      "rounding": "None stated.",
+      "extraNotes": [
+        "The printed table starts each bracket a dollar later ($25,001) and line 2b says to subtract that. The department's own calculator subtracts the end of the bracket before ($25,000), as the printed amounts of column D do; the rule follows it. The difference is under 9 cents a year.",
+        "Exempt on Form W-4 without a DR 0004: withhold zero [p. 1, rule 3]"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "DR 0004 (optional; without it, federal Form W-4)",
+    "edition": "2027 (11/13/26)",
+    "source": "us-co-dr0004-2027",
+    "fields": [
+      {
+        "name": "DeductionAmount",
+        "label": "Deduction Allowance (Line 2); 2026: Annual Withholding Allowance",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "CreditAmount",
+        "label": "Tax Credit Allowance (Line 3, 2027 form only)",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional Withholding Per Pay Period (Line 4; Line 3 of the 2022 to 2026 forms)",
+        "kind": "amount",
+        "values": []
+      }
+    ],
+    "exemptRule": "The form has no exempt line. An exempt claim on Form W-4 counts only without a DR 0004 [DR 1098 p. 1]. A new W-4 without a new DR 0004 revokes the earlier DR 0004 [DR 1098 p. 1]"
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages for services performed in Colorado, by days worked there in the pay period [guide, part 2]",
+    "reciprocity": [],
+    "residentCredit": "Withholding is not required for wages paid to a Colorado resident for services performed in another state that imposes income tax withholding on them [guide, part 2]",
+    "convenience": null
+  },
+  "pretax": "Wages exempt from federal withholding are generally exempt; overtime exempted from federal withholding is not [guide, part 2]",
+  "returns": null,
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 26,
+    "matchedExamples": 26,
+    "differences": []
+  }
+}

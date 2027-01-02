@@ -1,0 +1,204 @@
+{
+  "name": "IncomeTaxUnitedStatesMissouri2026",
+  "displayName": "United States Payroll Taxes: Missouri for 2026",
+  "description": "Adds Missouri's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, local taxes, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-MO. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "missouri"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4a3z3nsmd9j7tvmtkpe1cd5amf",
+          "Name": "Missouri income tax 2026-01-01 Brackets",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 1348,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1348,
+              "Maximum": 2696,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 2696,
+              "Maximum": 4044,
+              "Rate": 0.025,
+              "FixedAmount": 0,
+              "BaseAmount": 27
+            },
+            {
+              "Minimum": 4044,
+              "Maximum": 5392,
+              "Rate": 0.03,
+              "FixedAmount": 0,
+              "BaseAmount": 61
+            },
+            {
+              "Minimum": 5392,
+              "Maximum": 6740,
+              "Rate": 0.035,
+              "FixedAmount": 0,
+              "BaseAmount": 101
+            },
+            {
+              "Minimum": 6740,
+              "Maximum": 8088,
+              "Rate": 0.04,
+              "FixedAmount": 0,
+              "BaseAmount": 148
+            },
+            {
+              "Minimum": 8088,
+              "Maximum": 9436,
+              "Rate": 0.045,
+              "FixedAmount": 0,
+              "BaseAmount": 202
+            },
+            {
+              "Minimum": 9436,
+              "Maximum": null,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 263
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4wn8zc5xhqvaqw776bhcgf0zgx",
+          "TaxCode": "US-MO-SIT",
+          "Name": "Missouri income tax",
+          "Jurisdiction": "US-MO",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "Difference",
+          "SupplementalRate": 4.7,
+          "Tables": {
+            "Brackets": "4a3z3nsmd9j7tvmtkpe1cd5amf"
+          },
+          "Parameters": {
+            "StandardDeduction": 16100,
+            "StandardDeduction.Married": 32200,
+            "StandardDeduction.HeadOfHousehold": 24150,
+            "RoundTo": 1
+          },
+          "SourceId": "us-mo-formula-2026",
+          "SourcePage": "1-2",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4v5st3tj7feefenn0xpykekc5d",
+          "TaxCode": "US-MO-KANSASCITY-EIT",
+          "Name": "Kansas City earnings tax",
+          "Jurisdiction": "US-MO-KANSASCITY",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "CollectedBy": "US-MO",
+          "Rate": 1,
+          "SourceId": "us-mo-kc-tax-faqs",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "42rg2jyn8cjgtm2fgzwtk1hba0",
+          "TaxCode": "US-MO-STLOUIS-EIT",
+          "Name": "St. Louis earnings tax",
+          "Jurisdiction": "US-MO-STLOUIS",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "CollectedBy": "US-MO",
+          "Rate": 1,
+          "SourceId": "us-mo-stlouis-w10p10-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4sk0sgpkefw016x4w7cj44jv04",
+          "TaxCode": "US-MO-STLOUIS-PET",
+          "Name": "St. Louis payroll expense tax",
+          "Jurisdiction": "US-MO-STLOUIS",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "CollectedBy": "US-MO",
+          "ByPlaceOfWork": true,
+          "Rate": 0.5,
+          "SourceId": "us-mo-stlouis-w10p10-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4qfb5avd7yqdkpezcv2908adcw",
+          "TaxCode": "US-MO-SUI",
+          "Name": "Missouri unemployment insurance",
+          "Jurisdiction": "US-MO",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 2.376,
+          "WageBase": 9000,
+          "SourceId": "us-mo-rates",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

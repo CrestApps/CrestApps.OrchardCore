@@ -2,7 +2,6 @@ using CrestApps.Core;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using CrestApps.OrchardCore.Taxation.Models;
-using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
@@ -17,13 +16,6 @@ internal sealed class PayrollTaxFormSettingsDisplayDriver : DisplayDriver<TaxFor
 {
     private static readonly LocalizationSource _payrollSource = LocalizationSource.Create<PayrollTaxFormSettingsDisplayDriver>("Payroll");
 
-    internal readonly IStringLocalizer S;
-
-    public PayrollTaxFormSettingsDisplayDriver(IStringLocalizer<PayrollTaxFormSettingsDisplayDriver> stringLocalizer)
-    {
-        S = stringLocalizer;
-    }
-
     public override IDisplayResult Edit(TaxForm form, BuildEditorContext context)
         => Initialize<PayrollTaxFormSettingsViewModel>("PayrollTaxFormSettings_Edit", model =>
         {
@@ -33,6 +25,10 @@ internal sealed class PayrollTaxFormSettingsDisplayDriver : DisplayDriver<TaxFor
             model.PeopleJurisdiction = settings.PeopleJurisdiction;
             model.ListJurisdictionAmounts = settings.ListJurisdictionAmounts;
             model.PayCodeFieldPrefix = settings.PayCodeFieldPrefix;
+            model.DueMonths = settings.DueMonths;
+            model.DueDay = settings.DueDay;
+            model.DepositSchedules = [.. settings.DepositSchedules ?? []];
+            model.Quarters = [.. settings.Quarters ?? []];
         }).Location(l => l.Zone("Content", "2").Card(_payrollSource, "20"))
         .RenderWhen(() => Task.FromResult(IsPayroll(form)));
 
@@ -47,12 +43,17 @@ internal sealed class PayrollTaxFormSettingsDisplayDriver : DisplayDriver<TaxFor
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        // Which months and days are allowed is PayrollTaxFormValidator's rule, as for a recipe.
         form.Put(new PayrollTaxFormSettings
         {
             Workers = Enum.TryParse<PayrollTaxFormWorkers>(model.Workers, out var workers) ? workers : PayrollTaxFormWorkers.Employees,
             PeopleJurisdiction = string.IsNullOrWhiteSpace(model.PeopleJurisdiction) ? null : model.PeopleJurisdiction.Trim().ToUpperInvariant(),
             ListJurisdictionAmounts = model.ListJurisdictionAmounts,
             PayCodeFieldPrefix = string.IsNullOrWhiteSpace(model.PayCodeFieldPrefix) ? null : model.PayCodeFieldPrefix.Trim(),
+            DueMonths = model.DueMonths,
+            DueDay = model.DueDay,
+            DepositSchedules = [.. (model.DepositSchedules ?? []).Where(schedule => !string.IsNullOrWhiteSpace(schedule))],
+            Quarters = [.. (model.Quarters ?? []).Distinct().Order()],
         });
 
         return Edit(form, context);

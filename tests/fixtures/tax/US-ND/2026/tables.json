@@ -1,0 +1,8 @@
+{
+  "source": "us-nd-rates-2026",
+  "cells": 13334,
+  "wageInBracket": null,
+  "rounding": "Whole dollars (the percentage method says \"round to the nearest whole dollar amount\", p. 3 and 46)",
+  "page": 7,
+  "notes": "Two families. pre2020-single and pre2020-married (Forms W-4 before 2020, 0 to 10 allowances): pages 7-44; weekly, biweekly and monthly are here in full (10,670 cells); semimonthly (pages 21-28) and daily (pages 37-44), 7,920 cells, are not extracted because the jurisdiction passes 15,000 cells. married-filing-jointly, head-of-household and single (Forms W-4 for 2020 and after, allowances empty): pages 47-56, all five periods (2,664 cells). The document does not say which wage inside a bracket was used; every 2020-and-after cell equals the formula at the middle of the bracket. The pre-2020 tables do NOT use the withholding allowance the booklet states (see facts.json check)."
+}

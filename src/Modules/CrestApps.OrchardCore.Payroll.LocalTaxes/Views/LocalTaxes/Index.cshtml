@@ -1,0 +1,119 @@
+@model LocalTaxesViewModel
+
+@{
+    string Line(Address address) => string.Join(", ", new[] { address.AddressLine1, address.City, address.Region, address.PostalCode }.Where(part => !string.IsNullOrWhiteSpace(part)));
+    var hasAddress = Model.Addresses.Home is not null || Model.Addresses.Work is not null;
+    var usable = Model.Lookup?.Suggestions.Where(suggestion => suggestion.Outcome == LocalTaxOutcome.Found && !suggestion.IsCurrent && suggestion.HasCertificate).ToList() ?? [];
+}
+
+<zone Name="Title">
+    <breadcrumb name="PayrollLocalTaxesIndex" title="@T["Local taxes of {0}", Model.StaffName]">
+        <breadcrumb-item id="StaffIndex" action="Index" controller="Staff" area="CrestApps.OrchardCore.Staff">@T["Staff"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit" asp-action="Index" asp-route-id="@Model.ProfileId">
+    @Html.ValidationSummary()
+
+    <div class="card mb-3">
+        <div class="card-header">@T["Addresses"]</div>
+        <div class="card-body">
+            <dl class="mb-3">
+                <dt>@T["Home"]</dt>
+                <dd>@(Model.Addresses.Home is null ? T["The pay profile has no home address."].Value : Line(Model.Addresses.Home))</dd>
+                <dt>@(Model.Addresses.IsWorkSite ? T["Work site"] : T["Work: the employer's address"])</dt>
+                <dd class="mb-0">@(Model.Addresses.Work is null ? T["Neither the work site nor the employer has an address."].Value : Line(Model.Addresses.Work))</dd>
+            </dl>
+            <div class="mb-3" asp-validation-class-for="EffectiveFrom">
+                <label asp-for="EffectiveFrom" class="form-label">@T["Codes start on"]</label>
+                <input asp-for="EffectiveFrom" type="date" class="form-control w-auto" />
+                <span asp-validation-for="EffectiveFrom" class="text-danger"></span>
+            </div>
+            <p class="hint mb-0">@T["Looking them up sends both addresses to the U.S. Census Bureau's geocoder, without the person's name."]</p>
+        </div>
+    </div>
+
+    @if (Model.Lookup is { } lookup)
+    {
+        <div class="card mb-3" data-local-tax-codes>
+            <div class="card-header">@T["Codes for the tax elections"]</div>
+            <div class="card-body">
+                @if (lookup.Suggestions.Count == 0)
+                {
+                    <p class="mb-0">@T["No tax of these addresses' states goes by a code."]</p>
+                }
+                @foreach (var suggestion in lookup.Suggestions)
+                {
+                    var id = "code-" + suggestion.Jurisdiction + "-" + suggestion.Field;
+                    var label = suggestion.Field == "LocalCode" ? T["{0}, by the home", suggestion.Jurisdiction] : T["{0}, by the work", suggestion.Jurisdiction];
+
+                    <div class="mb-3">
+                        @if (usable.Contains(suggestion))
+                        {
+                            <div class="form-check">
+                                <input id="@id" name="Codes" value="@($"{suggestion.Jurisdiction}|{suggestion.Field}|{suggestion.Code}")" type="checkbox" class="form-check-input" checked="@Model.Codes?.Contains($"{suggestion.Jurisdiction}|{suggestion.Field}|{suggestion.Code}")" />
+                                <label for="@id" class="form-check-label"><strong>@label</strong>: @T["use {0}", suggestion.Code]</label>
+                            </div>
+                        }
+                        else
+                        {
+                            <div><strong>@label</strong>@(suggestion.Code is null ? null : ": " + suggestion.Code)</div>
+                        }
+                        <div class="hint">
+                            @switch (suggestion.Outcome)
+                            {
+                                case LocalTaxOutcome.Found when suggestion.IsCurrent:
+                                    @T["{0}. The tax election already has this code.", suggestion.Place ?? T["Outside any municipality"].Value]
+                                    break;
+                                case LocalTaxOutcome.Found when !suggestion.HasCertificate:
+                                    @T["{0}. The person has no tax election for {1} yet: enter the code with their certificate on the pay profile.", suggestion.Place ?? T["Outside any municipality"].Value, suggestion.Jurisdiction]
+                                    break;
+                                case LocalTaxOutcome.Found:
+                                    @(string.IsNullOrEmpty(suggestion.Current) ? T["{0}. The tax election has no code now.", suggestion.Place ?? T["Outside any municipality"].Value] : T["{0}. The tax election has {1} now.", suggestion.Place ?? T["Outside any municipality"].Value, suggestion.Current])
+                                    break;
+                                case LocalTaxOutcome.NoTax:
+                                    @T["{0} isn't in the state's list of places with this tax, so leave the code empty unless you know of one.", suggestion.Place]
+                                    break;
+                                case LocalTaxOutcome.NotListed:
+                                    @T["{0} was not found in the state's list, or more than one entry fits. Look the code up yourself.", suggestion.Place]
+                                    break;
+                                default:
+                                    @T["The address was not found, or fits more than one place. Check it, or look the code up yourself."]
+                                    break;
+                            }
+                        </div>
+                    </div>
+                }
+                <p class="hint mb-0">@T["Compare each code with the person's certificate before you use it. A joint economic district in Ohio, a move during the year and work in more than one place aren't seen by the lookup."]</p>
+            </div>
+        </div>
+
+        @if (lookup.Rules.Count > 0)
+        {
+            <div class="card mb-3" data-local-tax-rules>
+                <div class="card-header">@T["City and county taxes at these addresses"]</div>
+                <div class="card-body">
+                    <ul class="mb-2">
+                        @foreach (var rule in lookup.Rules)
+                        {
+                            <li>
+                                @T["{0} ({1}), by the {2}:", rule.Name, rule.Jurisdiction, rule.IsHome ? T["home"].Value : T["work"].Value]
+                                @(rule.IsPlace ? T["payroll knows the place."] : T["payroll doesn't have this place for the person."])
+                            </li>
+                        }
+                    </ul>
+                    <p class="hint mb-0">@T["Add a missing work place under 'Where people work' on the employer or the work site. For a missing home place, add a tax jurisdiction for the city or county. Whether a tax applies depends on its own rules."]</p>
+                </div>
+            </div>
+        }
+    }
+
+    <div class="action-bar-bottom">
+        @if (usable.Count > 0)
+        {
+            <button class="btn btn-primary" type="submit" asp-action="Apply" asp-route-id="@Model.ProfileId">@T["Use the marked codes"]</button>
+        }
+        <button class="btn @(usable.Count > 0 ? "btn-secondary" : "btn-primary")" type="submit" disabled="@(!hasAddress)">@(Model.Lookup is null ? T["Look up the addresses"] : T["Look up again"])</button>
+        <a class="btn btn-secondary" asp-action="Edit" asp-controller="PayProfiles" asp-area="@PayrollConstants.Features.Payroll" asp-route-id="@Model.ProfileId">@T["Back to the pay profile"]</a>
+    </div>
+</form>

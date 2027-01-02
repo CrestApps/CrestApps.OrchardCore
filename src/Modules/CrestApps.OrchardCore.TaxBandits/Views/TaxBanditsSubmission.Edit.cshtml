@@ -1,0 +1,78 @@
+@model TaxBanditsSubmissionViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="text-muted">@T["Only used when the return goes through TaxBandits."]</p>
+    </div>
+</div>
+@if (Model.BalancePayments.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="BalancePayment" class="ocat-label">@T["Balance due is paid by"]</label>
+        <div class="ocat-end">
+            <select asp-for="BalancePayment" asp-items="Model.BalancePayments" class="form-select"></select>
+            <span class="hint">@T["Filing doesn't pay it: make the payment yourself."]</span>
+        </div>
+    </div>
+}
+@if (Model.Overpayments.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="Overpayment" class="ocat-label">@T["Overpayment"]</label>
+        <div class="ocat-end">
+            <select asp-for="Overpayment" asp-items="Model.Overpayments" class="form-select"></select>
+        </div>
+    </div>
+}
+@if (Model.AsksExplanation)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="Explanation" class="ocat-label">@T["What the adjustment corrects"]</label>
+        <div class="ocat-end">
+            <input asp-for="Explanation" maxlength="99" class="form-control" />
+            <span class="hint">@T["The reason of line C. The agency reads it, so leave out tax IDs."]</span>
+        </div>
+    </div>
+}
+@if (Model.AsksVermontApproval)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="VermontApproved" type="checkbox" class="form-check-input" />
+                <label asp-for="VermontApproved" class="form-check-label">@T["The employer approved TaxBandits on Vermont's site"]</label>
+                <span class="hint dashed">@T["Needed once. File the form without it first: TaxBandits then asks Vermont's Department of Labor to be the employer's third-party administrator. Approve the request there, mark this and file again."]</span>
+            </div>
+        </div>
+    </div>
+}
+@if (Model.UnemploymentStates.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="UnemploymentState" class="ocat-label">@T["State unemployment tax was paid to"]</label>
+        <div class="ocat-end">
+            <select asp-for="UnemploymentState" asp-items="Model.UnemploymentStates" class="form-select">
+                <option value="">@T["Not chosen"]</option>
+            </select>
+            <span class="hint">@T["Line 1a of Form 940."]</span>
+        </div>
+    </div>
+}
+@if (Model.ExemptReasons.Count > 0)
+{
+    <div class="ocat-wrapper" role="group" aria-labelledby="@(Html.IdFor(m => m.ExemptPayments))_Label">
+        <span id="@(Html.IdFor(m => m.ExemptPayments))_Label" class="ocat-label">@T["Payments exempt from FUTA tax were"]</span>
+        <div class="ocat-end">
+            @foreach (var reason in Model.ExemptReasons)
+            {
+                var id = Html.IdFor(m => m.ExemptPayments) + "_" + reason.Value;
+
+                <div class="form-check">
+                    <input id="@id" name="@Html.NameFor(m => m.ExemptPayments)" value="@reason.Value" type="checkbox" class="form-check-input" checked="@Model.ExemptPayments.Contains(reason.Value)" />
+                    <label for="@id" class="form-check-label">@reason.Text</label>
+                </div>
+            }
+            <span class="hint">@T["Lines 4a to 4e of Form 940. Mark all that apply."]</span>
+        </div>
+    </div>
+}

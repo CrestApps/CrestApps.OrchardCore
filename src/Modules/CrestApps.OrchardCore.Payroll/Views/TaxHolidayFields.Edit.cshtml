@@ -1,0 +1,94 @@
+@model TaxHolidayViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Calendar">
+    <label asp-for="Calendar" class="ocat-label ocat-label-required">@T["Calendar"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Calendar" class="form-control" placeholder="FederalTax" />
+        <span asp-validation-for="Calendar" class="text-danger"></span>
+        <span class="hint">@T["The stored name an agency's 'Days off' names, such as FederalTax for the Internal Revenue Service."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Month">
+    <label asp-for="Month" class="ocat-label">@T["Month"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Month" asp-items="Model.Months" class="form-select"></select>
+        <span asp-validation-for="Month" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Day">
+    <label asp-for="Day" class="ocat-label">@T["Day of the month"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Day" class="form-control" type="number" min="1" max="31" />
+        <span asp-validation-for="Day" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty for a weekday of the month."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Weekday">
+    <label asp-for="Weekday" class="ocat-label">@T["Weekday"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Weekday" asp-items="Model.Weekdays" class="form-select">
+            <option value="">@T["A day of the month"]</option>
+        </select>
+        <span asp-validation-for="Weekday" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Week">
+    <label asp-for="Week" class="ocat-label">@T["Which one of the month"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Week" asp-items="Model.Weeks" class="form-select">
+            <option value="">@T["Not a weekday"]</option>
+        </select>
+        <span asp-validation-for="Week" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Observance">
+    <label asp-for="Observance" class="ocat-label">@T["When the day is on a weekend"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Observance" asp-items="Model.Observances" class="form-select"></select>
+        <span asp-validation-for="Observance" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="EveryYears">
+    <label asp-for="EveryYears" class="ocat-label">@T["Years between two of them"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EveryYears" class="form-control" type="number" min="1" />
+        <span asp-validation-for="EveryYears" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty for every year. Inauguration Day is every 4 years."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="FirstYear">
+    <label asp-for="FirstYear" class="ocat-label">@T["First year"]</label>
+    <div class="ocat-limited">
+        <input asp-for="FirstYear" class="form-control" type="number" min="1" />
+        <span asp-validation-for="FirstYear" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="LastYear">
+    <label asp-for="LastYear" class="ocat-label">@T["Last year"]</label>
+    <div class="ocat-limited">
+        <input asp-for="LastYear" class="form-control" type="number" min="1" />
+        <span asp-validation-for="LastYear" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Source">
+    <label asp-for="Source" class="ocat-label">@T["Official document"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Source" class="form-control" />
+        <span asp-validation-for="Source" class="text-danger"></span>
+        <span class="hint">@T["Its id in the source register."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="SourcePage">
+    <label asp-for="SourcePage" class="ocat-label">@T["Page"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SourcePage" class="form-control" />
+        <span asp-validation-for="SourcePage" class="text-danger"></span>
+    </div>
+</div>

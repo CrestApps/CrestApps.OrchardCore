@@ -1,0 +1,41 @@
+{
+  "source": "us-ga-employers-guide-2026-09",
+  "cells": 14300,
+  "wageInBracket": null,
+  "rounding": "to the cent (not stated)",
+  "page": 31,
+  "notes": "Tables A to D on pages 31 to 50. A row is 'greater than' its first amount and 'less than or equal to' its second. The guide does not say which wage inside the row the amount is worked out on; every cell equals the formula on the row's upper limit. Above the last row: add 4.99 percent of the excess over the last limit to the last amount.",
+  "topRow": {
+    "rate": 0.0499,
+    "over": {
+      "A": {
+        "weekly": 947,
+        "biweekly": 1951,
+        "semimonthly": 2278,
+        "monthly": 4614,
+        "daily": 121
+      },
+      "B": {
+        "weekly": 931,
+        "biweekly": 1920,
+        "semimonthly": 2245,
+        "monthly": 4548,
+        "daily": 119
+      },
+      "C": {
+        "weekly": 960,
+        "biweekly": 1978,
+        "semimonthly": 2308,
+        "monthly": 4673,
+        "daily": 123
+      },
+      "D": {
+        "weekly": 947,
+        "biweekly": 1951,
+        "semimonthly": 2278,
+        "monthly": 4614,
+        "daily": 121
+      }
+    }
+  }
+}

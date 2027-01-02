@@ -1,0 +1,669 @@
+{
+  "name": "IncomeTaxUnitedStatesWestVirginia2026",
+  "displayName": "United States Payroll Taxes: West Virginia for 2026",
+  "description": "Adds West Virginia's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, local taxes, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-WV. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "west virginia"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4qvt6wy772xvckpyjz51bt8h82",
+          "Name": "West Virginia income tax 2026-01-01 Brackets",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 7500,
+              "Rate": 0.0211,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 7500,
+              "Maximum": 18750,
+              "Rate": 0.0281,
+              "FixedAmount": 0,
+              "BaseAmount": 158.25
+            },
+            {
+              "Minimum": 18750,
+              "Maximum": 30000,
+              "Rate": 0.0316,
+              "FixedAmount": 0,
+              "BaseAmount": 474.38
+            },
+            {
+              "Minimum": 30000,
+              "Maximum": 45000,
+              "Rate": 0.0422,
+              "FixedAmount": 0,
+              "BaseAmount": 829.88
+            },
+            {
+              "Minimum": 45000,
+              "Maximum": null,
+              "Rate": 0.0458,
+              "FixedAmount": 0,
+              "BaseAmount": 1462.88
+            }
+          ]
+        },
+        {
+          "ItemId": "4fsywznr7k2rpj85983x536rdw",
+          "Name": "West Virginia income tax 2026-01-01 Brackets.OneEarner",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 10000,
+              "Rate": 0.0211,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 10000,
+              "Maximum": 25000,
+              "Rate": 0.0281,
+              "FixedAmount": 0,
+              "BaseAmount": 211
+            },
+            {
+              "Minimum": 25000,
+              "Maximum": 40000,
+              "Rate": 0.0316,
+              "FixedAmount": 0,
+              "BaseAmount": 632.5
+            },
+            {
+              "Minimum": 40000,
+              "Maximum": 60000,
+              "Rate": 0.0422,
+              "FixedAmount": 0,
+              "BaseAmount": 1106.5
+            },
+            {
+              "Minimum": 60000,
+              "Maximum": null,
+              "Rate": 0.0458,
+              "FixedAmount": 0,
+              "BaseAmount": 1950.5
+            }
+          ]
+        },
+        {
+          "ItemId": "4rd0d731b63yvy888xzah2kt2b",
+          "Name": "West Virginia income tax 2026-01-01 Brackets/52",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 144,
+              "Rate": 0.0211,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 144,
+              "Maximum": 361,
+              "Rate": 0.0281,
+              "FixedAmount": 0,
+              "BaseAmount": 3.04
+            },
+            {
+              "Minimum": 361,
+              "Maximum": 577,
+              "Rate": 0.0316,
+              "FixedAmount": 0,
+              "BaseAmount": 9.13
+            },
+            {
+              "Minimum": 577,
+              "Maximum": 866,
+              "Rate": 0.0422,
+              "FixedAmount": 0,
+              "BaseAmount": 15.95
+            },
+            {
+              "Minimum": 866,
+              "Maximum": null,
+              "Rate": 0.0458,
+              "FixedAmount": 0,
+              "BaseAmount": 28.14
+            }
+          ]
+        },
+        {
+          "ItemId": "4bdwmt8rfgrfq03g7sa9s9svwe",
+          "Name": "West Virginia income tax 2026-01-01 Brackets/26",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 289,
+              "Rate": 0.0211,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 289,
+              "Maximum": 722,
+              "Rate": 0.0281,
+              "FixedAmount": 0,
+              "BaseAmount": 6.09
+            },
+            {
+              "Minimum": 722,
+              "Maximum": 1154,
+              "Rate": 0.0316,
+              "FixedAmount": 0,
+              "BaseAmount": 18.25
+            },
+            {
+              "Minimum": 1154,
+              "Maximum": 1731,
+              "Rate": 0.0422,
+              "FixedAmount": 0,
+              "BaseAmount": 31.9
+            },
+            {
+              "Minimum": 1731,
+              "Maximum": null,
+              "Rate": 0.0458,
+              "FixedAmount": 0,
+              "BaseAmount": 56.27
+            }
+          ]
+        },
+        {
+          "ItemId": "43v5094cxvaw5f690d5m5vzxsn",
+          "Name": "West Virginia income tax 2026-01-01 Brackets/24",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 313,
+              "Rate": 0.0211,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 313,
+              "Maximum": 782,
+              "Rate": 0.0281,
+              "FixedAmount": 0,
+              "BaseAmount": 6.6
+            },
+            {
+              "Minimum": 782,
+              "Maximum": 1250,
+              "Rate": 0.0316,
+              "FixedAmount": 0,
+              "BaseAmount": 19.77
+            },
+            {
+              "Minimum": 1250,
+              "Maximum": 1875,
+              "Rate": 0.0422,
+              "FixedAmount": 0,
+              "BaseAmount": 34.58
+            },
+            {
+              "Minimum": 1875,
+              "Maximum": null,
+              "Rate": 0.0458,
+              "FixedAmount": 0,
+              "BaseAmount": 60.95
+            }
+          ]
+        },
+        {
+          "ItemId": "44j8byg4ec2n8sdwqrpzahec78",
+          "Name": "West Virginia income tax 2026-01-01 Brackets/12",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 625,
+              "Rate": 0.0211,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 625,
+              "Maximum": 1562,
+              "Rate": 0.0281,
+              "FixedAmount": 0,
+              "BaseAmount": 13.18
+            },
+            {
+              "Minimum": 1562,
+              "Maximum": 2500,
+              "Rate": 0.0316,
+              "FixedAmount": 0,
+              "BaseAmount": 39.53
+            },
+            {
+              "Minimum": 2500,
+              "Maximum": 3750,
+              "Rate": 0.0422,
+              "FixedAmount": 0,
+              "BaseAmount": 69.15
+            },
+            {
+              "Minimum": 3750,
+              "Maximum": null,
+              "Rate": 0.0458,
+              "FixedAmount": 0,
+              "BaseAmount": 121.91
+            }
+          ]
+        },
+        {
+          "ItemId": "4k0g99bvzp23t0ehfzsntscvj3",
+          "Name": "West Virginia income tax 2026-01-01 Brackets.OneEarner/52",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 192,
+              "Rate": 0.0211,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 192,
+              "Maximum": 481,
+              "Rate": 0.0281,
+              "FixedAmount": 0,
+              "BaseAmount": 4.05
+            },
+            {
+              "Minimum": 481,
+              "Maximum": 769,
+              "Rate": 0.0316,
+              "FixedAmount": 0,
+              "BaseAmount": 12.17
+            },
+            {
+              "Minimum": 769,
+              "Maximum": 1154,
+              "Rate": 0.0422,
+              "FixedAmount": 0,
+              "BaseAmount": 21.27
+            },
+            {
+              "Minimum": 1154,
+              "Maximum": null,
+              "Rate": 0.0458,
+              "FixedAmount": 0,
+              "BaseAmount": 37.52
+            }
+          ]
+        },
+        {
+          "ItemId": "4dcsc3n53a42k2ds1ch9nyfxkq",
+          "Name": "West Virginia income tax 2026-01-01 Brackets.OneEarner/26",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 385,
+              "Rate": 0.0211,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 385,
+              "Maximum": 962,
+              "Rate": 0.0281,
+              "FixedAmount": 0,
+              "BaseAmount": 8.12
+            },
+            {
+              "Minimum": 962,
+              "Maximum": 1538,
+              "Rate": 0.0316,
+              "FixedAmount": 0,
+              "BaseAmount": 24.34
+            },
+            {
+              "Minimum": 1538,
+              "Maximum": 2308,
+              "Rate": 0.0422,
+              "FixedAmount": 0,
+              "BaseAmount": 42.54
+            },
+            {
+              "Minimum": 2308,
+              "Maximum": null,
+              "Rate": 0.0458,
+              "FixedAmount": 0,
+              "BaseAmount": 75.03
+            }
+          ]
+        },
+        {
+          "ItemId": "4ktsam403dbf9p5rrj7qcm9h6a",
+          "Name": "West Virginia income tax 2026-01-01 Brackets.OneEarner/24",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 417,
+              "Rate": 0.0211,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 417,
+              "Maximum": 1042,
+              "Rate": 0.0281,
+              "FixedAmount": 0,
+              "BaseAmount": 8.8
+            },
+            {
+              "Minimum": 1042,
+              "Maximum": 1667,
+              "Rate": 0.0316,
+              "FixedAmount": 0,
+              "BaseAmount": 26.36
+            },
+            {
+              "Minimum": 1667,
+              "Maximum": 2500,
+              "Rate": 0.0422,
+              "FixedAmount": 0,
+              "BaseAmount": 46.11
+            },
+            {
+              "Minimum": 2500,
+              "Maximum": null,
+              "Rate": 0.0458,
+              "FixedAmount": 0,
+              "BaseAmount": 81.26
+            }
+          ]
+        },
+        {
+          "ItemId": "4983512749rygrkpw97mw49yzz",
+          "Name": "West Virginia income tax 2026-01-01 Brackets.OneEarner/12",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 833,
+              "Rate": 0.0211,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 833,
+              "Maximum": 2083,
+              "Rate": 0.0281,
+              "FixedAmount": 0,
+              "BaseAmount": 17.58
+            },
+            {
+              "Minimum": 2083,
+              "Maximum": 3333,
+              "Rate": 0.0316,
+              "FixedAmount": 0,
+              "BaseAmount": 52.7
+            },
+            {
+              "Minimum": 3333,
+              "Maximum": 5000,
+              "Rate": 0.0422,
+              "FixedAmount": 0,
+              "BaseAmount": 92.2
+            },
+            {
+              "Minimum": 5000,
+              "Maximum": null,
+              "Rate": 0.0458,
+              "FixedAmount": 0,
+              "BaseAmount": 162.55
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4q0p8ny99k3qvfj1bqgt29rhb9",
+          "TaxCode": "US-WV-SIT",
+          "Name": "West Virginia income tax",
+          "Jurisdiction": "US-WV",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4qvt6wy772xvckpyjz51bt8h82",
+            "Brackets.OneEarner": "4fsywznr7k2rpj85983x536rdw",
+            "Brackets/52": "4rd0d731b63yvy888xzah2kt2b",
+            "Brackets/26": "4bdwmt8rfgrfq03g7sa9s9svwe",
+            "Brackets/24": "43v5094cxvaw5f690d5m5vzxsn",
+            "Brackets/12": "44j8byg4ec2n8sdwqrpzahec78",
+            "Brackets.OneEarner/52": "4k0g99bvzp23t0ehfzsntscvj3",
+            "Brackets.OneEarner/26": "4dcsc3n53a42k2ds1ch9nyfxkq",
+            "Brackets.OneEarner/24": "4ktsam403dbf9p5rrj7qcm9h6a",
+            "Brackets.OneEarner/12": "4983512749rygrkpw97mw49yzz"
+          },
+          "Parameters": {
+            "Allowance:Exemptions": 2000,
+            "RoundTo": 1,
+            "Allowance:Exemptions/52": 38.46,
+            "Allowance:Exemptions/26": 76.92,
+            "Allowance:Exemptions/24": 83.33,
+            "Allowance:Exemptions/12": 166.67
+          },
+          "SourceId": "us-wv-it100-2a-2026",
+          "SourcePage": "1-4",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4k3eb6a8c825f7mj1jvxdqype0",
+          "TaxCode": "US-WV-CHARLESTON-OPT-EE",
+          "Name": "Charleston city service fee",
+          "Jurisdiction": "US-WV-CHARLESTON",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FixedAmount",
+          "Method": "FixedAmount",
+          "CollectedBy": "US-WV",
+          "ByPlaceOfWork": true,
+          "WeeklyAmount": 3,
+          "Program": "US-WV-CHARLESTON-OPT",
+          "SourceId": "us-wv-charleston-fee",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "41e0vcaesqbqn7cwrax49bamvn",
+          "TaxCode": "US-WV-HUNTINGTON-OPT-EE",
+          "Name": "Huntington city service fee",
+          "Jurisdiction": "US-WV-HUNTINGTON",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FixedAmount",
+          "Method": "FixedAmount",
+          "CollectedBy": "US-WV",
+          "ByPlaceOfWork": true,
+          "WeeklyAmount": 5,
+          "YearlyMaximum": 260,
+          "Program": "US-WV-HUNTINGTON-OPT",
+          "SourceId": "us-wv-huntington-fee",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4w57qe3pxmrk0ghzyhe7kh588q",
+          "TaxCode": "US-WV-PARKERSBURG-OPT-EE",
+          "Name": "Parkersburg city service fee",
+          "Jurisdiction": "US-WV-PARKERSBURG",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FixedAmount",
+          "Method": "FixedAmount",
+          "CollectedBy": "US-WV",
+          "ByPlaceOfWork": true,
+          "WeeklyAmount": 2.5,
+          "Program": "US-WV-PARKERSBURG-OPT",
+          "SourceId": "us-wv-parkersburg-fee",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4ycxp3y3p2ek86mbhetc9zbz4q",
+          "TaxCode": "US-WV-WEIRTON-OPT-EE",
+          "Name": "Weirton municipal service fee",
+          "Jurisdiction": "US-WV-WEIRTON",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-05-16",
+          "Enabled": true,
+          "Source": "FixedAmount",
+          "Method": "FixedAmount",
+          "CollectedBy": "US-WV",
+          "ByPlaceOfWork": true,
+          "WeeklyAmount": 2,
+          "Program": "US-WV-WEIRTON-OPT",
+          "SourceId": "us-wv-weirton-regulations",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4fqf22nxey1nka5585mhx0nfak",
+          "TaxCode": "US-WV-WEIRTON-OPT-EE",
+          "Name": "Weirton municipal service fee",
+          "Jurisdiction": "US-WV-WEIRTON",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-05-17",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FixedAmount",
+          "Method": "FixedAmount",
+          "CollectedBy": "US-WV",
+          "ByPlaceOfWork": true,
+          "WeeklyAmount": 5,
+          "Program": "US-WV-WEIRTON-OPT",
+          "Parameters": {
+            "WeeklyAmount/24": 10.83,
+            "WeeklyAmount/12": 21.66
+          },
+          "SourceId": "us-wv-weirton-regulations",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "472z0nwt1v91pqpt2gsqkasecq",
+          "TaxCode": "US-WV-WHEELING-OPT-EE",
+          "Name": "Wheeling city service fee",
+          "Jurisdiction": "US-WV-WHEELING",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FixedAmount",
+          "Method": "FixedAmount",
+          "CollectedBy": "US-WV",
+          "ByPlaceOfWork": true,
+          "WeeklyAmount": 2,
+          "Program": "US-WV-WHEELING-OPT",
+          "SourceId": "us-wv-wheeling-fee",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4mmejafvbymf519jht1nmxedg4",
+          "TaxCode": "US-WV-MORGANTOWN-OPT-EE",
+          "Name": "Morgantown municipal service fee",
+          "Jurisdiction": "US-WV-MORGANTOWN",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FixedAmount",
+          "Method": "FixedAmount",
+          "CollectedBy": "US-WV",
+          "ByPlaceOfWork": true,
+          "WeeklyAmount": 3,
+          "Program": "US-WV-MORGANTOWN-OPT",
+          "SourceId": "us-wv-morgantown-letter",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "44nsw88eg5nv5k4fpnf0x456ve",
+          "TaxCode": "US-WV-SUI",
+          "Name": "West Virginia unemployment insurance",
+          "Jurisdiction": "US-WV",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 2.511,
+          "WageBase": 9500,
+          "SourceId": "us-wv-code-21a-1a-28",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

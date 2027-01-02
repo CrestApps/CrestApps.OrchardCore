@@ -41,6 +41,12 @@ public static class PayrollConstants
     public const string PipelineConsumerPrefix = "pipeline:";
 
     /// <summary>
+    /// The source kind of a pay input for time off paid out instead of taken: its hours are what the pay is for, not hours
+    /// away from work.
+    /// </summary>
+    public const string TimeOffPayoutSourceKind = "TimeOffPayout";
+
+    /// <summary>
     /// The prefix of the consumer id a processed pay run takes its source inputs under, followed by the run's id.
     /// </summary>
     public const string PayRunConsumerPrefix = "payrun:";
@@ -101,9 +107,59 @@ public static class PayrollConstants
     public const string TaxDepositsRecipeStepName = "PayrollTaxDeposits";
 
     /// <summary>
+    /// The recipe step that imports the agencies payroll taxes are paid to.
+    /// </summary>
+    public const string TaxAgenciesRecipeStepName = "PayrollTaxAgencies";
+
+    /// <summary>
+    /// The recipe step that imports the limits of garnishment orders.
+    /// </summary>
+    public const string GarnishmentLimitsRecipeStepName = "PayrollGarnishmentLimits";
+
+    /// <summary>
+    /// The recipe step that imports the pay a state counts differently.
+    /// </summary>
+    public const string PayCodeStateRulesRecipeStepName = "PayrollPayCodeStateRules";
+
+    /// <summary>
+    /// The recipe step that imports the occupations whose tips qualify.
+    /// </summary>
+    public const string TippedOccupationsRecipeStepName = "PayrollTippedOccupations";
+
+    /// <summary>
+    /// The recipe step that imports the days to report a new hire.
+    /// </summary>
+    public const string NewHireReportingRulesRecipeStepName = "PayrollNewHireRules";
+
+    /// <summary>
+    /// The recipe step that imports the layouts of the agencies' files.
+    /// </summary>
+    public const string PayrollFileLayoutsRecipeStepName = "PayrollFileLayouts";
+
+    /// <summary>
+    /// The recipe step that imports the legal holidays that move a tax deposit.
+    /// </summary>
+    public const string TaxHolidaysRecipeStepName = "PayrollTaxHolidays";
+
+    /// <summary>
+    /// The name of the recipe step of Canadian records of employment.
+    /// </summary>
+    public const string RecordsOfEmploymentRecipeStepName = "PayrollRecordsOfEmployment";
+
+    /// <summary>
     /// The notification type telling a person a tax form of theirs is ready, such as a wage statement.
     /// </summary>
     public const string TaxFormReadyNotificationType = "TaxFormReady";
+
+    /// <summary>
+    /// The kind of document a payroll filing is to e-filing (<c>EFileTarget.Type</c>).
+    /// </summary>
+    public const string FilingEFileTargetType = "PayrollFiling";
+
+    /// <summary>
+    /// The notification type of the reminder that payroll taxes or forms are due.
+    /// </summary>
+    public const string PayrollTaxDueNotificationType = "PayrollTaxDue";
 
     /// <summary>
     /// The name of the pipeline step that saves rows as the inputs of a pay run.

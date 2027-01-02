@@ -1,0 +1,665 @@
+{
+  "jurisdiction": "US-IN",
+  "status": "partial",
+  "gaps": [
+    "Boone County's rate from January 1 to September 30, 2026 is missing: it is the only county the October 1, 2026 notice marks as changed. The January 1, 2026 notice is no longer served (www.in.gov has the October 2026 and January 2027 editions).",
+    "What to withhold from an employee without a WH-4 is not stated in the form, the notice, the bulletins or the audit manual; only the county presumption of an audit is.",
+    "WH-47 and WH-4AFF were not read.",
+    "Which pre-tax deductions the state taxes is not stated in the documents read."
+  ],
+  "sources": [
+    {
+      "id": "us-in-dn1-2027",
+      "agency": "Indiana Department of Revenue",
+      "title": "Departmental Notice #1: How to Compute Withholding for State and County Income Tax",
+      "edition": "R48 / 01-27",
+      "url": "https://www.in.gov/dor/files/dn01.pdf",
+      "sha256": "61adee185e1f66a62d49684f3c51e1c9b1b3040ddc36da6958e2010685d327d4",
+      "fetched": "2026-12-29",
+      "pages": 5,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-rates-page",
+      "agency": "Indiana Department of Revenue",
+      "title": "Rates, Fees & Penalties (web page)",
+      "edition": "as fetched",
+      "url": "https://www.in.gov/dor/resources/tax-rates-and-reports/rates-fees-and-penalties/",
+      "sha256": "a0082f25fbbcfb3d77578a8f5d37b1337680bac834d755b08c60ec3348ec09df",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-ib32",
+      "agency": "Indiana Department of Revenue",
+      "title": "Income Tax Information Bulletin #32: General Information on Local Income Taxes",
+      "edition": "December 2024",
+      "url": "https://www.in.gov/dor/files/ib32.pdf",
+      "sha256": "07ea5519e43ae81e959cf7e937460962be4458dd2be3caaa4376adce0ddd4abb",
+      "fetched": "2026-12-29",
+      "pages": 6,
+      "effectiveFrom": "2024-12-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-ib33",
+      "agency": "Indiana Department of Revenue",
+      "title": "Income Tax Information Bulletin #33: Withholding Requirements for Nonresident Employees",
+      "edition": "December 2024",
+      "url": "https://www.in.gov/dor/files/ib33.pdf",
+      "sha256": "e6dfb92844cb9be50ce0afaa8e260f80a453128687e22e57754b2f3ee093f024",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2024-12-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-ib28",
+      "agency": "Indiana Department of Revenue",
+      "title": "Income Tax Information Bulletin #28: Residents with Out-of-State Income and Nonresidents with Indiana Source Income",
+      "edition": "December 2024",
+      "url": "https://www.in.gov/dor/files/ib28.pdf",
+      "sha256": "7ec7dcb88a5de7a4ff1bbf68d170d818b3ab1a597a6d53ceb1540c89808f617d",
+      "fetched": "2026-12-29",
+      "pages": 8,
+      "effectiveFrom": "2024-12-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-ib52",
+      "agency": "Indiana Department of Revenue",
+      "title": "Income Tax Information Bulletin #52: Withholding Information for Part-Time Employees and Other Miscellaneous Withholding Requirements",
+      "edition": "November 2022",
+      "url": "https://www.in.gov/dor/files/ib52.pdf",
+      "sha256": "78794c66d3c2caff00bc5e050b0aa954af04983bce72c8eac8e682d51e956735",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2022-11-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-handbook-2026",
+      "agency": "Indiana Department of Revenue",
+      "title": "New & Small Business Owners handbook",
+      "edition": "Last revised: July 2026",
+      "url": "https://www.in.gov/dor/files/new-small-business-handbook.pdf",
+      "sha256": "9ee67c6354d0c45de33e8f9b753683ab6a59e52f72b7f2c3ff9f9e1d5160f8a1",
+      "fetched": "2026-12-29",
+      "pages": 38,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-dn1-2026-10",
+      "agency": "Indiana Department of Revenue",
+      "title": "Departmental Notice #1: How to Compute Withholding for State and County Income Tax",
+      "edition": "R47 / 10-26",
+      "url": "https://www.in.gov/dor/files/dn01.pdf?lv=true",
+      "sha256": "5eb64923aaa1b0f21c105dd64ab318fef290b232864109cd571d7bb9375b5315",
+      "fetched": "2026-12-30",
+      "pages": 5,
+      "effectiveFrom": "2026-10-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-in-wh4",
+      "agency": "Indiana Department of Revenue",
+      "title": "Form WH-4: Employee's Withholding Exemption and County Status Certificate (State Form 48845)",
+      "edition": "R10 / 8-23",
+      "url": "https://forms.in.gov/Download.aspx?id=2702",
+      "sha256": "6ead3ec29cb0aad59b37e8a657ac3fb05280f8e730a9ed2dc4efb980518c804c",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2023-08-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-audit-2026",
+      "agency": "Indiana Department of Revenue",
+      "title": "Audit Manual",
+      "edition": "Revised 2026, last revised July 2026",
+      "url": "https://www.in.gov/dor/files/audit-manual.pdf",
+      "sha256": "475f0b48241c9e2116a338852d20dff0913275377ba681198b685a008696a17f",
+      "fetched": "2026-12-30",
+      "pages": 75,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-in-dn1-2026-10",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Deduction constant = Table A value for the personal exemptions (WH-4 line 5, $1,000 a year each) + Table B value for the additional dependent exemptions (line 6, $1,500 a year each) + Table B value for the first-time additional dependent exemptions (line 7, $1,500 a year each) + Table C value for the adopted child exemptions (line 8, $3,000 a year each). The table values are the yearly amounts divided by the number of pay periods [pp. 1-3]",
+        "Taxable income = gross income for the pay period minus the total deduction constant [p. 3]",
+        "State tax = taxable income x 2.95% [pp. 2-3]",
+        "County tax = the same taxable income x the rate of the county that applies [pp. 1, 3, 5]"
+      ],
+      "statuses": [],
+      "figures": {
+        "personalExemption": {
+          "value": 1000,
+          "page": 2
+        },
+        "additionalDependentExemption": {
+          "value": 1500,
+          "page": 2
+        },
+        "firstTimeAdditionalDependentExemption": {
+          "value": 1500,
+          "page": 2
+        },
+        "adoptedChildExemption": {
+          "value": 3000,
+          "page": 2
+        },
+        "stateRate": {
+          "value": 0.0295,
+          "page": 2,
+          "alsoIn": "us-in-rates-page"
+        },
+        "deductionConstants": {
+          "page": 2,
+          "tableA_personal": {
+            "daily": {
+              "1": 2.74,
+              "2": 5.48,
+              "3": 8.22,
+              "4": 10.96,
+              "5": 13.7,
+              "6": 16.44
+            },
+            "weekly": {
+              "1": 19.23,
+              "2": 38.46,
+              "3": 57.69,
+              "4": 76.92,
+              "5": 96.15,
+              "6": 115.38
+            },
+            "biweekly": {
+              "1": 38.46,
+              "2": 76.92,
+              "3": 115.38,
+              "4": 153.85,
+              "5": 192.31,
+              "6": 230.77
+            },
+            "semimonthly": {
+              "1": 41.67,
+              "2": 83.33,
+              "3": 125.0,
+              "4": 166.67,
+              "5": 208.33,
+              "6": 250.0
+            },
+            "monthly": {
+              "1": 83.33,
+              "2": 166.67,
+              "3": 250.0,
+              "4": 333.33,
+              "5": 416.67,
+              "6": 500.0
+            }
+          },
+          "tableB_dependent": {
+            "daily": {
+              "1": 4.11,
+              "2": 8.22,
+              "3": 12.33,
+              "4": 16.44,
+              "5": 20.55
+            },
+            "weekly": {
+              "1": 28.85,
+              "2": 57.69,
+              "3": 86.54,
+              "4": 115.38,
+              "5": 144.23
+            },
+            "biweekly": {
+              "1": 57.69,
+              "2": 115.38,
+              "3": 173.08,
+              "4": 230.77,
+              "5": 288.46
+            },
+            "semimonthly": {
+              "1": 62.5,
+              "2": 125.0,
+              "3": 187.5,
+              "4": 250.0,
+              "5": 312.5
+            },
+            "monthly": {
+              "1": 125.0,
+              "2": 250.0,
+              "3": 375.0,
+              "4": 500.0,
+              "5": 625.0
+            }
+          },
+          "tableC_adopted": {
+            "daily": {
+              "1": 8.22,
+              "2": 16.44,
+              "3": 24.66,
+              "4": 32.88,
+              "5": 41.1
+            },
+            "weekly": {
+              "1": 57.69,
+              "2": 115.38,
+              "3": 173.08,
+              "4": 230.77,
+              "5": 288.46
+            },
+            "biweekly": {
+              "1": 115.38,
+              "2": 230.77,
+              "3": 346.15,
+              "4": 461.54,
+              "5": 576.92
+            },
+            "semimonthly": {
+              "1": 125.0,
+              "2": 250.0,
+              "3": 375.0,
+              "4": 500.0,
+              "5": 625.0
+            },
+            "monthly": {
+              "1": 250.0,
+              "2": 500.0,
+              "3": 750.0,
+              "4": 1000.0,
+              "5": 1250.0
+            }
+          }
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.0295
+          }
+        ],
+        "_page": 2
+      },
+      "noCertificate": "The WH-4, its instructions and Notice #1 do not say what to withhold without a form. The audit manual only covers county tax: the auditor presumes county tax for the county of the address of record or of the customer location [us-in-audit-2026 p. 21]. How many exemptions then apply is not stated.",
+      "supplemental": "One-time or non-periodic payments such as a bonus: compute withholding without exemptions (state 2.95% and county rate on the whole payment) [pp. 1-2]",
+      "rounding": "No rule stated. The tables print the per-period constants to the cent and the example rounds each tax to the cent (473.08 x .0295 = 13.95586, printed 13.96) [pp. 2-3]",
+      "extraNotes": [
+        "The notice in force on 2026-12-31 (R47, October 1, 2026) gives the state rate 'for 2026' and the exemptions 'per year', so both are used for the whole year. Everything but the state rate and the county rates has the same wording and figures as the January 2027 notice.",
+        "County rates: 2026/counties.csv has all 92 counties for October 1 to December 31, 2026. 2026/counties-january.csv has the 91 counties for January 1 to September 30, 2026 whose rate did not change on October 1: the notice marks with an asterisk every county changed since the January 1, 2026 notice, and only Boone has one. Boone's rate before October 1, 2026 is missing.",
+        "The county is the county of residence on January 1 of the year; for an employee who lived outside Indiana on January 1, the county of the principal place of work on January 1. One rate per county, the same for residents and nonresidents [p. 1; us-in-ib32 pp. 2, 6]",
+        "A move or job change during the year does not change the county until the next January 1 [us-in-ib32 p. 2]",
+        "Rates can change on January 1 and October 1 [us-in-ib32 p. 5; us-in-rates-page]",
+        "Indiana does not follow the federal rule that lets an employee claim no withholding under IRC 3402(n) [p. 2]; tax is withheld even when the yearly pay stays below the exemption [us-in-ib52 p. 1]",
+        "A nonresident alien may claim no more than one exemption [us-in-ib52 p. 3]",
+        "Table B constants have no value for more than 5, table A none for more than 6; the rule (amount divided by periods) covers them. Daily constants use 365 days."
+      ]
+    },
+    {
+      "source": "us-in-dn1-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Deduction constant = Table A value for the personal exemptions (WH-4 line 5, $1,000 a year each) + Table B value for the additional dependent exemptions (line 6, $1,500 a year each) + Table B value for the first-time additional dependent exemptions (line 7, $1,500 a year each) + Table C value for the adopted child exemptions (line 8, $3,000 a year each). The table values are the yearly amounts divided by the number of pay periods [pp. 1-3]",
+        "Taxable income = gross income for the pay period minus the total deduction constant [p. 3]",
+        "State tax = taxable income x 2.90% [pp. 2-3]",
+        "County tax = the same taxable income x the rate of the county that applies [pp. 1, 3, 5]"
+      ],
+      "statuses": [],
+      "figures": {
+        "personalExemption": {
+          "value": 1000,
+          "page": 2
+        },
+        "additionalDependentExemption": {
+          "value": 1500,
+          "page": 2
+        },
+        "firstTimeAdditionalDependentExemption": {
+          "value": 1500,
+          "page": 2
+        },
+        "adoptedChildExemption": {
+          "value": 3000,
+          "page": 2
+        },
+        "stateRate": {
+          "value": 0.029,
+          "page": 2
+        },
+        "deductionConstants": {
+          "page": 2,
+          "tableA_personal": {
+            "daily": {
+              "1": 2.74,
+              "2": 5.48,
+              "3": 8.22,
+              "4": 10.96,
+              "5": 13.7,
+              "6": 16.44
+            },
+            "weekly": {
+              "1": 19.23,
+              "2": 38.46,
+              "3": 57.69,
+              "4": 76.92,
+              "5": 96.15,
+              "6": 115.38
+            },
+            "biweekly": {
+              "1": 38.46,
+              "2": 76.92,
+              "3": 115.38,
+              "4": 153.85,
+              "5": 192.31,
+              "6": 230.77
+            },
+            "semimonthly": {
+              "1": 41.67,
+              "2": 83.33,
+              "3": 125.0,
+              "4": 166.67,
+              "5": 208.33,
+              "6": 250.0
+            },
+            "monthly": {
+              "1": 83.33,
+              "2": 166.67,
+              "3": 250.0,
+              "4": 333.33,
+              "5": 416.67,
+              "6": 500.0
+            }
+          },
+          "tableB_dependent": {
+            "daily": {
+              "1": 4.11,
+              "2": 8.22,
+              "3": 12.33,
+              "4": 16.44,
+              "5": 20.55
+            },
+            "weekly": {
+              "1": 28.85,
+              "2": 57.69,
+              "3": 86.54,
+              "4": 115.38,
+              "5": 144.23
+            },
+            "biweekly": {
+              "1": 57.69,
+              "2": 115.38,
+              "3": 173.08,
+              "4": 230.77,
+              "5": 288.46
+            },
+            "semimonthly": {
+              "1": 62.5,
+              "2": 125.0,
+              "3": 187.5,
+              "4": 250.0,
+              "5": 312.5
+            },
+            "monthly": {
+              "1": 125.0,
+              "2": 250.0,
+              "3": 375.0,
+              "4": 500.0,
+              "5": 625.0
+            }
+          },
+          "tableC_adopted": {
+            "daily": {
+              "1": 8.22,
+              "2": 16.44,
+              "3": 24.66,
+              "4": 32.88,
+              "5": 41.1
+            },
+            "weekly": {
+              "1": 57.69,
+              "2": 115.38,
+              "3": 173.08,
+              "4": 230.77,
+              "5": 288.46
+            },
+            "biweekly": {
+              "1": 115.38,
+              "2": 230.77,
+              "3": 346.15,
+              "4": 461.54,
+              "5": 576.92
+            },
+            "semimonthly": {
+              "1": 125.0,
+              "2": 250.0,
+              "3": 375.0,
+              "4": 500.0,
+              "5": 625.0
+            },
+            "monthly": {
+              "1": 250.0,
+              "2": 500.0,
+              "3": 750.0,
+              "4": 1000.0,
+              "5": 1250.0
+            }
+          }
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.029
+          }
+        ],
+        "_page": 2
+      },
+      "noCertificate": "The WH-4, its instructions and Notice #1 do not say what to withhold without a form. The audit manual only covers county tax: the auditor presumes county tax for the county of the address of record or of the customer location [us-in-audit-2026 p. 21]. How many exemptions then apply is not stated.",
+      "supplemental": "One-time or non-periodic payments such as a bonus: compute withholding without exemptions (state 2.90% and county rate on the whole payment) [pp. 1-2]",
+      "rounding": "No rule stated. The tables print the per-period constants to the cent and the example rounds each tax to the cent (13.719 to 13.72, 4.7308 to 4.73) [pp. 2-3]",
+      "extraNotes": [
+        "The county is the county of residence on January 1 of the year; for an employee who lived outside Indiana on January 1, the county of the principal place of work on January 1. One rate per county, the same for residents and nonresidents [p. 1; us-in-ib32 pp. 2, 6]",
+        "A move or job change during the year does not change the county until the next January 1 [us-in-ib32 p. 2]",
+        "Rates can change on January 1 and October 1 [us-in-ib32 p. 5; us-in-rates-page]",
+        "Indiana does not follow the federal rule that lets an employee claim no withholding under IRC 3402(n) [p. 2]; tax is withheld even when the yearly pay stays below the exemption [us-in-ib52 p. 1]",
+        "A nonresident alien may claim no more than one exemption [us-in-ib52 p. 3]",
+        "Table B constants have no value for more than 5, table A none for more than 6; the rule (amount divided by periods) covers them. Daily constants use 365 days."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "WH-4 (State Form 48845)",
+    "edition": "R10 / 8-23",
+    "source": "us-in-wh4",
+    "fields": [
+      {
+        "name": "CountyOfResidence",
+        "label": "Indiana County of Residence as of January 1",
+        "kind": "choice",
+        "values": [
+          "county codes 01-92",
+          "not applicable"
+        ]
+      },
+      {
+        "name": "CountyOfEmployment",
+        "label": "Indiana County of Principal Employment as of January 1",
+        "kind": "choice",
+        "values": [
+          "county codes 01-92",
+          "not applicable"
+        ]
+      },
+      {
+        "name": "CountyChangeNextYear",
+        "label": "Check this box if the changes to the counties are effective for the next calendar year.",
+        "kind": "bool"
+      },
+      {
+        "name": "OwnExemption",
+        "label": "1. You are entitled to one exemption. If you wish to claim the exemption, enter “1”",
+        "kind": "count"
+      },
+      {
+        "name": "SpouseExemption",
+        "label": "2. If you are married and your spouse does not claim his/her exemption, you may claim it, enter “1”",
+        "kind": "count"
+      },
+      {
+        "name": "Dependents",
+        "label": "3. You are allowed one (1) exemption for each dependent. Enter number claimed",
+        "kind": "count"
+      },
+      {
+        "name": "AgeAndBlindExemptions",
+        "label": "4. Additional exemptions are allowed if: (a) you and/or your spouse are over the age of 65 and/or (b) if you and/or your spouse are legally blind. Enter the total number of boxes checked",
+        "kind": "count",
+        "values": [
+          "You are 65 or older",
+          "You are blind",
+          "Spouse is 65 or older",
+          "Spouse is blind"
+        ]
+      },
+      {
+        "name": "PersonalExemptions",
+        "label": "5. Add lines 1, 2, 3, and 4. Enter the total here",
+        "kind": "count",
+        "note": "1,000 a year each [notice p. 2]"
+      },
+      {
+        "name": "AdditionalDependents",
+        "label": "6. You are entitled to claim an additional exemption for each qualifying dependent",
+        "kind": "count",
+        "note": "1,500 a year each [notice p. 2]"
+      },
+      {
+        "name": "FirstTimeDependents",
+        "label": "7. You are entitled to claim an additional exemption for each qualifying dependent claimed for the first time",
+        "kind": "count",
+        "note": "1,500 a year each [notice p. 2]; good only for the calendar year in which the WH-4 is submitted [form p. 1]"
+      },
+      {
+        "name": "AdoptedChildren",
+        "label": "8. You are entitled to claim an additional exemption for each adopted qualifying dependent",
+        "kind": "count",
+        "note": "3,000 a year each [notice p. 2]"
+      },
+      {
+        "name": "AdditionalState",
+        "label": "9. Enter the amount of additional state withholding (if any) you want withheld each pay period",
+        "kind": "amount"
+      },
+      {
+        "name": "AdditionalCounty",
+        "label": "10. Enter the amount of additional county withholding (if any) you want withheld each pay period",
+        "kind": "amount"
+      }
+    ],
+    "labelsAreFromTheFormItself": true,
+    "rules": [
+      "Nonresident aliens may claim only one exemption: “1” on line 1, then skip to line 9 [form p. 1]",
+      "Line 7 ends with the calendar year: a new WH-4 is needed for each year it is claimed [form p. 1]",
+      "A new form is due within 10 days when the exemptions decrease for the reasons listed [form p. 1]",
+      "A move or a new work county after January 1 counts from the next calendar year [form p. 1]",
+      "Lines 9 and 10 do not oblige the employer to withhold the amount [form p. 1]"
+    ],
+    "exemptRule": "The form has no exempt claim. A nonresident expected to work 30 days or less can give Form WH-4AFF: no withholding until more than 30 days are worked in the calendar year [notice p. 3]."
+  },
+  "residency": {
+    "nonresidents": "State tax is withheld from all nonresidents employed in Indiana except legal residents of the reciprocal states [us-in-ib33 p. 1]. County tax applies to every nonresident whose principal place of work on January 1 is in an Indiana county, reciprocal states included [us-in-ib33 p. 2]. 30 day rule: no withholding when a time and attendance system records the work location and the employee is reasonably expected to work 30 days or less in the calendar year; above 30 days, withhold for the first 30 days too. Not for athletes, team and race team members, entertainers, public figures, or anyone who is an Indiana resident for part of the year [notice pp. 3-4].",
+    "reciprocity": [
+      {
+        "state": "US-KY",
+        "certificate": "WH-47",
+        "page": 1,
+        "source": "us-in-ib33",
+        "note": "state tax only; county tax is still withheld"
+      },
+      {
+        "state": "US-MI",
+        "certificate": "WH-47",
+        "page": 1,
+        "source": "us-in-ib33",
+        "note": "state tax only; county tax is still withheld"
+      },
+      {
+        "state": "US-OH",
+        "certificate": "WH-47",
+        "page": 1,
+        "source": "us-in-ib33",
+        "note": "state tax only; county tax is still withheld"
+      },
+      {
+        "state": "US-PA",
+        "certificate": "WH-47",
+        "page": 1,
+        "source": "us-in-ib33",
+        "note": "state tax only; county tax is still withheld"
+      },
+      {
+        "state": "US-WI",
+        "certificate": "WH-47",
+        "page": 1,
+        "source": "us-in-ib33",
+        "note": "state tax only; county tax is still withheld"
+      }
+    ],
+    "residentCredit": "Resident working in another state that also withholds, employer with a business connection with Indiana: withhold Indiana state tax only to the extent that the Indiana liability exceeds the tax withheld for the work state, and Indiana local tax only to the extent it exceeds the local tax withheld for the work locality. Employer without a business connection with Indiana: not required [us-in-ib28 pp. 7-8]",
+    "convenience": "None. Remote work counts where the work is physically done, whatever the location of the employer [us-in-ib32 p. 4]"
+  },
+  "pretax": "Not stated in the documents read.",
+  "returns": {
+    "forms": [
+      "WH-1: annual when the monthly average withheld is $83.33 or less, due by January 30 of the next year; monthly when $1,000 or less, due 30 days after the end of the month; early monthly above $1,000, due 20 days after the end of the month; electronic [us-in-handbook-2026 p. 21]",
+      "WH-3: annual reconciliation of state and county tax, due January 31 [us-in-handbook-2026 p. 21]"
+    ],
+    "w2": "W-2, W-2G, 1099-R with Indiana tax are submitted with the WH-3; more than 25 statements must be filed electronically [us-in-handbook-2026 p. 21; us-in-ib52 p. 3]"
+  },
+  "counties": {
+    "file": "2027/counties.csv",
+    "source": "us-in-dn1-2027",
+    "page": 5,
+    "count": 92,
+    "changedSinceOctober2026": [
+      "Miami",
+      "Monroe",
+      "Tippecanoe",
+      "LaPorte"
+    ],
+    "file2026": "2026/counties.csv",
+    "source2026": "us-in-dn1-2026-10",
+    "count2026": 92,
+    "effective2026": "2026-10-01 to 2026-12-31",
+    "changedSinceJanuary2026": [
+      "Boone"
+    ],
+    "fileJanuary2026": "2026/counties-january.csv",
+    "countJanuary2026": 91,
+    "effectiveJanuary2026": "2026-01-01 to 2026-09-30",
+    "missingJanuary2026": [
+      "Boone"
+    ]
+  },
+  "check": {
+    "cells": 160,
+    "matched": 160,
+    "examples": 2,
+    "matchedExamples": 2,
+    "differences": [],
+    "notes": "There are no wage bracket tables. The cells are the deduction constants of tables A, B and C on page 2 of the October 2026 and January 2027 notices: yearly amount / periods (365 for daily), rounded half up to the cent. Both county tables have 92 rows with codes 01 to 92, each once; the rates that differ between them are exactly the four counties marked in the 2027 notice."
+  }
+}

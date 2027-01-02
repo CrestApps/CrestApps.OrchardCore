@@ -1,0 +1,491 @@
+{
+  "name": "IncomeTaxUnitedStatesReciprocity",
+  "displayName": "United States payroll taxes: agreements between states",
+  "description": "The agreements by which a US state doesn't withhold its income tax from the residents of another state who work in it and gave their certificate of nonresidence. They are added when United States Income Tax is turned on; run the recipe to put them back.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxReciprocity",
+      "Agreements": [
+        {
+          "ItemId": "44hzyam5hxp08jhh2bn3wwfwkv",
+          "Home": "US-MD",
+          "Work": "US-DC",
+          "Certificate": "D-4A",
+          "SourceId": "us-dc-fr230-2018",
+          "SourcePage": "7"
+        },
+        {
+          "ItemId": "49jb1newnzad1hw7j0fr4fkprb",
+          "Home": "US-VA",
+          "Work": "US-DC",
+          "Certificate": "D-4A",
+          "SourceId": "us-dc-fr230-2018",
+          "SourcePage": "7"
+        },
+        {
+          "ItemId": "43r29vz953ff24ag6rgket3085",
+          "Home": "US-IL",
+          "Work": "US-IA",
+          "Certificate": "44-016",
+          "SourceId": "us-ia-44-016",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "4sgqzqjww0h9d7ecfkhhmbswr2",
+          "Home": "US-IA",
+          "Work": "US-IL",
+          "Certificate": "IL-W-5-NR",
+          "SourceId": "us-il-pub130",
+          "SourcePage": "8"
+        },
+        {
+          "ItemId": "4sz4518jsc42xfrww066bkks19",
+          "Home": "US-KY",
+          "Work": "US-IL",
+          "Certificate": "IL-W-5-NR",
+          "SourceId": "us-il-pub130",
+          "SourcePage": "8"
+        },
+        {
+          "ItemId": "4csq15p2fae0hrx2tb4f21k5sj",
+          "Home": "US-MI",
+          "Work": "US-IL",
+          "Certificate": "IL-W-5-NR",
+          "SourceId": "us-il-pub130",
+          "SourcePage": "8"
+        },
+        {
+          "ItemId": "4gwh3ge91bbrrrskse9w65xyy2",
+          "Home": "US-WI",
+          "Work": "US-IL",
+          "Certificate": "IL-W-5-NR",
+          "SourceId": "us-il-pub130",
+          "SourcePage": "8"
+        },
+        {
+          "ItemId": "4d6yev8tean3xwskmgqqdsfxrp",
+          "Home": "US-KY",
+          "Work": "US-IN",
+          "Certificate": "WH-47",
+          "SourceId": "us-in-ib33",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "4fvjykvzfnsr17jcjne2d5xbps",
+          "Home": "US-MI",
+          "Work": "US-IN",
+          "Certificate": "WH-47",
+          "SourceId": "us-in-ib33",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "40tt9gnf0x64f55w93j5gxh290",
+          "Home": "US-OH",
+          "Work": "US-IN",
+          "Certificate": "WH-47",
+          "SourceId": "us-in-ib33",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "45677ag13b3w0svj3ywf4gth8c",
+          "Home": "US-PA",
+          "Work": "US-IN",
+          "Certificate": "WH-47",
+          "SourceId": "us-in-ib33",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "4419my6y9spfyj8vyyazhdzzm9",
+          "Home": "US-WI",
+          "Work": "US-IN",
+          "Certificate": "WH-47",
+          "SourceId": "us-in-ib33",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "4ncqnrakkzrqdbt3z4spctyrta",
+          "Home": "US-IL",
+          "Work": "US-KY",
+          "SourceId": "us-ky-42a003-2026-03"
+        },
+        {
+          "ItemId": "43qwjqz1e6d7r8gtj3y1fdpwk1",
+          "Home": "US-IN",
+          "Work": "US-KY",
+          "SourceId": "us-ky-42a003-2026-03"
+        },
+        {
+          "ItemId": "4amd0fda7f8h06nh9kp6c7wn9g",
+          "Home": "US-MI",
+          "Work": "US-KY",
+          "SourceId": "us-ky-42a003-2026-03"
+        },
+        {
+          "ItemId": "4eg5ayvf28vnyhvwnvtmynxbkr",
+          "Home": "US-OH",
+          "Work": "US-KY",
+          "SourceId": "us-ky-42a003-2026-03"
+        },
+        {
+          "ItemId": "410ekxj1g3e8ja2ykmac84kbnk",
+          "Home": "US-VA",
+          "Work": "US-KY",
+          "SourceId": "us-ky-42a003-2026-03"
+        },
+        {
+          "ItemId": "47nyq7n61kvz4mn6p1gfev3q0j",
+          "Home": "US-WI",
+          "Work": "US-KY",
+          "SourceId": "us-ky-42a003-2026-03"
+        },
+        {
+          "ItemId": "4pzn8ekg0cpdv953qdrj1htfje",
+          "Home": "US-WV",
+          "Work": "US-KY",
+          "SourceId": "us-ky-42a003-2026-03"
+        },
+        {
+          "ItemId": "4aeke4ef8w07c7ybwe0adyh4eh",
+          "Home": "US-DC",
+          "Work": "US-MD",
+          "Certificate": "MW507",
+          "SourceId": "us-md-mw507-2027",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "4eg8nyvrk5ykzk41ma9azpt3fr",
+          "Home": "US-PA",
+          "Work": "US-MD",
+          "Certificate": "MW507",
+          "SourceId": "us-md-mw507-2027",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "423twwjyxhyj6fykq4yr4567h9",
+          "Home": "US-VA",
+          "Work": "US-MD",
+          "Certificate": "MW507",
+          "SourceId": "us-md-mw507-2027",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "45rswm2p6mbt1wcmxqyj5ww72b",
+          "Home": "US-WV",
+          "Work": "US-MD",
+          "Certificate": "MW507",
+          "SourceId": "us-md-mw507-2027",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "4pwbgwwykgqmejmf2qjhfj47yh",
+          "Home": "US-IL",
+          "Work": "US-MI",
+          "SourceId": "us-mi-446-2026",
+          "SourcePage": "4"
+        },
+        {
+          "ItemId": "4drspvbgg6dd6xasz6spmx5em1",
+          "Home": "US-IN",
+          "Work": "US-MI",
+          "SourceId": "us-mi-446-2026",
+          "SourcePage": "4"
+        },
+        {
+          "ItemId": "4y9z2eprgbj3e17fsh38nrammd",
+          "Home": "US-KY",
+          "Work": "US-MI",
+          "SourceId": "us-mi-446-2026",
+          "SourcePage": "4"
+        },
+        {
+          "ItemId": "4p3ct5kez0pmw8eh32t7b2fs1r",
+          "Home": "US-MN",
+          "Work": "US-MI",
+          "SourceId": "us-mi-446-2026",
+          "SourcePage": "4"
+        },
+        {
+          "ItemId": "41c3zy76ev9gzb20b6t683h9j6",
+          "Home": "US-OH",
+          "Work": "US-MI",
+          "SourceId": "us-mi-446-2026",
+          "SourcePage": "4"
+        },
+        {
+          "ItemId": "4pzxepfbkdjggdd5rs6r4ag1fb",
+          "Home": "US-WI",
+          "Work": "US-MI",
+          "SourceId": "us-mi-446-2026",
+          "SourcePage": "4"
+        },
+        {
+          "ItemId": "40ra9pj1km1ae4z1c2mj5r0xxx",
+          "Home": "US-MI",
+          "Work": "US-MN",
+          "Certificate": "MWR",
+          "SourceId": "us-mn-whinst-2027",
+          "SourcePage": "5"
+        },
+        {
+          "ItemId": "4a6pze06c6k1ps876wyqwbe6dp",
+          "Home": "US-ND",
+          "Work": "US-MN",
+          "Certificate": "MWR",
+          "SourceId": "us-mn-whinst-2027",
+          "SourcePage": "5"
+        },
+        {
+          "ItemId": "4bhzmertzmcvb3eymsv7rq2ba3",
+          "Home": "US-ND",
+          "Work": "US-MT",
+          "Certificate": "MW-4",
+          "SourceId": "us-mt-mw4-2027",
+          "SourcePage": "4"
+        },
+        {
+          "ItemId": "47nvtrgbjcy3m9kvdyg86k04cw",
+          "Home": "US-MN",
+          "Work": "US-ND",
+          "Certificate": "NDW-R",
+          "SourceId": "us-nd-guideline-2026",
+          "SourcePage": "3"
+        },
+        {
+          "ItemId": "4jf3yhhyp35yjpvzm5nwh95zy3",
+          "Home": "US-MT",
+          "Work": "US-ND",
+          "Certificate": "NDW-R",
+          "SourceId": "us-nd-guideline-2026",
+          "SourcePage": "3"
+        },
+        {
+          "ItemId": "43gy1f5vbmvhrwct1pwgxrf313",
+          "Home": "US-PA",
+          "Work": "US-NJ",
+          "Certificate": "NJ-165",
+          "SourceId": "us-nj-njwt-2025",
+          "SourcePage": "8"
+        },
+        {
+          "ItemId": "4x2msx6dk99jtce0hjrzwjtgpq",
+          "Home": "US-IN",
+          "Work": "US-OH",
+          "Certificate": "IT 4",
+          "SourceId": "us-oh-it4",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "46ab6vh5tr251xfe6psg8j9bb6",
+          "Home": "US-KY",
+          "Work": "US-OH",
+          "Certificate": "IT 4",
+          "SourceId": "us-oh-it4",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "46k9dram0gpqc9vbbvxvak6c2w",
+          "Home": "US-MI",
+          "Work": "US-OH",
+          "Certificate": "IT 4",
+          "SourceId": "us-oh-it4",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "4jsbvm0563avyhyztysbe164e0",
+          "Home": "US-PA",
+          "Work": "US-OH",
+          "Certificate": "IT 4",
+          "SourceId": "us-oh-it4",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "4nqd056m5mtd7q3cgb47m8w4t8",
+          "Home": "US-WV",
+          "Work": "US-OH",
+          "Certificate": "IT 4",
+          "SourceId": "us-oh-it4",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "4dkstzkwywf7mwv84qrvrw0fph",
+          "Home": "US-IN",
+          "Work": "US-PA",
+          "Certificate": "REV-419",
+          "SourceId": "us-pa-rev415",
+          "SourcePage": "12"
+        },
+        {
+          "ItemId": "4n4hfm745jzcbt4nhdgv8gnpda",
+          "Home": "US-MD",
+          "Work": "US-PA",
+          "Certificate": "REV-419",
+          "SourceId": "us-pa-rev415",
+          "SourcePage": "12"
+        },
+        {
+          "ItemId": "4z2mjxm81fft9v9vcmwtgcp2sc",
+          "Home": "US-NJ",
+          "Work": "US-PA",
+          "Certificate": "REV-419",
+          "SourceId": "us-pa-rev415",
+          "SourcePage": "12"
+        },
+        {
+          "ItemId": "4w1r3xwmp7t5s9y3thgctjh2r9",
+          "Home": "US-OH",
+          "Work": "US-PA",
+          "Certificate": "REV-419",
+          "SourceId": "us-pa-rev415",
+          "SourcePage": "12"
+        },
+        {
+          "ItemId": "44btjmfsbbhzqkm9ycj3rptt4h",
+          "Home": "US-VA",
+          "Work": "US-PA",
+          "Certificate": "REV-419",
+          "SourceId": "us-pa-rev415",
+          "SourcePage": "12"
+        },
+        {
+          "ItemId": "4npj7f00y4nnq5bfhxw4zn3b0t",
+          "Home": "US-WV",
+          "Work": "US-PA",
+          "Certificate": "REV-419",
+          "SourceId": "us-pa-rev415",
+          "SourcePage": "12"
+        },
+        {
+          "ItemId": "4fk3n3w7txv9q6r79qwk3xg3xk",
+          "Home": "US-DC",
+          "Work": "US-VA",
+          "Certificate": "VA-4",
+          "SourceId": "us-va-guide-2026",
+          "SourcePage": "12"
+        },
+        {
+          "ItemId": "4htc9y0ed4gysg2jsqwbyh4pm6",
+          "Home": "US-KY",
+          "Work": "US-VA",
+          "Certificate": "VA-4",
+          "SourceId": "us-va-guide-2026",
+          "SourcePage": "12"
+        },
+        {
+          "ItemId": "45cd4vddm92ggxj0hbavswa9hz",
+          "Home": "US-MD",
+          "Work": "US-VA",
+          "Certificate": "VA-4",
+          "SourceId": "us-va-guide-2026",
+          "SourcePage": "12"
+        },
+        {
+          "ItemId": "47zcqesvnhn59nxb80kd81vh9v",
+          "Home": "US-PA",
+          "Work": "US-VA",
+          "Certificate": "VA-4",
+          "SourceId": "us-va-guide-2026",
+          "SourcePage": "12"
+        },
+        {
+          "ItemId": "4aj9emx1cnq5sh3w09mn4zqndq",
+          "Home": "US-WV",
+          "Work": "US-VA",
+          "Certificate": "VA-4",
+          "SourceId": "us-va-guide-2026",
+          "SourcePage": "12"
+        },
+        {
+          "ItemId": "4zmhz3rttff20yaxnybz5yygad",
+          "Home": "US-IL",
+          "Work": "US-WI",
+          "Certificate": "W-220",
+          "SourceId": "us-wi-w166-2026",
+          "SourcePage": "10"
+        },
+        {
+          "ItemId": "4yg82mp158ncma5ygf30tqs9pv",
+          "Home": "US-IN",
+          "Work": "US-WI",
+          "Certificate": "W-220",
+          "SourceId": "us-wi-w166-2026",
+          "SourcePage": "10"
+        },
+        {
+          "ItemId": "47w8xh7k1hj63dshmdyzwk4wts",
+          "Home": "US-KY",
+          "Work": "US-WI",
+          "Certificate": "W-220",
+          "SourceId": "us-wi-w166-2026",
+          "SourcePage": "10"
+        },
+        {
+          "ItemId": "453msww0pbtaqtm0g4bxea554p",
+          "Home": "US-MI",
+          "Work": "US-WI",
+          "Certificate": "W-220",
+          "SourceId": "us-wi-w166-2026",
+          "SourcePage": "10"
+        },
+        {
+          "ItemId": "4wgv8ezkyvf14qxw6w778nj7aa",
+          "Home": "US-KY",
+          "Work": "US-WV",
+          "Certificate": "WV IT-104NR",
+          "SourceId": "us-wv-it104",
+          "SourcePage": "2"
+        },
+        {
+          "ItemId": "4z25qaxphe2qwgjsaws2n52nht",
+          "Home": "US-MD",
+          "Work": "US-WV",
+          "Certificate": "WV IT-104NR",
+          "SourceId": "us-wv-it104",
+          "SourcePage": "2"
+        },
+        {
+          "ItemId": "4s3yjengd17tnccgr4vpb06w4g",
+          "Home": "US-OH",
+          "Work": "US-WV",
+          "Certificate": "WV IT-104NR",
+          "SourceId": "us-wv-it104",
+          "SourcePage": "2"
+        },
+        {
+          "ItemId": "4e89cwk3apjdgft4cw6rx1nhn5",
+          "Home": "US-PA",
+          "Work": "US-WV",
+          "Certificate": "WV IT-104NR",
+          "SourceId": "us-wv-it104",
+          "SourcePage": "2"
+        },
+        {
+          "ItemId": "4bwd3f380r9evyh8ps545w9fzq",
+          "Home": "US-VA",
+          "Work": "US-WV",
+          "Certificate": "WV IT-104NR",
+          "SourceId": "us-wv-it104",
+          "SourcePage": "2"
+        }
+      ]
+    }
+  ]
+}

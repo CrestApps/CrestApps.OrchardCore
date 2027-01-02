@@ -49,16 +49,40 @@ internal sealed class PayProfilesRecipeStepSchema : IRecipeStep
                             ("WorkerType", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Employee", "Contractor")),
                             ("OvertimeStatus", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("NonExempt", "Exempt")),
                             ("BackupWithholding", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether a contractor's payments are withheld on.")),
+                            ("WithholdFromFirstPayment", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether a contractor withheld on is withheld on from the first payment of a year, whatever the year's reporting amount.")),
                             ("Tipped", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the person is paid a tipped wage, made up to the minimum wage when tips fall short.")),
+                            ("TippedOccupationCodes", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The occupation codes of the person's tips on a year's statement, such as a W-2's box 14b: up to two of three digits, 000 for one whose tips don't qualify.")),
+                            ("ExemptFromFederalOvertime", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the federal overtime rule doesn't cover the person, so none of their overtime is reported as qualified.")),
+                            ("FarmWorker", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the person does farm work, whose federal taxes are deposited and filed on Form 943.")),
+                            ("OccupationCode", Text("The code of the person's job in the Standard Occupational Classification, such as 43-3031, for a state whose wage report asks for it.")),
+                            ("WorkAreaCode", Text("The code of the area the person works in, from the state's own list, for a state whose wage report asks for it.")),
+                            ("Gender", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Unspecified", "Female", "Male").Description("The person's gender, for a state whose wage report asks for it.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Active", "OnLeave", "Terminated")),
                             ("TaxId", Text("The person's tax id in clear, protected with this site's keys on import. Only in a file exported with sensitive data.")),
                             ("LegalName", Text("The legal name, when it differs.")),
                             ("HomeAddress", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Description("The home address.")),
+                            ("Residences", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder()
+                                .Type(SchemaValueType.Object)
+                                .Properties(
+                                    ("FirstDay", Text("The first day the person lived there, yyyy-MM-dd; 0001-01-01 for the address before the first move.")),
+                                    ("Address", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Description("The address.")))).Description("Where the person lived from each day on, when they moved.")),
+                            ("UnemploymentJurisdiction", Text("The state whose unemployment insurance covers the person, such as US-NV; null for the state they work in.")),
+                            ("ExemptPrograms", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The tax programs the person is approved to be exempt from, such as US-WA-LTC.")),
                             ("WorkSiteTeamId", Text("The work site team.")),
                             ("Elections", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(election).Description("The tax elections, kept as history.")),
                             ("Distribution", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(row).Description("How net pay is split; the last row takes the remainder.")),
                             ("DefaultAllocation", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Description("DepartmentTeamId, SiteTeamId, ActivityCode, Job.")),
-                            ("RetroPayFrom", Text("The first day retro pay may reach, yyyy-MM-dd.")))
+                            ("RetroPayFrom", Text("The first day retro pay may reach, yyyy-MM-dd.")),
+                            ("NewHireReports", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder()
+                                .Type(SchemaValueType.Object)
+                                .Properties(
+                                    ("HiredOn", Text("The hire reported, by its day, yyyy-MM-dd.")),
+                                    ("ReportedOn", Text("The day it was reported, yyyy-MM-dd.")),
+                                    ("Reference", Text("The state's confirmation number.")),
+                                    ("ReportedBy", Text("The user who marked it.")),
+                                    ("MarkedUtc", Text("When it was marked, in UTC.")),
+                                    ("RemovedUtc", Text("When the mark was taken back or replaced, in UTC; null while it stands.")),
+                                    ("RemovedBy", Text("The user who took the mark back or replaced it.")))).Description("The hires that were reported to the state by hand.")))
                         .AdditionalProperties(true))
                     .Description("The pay profiles to create or update.")))
             .Required("name", PayProfilesRecipeStep.EntriesName)

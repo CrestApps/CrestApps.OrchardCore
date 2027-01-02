@@ -1,0 +1,142 @@
+{
+  "name": "IncomeTaxUnitedStatesUtah2026",
+  "displayName": "United States Payroll Taxes: Utah for 2026",
+  "description": "Adds Utah's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-UT. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "utah"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "46dd7vf6t3rpe029wt0fb4wpfm",
+          "Name": "Utah income tax 2026-06-01 Credit",
+          "EffectiveFromUtc": "2026-06-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 9348,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 485
+            },
+            {
+              "Minimum": 9348,
+              "Maximum": 46655.69,
+              "Rate": -0.013,
+              "FixedAmount": 0,
+              "BaseAmount": 485
+            },
+            {
+              "Minimum": 46655.69,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4rkffxwkntepmcn9zb7vgsccnx",
+          "Name": "Utah income tax 2026-06-01 Credit.MarriedFilingJointly",
+          "EffectiveFromUtc": "2026-06-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 18696,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 970
+            },
+            {
+              "Minimum": 18696,
+              "Maximum": 93311.38,
+              "Rate": -0.013,
+              "FixedAmount": 0,
+              "BaseAmount": 970
+            },
+            {
+              "Minimum": 93311.38,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4w7byg6bayn7ez9ja403ch1mn1",
+          "TaxCode": "US-UT-SIT",
+          "Name": "Utah income tax",
+          "Jurisdiction": "US-UT",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-06-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "Difference",
+          "Tables": {
+            "Credit": "46dd7vf6t3rpe029wt0fb4wpfm",
+            "Credit.MarriedFilingJointly": "4rkffxwkntepmcn9zb7vgsccnx"
+          },
+          "Parameters": {
+            "Rate": 4.45,
+            "ReadsFederalForm": 1,
+            "FederalExemption": 1,
+            "RoundTo": 1
+          },
+          "SourceId": "us-ut-pub-14-2026-06",
+          "SourcePage": "9",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4c2t2xa5z7380ddn7bw4tfbje3",
+          "TaxCode": "US-UT-SUI",
+          "Name": "Utah unemployment insurance",
+          "Jurisdiction": "US-UT",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "WageBase": 50700,
+          "SourceId": "us-ut-excess-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

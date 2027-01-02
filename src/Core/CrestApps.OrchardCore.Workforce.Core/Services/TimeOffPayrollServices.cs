@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Staff.Core.Services;
@@ -30,7 +31,7 @@ internal sealed class TimeOffPayoutPayInputSource : IPayInputSource
     /// <summary>
     /// The kind of record a payout comes from.
     /// </summary>
-    public const string Kind = "TimeOffPayout";
+    public const string Kind = PayrollConstants.TimeOffPayoutSourceKind;
 
     private readonly TimeOffLedgerStore _ledger;
     private readonly TimeOffPolicyStore _policies;

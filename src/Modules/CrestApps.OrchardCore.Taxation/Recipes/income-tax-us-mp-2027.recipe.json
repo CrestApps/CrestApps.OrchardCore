@@ -1,0 +1,840 @@
+{
+  "name": "IncomeTaxUnitedStatesNorthernMarianaIslands2027",
+  "displayName": "United States Payroll Taxes: Northern Mariana Islands for 2027",
+  "description": "Adds Northern Mariana Islands' taxes on wages for pay dates in 2027: income tax withholding, by the federal method and the lines of a Form W-4. It applies to employers registered in US-MP. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "northern mariana islands"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4ek9z38mh0mk2wkz3rb66619b8",
+          "Name": "Northern Mariana Islands wage and salary tax 2027-01-01 Brackets",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 1001,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1001,
+              "Maximum": 5001,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 20.02
+            },
+            {
+              "Minimum": 5001,
+              "Maximum": 7001,
+              "Rate": 0.03,
+              "FixedAmount": 0,
+              "BaseAmount": 150.03
+            },
+            {
+              "Minimum": 7001,
+              "Maximum": 15001,
+              "Rate": 0.04,
+              "FixedAmount": 0,
+              "BaseAmount": 280.04
+            },
+            {
+              "Minimum": 15001,
+              "Maximum": 22001,
+              "Rate": 0.05,
+              "FixedAmount": 0,
+              "BaseAmount": 750.05
+            },
+            {
+              "Minimum": 22001,
+              "Maximum": 30001,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 1320.06
+            },
+            {
+              "Minimum": 30001,
+              "Maximum": 40001,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 2100.07
+            },
+            {
+              "Minimum": 40001,
+              "Maximum": 50001,
+              "Rate": 0.08,
+              "FixedAmount": 0,
+              "BaseAmount": 3200.08
+            },
+            {
+              "Minimum": 50001,
+              "Maximum": null,
+              "Rate": 0.09,
+              "FixedAmount": 0,
+              "BaseAmount": 4500.09
+            }
+          ]
+        },
+        {
+          "ItemId": "4wpty0btyh7kbnryyzae2yrdft",
+          "Name": "Northern Mariana Islands wage and salary tax 2027-01-01 Brackets/52",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 19.25,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 19.25,
+              "Maximum": 96.18,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0.385
+            },
+            {
+              "Minimum": 96.18,
+              "Maximum": 134.67,
+              "Rate": 0.03,
+              "FixedAmount": 0,
+              "BaseAmount": 2.8854
+            },
+            {
+              "Minimum": 134.67,
+              "Maximum": 288.49,
+              "Rate": 0.04,
+              "FixedAmount": 0,
+              "BaseAmount": 5.3868
+            },
+            {
+              "Minimum": 288.49,
+              "Maximum": 423.1,
+              "Rate": 0.05,
+              "FixedAmount": 0,
+              "BaseAmount": 14.4245
+            },
+            {
+              "Minimum": 423.1,
+              "Maximum": 576.95,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 25.386
+            },
+            {
+              "Minimum": 576.95,
+              "Maximum": 769.25,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 40.3865
+            },
+            {
+              "Minimum": 769.25,
+              "Maximum": 961.56,
+              "Rate": 0.08,
+              "FixedAmount": 0,
+              "BaseAmount": 61.54
+            },
+            {
+              "Minimum": 961.56,
+              "Maximum": null,
+              "Rate": 0.09,
+              "FixedAmount": 0,
+              "BaseAmount": 86.5404
+            }
+          ]
+        },
+        {
+          "ItemId": "4ycxyzh6z4xshry3s4m83mry5p",
+          "Name": "Northern Mariana Islands wage and salary tax 2027-01-01 Brackets/26",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 38.5,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 38.5,
+              "Maximum": 192.35,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0.77
+            },
+            {
+              "Minimum": 192.35,
+              "Maximum": 269.27,
+              "Rate": 0.03,
+              "FixedAmount": 0,
+              "BaseAmount": 5.7705
+            },
+            {
+              "Minimum": 269.27,
+              "Maximum": 576.97,
+              "Rate": 0.04,
+              "FixedAmount": 0,
+              "BaseAmount": 10.7708
+            },
+            {
+              "Minimum": 576.97,
+              "Maximum": 846.2,
+              "Rate": 0.05,
+              "FixedAmount": 0,
+              "BaseAmount": 28.8485
+            },
+            {
+              "Minimum": 846.2,
+              "Maximum": 1153.89,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 50.772
+            },
+            {
+              "Minimum": 1153.89,
+              "Maximum": 1538.5,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 80.7723
+            },
+            {
+              "Minimum": 1538.5,
+              "Maximum": 1923.12,
+              "Rate": 0.08,
+              "FixedAmount": 0,
+              "BaseAmount": 123.08
+            },
+            {
+              "Minimum": 1923.12,
+              "Maximum": null,
+              "Rate": 0.09,
+              "FixedAmount": 0,
+              "BaseAmount": 173.0808
+            }
+          ]
+        },
+        {
+          "ItemId": "4b7b6nfnyy05jag0nsxta7yem6",
+          "Name": "Northern Mariana Islands wage and salary tax 2027-01-01 Brackets/24",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 41.71,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 41.71,
+              "Maximum": 208.38,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0.8342
+            },
+            {
+              "Minimum": 208.38,
+              "Maximum": 291.71,
+              "Rate": 0.03,
+              "FixedAmount": 0,
+              "BaseAmount": 6.2514
+            },
+            {
+              "Minimum": 291.71,
+              "Maximum": 625.05,
+              "Rate": 0.04,
+              "FixedAmount": 0,
+              "BaseAmount": 11.6684
+            },
+            {
+              "Minimum": 625.05,
+              "Maximum": 916.71,
+              "Rate": 0.05,
+              "FixedAmount": 0,
+              "BaseAmount": 31.2525
+            },
+            {
+              "Minimum": 916.71,
+              "Maximum": 1250.05,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 55.0026
+            },
+            {
+              "Minimum": 1250.05,
+              "Maximum": 1666.71,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 87.5035
+            },
+            {
+              "Minimum": 1666.71,
+              "Maximum": 2083.38,
+              "Rate": 0.08,
+              "FixedAmount": 0,
+              "BaseAmount": 133.3368
+            },
+            {
+              "Minimum": 2083.38,
+              "Maximum": null,
+              "Rate": 0.09,
+              "FixedAmount": 0,
+              "BaseAmount": 187.5042
+            }
+          ]
+        },
+        {
+          "ItemId": "47rsrkck5jec4v5v5b44qrpkxq",
+          "Name": "Northern Mariana Islands wage and salary tax 2027-01-01 Brackets/12",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 83.42,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 83.42,
+              "Maximum": 416.75,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 1.6684
+            },
+            {
+              "Minimum": 416.75,
+              "Maximum": 583.42,
+              "Rate": 0.03,
+              "FixedAmount": 0,
+              "BaseAmount": 12.5025
+            },
+            {
+              "Minimum": 583.42,
+              "Maximum": 1250.09,
+              "Rate": 0.04,
+              "FixedAmount": 0,
+              "BaseAmount": 23.3368
+            },
+            {
+              "Minimum": 1250.09,
+              "Maximum": 1833.42,
+              "Rate": 0.05,
+              "FixedAmount": 0,
+              "BaseAmount": 62.5045
+            },
+            {
+              "Minimum": 1833.42,
+              "Maximum": 2500.09,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 110.0052
+            },
+            {
+              "Minimum": 2500.09,
+              "Maximum": 3333.42,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 175.0063
+            },
+            {
+              "Minimum": 3333.42,
+              "Maximum": 4166.75,
+              "Rate": 0.08,
+              "FixedAmount": 0,
+              "BaseAmount": 266.6736
+            },
+            {
+              "Minimum": 4166.75,
+              "Maximum": null,
+              "Rate": 0.09,
+              "FixedAmount": 0,
+              "BaseAmount": 375.0075
+            }
+          ]
+        },
+        {
+          "ItemId": "4rbhyc1jgc1k194ztfqkyt925s",
+          "Name": "Northern Mariana Islands income tax 2027-01-01 MarriedFilingJointly",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20300,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20300,
+              "Maximum": 45900,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 45900,
+              "Maximum": 124350,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 124350,
+              "Maximum": 238550,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 238550,
+              "Maximum": 436950,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 436950,
+              "Maximum": 549400,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 549400,
+              "Maximum": 813950,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 813950,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4n9rv6vddgrpm86wp2b5wx2d7f",
+          "Name": "Northern Mariana Islands income tax 2027-01-01 MarriedFilingJointly.Step2",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 16600,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 16600,
+              "Maximum": 29400,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 29400,
+              "Maximum": 68625,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 68625,
+              "Maximum": 125725,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 125725,
+              "Maximum": 224925,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 224925,
+              "Maximum": 281150,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 281150,
+              "Maximum": 413425,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 413425,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4wjh8b84f07nczq08rk886ev6r",
+          "Name": "Northern Mariana Islands income tax 2027-01-01 Single",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 8000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 8000,
+              "Maximum": 20800,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20800,
+              "Maximum": 60025,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 60025,
+              "Maximum": 117125,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 117125,
+              "Maximum": 216325,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 216325,
+              "Maximum": 272550,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 272550,
+              "Maximum": 669375,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 669375,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "48f6s1qsvrqrc6m44zrgzycb4t",
+          "Name": "Northern Mariana Islands income tax 2027-01-01 Single.Step2",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 8300,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 8300,
+              "Maximum": 14700,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 14700,
+              "Maximum": 34313,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 640
+            },
+            {
+              "Minimum": 34313,
+              "Maximum": 62863,
+              "Rate": 0.22,
+              "FixedAmount": -0.06,
+              "BaseAmount": 2993.5
+            },
+            {
+              "Minimum": 62863,
+              "Maximum": 112463,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 9274.5
+            },
+            {
+              "Minimum": 112463,
+              "Maximum": 140575,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 21178.5
+            },
+            {
+              "Minimum": 140575,
+              "Maximum": 338988,
+              "Rate": 0.35,
+              "FixedAmount": 0.16,
+              "BaseAmount": 30174.5
+            },
+            {
+              "Minimum": 338988,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": -0.17,
+              "BaseAmount": 99618.88
+            }
+          ]
+        },
+        {
+          "ItemId": "4sdg8jzddjf4qdkggv7s8zbcks",
+          "Name": "Northern Mariana Islands income tax 2027-01-01 HeadOfHousehold",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 16325,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 16325,
+              "Maximum": 34575,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 34575,
+              "Maximum": 85975,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 85975,
+              "Maximum": 125425,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 125425,
+              "Maximum": 224625,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 224625,
+              "Maximum": 280875,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 280875,
+              "Maximum": 677675,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 677675,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "49tq0v9w44q4qjjeqkwf47qv5e",
+          "Name": "Northern Mariana Islands income tax 2027-01-01 HeadOfHousehold.Step2",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 12463,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 12463,
+              "Maximum": 21588,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 21588,
+              "Maximum": 47288,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 47288,
+              "Maximum": 67013,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 67013,
+              "Maximum": 116613,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 116613,
+              "Maximum": 144738,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 144738,
+              "Maximum": 343138,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 343138,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4h4q8jfv771jdzmz4gs2h8ex5e",
+          "TaxCode": "US-MP-WST",
+          "Name": "Northern Mariana Islands wage and salary tax",
+          "Jurisdiction": "US-MP",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "Tables": {
+            "Brackets": "4ek9z38mh0mk2wkz3rb66619b8",
+            "Brackets/52": "4wpty0btyh7kbnryyzae2yrdft",
+            "Brackets/26": "4ycxyzh6z4xshry3s4m83mry5p",
+            "Brackets/24": "4b7b6nfnyy05jag0nsxta7yem6",
+            "Brackets/12": "47rsrkck5jec4v5v5b44qrpkxq"
+          },
+          "SourceId": "us-mp-withholding-guidelines",
+          "SourcePage": "3",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4k3gwzv76v81xh79dve53hpz21",
+          "TaxCode": "US-MP-SIT",
+          "Name": "Northern Mariana Islands income tax",
+          "Jurisdiction": "US-MP",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesFormW4",
+          "Method": "UnitedStatesFormW4",
+          "UsesElections": true,
+          "AllowanceAmount": 4300,
+          "SupplementalRate": 22,
+          "SupplementalExcessRate": 37,
+          "SupplementalExcessThreshold": 1000000,
+          "Tables": {
+            "MarriedFilingJointly": "4rbhyc1jgc1k194ztfqkyt925s",
+            "MarriedFilingJointly.Step2": "4n9rv6vddgrpm86wp2b5wx2d7f",
+            "Single": "4wjh8b84f07nczq08rk886ev6r",
+            "Single.Step2": "48f6s1qsvrqrc6m44zrgzycb4t",
+            "HeadOfHousehold": "4sdg8jzddjf4qdkggv7s8zbcks",
+            "HeadOfHousehold.Step2": "49tq0v9w44q4qjjeqkwf47qv5e"
+          },
+          "Parameters": {
+            "AdjustmentMarriedFilingJointly": 12900,
+            "Adjustment": 8600,
+            "NonresidentAlienAddition": 16600,
+            "NonresidentAlienAddition.2019": 12300,
+            "QualifiedOvertime.Hours": 40,
+            "QualifiedOvertime.Premium": 0.5
+          },
+          "SourceId": "p15t-2027",
+          "Evidence": "Entered",
+          "SourcePage": "12",
+          "CreditedTaxCodes": [
+            "US-MP-WST"
+          ]
+        }
+      ]
+    }
+  ]
+}

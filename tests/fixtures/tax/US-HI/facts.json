@@ -1,0 +1,1600 @@
+{
+  "jurisdiction": "US-HI",
+  "status": "partial",
+  "gaps": [
+    "2027 is not settled. On 2026-12-30 the 2027 tables are a proposed rule (2027-proposed, proposedIncomeTax), not in force. Look again at https://tax.hawaii.gov/legal/taxlawandrules/ and https://tax.hawaii.gov/payrollupdate/ for the adopted rule and the announced Booklet A (Rev. 2026). Until then the 2026 tables stay the last ones in force: they are 'for withholding January 1, 2026 and thereafter'.",
+    "Forms HW-6 and HW-7 were not read; their conditions are taken from Booklet A.",
+    "The booklet names no agreement with another state, no credit for tax withheld by another state, and does not name 401(k), section 125 or HSA deductions."
+  ],
+  "sources": [
+    {
+      "id": "us-hi-booklet-a-2025rev",
+      "agency": "State of Hawaii, Department of Taxation",
+      "title": "Booklet A, Employer's Tax Guide",
+      "edition": "Rev. 2025",
+      "url": "https://files.hawaii.gov/tax/news/pubs/25BkltA.pdf",
+      "sha256": "94bcfa3586a72bbe70060504ad1e7c37d3395acbbfdafa0cc0bc91f459c545be",
+      "fetched": "2026-12-30",
+      "pages": 112,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-hi-hw4",
+      "agency": "State of Hawaii, Department of Taxation",
+      "title": "Form HW-4, Employee's Withholding Allowance and Status Certificate",
+      "edition": "Rev. 2022",
+      "url": "https://files.hawaii.gov/tax/forms/current/hw4_i.pdf",
+      "sha256": "5a0d1530b44c5be56fb830eaa919871eed1d591baa43c56bf217333f43c7ab0b",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-hi-proposed-2027",
+      "agency": "State of Hawaii, Department of Taxation",
+      "title": "Appendix 3: Income Tax Withholding Tables for Tax Year 2027 (proposed)",
+      "edition": "August 1, 2026",
+      "url": "https://files.hawaii.gov/tax/legal/har_temp/8-31-2026_Appendix-3_Income_withholding_year_2027.pdf",
+      "sha256": "f333b878683a908e0cb2c4c3db545d4c6db84ed4b7473bee351b666aaebdbf48",
+      "fetched": "2026-12-30",
+      "pages": 493,
+      "effectiveFrom": null,
+      "effectiveTo": null,
+      "note": "proposed; not in force on 2026-12-30"
+    },
+    {
+      "id": "us-hi-proposed-rule-2027",
+      "agency": "State of Hawaii, Department of Taxation",
+      "title": "Amendment and Compilation of Chapter 18-235, Hawaii Administrative Rules (proposed)",
+      "edition": "effective date left empty",
+      "url": "https://files.hawaii.gov/tax/legal/har_temp/8-31-2026_STANDARD_HAR-235_W-H_Tables_Amend_Comp.pdf",
+      "sha256": "7cdfc524d350a4aee374111b743ce9e97cdb7afab6bcc446db4341e47a2bf46d",
+      "fetched": "2026-12-30",
+      "pages": 321,
+      "effectiveFrom": null,
+      "effectiveTo": null,
+      "note": "proposed; not in force on 2026-12-30"
+    },
+    {
+      "id": "us-hi-hearing-2027",
+      "agency": "State of Hawaii, Department of Taxation",
+      "title": "Notice of Public Hearing: withholding tables for tax year 2027",
+      "edition": "September 29, 2026",
+      "url": "https://files.hawaii.gov/tax/news/media/2026-09-29_Notice_Public_Hearing_Withholding_Tables_TY2027.pdf",
+      "sha256": "2bdaf10f0f28ad9a89d7bf2f77051cbadc2425c4f190a2d3e26fd05be1bff5e3",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-hi-booklet-a-2026rev-draft",
+      "agency": "State of Hawaii, Department of Taxation",
+      "title": "Booklet A, Employer's Tax Guide",
+      "edition": "Rev. 2026, file of December 24, 2026; not linked from the Department's pages, effective date \"December XX, 2026\"",
+      "url": "https://files.hawaii.gov/tax/news/pubs/26BkltA.pdf",
+      "sha256": "029444e503f608386445aec69f083252aae1a251ff257892c4955d7c9a804ecf",
+      "fetched": "2026-12-30",
+      "pages": 355,
+      "effectiveFrom": null,
+      "effectiveTo": null,
+      "note": "looks unfinished; comparison only"
+    },
+    {
+      "id": "us-hi-web-forms",
+      "agency": "State of Hawaii, Department of Taxation",
+      "title": "Employer's Withholding of State Income Tax (forms list)",
+      "edition": "as served 2026-12-29",
+      "url": "https://tax.hawaii.gov/forms/a1_b1_5whhold/",
+      "sha256": "8a859f21cab82cad856705cdb8f7895874eb0ac227ab18ebf56177f198eaad70",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-hi-web-employers",
+      "agency": "State of Hawaii, Department of Taxation",
+      "title": "Withholding Tax - For Employers",
+      "edition": "as served 2026-12-29",
+      "url": "https://tax.hawaii.gov/geninfo/a2_b2_4empl_whhold/",
+      "sha256": "9a266cd80c7a381dc56e49c428bba93fd8d102fe4f4a6085a0f52e853fdcc7ab",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-hi-web-employees",
+      "agency": "State of Hawaii, Department of Taxation",
+      "title": "Withholding Tax - For Employees",
+      "edition": "page last updated April 29, 2021",
+      "url": "https://tax.hawaii.gov/geninfo/a2_b2_4empl_whhold_employee/",
+      "sha256": "f54092c967eff51bc1634bc70564f75998f8b8217494d91ec445b121d1a4e039",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-hi-web-payroll-2026",
+      "agency": "State of Hawaii, Department of Taxation",
+      "title": "2026 Employer Payroll Updates",
+      "edition": "page last updated January 12, 2026",
+      "url": "https://tax.hawaii.gov/payrollupdate/",
+      "sha256": "a899e121fe03e2cc011fcd7b1ff092d78458ee6e575486c0ee6d0fe886a0d647",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-hi-web-rules",
+      "agency": "State of Hawaii, Department of Taxation",
+      "title": "Tax Law and Rules (proposed rules for 2027 withholding)",
+      "edition": "as served 2026-12-29",
+      "url": "https://tax.hawaii.gov/legal/taxlawandrules/",
+      "sha256": "0c0bdc51e63e136ce8608af98c4ae719ffa7172b25cc6cd0d1bc29b2fdb48443",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-hi-booklet-a-2025rev",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Two formulas and the tables may be used; the booklet says they give substantially the same amount [us-hi-booklet-a-2025rev p. 13-14].",
+        "Part 1, annualized: 1. yearly wage = wage x periods. 2. subtract 1,144 x allowances. 3. subtract the extra lump sum, 4,350. 4. apply the annual rates for single or married. 5. divide by the periods; the example prints the result to the cent [p. 20]",
+        "Part 2, alternative: 1. subtract the allowance of the period x the number of allowances, then the extra lump sum of the period; a negative balance is fully exempt. 2. apply the rates of the period for single or married [p. 21-25]",
+        "Miscellaneous or no payroll period: average wage per day (Sundays and holidays counted) with the daily table or formula, x the days [us-hi-booklet-a-2025rev p. 13]",
+        "Multiples of a week other than biweekly: the average week (or two weeks) x the number of them. Quarterly, semiannual and annual periods: the average month x the number of months [us-hi-booklet-a-2025rev p. 14]",
+        "No need to withhold less than ten cents from a single wage payment [us-hi-booklet-a-2025rev p. 14]"
+      ],
+      "statuses": [
+        "single (also unmarried heads of household, and married persons who check the higher single rate)",
+        "married"
+      ],
+      "figures": {
+        "allowance": {
+          "value": {
+            "weekly": 22.0,
+            "biweekly": 44.0,
+            "semimonthly": 47.67,
+            "monthly": 95.33,
+            "daily": 3.13,
+            "annual": 1144.0
+          },
+          "page": "21-25"
+        },
+        "extraLumpSum": {
+          "value": {
+            "weekly": 83.65,
+            "biweekly": 167.31,
+            "semimonthly": 181.25,
+            "monthly": 362.5,
+            "daily": 11.92,
+            "annual": 4350.0
+          },
+          "page": "21-25",
+          "note": "the \"extra lump sum withholding allowance amount\", the same for every employee, whatever the status or the number of allowances"
+        },
+        "leastAmountToWithhold": {
+          "value": 0.1,
+          "page": 14,
+          "source": "us-hi-booklet-a-2025rev"
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 9600,
+            "rate": 0.032,
+            "plus": 134.0
+          },
+          {
+            "over": 14400,
+            "rate": 0.055,
+            "plus": 288.0
+          },
+          {
+            "over": 19200,
+            "rate": 0.064,
+            "plus": 552.0
+          },
+          {
+            "over": 24000,
+            "rate": 0.068,
+            "plus": 859.0
+          },
+          {
+            "over": 36000,
+            "rate": 0.072,
+            "plus": 1675.0
+          },
+          {
+            "over": 48000,
+            "rate": 0.076,
+            "plus": 2539.0
+          },
+          {
+            "over": 125000,
+            "rate": 0.079,
+            "plus": 8391.0
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 19200,
+            "rate": 0.032,
+            "plus": 269.0
+          },
+          {
+            "over": 28800,
+            "rate": 0.055,
+            "plus": 576.0
+          },
+          {
+            "over": 38400,
+            "rate": 0.064,
+            "plus": 1104.0
+          },
+          {
+            "over": 48000,
+            "rate": 0.068,
+            "plus": 1718.0
+          },
+          {
+            "over": 72000,
+            "rate": 0.072,
+            "plus": 3350.0
+          },
+          {
+            "over": 96000,
+            "rate": 0.076,
+            "plus": 5078.0
+          },
+          {
+            "over": 250000,
+            "rate": 0.079,
+            "plus": 16782.0
+          }
+        ],
+        "_page": 20,
+        "_note": "annual (Part 1); plus = the printed amount for the lines before"
+      },
+      "periodBrackets": {
+        "weekly/single": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 185,
+            "rate": 0.032,
+            "plus": 2.59
+          },
+          {
+            "over": 277,
+            "rate": 0.055,
+            "plus": 5.53
+          },
+          {
+            "over": 369,
+            "rate": 0.064,
+            "plus": 10.59
+          },
+          {
+            "over": 462,
+            "rate": 0.068,
+            "plus": 16.54
+          },
+          {
+            "over": 692,
+            "rate": 0.072,
+            "plus": 32.18
+          },
+          {
+            "over": 923,
+            "rate": 0.076,
+            "plus": 48.81
+          },
+          {
+            "over": 2404,
+            "rate": 0.079,
+            "plus": 161.37
+          }
+        ],
+        "weekly/married": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 369,
+            "rate": 0.032,
+            "plus": 5.17
+          },
+          {
+            "over": 554,
+            "rate": 0.055,
+            "plus": 11.09
+          },
+          {
+            "over": 738,
+            "rate": 0.064,
+            "plus": 21.21
+          },
+          {
+            "over": 923,
+            "rate": 0.068,
+            "plus": 33.05
+          },
+          {
+            "over": 1385,
+            "rate": 0.072,
+            "plus": 64.47
+          },
+          {
+            "over": 1846,
+            "rate": 0.076,
+            "plus": 97.66
+          },
+          {
+            "over": 4808,
+            "rate": 0.079,
+            "plus": 322.77
+          }
+        ],
+        "biweekly/single": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 369,
+            "rate": 0.032,
+            "plus": 5.17
+          },
+          {
+            "over": 554,
+            "rate": 0.055,
+            "plus": 11.09
+          },
+          {
+            "over": 738,
+            "rate": 0.064,
+            "plus": 21.21
+          },
+          {
+            "over": 923,
+            "rate": 0.068,
+            "plus": 33.05
+          },
+          {
+            "over": 1385,
+            "rate": 0.072,
+            "plus": 64.47
+          },
+          {
+            "over": 1846,
+            "rate": 0.076,
+            "plus": 97.66
+          },
+          {
+            "over": 4808,
+            "rate": 0.079,
+            "plus": 322.77
+          }
+        ],
+        "biweekly/married": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 738,
+            "rate": 0.032,
+            "plus": 10.33
+          },
+          {
+            "over": 1108,
+            "rate": 0.055,
+            "plus": 22.17
+          },
+          {
+            "over": 1477,
+            "rate": 0.064,
+            "plus": 42.47
+          },
+          {
+            "over": 1846,
+            "rate": 0.068,
+            "plus": 66.09
+          },
+          {
+            "over": 2769,
+            "rate": 0.072,
+            "plus": 128.85
+          },
+          {
+            "over": 3692,
+            "rate": 0.076,
+            "plus": 195.31
+          },
+          {
+            "over": 9615,
+            "rate": 0.079,
+            "plus": 645.46
+          }
+        ],
+        "semimonthly/single": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 400,
+            "rate": 0.032,
+            "plus": 5.6
+          },
+          {
+            "over": 600,
+            "rate": 0.055,
+            "plus": 12.0
+          },
+          {
+            "over": 800,
+            "rate": 0.064,
+            "plus": 23.0
+          },
+          {
+            "over": 1000,
+            "rate": 0.068,
+            "plus": 35.8
+          },
+          {
+            "over": 1500,
+            "rate": 0.072,
+            "plus": 69.8
+          },
+          {
+            "over": 2000,
+            "rate": 0.076,
+            "plus": 105.8
+          },
+          {
+            "over": 5208,
+            "rate": 0.079,
+            "plus": 349.61
+          }
+        ],
+        "semimonthly/married": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 800,
+            "rate": 0.032,
+            "plus": 11.2
+          },
+          {
+            "over": 1200,
+            "rate": 0.055,
+            "plus": 24.0
+          },
+          {
+            "over": 1600,
+            "rate": 0.064,
+            "plus": 46.0
+          },
+          {
+            "over": 2000,
+            "rate": 0.068,
+            "plus": 71.6
+          },
+          {
+            "over": 3000,
+            "rate": 0.072,
+            "plus": 139.6
+          },
+          {
+            "over": 4000,
+            "rate": 0.076,
+            "plus": 211.6
+          },
+          {
+            "over": 10417,
+            "rate": 0.079,
+            "plus": 699.29
+          }
+        ],
+        "monthly/single": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 800,
+            "rate": 0.032,
+            "plus": 11.2
+          },
+          {
+            "over": 1200,
+            "rate": 0.055,
+            "plus": 24.0
+          },
+          {
+            "over": 1600,
+            "rate": 0.064,
+            "plus": 46.0
+          },
+          {
+            "over": 2000,
+            "rate": 0.068,
+            "plus": 71.6
+          },
+          {
+            "over": 3000,
+            "rate": 0.072,
+            "plus": 139.6
+          },
+          {
+            "over": 4000,
+            "rate": 0.076,
+            "plus": 211.6
+          },
+          {
+            "over": 10417,
+            "rate": 0.079,
+            "plus": 699.29
+          }
+        ],
+        "monthly/married": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 1600,
+            "rate": 0.032,
+            "plus": 22.4
+          },
+          {
+            "over": 2400,
+            "rate": 0.055,
+            "plus": 48.0
+          },
+          {
+            "over": 3200,
+            "rate": 0.064,
+            "plus": 92.0
+          },
+          {
+            "over": 4000,
+            "rate": 0.068,
+            "plus": 143.2
+          },
+          {
+            "over": 6000,
+            "rate": 0.072,
+            "plus": 279.2
+          },
+          {
+            "over": 8000,
+            "rate": 0.076,
+            "plus": 423.2
+          },
+          {
+            "over": 20833,
+            "rate": 0.079,
+            "plus": 1398.51
+          }
+        ],
+        "daily/single": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 26,
+            "rate": 0.032,
+            "plus": 0.36
+          },
+          {
+            "over": 39,
+            "rate": 0.055,
+            "plus": 0.78
+          },
+          {
+            "over": 53,
+            "rate": 0.064,
+            "plus": 1.55
+          },
+          {
+            "over": 66,
+            "rate": 0.068,
+            "plus": 2.38
+          },
+          {
+            "over": 99,
+            "rate": 0.072,
+            "plus": 4.62
+          },
+          {
+            "over": 132,
+            "rate": 0.076,
+            "plus": 7.0
+          },
+          {
+            "over": 342,
+            "rate": 0.079,
+            "plus": 22.96
+          }
+        ],
+        "daily/married": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 53,
+            "rate": 0.032,
+            "plus": 0.74
+          },
+          {
+            "over": 79,
+            "rate": 0.055,
+            "plus": 1.57
+          },
+          {
+            "over": 105,
+            "rate": 0.064,
+            "plus": 3.0
+          },
+          {
+            "over": 132,
+            "rate": 0.068,
+            "plus": 4.73
+          },
+          {
+            "over": 197,
+            "rate": 0.072,
+            "plus": 9.15
+          },
+          {
+            "over": 263,
+            "rate": 0.076,
+            "plus": 13.9
+          },
+          {
+            "over": 685,
+            "rate": 0.079,
+            "plus": 45.97
+          }
+        ],
+        "_page": "21-25",
+        "_note": "the alternative method (Part 2), which is what the printed tables follow"
+      },
+      "noCertificate": "As if the employee were single and claimed no withholding allowance [us-hi-booklet-a-2025rev p. 11; us-hi-hw4 p. 1]",
+      "supplemental": "No flat rate. Paid with regular wages: one payment for the regular period. Paid at another time: add it to the regular wages of the current or the last preceding period of the same calendar year. For a payment that covers two or more consecutive periods, at the employer's election: average the wages over the periods, compute the tax on the average for each, and subtract what was withheld [us-hi-booklet-a-2025rev p. 13]",
+      "rounding": "Not stated for the formulas; the example shows cents. The tables are in whole dollars, rounded half up.",
+      "tables": "2026/tables.json",
+      "extraNotes": [
+        "The appendix is 'effective as of December 5, 2025 for withholding January 1, 2026 and thereafter' [p. 19], so it has no end date of its own.",
+        "Part 1 and Part 2 differ by cents, because the Part 2 amounts are rounded per period: 734 of the 41,987 table cells differ by a dollar with Part 1 and none with Part 2.",
+        "More than 10 allowances: the formula is more accurate than the table [p. 13].",
+        "Hawaii has no exempt status and does not accept the federal Form W-4 [p. 11; us-hi-hw4 p. 1]."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "HW-4",
+    "edition": "Rev. 2022",
+    "source": "us-hi-hw4",
+    "fields": [
+      {
+        "name": "MaritalStatus",
+        "label": "3 Marital Status",
+        "kind": "choice",
+        "values": [
+          "Single",
+          "Married",
+          "Married, but withhold at higher Single rate",
+          "Certified Disabled Person (not subject to withholding)",
+          "Nonresident Military Spouse (not subject to withholding)"
+        ]
+      },
+      {
+        "name": "Allowances",
+        "label": "4 Total number of allowances you are claiming (from line I of the worksheet on page 2)",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalAmount",
+        "label": "5 Additional amount, if any, you want deducted each pay period",
+        "kind": "amount"
+      }
+    ],
+    "worksheet": "A yourself, unless someone can claim you; B single with one job, or married with one job and a spouse who does not work; C spouse; D age 65 (1 or 2); E dependents; F head of household; G at least 250 of tax credits; H itemized deductions and adjustments above the standard deduction (4,400 joint, 3,212 head of household, 2,200 single or separate) less nonwage income, divided by 1,144, whole numbers only; I the total [p. 2]",
+    "rules": [
+      "Heads of household are Single for withholding, with one more allowance [p. 1]",
+      "Copy to the Department for excess allowances (generally more than 10) or a misstated marital status [p. 1]",
+      "A new form within 10 days after a divorce or separation, a spouse claiming their own allowance, or a lost dependent [p. 1]"
+    ],
+    "exemptRule": "Hawaii law does not allow \"exempt\" status for withholding purposes [p. 1]. Certified disabled persons and nonresident military spouses are not subject to withholding while they qualify.",
+    "related": "HW-6 (statement of nonresidence) and HW-7 (exemption for a nonresident employee's wages) [us-hi-booklet-a-2025rev p. 12]"
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages for services in Hawaii, and on wages for services outside it when the regular place of employment is in Hawaii or the wages are paid from an office in Hawaii (or a field office of an employer whose head office is there) [us-hi-booklet-a-2025rev p. 7]. No withholding for a nonresident who gives Form HW-6 (the employer files HW-7 and HW-6 with the Department) when all of these hold: no more than 60 days of services in the State in the calendar year, and no more expected; paid from an office outside the State; regular place of employment outside the State; and not working for a contractor on a construction project in the State [p. 8, 12]. Wages of a nonresident for services outside the State: no withholding with Form HW-6 [p. 8, 12].",
+    "reciprocity": [],
+    "reciprocityNote": "Booklet A names no agreement with another state.",
+    "residentCredit": "Not stated. A Hawaii resident sent to another state stays subject to withholding [p. 8].",
+    "convenience": "No rule on working from home. Wages paid from an office in Hawaii are subject to withholding even for services outside the State, unless the employee shows nonresidence [p. 7-8].",
+    "militarySpouse": "No withholding when the servicemember is in Hawaii only on orders, the spouse is there only to be with the servicemember, and both are domiciled in the same other state; Form HW-6 to the employer [employees page]."
+  },
+  "pretax": "Not stated by name. Wages exclude income excluded from gross income by section 235-7, HRS, and payments to exempt employee trusts and annuity plans [us-hi-booklet-a-2025rev p. 7, 9].",
+  "noCertificate": "As if the employee were single and claimed no withholding allowance [us-hi-booklet-a-2025rev p. 11; us-hi-hw4 p. 1]",
+  "returns": {
+    "forms": [
+      "HW-14, quarterly, by the 15th of the month after the quarter [us-hi-booklet-a-2025rev p. 4]",
+      "Payments with VP-1: quarterly up to 5,000 of yearly tax; monthly above 5,000 up to 40,000, by the 15th of the next month; semi-weekly above 40,000 or when the employer is a federal semi-weekly depositor, on Wednesday and Friday [p. 4]",
+      "HW-30 with paper HW-2 or W-2 copies, January 31; not needed for electronic W-2 files [p. 4]"
+    ],
+    "w2": "HW-2 or W-2 to employees and the Department by January 31; electronic from 10 forms since January 1, 2026, and for employers above 40,000 of yearly tax [us-hi-booklet-a-2025rev p. 4-5, 15]."
+  },
+  "check": {
+    "cells": 42097,
+    "matched": 42097,
+    "examples": 1,
+    "matchedExamples": 1,
+    "method": "alternative method (Part 2) at the middle of the bracket (at the lower limit in the open top row), rounded half up to the dollar; all five periods, written or not",
+    "differences": [],
+    "proposed2027": {
+      "cells": 159676,
+      "matched": 159676,
+      "examples": 1,
+      "matchedExamples": 1,
+      "differences": [],
+      "note": "The unannounced Booklet A (Rev. 2026) has the same rate pages; all its table cells equal the same formula for the period in their title."
+    }
+  },
+  "proposedIncomeTax": [
+    {
+      "source": "us-hi-proposed-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Two formulas and the tables may be used; the booklet says they give substantially the same amount [us-hi-booklet-a-2025rev p. 13-14].",
+        "Part 1, annualized: 1. yearly wage = wage x periods. 2. subtract 1,144 x allowances. 3. subtract the extra lump sum, 4,350. 4. apply the annual rates for single or married. 5. divide by the periods; the example prints the result to the cent [p. 2-3]",
+        "Part 2, alternative: 1. subtract the allowance of the period x the number of allowances, then the extra lump sum of the period; a negative balance is fully exempt. 2. apply the rates of the period for single or married [p. 4-13]",
+        "Miscellaneous or no payroll period: average wage per day (Sundays and holidays counted) with the daily table or formula, x the days [us-hi-booklet-a-2025rev p. 13]",
+        "Multiples of a week other than biweekly: the average week (or two weeks) x the number of them. Quarterly, semiannual and annual periods: the average month x the number of months [us-hi-booklet-a-2025rev p. 14]",
+        "No need to withhold less than ten cents from a single wage payment [us-hi-booklet-a-2025rev p. 14]"
+      ],
+      "statuses": [
+        "single (also unmarried heads of household, and married persons who check the higher single rate)",
+        "married"
+      ],
+      "figures": {
+        "allowance": {
+          "value": {
+            "weekly": 22.0,
+            "biweekly": 44.0,
+            "semimonthly": 47.67,
+            "monthly": 95.33,
+            "daily": 3.13,
+            "annual": 1144.0
+          },
+          "page": "5, 7, 9, 11, 13"
+        },
+        "extraLumpSum": {
+          "value": {
+            "weekly": 83.65,
+            "biweekly": 167.31,
+            "semimonthly": 181.25,
+            "monthly": 362.5,
+            "daily": 11.92,
+            "annual": 4350.0
+          },
+          "page": "5, 7, 9, 11, 13",
+          "note": "the \"extra lump sum withholding allowance amount\", the same for every employee, whatever the status or the number of allowances"
+        },
+        "leastAmountToWithhold": {
+          "value": 0.1,
+          "page": 14,
+          "source": "us-hi-booklet-a-2025rev"
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 14400,
+            "rate": 0.025,
+            "plus": 202.0
+          },
+          {
+            "over": 19200,
+            "rate": 0.05,
+            "plus": 322.0
+          },
+          {
+            "over": 24000,
+            "rate": 0.064,
+            "plus": 562.0
+          },
+          {
+            "over": 36000,
+            "rate": 0.068,
+            "plus": 1330.0
+          },
+          {
+            "over": 48000,
+            "rate": 0.072,
+            "plus": 2146.0
+          },
+          {
+            "over": 125000,
+            "rate": 0.076,
+            "plus": 7690.0
+          },
+          {
+            "over": 175000,
+            "rate": 0.0825,
+            "plus": 11490.0
+          },
+          {
+            "over": 225000,
+            "rate": 0.09,
+            "plus": 15615.0
+          },
+          {
+            "over": 275000,
+            "rate": 0.1,
+            "plus": 20115.0
+          },
+          {
+            "over": 325000,
+            "rate": 0.11,
+            "plus": 25115.0
+          },
+          {
+            "over": 500000,
+            "rate": 0.13,
+            "plus": 44365.0
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 28800,
+            "rate": 0.025,
+            "plus": 403.0
+          },
+          {
+            "over": 38400,
+            "rate": 0.05,
+            "plus": 643.0
+          },
+          {
+            "over": 48000,
+            "rate": 0.064,
+            "plus": 1123.0
+          },
+          {
+            "over": 72000,
+            "rate": 0.068,
+            "plus": 2659.0
+          },
+          {
+            "over": 96000,
+            "rate": 0.072,
+            "plus": 4291.0
+          },
+          {
+            "over": 250000,
+            "rate": 0.076,
+            "plus": 15379.0
+          },
+          {
+            "over": 350000,
+            "rate": 0.0825,
+            "plus": 22979.0
+          },
+          {
+            "over": 450000,
+            "rate": 0.09,
+            "plus": 31229.0
+          },
+          {
+            "over": 550000,
+            "rate": 0.1,
+            "plus": 40229.0
+          },
+          {
+            "over": 650000,
+            "rate": 0.11,
+            "plus": 50229.0
+          },
+          {
+            "over": 1000000,
+            "rate": 0.13,
+            "plus": 88729.0
+          }
+        ],
+        "_page": 3,
+        "_note": "annual (Part 1); plus = the printed amount for the lines before"
+      },
+      "periodBrackets": {
+        "weekly/single": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 277,
+            "rate": 0.025,
+            "plus": 3.88
+          },
+          {
+            "over": 369,
+            "rate": 0.05,
+            "plus": 6.18
+          },
+          {
+            "over": 462,
+            "rate": 0.064,
+            "plus": 10.83
+          },
+          {
+            "over": 692,
+            "rate": 0.068,
+            "plus": 25.55
+          },
+          {
+            "over": 923,
+            "rate": 0.072,
+            "plus": 41.26
+          },
+          {
+            "over": 2404,
+            "rate": 0.076,
+            "plus": 147.89
+          },
+          {
+            "over": 3365,
+            "rate": 0.0825,
+            "plus": 220.93
+          },
+          {
+            "over": 4327,
+            "rate": 0.09,
+            "plus": 300.3
+          },
+          {
+            "over": 5288,
+            "rate": 0.1,
+            "plus": 386.79
+          },
+          {
+            "over": 6250,
+            "rate": 0.11,
+            "plus": 482.99
+          },
+          {
+            "over": 9615,
+            "rate": 0.13,
+            "plus": 853.14
+          }
+        ],
+        "weekly/married": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 554,
+            "rate": 0.025,
+            "plus": 7.76
+          },
+          {
+            "over": 738,
+            "rate": 0.05,
+            "plus": 12.36
+          },
+          {
+            "over": 923,
+            "rate": 0.064,
+            "plus": 21.61
+          },
+          {
+            "over": 1385,
+            "rate": 0.068,
+            "plus": 51.18
+          },
+          {
+            "over": 1846,
+            "rate": 0.072,
+            "plus": 82.53
+          },
+          {
+            "over": 4808,
+            "rate": 0.076,
+            "plus": 295.79
+          },
+          {
+            "over": 6731,
+            "rate": 0.0825,
+            "plus": 441.94
+          },
+          {
+            "over": 8654,
+            "rate": 0.09,
+            "plus": 600.59
+          },
+          {
+            "over": 10577,
+            "rate": 0.1,
+            "plus": 773.66
+          },
+          {
+            "over": 12500,
+            "rate": 0.11,
+            "plus": 965.96
+          },
+          {
+            "over": 19231,
+            "rate": 0.13,
+            "plus": 1706.37
+          }
+        ],
+        "biweekly/single": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 554,
+            "rate": 0.025,
+            "plus": 7.76
+          },
+          {
+            "over": 738,
+            "rate": 0.05,
+            "plus": 12.36
+          },
+          {
+            "over": 923,
+            "rate": 0.064,
+            "plus": 21.61
+          },
+          {
+            "over": 1385,
+            "rate": 0.068,
+            "plus": 51.18
+          },
+          {
+            "over": 1846,
+            "rate": 0.072,
+            "plus": 82.53
+          },
+          {
+            "over": 4808,
+            "rate": 0.076,
+            "plus": 295.79
+          },
+          {
+            "over": 6731,
+            "rate": 0.0825,
+            "plus": 441.94
+          },
+          {
+            "over": 8654,
+            "rate": 0.09,
+            "plus": 600.59
+          },
+          {
+            "over": 10577,
+            "rate": 0.1,
+            "plus": 773.66
+          },
+          {
+            "over": 12500,
+            "rate": 0.11,
+            "plus": 965.96
+          },
+          {
+            "over": 19231,
+            "rate": 0.13,
+            "plus": 1706.37
+          }
+        ],
+        "biweekly/married": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 1108,
+            "rate": 0.025,
+            "plus": 15.51
+          },
+          {
+            "over": 1477,
+            "rate": 0.05,
+            "plus": 24.74
+          },
+          {
+            "over": 1846,
+            "rate": 0.064,
+            "plus": 43.19
+          },
+          {
+            "over": 2769,
+            "rate": 0.068,
+            "plus": 102.26
+          },
+          {
+            "over": 3692,
+            "rate": 0.072,
+            "plus": 165.02
+          },
+          {
+            "over": 9615,
+            "rate": 0.076,
+            "plus": 591.48
+          },
+          {
+            "over": 13462,
+            "rate": 0.0825,
+            "plus": 883.85
+          },
+          {
+            "over": 17308,
+            "rate": 0.09,
+            "plus": 1201.15
+          },
+          {
+            "over": 21154,
+            "rate": 0.1,
+            "plus": 1547.29
+          },
+          {
+            "over": 25000,
+            "rate": 0.11,
+            "plus": 1931.89
+          },
+          {
+            "over": 38462,
+            "rate": 0.13,
+            "plus": 3412.71
+          }
+        ],
+        "semimonthly/single": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 600,
+            "rate": 0.025,
+            "plus": 8.4
+          },
+          {
+            "over": 800,
+            "rate": 0.05,
+            "plus": 13.4
+          },
+          {
+            "over": 1000,
+            "rate": 0.064,
+            "plus": 23.4
+          },
+          {
+            "over": 1500,
+            "rate": 0.068,
+            "plus": 55.4
+          },
+          {
+            "over": 2000,
+            "rate": 0.072,
+            "plus": 89.4
+          },
+          {
+            "over": 5208,
+            "rate": 0.076,
+            "plus": 320.38
+          },
+          {
+            "over": 7292,
+            "rate": 0.0825,
+            "plus": 478.76
+          },
+          {
+            "over": 9375,
+            "rate": 0.09,
+            "plus": 650.61
+          },
+          {
+            "over": 11458,
+            "rate": 0.1,
+            "plus": 838.08
+          },
+          {
+            "over": 13542,
+            "rate": 0.11,
+            "plus": 1046.48
+          },
+          {
+            "over": 20833,
+            "rate": 0.13,
+            "plus": 1848.49
+          }
+        ],
+        "semimonthly/married": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 1200,
+            "rate": 0.025,
+            "plus": 16.8
+          },
+          {
+            "over": 1600,
+            "rate": 0.05,
+            "plus": 26.8
+          },
+          {
+            "over": 2000,
+            "rate": 0.064,
+            "plus": 46.8
+          },
+          {
+            "over": 3000,
+            "rate": 0.068,
+            "plus": 110.8
+          },
+          {
+            "over": 4000,
+            "rate": 0.072,
+            "plus": 178.8
+          },
+          {
+            "over": 10417,
+            "rate": 0.076,
+            "plus": 640.82
+          },
+          {
+            "over": 14583,
+            "rate": 0.0825,
+            "plus": 957.44
+          },
+          {
+            "over": 18750,
+            "rate": 0.09,
+            "plus": 1301.22
+          },
+          {
+            "over": 22917,
+            "rate": 0.1,
+            "plus": 1676.25
+          },
+          {
+            "over": 27083,
+            "rate": 0.11,
+            "plus": 2092.85
+          },
+          {
+            "over": 41667,
+            "rate": 0.13,
+            "plus": 3697.09
+          }
+        ],
+        "monthly/single": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 1200,
+            "rate": 0.025,
+            "plus": 16.8
+          },
+          {
+            "over": 1600,
+            "rate": 0.05,
+            "plus": 26.8
+          },
+          {
+            "over": 2000,
+            "rate": 0.064,
+            "plus": 46.8
+          },
+          {
+            "over": 3000,
+            "rate": 0.068,
+            "plus": 110.8
+          },
+          {
+            "over": 4000,
+            "rate": 0.072,
+            "plus": 178.8
+          },
+          {
+            "over": 10417,
+            "rate": 0.076,
+            "plus": 640.82
+          },
+          {
+            "over": 14583,
+            "rate": 0.0825,
+            "plus": 957.44
+          },
+          {
+            "over": 18750,
+            "rate": 0.09,
+            "plus": 1301.22
+          },
+          {
+            "over": 22917,
+            "rate": 0.1,
+            "plus": 1676.25
+          },
+          {
+            "over": 27083,
+            "rate": 0.11,
+            "plus": 2092.85
+          },
+          {
+            "over": 41667,
+            "rate": 0.13,
+            "plus": 3697.09
+          }
+        ],
+        "monthly/married": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 2400,
+            "rate": 0.025,
+            "plus": 33.6
+          },
+          {
+            "over": 3200,
+            "rate": 0.05,
+            "plus": 53.6
+          },
+          {
+            "over": 4000,
+            "rate": 0.064,
+            "plus": 93.6
+          },
+          {
+            "over": 6000,
+            "rate": 0.068,
+            "plus": 221.6
+          },
+          {
+            "over": 8000,
+            "rate": 0.072,
+            "plus": 357.6
+          },
+          {
+            "over": 20833,
+            "rate": 0.076,
+            "plus": 1281.58
+          },
+          {
+            "over": 29167,
+            "rate": 0.0825,
+            "plus": 1914.96
+          },
+          {
+            "over": 37500,
+            "rate": 0.09,
+            "plus": 2602.43
+          },
+          {
+            "over": 45833,
+            "rate": 0.1,
+            "plus": 3352.4
+          },
+          {
+            "over": 54167,
+            "rate": 0.11,
+            "plus": 4185.8
+          },
+          {
+            "over": 83333,
+            "rate": 0.13,
+            "plus": 7394.06
+          }
+        ],
+        "daily/single": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 39,
+            "rate": 0.025,
+            "plus": 0.55
+          },
+          {
+            "over": 53,
+            "rate": 0.05,
+            "plus": 0.9
+          },
+          {
+            "over": 66,
+            "rate": 0.064,
+            "plus": 1.55
+          },
+          {
+            "over": 99,
+            "rate": 0.068,
+            "plus": 3.66
+          },
+          {
+            "over": 132,
+            "rate": 0.072,
+            "plus": 5.9
+          },
+          {
+            "over": 342,
+            "rate": 0.076,
+            "plus": 21.02
+          },
+          {
+            "over": 479,
+            "rate": 0.0825,
+            "plus": 31.43
+          },
+          {
+            "over": 616,
+            "rate": 0.09,
+            "plus": 42.73
+          },
+          {
+            "over": 753,
+            "rate": 0.1,
+            "plus": 55.06
+          },
+          {
+            "over": 890,
+            "rate": 0.11,
+            "plus": 68.76
+          },
+          {
+            "over": 1370,
+            "rate": 0.13,
+            "plus": 121.56
+          }
+        ],
+        "daily/married": [
+          {
+            "over": 0,
+            "rate": 0.014,
+            "plus": 0.0
+          },
+          {
+            "over": 79,
+            "rate": 0.025,
+            "plus": 1.11
+          },
+          {
+            "over": 105,
+            "rate": 0.05,
+            "plus": 1.76
+          },
+          {
+            "over": 132,
+            "rate": 0.064,
+            "plus": 3.11
+          },
+          {
+            "over": 197,
+            "rate": 0.068,
+            "plus": 7.27
+          },
+          {
+            "over": 263,
+            "rate": 0.072,
+            "plus": 11.76
+          },
+          {
+            "over": 685,
+            "rate": 0.076,
+            "plus": 42.14
+          },
+          {
+            "over": 959,
+            "rate": 0.0825,
+            "plus": 62.96
+          },
+          {
+            "over": 1233,
+            "rate": 0.09,
+            "plus": 85.57
+          },
+          {
+            "over": 1507,
+            "rate": 0.1,
+            "plus": 110.23
+          },
+          {
+            "over": 1781,
+            "rate": 0.11,
+            "plus": 137.63
+          },
+          {
+            "over": 2740,
+            "rate": 0.13,
+            "plus": 243.12
+          }
+        ],
+        "_page": "5, 7, 9, 11, 13",
+        "_note": "the alternative method (Part 2), which is what the printed tables follow"
+      },
+      "inForce": false,
+      "statusText": "proposed",
+      "noCertificate": "As if the employee were single and claimed no withholding allowance [us-hi-booklet-a-2025rev p. 11; us-hi-hw4 p. 1]",
+      "supplemental": "No flat rate. Paid with regular wages: one payment for the regular period. Paid at another time: add it to the regular wages of the current or the last preceding period of the same calendar year. For a payment that covers two or more consecutive periods, at the employer's election: average the wages over the periods, compute the tax on the average for each, and subtract what was withheld [us-hi-booklet-a-2025rev p. 13]",
+      "rounding": "Not stated for the formulas; the example shows cents. The tables are in whole dollars, rounded half up.",
+      "tables": "2027-proposed/tables.json",
+      "extraNotes": [
+        "NOT IN FORCE on 2026-12-30. The Department lists it under Proposed Administrative Rules; the text of the rule (section 18-235-61-06) has an empty effective date; it would repeal the 2026 tables. Public hearing: November 4, 2026 [us-hi-hearing-2027].",
+        "The allowance (1,144) and the extra lump sum (4,350) are the same as in 2026; brackets and rates change: 12 lines from 1.40% to 13.00% in place of 8 lines up to 7.90%.",
+        "An unannounced file of Booklet A (Rev. 2026) on the Department's file server has the same rates and is 'effective as of December XX, 2026 for withholding January 1, 2027 and thereafter' [us-hi-booklet-a-2026rev-draft p. 19]: the day is not filled in, no page of the Department links to it, and its weekly tables are missing: pages 26-37 repeat the monthly single table and pages 38-60 the biweekly married table where the weekly ones should be. It was used only for comparison."
+      ]
+    }
+  ]
+}

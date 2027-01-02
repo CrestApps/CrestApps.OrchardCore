@@ -71,6 +71,23 @@ public sealed class PayStatement : CatalogItem, IModifiedUtcAwareModel
     public IList<PayStatementLine> Lines { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the hours the salary of the period paid for, which no line has: those recorded without a rate, and
+    /// the rest of the person's contract; 0 when the lines have them all. <see langword="null"/> for pay without a salary.
+    /// </summary>
+    public decimal? SalariedHours { get; set; }
+
+    /// <summary>
+    /// Gets or sets the part of <see cref="SalariedHours"/> that was worked, leave taken off.
+    /// </summary>
+    public decimal? SalariedHoursWorked { get; set; }
+
+    /// <summary>
+    /// Gets or sets the part of <see cref="SalariedHours"/> recorded at a site, by the site. The rest is of the person's own
+    /// site.
+    /// </summary>
+    public IList<PaySiteHours> SalariedHoursAtSites { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets how net pay is paid: one payment per row of the profile's split.
     /// </summary>
     public IList<PayStatementPayment> Payments { get; set; } = [];
@@ -289,6 +306,25 @@ public sealed class PayStatementLine
     public decimal? TaxableWages { get; set; }
 
     /// <summary>
+    /// Gets or sets the wages a tax line's tax is on before its wage base, threshold or exemption, or
+    /// <see langword="null"/> on a statement made before they were kept (<see cref="TaxableWages"/> stands for them).
+    /// </summary>
+    public decimal? SubjectWages { get; set; }
+
+    /// <summary>
+    /// Gets or sets the code of the local place whose rate a tax line used, such as a county's, or <see langword="null"/>.
+    /// </summary>
+    public string LocalCode { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the line is kept for forms and yearly totals only: a tax that applied and came to
+    /// nothing. Statements, checks and the ledger leave it out.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsRecordOnly
+        => Type == PayLineType.Tax && Amount == 0;
+
+    /// <summary>
     /// Gets or sets what a limit or net pay cut off this line, or zero.
     /// </summary>
     public decimal Cut { get; set; }
@@ -329,6 +365,23 @@ public sealed class PayStatementLine
     /// in the period doesn't count as wages already withheld on by the tables.
     /// </summary>
     public decimal? FlatWages { get; set; }
+
+    /// <summary>
+    /// Gets or sets the statement whose tax this line corrects, or <see langword="null"/> for the statement's own pay.
+    /// </summary>
+    public string CorrectsStatementId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the pay date of the statement this line corrects: the tax counts in that day's year, deposit period
+    /// and return.
+    /// </summary>
+    public DateOnly? CorrectsPayDate { get; set; }
+
+    /// <summary>
+    /// Gets or sets the part of an overtime line that is the premium federal law requires (qualified overtime, box 12
+    /// code TT of Form W-2), or <see langword="null"/> when it wasn't worked out.
+    /// </summary>
+    public decimal? QualifiedOvertime { get; set; }
 
     /// <summary>
     /// Gets or sets where the cost goes.

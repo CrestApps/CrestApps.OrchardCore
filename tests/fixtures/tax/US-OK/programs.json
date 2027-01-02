@@ -1,0 +1,69 @@
+{
+  "jurisdiction": "US-OK",
+  "sources": [
+    {
+      "id": "us-ok-numbers-2026",
+      "agency": "Oklahoma Employment Security Commission",
+      "title": "Important numbers for employers",
+      "edition": "2026",
+      "url": "https://oklahoma.gov/content/dam/ok/en/oesc/images/misc/Employer-Improtant-Numbers-2026.pdf",
+      "sha256": "59c3b9993b32d0c81c5a8210601f8596b6fd06c58e7f3e76aecff7b3ff2fdad3",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ok-numbers-2027",
+      "agency": "Oklahoma Employment Security Commission",
+      "title": "Important numbers for employers",
+      "edition": "2027",
+      "url": "https://oklahoma.gov/content/dam/ok/en/oesc/images/misc/Employer-Improtant-Numbers-2027.pdf",
+      "sha256": "c52d1808d6b82f022e7a6b49af0a2700a00916bd1ba59f064275c9a38fd42fe8",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ok-oes047",
+      "agency": "Oklahoma Employment Security Commission",
+      "title": "OES-047, wage file specifications",
+      "edition": "10-2024",
+      "url": "https://oklahoma.gov/content/dam/ok/en/oesc/documents/forms/OES-047.pdf",
+      "sha256": "fa54ed7e2355573060dd74910eb11a883f22581a0103556dbb4a392f85d0456c",
+      "fetched": "2026-12-29",
+      "pages": 6,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [],
+  "unemployment": {
+    "agency": "Oklahoma Employment Security Commission",
+    "years": {
+      "2026": {
+        "wageBase": 25000,
+        "source": "us-ok-numbers-2026",
+        "page": 1,
+        "newEmployerRate": 0.015,
+        "rateNote": "Range 0.2% to 5.8%."
+      },
+      "2027": {
+        "wageBase": 24400,
+        "source": "us-ok-numbers-2027",
+        "page": 1,
+        "newEmployerRate": 0.015,
+        "rateNote": "Range 0.1% to 5.5%."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "ICESA",
+    "note": "",
+    "source": "us-ok-oes047"
+  }
+}

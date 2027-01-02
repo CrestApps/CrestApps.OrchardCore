@@ -1,0 +1,195 @@
+{
+  "name": "PayrollTaxFormsUSAR",
+  "displayName": "Payroll tax forms: Arkansas",
+  "description": "Adds the payroll returns of Arkansas to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-AR-ARK209B",
+          "DisplayName": "Arkansas Form DWS-ARK-209B (quarter)",
+          "Description": "Employer's Quarterly Contribution and Wage Report. Lines from: Arkansas Department of Workforce Services, DWS-ARK-209B, Employer's Quarterly Contribution and Wage Report, with continuation sheet DWS-ARK-209C, Rev. 01-09.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-AR",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: A field of the form (\"Report due date\"), no printed rule. Type these lines when they apply, because the records can't tell them: 4, 8, 9, 10.",
+          "FilingUrl": "https://dws.arkansas.gov/wp-content/uploads/DWS-ARK-209B-Interactive-1.pdf",
+          "Checks": [
+            {
+              "Condition": "NOT ISNULL(RATE('US-AR-SUI'))",
+              "Note": "The employer has no rate for US-AR-SUI on the last day of the period: add it on the employer before filing.",
+              "PerRecipient": false,
+              "Field": null
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "1.1",
+              "Label": "1.1 Covered workers in month 1 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(1, 'US-AR-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1.2",
+              "Label": "1.2 Covered workers in month 2 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(2, 'US-AR-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1.3",
+              "Label": "1.3 Covered workers in month 3 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(3, 'US-AR-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Total of all wages paid for personal services, including bonuses/commissions",
+              "Level": "Filing",
+              "Formula": "SUBJECT('US-AR-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Wages in excess of the taxable base",
+              "Level": "Filing",
+              "Formula": "[2] - [4] - [5]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Out of state wages if employee(s) are paid in multiple states",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "5",
+              "Label": "5 Taxable wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-AR-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6",
+              "Label": "6 Contribution rate for this reporting period",
+              "Level": "Filing",
+              "Formula": "COALESCE(RATE('US-AR-SUI'), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7",
+              "Label": "7 Contribution due for this quarter",
+              "Level": "Filing",
+              "Formula": "ROUND([5] * COALESCE(RATE('US-AR-SUI'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8",
+              "Label": "8 Amount of debit or credit from previous quarters",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "9",
+              "Label": "9 Interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "10",
+              "Label": "10 Penalty",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "11",
+              "Label": "11 Total amount due",
+              "Level": "Filing",
+              "Formula": "[7] + [8] + [9] + [10]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-AR",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

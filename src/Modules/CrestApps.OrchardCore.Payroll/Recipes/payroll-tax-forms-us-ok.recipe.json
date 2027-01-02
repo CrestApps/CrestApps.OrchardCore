@@ -1,0 +1,90 @@
+{
+  "name": "PayrollTaxFormsUSOK",
+  "displayName": "Payroll tax forms: Oklahoma",
+  "description": "Adds the payroll returns of Oklahoma to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-OK-Quarter",
+          "DisplayName": "Oklahoma withholding tax return (quarter)",
+          "Description": "Oklahoma withholding tax return. Lines from: Oklahoma Tax Commission, 2027 Oklahoma Income Tax Withholding Tables (Packet OW-2), Revised 11-2026.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-OK",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: The 20th day of the month after the quarter (or after the month for monthly payment).",
+          "FilingUrl": "https://oklahoma.gov/content/dam/ok/en/tax/documents/resources/publications/businesses/withholding-tables/WHTables-2027.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "A",
+              "Label": "A Total number of employees paid during the quarter",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-OK-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "B",
+              "Label": "B Total amount of wages paid during the quarter",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-OK-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "C",
+              "Label": "C Total amount of state tax withheld from wages for the entire quarter",
+              "Level": "Filing",
+              "Formula": "TAX('US-OK-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-OK",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null,
+              "DueMonths": 1,
+              "DueDay": 20
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

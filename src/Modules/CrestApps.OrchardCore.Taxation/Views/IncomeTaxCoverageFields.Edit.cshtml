@@ -1,0 +1,82 @@
+@model IncomeTaxCoverageViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="TaxCode">
+    <label asp-for="TaxCode" class="ocat-label ocat-label-required">@T["Tax code"]</label>
+    <div class="ocat-limited">
+        <input asp-for="TaxCode" class="form-control text-uppercase" placeholder="US-CA-SDI" />
+        <span asp-validation-for="TaxCode" class="text-danger"></span>
+        <span class="hint">@T["The same code as on the tax's income tax rules."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Jurisdiction">
+    <label asp-for="Jurisdiction" class="ocat-label ocat-label-required">@T["Jurisdiction"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Jurisdiction" class="form-control text-uppercase" placeholder="US-CA" />
+        <span asp-validation-for="Jurisdiction" class="text-danger"></span>
+        <span class="hint">@T["The tax is expected from employers registered there, for people who live or work there."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="CollectedBy">
+    <label asp-for="CollectedBy" class="ocat-label">@T["Collected by"]</label>
+    <div class="ocat-limited">
+        <input asp-for="CollectedBy" class="form-control text-uppercase" placeholder="US-NY" />
+        <span asp-validation-for="CollectedBy" class="text-danger"></span>
+        <span class="hint">@T["The jurisdiction whose registration covers the tax, such as US-NY for a tax of New York City; empty for the one above."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Category">
+    <label asp-for="Category" class="ocat-label">@T["Income taxed"]</label>
+    <div class="ocat-end">
+        <select asp-for="Category" asp-items="Model.Categories" class="form-select"></select>
+        <span asp-validation-for="Category" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="ExceptJurisdictions" class="ocat-label">@T["Not for people in"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ExceptJurisdictions" class="form-control text-uppercase" placeholder="CA-QC" />
+        <span class="hint">@T["Jurisdictions, separated by commas, whose people don't owe the tax."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ByPlaceOfWork" type="checkbox" class="form-check-input" />
+            <label asp-for="ByPlaceOfWork" class="form-check-label">@T["By where the person works"]</label>
+            <span class="hint dashed">@T["Never by where they live."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Optional" type="checkbox" class="form-check-input" />
+            <label asp-for="Optional" class="form-check-label">@T["Only some employers or people owe it"]</label>
+            <span class="hint dashed">@T["Without a rule, the pay run goes on with a warning instead of stopping."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="HasUnlistedPlaces" type="checkbox" class="form-check-input" />
+            <label asp-for="HasUnlistedPlaces" class="form-check-label">@T["Other places in the jurisdiction tax pay too"]</label>
+            <span class="hint dashed">@T["A pay in a city, county or district with no rule and no expected tax gets a warning."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="EffectiveFrom">
+    <label asp-for="EffectiveFrom" class="ocat-label">@T["From"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EffectiveFrom" type="date" class="form-control" />
+        <span asp-validation-for="EffectiveFrom" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="EffectiveTo">
+    <label asp-for="EffectiveTo" class="ocat-label">@T["To"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EffectiveTo" type="date" class="form-control" />
+        <span asp-validation-for="EffectiveTo" class="text-danger"></span>
+        <span class="hint">@T["By pay date. Leave both empty for a tax with no first or last day."]</span>
+    </div>
+</div>

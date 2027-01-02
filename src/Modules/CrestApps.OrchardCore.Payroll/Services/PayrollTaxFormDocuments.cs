@@ -49,13 +49,25 @@ public sealed class PayrollTaxFormDocuments
                 // A form that is gone, or one a module adds in code: every box, by its number.
                 Title = filing.Form,
                 EmployerTaxId = employer?.TaxId,
-                Boxes = [.. person.Boxes.Select(pair => (pair.Key, pair.Value))],
+                Boxes =
+                [
+                    .. person.Boxes.Select(pair => new PayrollTaxStatementBox(pair.Key, pair.Value)),
+                    .. (person.Codes ?? []).Select(pair => new PayrollTaxStatementBox(pair.Key, 0m, pair.Value)),
+                ],
             }
             : PayrollTaxStatementDocument.TextsFor(form, person, employer);
 
         texts.TaxIdLabel ??= S["Tax ID"];
         texts.EmployerTaxIdLabel ??= S["Employer's number"];
-        texts.StateColumns =
+        texts.StateColumns = form?.GetPayrollSettings().Workers == PayrollTaxFormWorkers.Contractors
+            ?
+        [
+            S["6 State"],
+            S["Payer's state number"],
+            S["7 State income"],
+            S["5 State tax withheld"],
+        ]
+            :
         [
             S["15 State"],
             S["Employer's state ID number"],
@@ -65,6 +77,11 @@ public sealed class PayrollTaxFormDocuments
             S["19 Local income tax"],
             S["20 Locality name"],
         ];
+
+        if (PayrollTaxStatementDocument.CorrectionFor(filing, person) is { } correction)
+        {
+            PayrollTaxStatementDocument.Correct(texts, correction);
+        }
 
         return PayrollTaxStatementDocument.Write(filing, person, employer, address, texts);
     }

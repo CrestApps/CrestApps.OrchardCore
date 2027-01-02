@@ -21,3 +21,23 @@
         <span class="hint">@T["The rate withheld from the supplemental income a person is paid in a calendar year above the amount, whatever the method and the election; empty for none."]</span>
     </div>
 </div>
+<div class="ocat-wrapper" asp-validation-class-for="SupplementalRates">
+    <label asp-for="SupplementalRates" class="ocat-label">@T["Kinds with their own rate"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="SupplementalRates" class="form-control" rows="2" placeholder="Bonus 10.23"></textarea>
+        <span asp-validation-for="SupplementalRates" class="text-danger"></span>
+        <span class="hint">@T["One on each line: the kind of the pay code and its flat rate, such as Bonus 10.23. Other kinds take the flat rate above."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="SupplementalBasis" class="ocat-label">@T["Without a flat rate"]</label>
+    <div class="ocat-end">
+        <select asp-for="SupplementalBasis" class="form-select">
+            <option value="Period">@T["With the regular pay of the period"]</option>
+            <option value="Year">@T["With a year of the regular pay"]</option>
+            <option value="Alone">@T["On its own, without the person's allowances"]</option>
+            <option value="YearToDate">@T["With a year of the regular pay and the year's earlier bonuses"]</option>
+        </select>
+        <span class="hint">@T["How a bonus paid apart from regular pay is withheld on when no flat rate is used. The last choice also applies to a bonus paid with regular pay."]</span>
+    </div>
+</div>

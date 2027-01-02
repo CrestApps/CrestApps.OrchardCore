@@ -1,0 +1,203 @@
+{
+  "name": "PayrollTaxFormsUSMN",
+  "displayName": "Payroll tax forms: Minnesota",
+  "description": "Adds the payroll returns of Minnesota to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-MN-Quarter",
+          "DisplayName": "Minnesota withholding tax return (quarter)",
+          "Description": "Withholding tax return, quarterly. Lines from: Minnesota Department of Revenue, 2027 Minnesota Income Tax Withholding: Instruction Booklet and Tax Tables, Rev. 12/26, start using Jan. 1, 2027.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-MN",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: April 30, July 31, October 31 and January 31; the next business day.",
+          "FilingUrl": "https://www.revenue.state.mn.us/sites/default/files/2026-12/wh-inst-27.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 Wages paid to employees during the quarter",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-MN-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Total number of employees during the quarter",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-MN-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Total Minnesota income tax withheld for the quarter",
+              "Level": "Filing",
+              "Formula": "TAX('US-MN-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Total deposits and credit",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-MN', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Total amount due",
+              "Level": "Filing",
+              "Formula": "[3] - [4]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-MN",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null,
+              "DepositSchedules": [
+                "Monthly",
+                "SemiWeekly",
+                "Quarterly",
+                "QuarterlyMidMonth",
+                "TwiceMonthly",
+                "FourTimesMonthly",
+                "EighthMonthly",
+                "Weekly",
+                "EarlyMonthly",
+                "WithinThreeDays",
+                "WithinFiveDays",
+                "Federal"
+              ]
+            }
+          }
+        },
+        {
+          "Name": "US-MN-Year",
+          "DisplayName": "Minnesota withholding tax return (year)",
+          "Description": "Withholding tax return, yearly. Lines from: Minnesota Department of Revenue, 2027 Minnesota Income Tax Withholding: Instruction Booklet and Tax Tables, Rev. 12/26, start using Jan. 1, 2027.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-MN",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31.",
+          "FilingUrl": "https://www.revenue.state.mn.us/sites/default/files/2026-12/wh-inst-27.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 Wages paid to employees during the year",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-MN-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Total number of employees during the year",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-MN-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Total Minnesota income tax withheld for the year",
+              "Level": "Filing",
+              "Formula": "TAX('US-MN-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Total deposits and credit",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-MN', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Total amount due",
+              "Level": "Filing",
+              "Formula": "[3] - [4]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-MN",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null,
+              "DepositSchedules": [
+                "Annual"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

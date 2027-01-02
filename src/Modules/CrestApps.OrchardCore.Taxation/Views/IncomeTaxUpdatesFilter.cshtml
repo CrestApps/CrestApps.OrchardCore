@@ -1,0 +1,10 @@
+@model IncomeTaxUpdatesFilterViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="btn-group filter">
+    <select class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Jurisdictions"]" data-dropdown-align-right="auto" aria-label="@T["Jurisdictions"]" data-query-filter="show" asp-items="Model.Shows"></select>
+</div>
+
+<script asp-src="~/CrestApps.OrchardCore.Taxation/scripts/page-query-filter.min.js" debug-src="~/CrestApps.OrchardCore.Taxation/scripts/page-query-filter.js" at="Foot"></script>

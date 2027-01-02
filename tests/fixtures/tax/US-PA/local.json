@@ -1,0 +1,677 @@
+{
+  "jurisdiction": "US-PA",
+  "status": "partial",
+  "gaps": [
+    "The payroll (preparation) taxes of other distressed municipalities, which replace business taxes, are not in the state register",
+    "Philadelphia: no document read says whether section 125 deductions are taxed; the city code (codelibrary.amlegal.com) is blocked by the network settings",
+    "Philadelphia: the 2027 payment calendars are not published yet",
+    "The register for July 1, 2027 is published on June 15, 2027"
+  ],
+  "sources": [
+    {
+      "id": "us-pa-philadelphia-wage-page",
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Wage Tax (employers) (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/",
+      "sha256": "ec09f625916e708373254fdde4b317d2b70e7432336f1c97a90fc0ecce436c46",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-philadelphia-rate-history",
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Tax Rate History (web page), Wage Tax and Earnings Tax",
+      "edition": "as fetched 2026-12-30; lists the scheduled rates up to July 1, 2029",
+      "url": "https://www.phila.gov/departments/department-of-revenue/forms-documents/regulations-rulings/tax-rate-history/",
+      "sha256": "2cb3028c68faecdcadb91df024b2c7bbe2a5b8db28898ddaf04205dbad7e826b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-philadelphia-regulations",
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Income Tax Regulations (compiled)",
+      "edition": "January 2020",
+      "url": "https://www.phila.gov/media/20200131115216/Philadelphia-Income-Tax-Regulations-compiled-2020-january.pdf",
+      "sha256": "82026b8571abbb0862255195bd9d3c1ddaeedd7e50c5e36fac6d1d4887656705",
+      "fetched": "2026-12-30",
+      "pages": 72,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-philadelphia-remote-guidance",
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Wage Tax policy guidance for non-resident employees in the era of remote work",
+      "edition": "Updated October 12, 2023",
+      "url": "https://www.phila.gov/media/20231024112123/UPDATED-Wage-Tax-policy-guidance-for-non-resident-employees.pdf",
+      "sha256": "d5b3071b90521c5393470d69193ad7b23ac3ea966d6c600706e324df7ad8963b",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2023-10-12",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-philadelphia-earnings-page",
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Earnings Tax (employees) (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/income-taxes/earnings-tax-employees/",
+      "sha256": "90253074a6194d11bc08fe5fa890e20ad3f5af320a8991199e834b37c3230bd2",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-philadelphia-refund-2025",
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Wage Tax refund petition 2025, commission employees, form and instructions",
+      "edition": "2025",
+      "url": "https://www.phila.gov/media/20260318093206/Fillable-Philadelphia-Wage-Tax-refund-2025-form-and-instructions-for-commissioned-employees.pdf",
+      "sha256": "3d446a3305306d6359fbc172fbb29904654ae61b51fb882a23ae0548bb312c6b",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-philadelphia-w2",
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "W-2 submission instructions (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/w-2-submission-instructions/",
+      "sha256": "bc9dc3a4dd0265e98ed9f737fb379ad59e1cfe93044a4dd4ef2579d450d5bc56",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-philadelphia-due-semimonthly-2026",
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "2026 Wage Schedule, semi-monthly",
+      "edition": "2026",
+      "url": "https://www.phila.gov/media/20251031120120/2026-Wage-Tage-semi-monthly-tax-due-dates.pdf",
+      "sha256": "a95444aa80c59b1109460f89a48f91c70d3d9ceb2a1f44e9fb3cbede46b51015",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-philadelphia-due-monthly-2026",
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "2026 Wage Schedule, monthly",
+      "edition": "2026",
+      "url": "https://www.phila.gov/media/20251024095210/Wage-Tax-2026-monthly-due-dates.pdf",
+      "sha256": "c7c718f524cae7c703ca19fe94f35f5633552ec31b8690271e48192455e5a92f",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-philadelphia-due-weekly-2026",
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "2026 Wage Schedule, weekly, first and second quarter (revised)",
+      "edition": "2026",
+      "url": "https://www.phila.gov/media/20260204104728/2026-Wage-Tax-weekly-due-dates-Q1-and-Q2-revised.pdf",
+      "sha256": "5365572368baca3a4ffce5c58a6dbb813ea1fee0e93148146a001e720764a5a6",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-06-30"
+    },
+    {
+      "id": "us-pa-register-2026-01",
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "EIT / PIT / LST Official Tax Register (Historic), period \"2026 - January\"",
+      "edition": "the December 2025 official register",
+      "url": "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=EitWithCollector_Dyn_Excel_Historic&type=O",
+      "sha256": "f02a81eb876ee9655f4e143941d302fb1172d2960ef06d7681d7ae6168e2e90b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-06-30"
+    },
+    {
+      "id": "us-pa-register-2026-07",
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "EIT / PIT / LST Official Tax Register (Historic), period \"2026 - July\"",
+      "edition": "the June 2026 official register",
+      "url": "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=EitWithCollector_Dyn_Excel_Historic&type=O",
+      "sha256": "3cc37f4288e2b5ad9383e23a99902a05793d5fcf77a639e614ba5489c32f4a3f",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-register-2027-01",
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "EIT / PIT / LST Tax Registers (Official), State-wide report",
+      "edition": "Official Rates as of December 15, 2026; reporting year 2027",
+      "url": "https://apps.dced.pa.gov/munstats-public/ReportToPdf.aspx?report=EitWithCollector_Dyn_Excel&paramList=O;2027",
+      "sha256": "3c85ff6416f2ea6a81805d03019fbc9086d29a7816534ede58233e57dcef315c",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-06-30"
+    },
+    {
+      "id": "us-pa-register-page",
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "EIT / PIT / LST Tax Registers (Official) (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=EitWithCollector_Dyn_Excel&type=O",
+      "sha256": "88dcbfa7a8d8b1d8df9d0b5c1406edc1d447c330cd7056bde62fa075e45d9388",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-local-withholding-faq",
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Local Withholding Tax FAQs (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://dced.pa.gov/local-government/local-income-tax-information/local-withholding-tax-faqs/",
+      "sha256": "5de9738200a95c951c332913e5749067e76d2db671b6222cfb2dcb50d82c4169",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-lst-page",
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Local Services Tax (web page, Act 7 of 2007)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://dced.pa.gov/local-government/local-income-tax-information/local-services-tax/",
+      "sha256": "63a8e6b0526433ac62f4e7e9c751f169af6be60aa7ec9084c4a8b8ca41b82e11",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-act32-manual",
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Act 32 of 2008 Policy and Procedure Manual",
+      "edition": "March 2020",
+      "url": "https://dced.pa.gov/download/act-32-of-2008-procedure-manual/?wpdmdl=56767",
+      "sha256": "580309fd1e67e62e7515499f29af8f8b3306818fcb75bdb26b328d2aaa22ff87",
+      "fetched": "2026-12-30",
+      "pages": 113,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-taxation-manual",
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Taxation Manual",
+      "edition": "November 2022",
+      "url": "https://dced.pa.gov/download/Taxation%20Manual/?wpdmdl=56385",
+      "sha256": "4d06dc2b0f6b7bd4ddd2fc16a26687f20042b7de13d15af4319646cb77f910ba",
+      "fetched": "2026-12-30",
+      "pages": 92,
+      "effectiveFrom": "2022-11-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-lst-exemption-form",
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Local Services Tax Exemption Certificate",
+      "edition": "10-07",
+      "url": "https://dced.pa.gov/download/taxpayer-application-for-exemption-from-local-services-tax-lst/?wpdmdl=56757",
+      "sha256": "e20b0bb6ac18aa316bd66f60e7d6d87cf473316db4a2294781a5f8089e2096d7",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-eit-quarterly-form",
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Employer Quarterly Return, Local Earned Income Tax Withholding (CLGS-32-5)",
+      "edition": "06-13",
+      "url": "https://dced.pa.gov/download/employer-quarterly-return-local-income-tax-pdf/?wpdmdl=57772",
+      "sha256": "310ebd0abeeaec5db0a65802f55ad64500675dd30db83aa88b6a002afae30227",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-eit-w2r-form",
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "W2-R Annual Reconciliation of Earned Income Tax Withheld",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://dced.pa.gov/download/w2r-annual-reconciliation-earned-income-tax-pdf/?wpdmdl=57776",
+      "sha256": "8c9a607ac472c69605cb1926804b8dc43d09d4654126d46e2c89f326895dae4e",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-residency-form",
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Residency Certification Form, Local Earned Income Tax Withholding",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://dced.pa.gov/download/residency-certification-form-local-earned-income-tax-withholding-pdf/?wpdmdl=57773",
+      "sha256": "856807db02dd545194f2e98070a687a8c7d9f942038197866c11e9b4ddf08c8c",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-pittsburgh-taxes",
+      "agency": "City of Pittsburgh",
+      "title": "Taxes (web page)",
+      "edition": "As shown on 2027-01-02",
+      "url": "https://www.pittsburghpa.gov/City-Government/Finance-Budget/Taxes",
+      "sha256": "f67ff62a8146661338535154c82803b3d55d09a9abfde921e169c950f444edf5",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "taxes": [
+    {
+      "code": "PHL",
+      "place": "Philadelphia",
+      "jurisdiction": "US-PA-PHILADELPHIA",
+      "level": "City",
+      "name": "Philadelphia wage tax",
+      "payer": "employee",
+      "kind": "income",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-06-30",
+            "residentRate": 0.0374,
+            "nonresidentRate": 0.0343,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-philadelphia-rate-history",
+            "page": 1
+          },
+          {
+            "effectiveFrom": "2026-07-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.03735,
+            "nonresidentRate": 0.03425,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-philadelphia-rate-history",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-06-30",
+            "residentRate": 0.03735,
+            "nonresidentRate": 0.03425,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-philadelphia-rate-history",
+            "page": 1
+          },
+          {
+            "effectiveFrom": "2027-07-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.0373,
+            "nonresidentRate": 0.0342,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-philadelphia-rate-history",
+            "page": 1,
+            "note": "Scheduled for July 1, 2027 through June 30, 2028. The employer page does not show it yet; read it again before July 2027."
+          }
+        ]
+      },
+      "wages": "Salaries, wages, commissions and other compensation, tips included in the regulations' lists. Not taxed: pension payments, sick or disability benefits under a plan (full regular salary paid while sick IS taxed), workers compensation, active military pay, death benefits, employer-paid health premiums, life insurance proceeds [us-pa-philadelphia-wage-page p. 1; us-pa-philadelphia-regulations p. 16]. The gross for a refund is 'generally the highest compensation figure on Form W-2', less nontaxable stock options, so pre-tax retirement deferrals do not reduce it [us-pa-philadelphia-refund-2025 p. 3]. No document read says whether section 125 deductions reduce it",
+      "rules": [
+        "Residents: on all compensation wherever they work; nonresidents: on work in the city [us-pa-philadelphia-wage-page p. 1; us-pa-philadelphia-regulations p. 60]",
+        "Every employer located in Pennsylvania that employs a resident, or a nonresident working in the city, must register within 30 days and withhold [us-pa-philadelphia-wage-page p. 1]. Employers outside the state without a location in Pennsylvania need not; the resident then pays the earnings tax at the same rates [us-pa-philadelphia-earnings-page p. 1]",
+        "Nonresident working partly in the city: withhold on the share of working days in the city (salespeople: share of volume) [us-pa-philadelphia-regulations p. 61]",
+        "Requirement of employment: a nonresident's days outside the city are free of tax only when the employer requires the work to be done there; days at home by the employee's choice are taxed [us-pa-philadelphia-remote-guidance pp. 1-3]",
+        "No minimum number of days in the city is stated for salaried work",
+        "Rounding: a fraction of a cent of half a cent or more goes up to one cent, less is dropped [us-pa-philadelphia-regulations p. 62]",
+        "No reciprocal agreement with any other municipality [us-pa-philadelphia-earnings-page p. 1]. Philadelphia residents working elsewhere in Pennsylvania are withheld at the Philadelphia resident rate and Act 32 does not apply to them [us-pa-local-withholding-faq p. 1]",
+        "People with state tax forgiveness (Schedule SP) pay a reduced 1.5% rate, only by refund after the year [us-pa-philadelphia-wage-page p. 1]"
+      ],
+      "returns": {
+        "forms": [
+          "Quarterly wage tax return in the Philadelphia Tax Center (tax code 01), due April 30, July 31, October 31, and February 1, 2027 for the fourth quarter of 2026; the fourth quarter is the final reconciliation, no annual one [us-pa-philadelphia-wage-page p. 1]",
+          "W-2 file (EFW2 or the Excel template) by the last day of February [us-pa-philadelphia-w2 p. 1]"
+        ],
+        "paymentFrequency": [
+          {
+            "withheldPerMonthFrom": 0,
+            "withheldPerMonthBelow": 350,
+            "frequency": "quarterly"
+          },
+          {
+            "withheldPerMonthFrom": 350,
+            "withheldPerMonthBelow": 16000,
+            "frequency": "monthly"
+          },
+          {
+            "withheldPerMonthFrom": 16000,
+            "withheldPerMonthBelow": null,
+            "frequency": "semi-monthly when the payroll deductions are twice a month, else weekly"
+          }
+        ],
+        "paymentSource": "us-pa-philadelphia-wage-page p. 1",
+        "dueDates": "2026 schedules: us-pa-philadelphia-due-monthly-2026, us-pa-philadelphia-due-semimonthly-2026, us-pa-philadelphia-due-weekly-2026 (about 15 days after the month, 3 to 5 days after the half month, 3 to 5 days after the week)"
+      },
+      "w2": "The refund form takes the tax from box 19 of the W-2; no box 20 name is stated [us-pa-philadelphia-refund-2025 p. 3]"
+    },
+    {
+      "code": "EIT",
+      "place": "every municipality and school district outside Philadelphia",
+      "jurisdiction": "US-PA",
+      "level": "City",
+      "name": "Local earned income tax (Act 32)",
+      "payer": "employee",
+      "kind": "income",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-06-30",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-register-2026-01",
+            "page": 1,
+            "files": [
+              "2026/local-register-january.csv"
+            ],
+            "note": "Rates by PSD code in the file: residentRate = municipality plus school district; nonresidentRate = municipality only"
+          },
+          {
+            "effectiveFrom": "2026-07-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-register-2026-07",
+            "page": 1,
+            "files": [
+              "2026/local-register-july.csv"
+            ]
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-06-30",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-register-2027-01",
+            "page": 1,
+            "files": [
+              "2027/local-register-january.csv"
+            ],
+            "note": "The next official register comes on June 15, 2027 for July 1"
+          }
+        ]
+      },
+      "wages": "Compensation as Pennsylvania's personal income tax defines it (section 303 of the Tax Reform Code) [us-pa-act32-manual p. 11]. Employee contributions to a retirement plan (401k, 403b) and to nonqualified deferred compensation ARE taxed [us-pa-act32-manual p. 14]. For section 125 the manual refers to the state's guide [us-pa-act32-manual p. 15], see US-PA/facts.json",
+      "rules": [
+        "Withhold the HIGHER of the total resident rate of the employee's home (PSD) and the nonresident rate of the workplace [us-pa-act32-manual p. 85; us-pa-local-withholding-faq p. 1]",
+        "Every employer with a worksite in Pennsylvania withholds, an employee working at home makes the home a worksite; an employer without a worksite in the state may do so as a courtesy, at the resident rate [us-pa-local-withholding-faq p. 1]",
+        "Employee living outside Pennsylvania: resident PSD 880000, resident rate 0, so the nonresident rate of the workplace [us-pa-local-withholding-faq p. 1]",
+        "Temporary job sites: under 90 consecutive days use the employer's permanent home office as the workplace; from 90 days the job site [us-pa-act32-manual p. 85]",
+        "Several workplaces: the nonresident rate follows the place of the employee's local services tax [us-pa-act32-manual p. 85]",
+        "Working in Philadelphia, or living there: Philadelphia wage tax instead [us-pa-local-withholding-faq p. 1]",
+        "Only rates in the official register must be withheld: December 15 register from January 1, June 15 register from July 1 [us-pa-register-page p. 1; us-pa-act32-manual p. 22 for the two dates of change]",
+        "School districts levy no nonresident rate [us-pa-act32-manual p. 85]",
+        "Low income exemptions of the earned income tax (columns municipalEitLowIncome, schoolEitLowIncome) exist in a few places; the documents give employers no rule to apply them in withholding",
+        "Residency Certification Form required from new employees and after each change of address [us-pa-act32-manual p. 84]"
+      ],
+      "returns": {
+        "forms": [
+          "Employer quarterly return CLGS-32-5 to the tax officer of the worksite, within 30 days after the quarter; lines 13-15 per employee: gross compensation, tax withheld, resident PSD code [us-pa-local-withholding-faq p. 1; us-pa-eit-quarterly-form p. 1]",
+          "Several worksites: may file everything with one tax officer, then monthly and electronically [us-pa-local-withholding-faq p. 1]",
+          "W2-R annual reconciliation with W-2 copies by the last day of February [us-pa-act32-manual p. 89]"
+        ]
+      },
+      "w2": "Box 20: the two digit code of the tax collection district the tax was paid to (first two digits of the PSD code) [us-pa-act32-manual pp. 90-91]",
+      "register": {
+        "columns": "see the header row; rates are fractions, amounts dollars, dates as published",
+        "counts": {
+          "2026/local-register-january.csv": 2578,
+          "2026/local-register-july.csv": 2627,
+          "2027/local-register-january.csv": 2624
+        },
+        "notes": [
+          "One row per municipality and school district; the PSD code is unique except for 7 boroughs and cities that lie in two counties (8 in 2026), whose two rows hold the same rates",
+          "municipalResidentRate + schoolResidentRate = residentRate and municipalLst + schoolLst = totalLst in every row (checked)",
+          "The July 2026 register still shows Philadelphia at 3.74% and 3.43%; the city changed to 3.735% and 3.425% on July 1, 2026. Use the PHL entry for Philadelphia, not the register",
+          "From July 2026 to January 2027: 18 rows change their resident rate, 9 their nonresident rate, 14 their local services tax; Cassandra Boro (111001), Falls Creek Boro row 170308 of Clearfield county and East Keating Twp (180111) are no longer listed"
+        ]
+      },
+      "outsideStateCode": "880000",
+      "ownTaxCode": "510101"
+    },
+    {
+      "code": "LST",
+      "place": "every municipality and school district that levies it",
+      "jurisdiction": "US-PA",
+      "level": "City",
+      "name": "Local services tax",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-06-30",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": "year",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-register-2026-01",
+            "page": 1,
+            "files": [
+              "2026/local-register-january.csv"
+            ],
+            "note": "Yearly amounts per person in the file: municipalLst, schoolLst, totalLst"
+          },
+          {
+            "effectiveFrom": "2026-07-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": "year",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-register-2026-07",
+            "page": 1,
+            "files": [
+              "2026/local-register-july.csv"
+            ]
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-06-30",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": "year",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-register-2027-01",
+            "page": 1,
+            "files": [
+              "2027/local-register-january.csv"
+            ]
+          }
+        ]
+      },
+      "wages": "A flat amount per person working in the place, not a share of wages",
+      "rules": [
+        "More than 10 a year (combined): divide by the number of payrolls of the year and round DOWN to the cent (52 weekly = 1.00, monthly = 4.33; 36 weekly = 0.69); only for the payrolls in which the person is employed [us-pa-lst-page p. 1]. 10 or less: may be taken once, from the first paycheck of the year [us-pa-local-withholding-faq p. 1]",
+        "Yearly maximum per person 52, whatever the number of places [us-pa-lst-page p. 1]; distressed municipalities up to 156 (Harrisburg and Scranton in the registers) [us-pa-taxation-manual p. 51]",
+        "Low income: a municipality levying more than 10 must exempt people whose earned income in the place is under 12,000 (15,600 where the tax is above 52); school districts set their own, 0 to 11,999. Amounts: municipalLstLowIncome, schoolLstLowIncome [us-pa-lst-page p. 1; us-pa-taxation-manual p. 51]",
+        "The employer stops only when the employee files the exemption certificate for the year; when pay from this employer passes 12,000, or the tax office says so, take the missed amount in one lump sum and go on with the normal amount [us-pa-lst-page p. 1]",
+        "One employer only: a second employer does not withhold when the employee hands in a pay stub of the principal employer and a statement of principal employment [us-pa-lst-page p. 1; us-pa-lst-exemption-form p. 1]",
+        "Which place: the workplace on the first day of the payroll period (tax above 10) or of the year (10 or less); order of claim: principal office or employment, then the place where the person both lives and works, then the workplace nearest to the home [us-pa-lst-page p. 1; us-pa-local-withholding-faq p. 1]",
+        "Exempt: active duty reservists, disabled veterans (100%) [us-pa-lst-page p. 1; us-pa-lst-exemption-form p. 1]",
+        "Only taxes in the official register must be withheld [us-pa-lst-page p. 1]"
+      ],
+      "returns": {
+        "forms": [
+          "To the LST collector of each place (municipalLstCollector in the file), within 30 days after the quarter; no combined filing across places [us-pa-lst-page p. 1; us-pa-local-withholding-faq p. 1]"
+        ]
+      },
+      "w2": null,
+      "takenAtOnceUpTo": 10
+    },
+    {
+      "code": "PGHPE",
+      "place": "Pittsburgh",
+      "jurisdiction": "US-PA-PITTSBURGH",
+      "level": "City",
+      "name": "Pittsburgh payroll expense tax",
+      "payer": "employer",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0055,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-pittsburgh-taxes",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0055,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-pittsburgh-taxes",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "Payroll for work and services within the city",
+      "rules": [
+        "Purely public charities can be exempt [us-pa-taxation-manual p. 68]"
+      ],
+      "returns": {
+        "forms": "Each quarter, by the last day of the second month after it [us-pa-pittsburgh-taxes p. 1]"
+      },
+      "w2": null
+    }
+  ]
+}

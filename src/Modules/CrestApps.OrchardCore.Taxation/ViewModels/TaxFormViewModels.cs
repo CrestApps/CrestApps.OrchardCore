@@ -28,6 +28,10 @@ public class TaxFormViewModel
 
     public string MissingTaxIdNote { get; set; }
 
+    public string FilingInstructions { get; set; }
+
+    public string FilingUrl { get; set; }
+
     public bool Enabled { get; set; }
 
     public string StatementName { get; set; }
@@ -109,6 +113,12 @@ public class TaxFormFieldViewModel
     public bool AcceptsReportedAmounts { get; set; }
 
     public string Print { get; set; }
+
+    public bool IsText { get; set; }
+
+    public bool CanBeCorrected { get; set; }
+
+    public bool IsCount { get; set; }
 }
 
 /// <summary>
@@ -121,6 +131,8 @@ public class TaxFormValueViewModel
     public int? Year { get; set; }
 
     public decimal? Amount { get; set; }
+
+    public bool Yearly { get; set; }
 }
 
 /// <summary>
@@ -131,6 +143,10 @@ public class TaxFormCheckViewModel
     public string Condition { get; set; }
 
     public string Note { get; set; }
+
+    public bool PerRecipient { get; set; }
+
+    public string Field { get; set; }
 }
 
 /// <summary>

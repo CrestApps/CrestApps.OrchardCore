@@ -244,42 +244,42 @@
               "Maximum": 34313,
               "Rate": 0.12,
               "FixedAmount": 0,
-              "BaseAmount": 0
+              "BaseAmount": 640
             },
             {
               "Minimum": 34313,
               "Maximum": 62863,
               "Rate": 0.22,
               "FixedAmount": -0.06,
-              "BaseAmount": 0
+              "BaseAmount": 2993.5
             },
             {
               "Minimum": 62863,
               "Maximum": 112463,
               "Rate": 0.24,
               "FixedAmount": 0,
-              "BaseAmount": 0
+              "BaseAmount": 9274.5
             },
             {
               "Minimum": 112463,
               "Maximum": 140575,
               "Rate": 0.32,
               "FixedAmount": 0,
-              "BaseAmount": 0
+              "BaseAmount": 21178.5
             },
             {
               "Minimum": 140575,
               "Maximum": 338988,
               "Rate": 0.35,
               "FixedAmount": 0.16,
-              "BaseAmount": 0
+              "BaseAmount": 30174.5
             },
             {
               "Minimum": 338988,
               "Maximum": null,
               "Rate": 0.37,
               "FixedAmount": -0.17,
-              "BaseAmount": 0
+              "BaseAmount": 99618.88
             }
           ]
         },
@@ -444,8 +444,21 @@
           "Parameters": {
             "AdjustmentMarriedFilingJointly": 12900,
             "Adjustment": 8600,
-            "NonresidentAlienAddition": 16600
-          }
+            "NonresidentAlienAddition": 16600,
+            "NonresidentAlienAddition.2019": 12300,
+            "QualifiedOvertime.Hours": 40,
+            "QualifiedOvertime.Premium": 0.5
+          },
+          "SourceId": "p15t-2027",
+          "Evidence": "Compared",
+          "SourcePage": "12",
+          "ExceptJurisdictions": [
+            "US-AS",
+            "US-GU",
+            "US-MP",
+            "US-PR",
+            "US-VI"
+          ]
         },
         {
           "ItemId": "4vpfc3x25qbehthh6h056jc4pc",
@@ -460,7 +473,10 @@
           "Source": "FlatRate",
           "Method": "Percentage",
           "Rate": 6.2,
-          "WageBase": 192300
+          "WageBase": 192300,
+          "SourceId": "p15-2027",
+          "Evidence": "Entered",
+          "SourcePage": "29"
         },
         {
           "ItemId": "4akgn11m237p6zcwycrbwmq27k",
@@ -475,7 +491,10 @@
           "Source": "FlatRate",
           "Method": "Percentage",
           "Rate": 6.2,
-          "WageBase": 192300
+          "WageBase": 192300,
+          "SourceId": "p15-2027",
+          "Evidence": "Entered",
+          "SourcePage": "29"
         },
         {
           "ItemId": "4pskjpjh0k9c1r9yyn4de3pg15",
@@ -489,7 +508,10 @@
           "Enabled": true,
           "Source": "FlatRate",
           "Method": "Percentage",
-          "Rate": 1.45
+          "Rate": 1.45,
+          "SourceId": "p15-2027",
+          "Evidence": "Entered",
+          "SourcePage": "29"
         },
         {
           "ItemId": "4ahsmrzjgqpnj5dabt6zfdpgmb",
@@ -503,7 +525,10 @@
           "Enabled": true,
           "Source": "FlatRate",
           "Method": "Percentage",
-          "Rate": 1.45
+          "Rate": 1.45,
+          "SourceId": "p15-2027",
+          "Evidence": "Entered",
+          "SourcePage": "29"
         },
         {
           "ItemId": "4yttwdsr63vkq489pkpgbm6a4v",
@@ -518,7 +543,10 @@
           "Source": "FlatRate",
           "Method": "Percentage",
           "Rate": 0.9,
-          "WageThreshold": 200000
+          "WageThreshold": 200000,
+          "SourceId": "p15-2027",
+          "Evidence": "Entered",
+          "SourcePage": "30"
         },
         {
           "ItemId": "42yg9k3j6ftm79w4kym1p9a39p",
@@ -533,7 +561,15 @@
           "Source": "FlatRate",
           "Method": "Percentage",
           "Rate": 0.6,
-          "WageBase": 7000
+          "WageBase": 7000,
+          "SourceId": "p15-2027",
+          "Evidence": "Entered",
+          "SourcePage": "44",
+          "ExceptJurisdictions": [
+            "US-AS",
+            "US-GU",
+            "US-MP"
+          ]
         },
         {
           "ItemId": "4kmxd3qs7t6kb1ka9cv8bqtsd7",
@@ -547,7 +583,11 @@
           "Enabled": true,
           "Source": "FlatRate",
           "Method": "Percentage",
-          "Rate": 24
+          "Rate": 24,
+          "PaymentThreshold": 2100,
+          "SourceId": "p15-2027",
+          "Evidence": "Entered",
+          "SourcePage": "2"
         }
       ]
     }

@@ -1,0 +1,78 @@
+{
+  "jurisdiction": "US-AZ",
+  "sources": [
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-az-ui-taxes-2027",
+      "agency": "Arizona Department of Economic Security",
+      "title": "Calculating unemployment taxes, and the Unemployment Tax and Wage Report of 2027 (UIT-0018F)",
+      "edition": "January 2027",
+      "url": "https://des.az.gov/sites/default/files/dl/UIT-0018F-2027.pdf",
+      "sha256": "cd0060afdcdeba93ad172850192bab80b02a73f363521ab9dbd21fb07ca5a3a8",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: UI taxes are owed on the first $8,000 in gross wages paid to each employee in a calendar year. A new employer pays 2.0% for at least 2 calendar years. Operating Fund, experience rated employers only: multiply Line 4, Tax Due, by 3.15%; new employers, assigned a 2% rate, and reimbursable employers enter 0."
+    }
+  ],
+  "gaps": [
+    "des.az.gov refuses automated requests (403), so the state agency's own pages were not read. The refusal was not worked around.",
+    "The split of an experience rated employer's tax between the contribution and the Operating Fund (3.15% of the tax due, January 1, 2027): the amount owed is the same, the line of the report is not filled."
+  ],
+  "unemployment": {
+    "agency": "Arizona Department of Economic Security",
+    "years": {
+      "2026": {
+        "wageBase": 8000,
+        "source": "us-dol-sigpros-2026-07",
+        "page": 1,
+        "newEmployerRate": 0.02,
+        "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. The publication calls it the base rate: higher rates may apply by industry or for other reasons in state law. It does not show surcharges or assessments collected with the tax."
+      },
+      "2027": {
+        "wageBase": 8000,
+        "source": "us-az-ui-taxes-2027",
+        "page": 1,
+        "newEmployerRate": 0.02,
+        "rateNote": "For at least two calendar years."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Unemployment Insurance Operating Fund",
+        "code": "UIOF",
+        "rate": 0.0315,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-az-ui-taxes-2027",
+        "page": 1,
+        "basis": "percent of the unemployment tax, not of wages",
+        "includedInNewEmployerRate": false,
+        "years": {
+          "2026": null,
+          "2027": 0.0315
+        },
+        "note": "Experience rated employers only, with an equal reduction of their contribution: what they pay in all doesn't change, so no rule is made of it."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site refuses automated requests.",
+    "source": ""
+  }
+}

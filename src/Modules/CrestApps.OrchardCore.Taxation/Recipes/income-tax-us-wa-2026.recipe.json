@@ -1,0 +1,110 @@
+{
+  "name": "IncomeTaxUnitedStatesWashington2026",
+  "displayName": "United States Payroll Taxes: Washington for 2026",
+  "description": "Adds Washington's taxes on wages for pay dates in 2026: unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-WA. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "washington"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "41fa41e1wsmy9jekmdm5kx92aa",
+          "TaxCode": "US-WA-SUI",
+          "Name": "Washington unemployment insurance",
+          "Jurisdiction": "US-WA",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "WageBase": 78200,
+          "SourceId": "us-wa-ui-rates-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4vbhv3ma2r3sgevpfcmps2x3gc",
+          "TaxCode": "US-WA-PFML-EE",
+          "Name": "Washington paid family and medical leave (employee)",
+          "Jurisdiction": "US-WA",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.807159,
+          "PayerValue": "PaidShare",
+          "WageBase": 184500,
+          "Program": "US-WA-PFML",
+          "SourceId": "us-wa-paid-leave-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4s2r775xc8v98s819pp0w736s4",
+          "TaxCode": "US-WA-PFML-ER",
+          "Name": "Washington paid family and medical leave",
+          "Jurisdiction": "US-WA",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.322841,
+          "MinimumEmployees": 50,
+          "WageBase": 184500,
+          "Program": "US-WA-PFML",
+          "SourceId": "us-wa-paid-leave-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4x7wmhtnv9nrydx30mktqc17xy",
+          "TaxCode": "US-WA-LTC",
+          "Name": "WA Cares Fund",
+          "Jurisdiction": "US-WA",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.58,
+          "PayerValue": "PaidShare",
+          "Program": "US-WA-LTC",
+          "SourceId": "us-wa-toolkit",
+          "SourcePage": "19",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

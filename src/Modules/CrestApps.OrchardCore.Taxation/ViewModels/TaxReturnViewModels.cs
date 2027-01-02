@@ -143,29 +143,19 @@ public class TaxReturnDetailViewModel
 }
 
 /// <summary>
-/// The e-filing card of a tax return.
+/// The e-filing card of a document.
 /// </summary>
-public class TaxReturnEFilingViewModel
+public class EFilingViewModel
 {
     /// <summary>
-    /// Gets or sets the return.
+    /// Gets or sets the document filed.
     /// </summary>
-    public TaxReturn Return { get; set; }
+    public EFileTarget Target { get; set; }
 
     /// <summary>
     /// Gets or sets the submissions, newest first.
     /// </summary>
     public IReadOnlyList<EFileSubmission> Submissions { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the pairs of format and channel offered, as <c>format|channel</c> values.
-    /// </summary>
-    public IList<SelectListItem> Options { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets why the return can't be filed now, or <see langword="null"/>.
-    /// </summary>
-    public string NotFileableReason { get; set; }
 
     /// <summary>
     /// Gets or sets the names of the channels, by stored name.
@@ -178,13 +168,19 @@ public class TaxReturnEFilingViewModel
     public DateOnly Today { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the user may file the return.
+    /// Gets or sets a value indicating whether the user may file the document.
     /// </summary>
     public bool CanFile { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether a connected service sends the document to the agency. Without one, people
+    /// file it on the agency's own site.
+    /// </summary>
+    public bool CanSend { get; set; }
+
+    /// <summary>
     /// Gets or sets the submit form, built from the drivers of <see cref="EFileSubmissionRequest"/>, or
-    /// <see langword="null"/> when the return can't be filed now.
+    /// <see langword="null"/> when the document can't be filed now.
     /// </summary>
     public IShape SubmitEditor { get; set; }
 }

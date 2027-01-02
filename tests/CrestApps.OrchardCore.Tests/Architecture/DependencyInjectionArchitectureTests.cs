@@ -54,6 +54,21 @@ public sealed class DependencyInjectionArchitectureTests
     /// </summary>
     private static readonly DependencyInjectionException[] _serviceProviderExceptions =
     [
+        new DependencyInjectionException(
+            "EmployerUnitedStatesDisplayDriver",
+            SecretsReason),
+        new DependencyInjectionException(
+            "TaxBanditsEmployerDisplayDriver",
+            SecretsReason),
+        new DependencyInjectionException(
+            "TaxBanditsKeysReader",
+            SecretsReason),
+        new DependencyInjectionException(
+            "TaxBanditsSettingsDisplayDriver",
+            SecretsReason),
+        new DependencyInjectionException(
+            "WageRecordsDataSet",
+            SecretsReason),
         // Existing debt from main's #1389 (Report Builder), baselined when PR #1319 merged main; remove as it is paid down.
         // Existing debt from main's #1397 (Payroll tax registrations), baselined when PR #1319 merged main; remove as it is paid down.
         new DependencyInjectionException(
@@ -431,14 +446,14 @@ public sealed class DependencyInjectionArchitectureTests
         ["src/Core/CrestApps.OrchardCore.Banking.Core/DirectDeposit/NachaPrenoteVerifier.cs: NachaPrenoteVerifier"] = 1,
         ["src/Core/CrestApps.OrchardCore.Banking.Core/Disbursements/Services/CheckDisbursementProvider.cs: CheckDisbursementObserver"] = 1,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Calculation/PayCalculationContextFactory.cs: PayCalculationContextFactory"] = 1,
-        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Calculation/PayCalculationSteps.cs: TaxesPayCalculationStep"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Calculation/TaxesPayCalculationStep.cs: TaxesPayCalculationStep"] = 1,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Canada/CanadaProvinceOfEmploymentBlockers.cs: CanadaProvinceOfEmploymentBlockers"] = 1,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/Garnishments.cs: GarnishmentOrderHandler"] = 1,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/Garnishments.cs: GarnishmentStatementObserver"] = 1,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayDetailsChangedNotificationObserver.cs: PayDetailsChangedNotificationObserver"] = 1,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayProfileServices.cs: DefaultPayProfileService"] = 1,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayRunServices.cs: DefaultPayRunService"] = 1,
-        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayRunServices.cs: PayRunApprovalTypeHandler"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayRunApprovalTypeHandler.cs: PayRunApprovalTypeHandler"] = 1,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayStatementNotificationObserver.cs: PayStatementNotificationObserver"] = 1,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayStatementReviews.cs: PayReviewNotificationObserver"] = 1,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayStatementReviews.cs: PayStatementReviewService"] = 1,
@@ -446,7 +461,7 @@ public sealed class DependencyInjectionArchitectureTests
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayrollNoticeObservers.cs: BankAccountChangedNotificationObserver"] = 1,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayrollNoticeObservers.cs: DepositReturnedNotificationObserver"] = 1,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayrollPayCodeSeeder.cs: PayCodeBaseUsage"] = 1,
-        ["src/Core/CrestApps.OrchardCore.Taxation.Core/Services/IncomeTaxRules.cs: IncomeTaxRuleHandler"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Taxation.Core/Services/IncomeTaxRuleHandler.cs: IncomeTaxRuleHandler"] = 1,
         ["src/Core/CrestApps.OrchardCore.Workforce.Core/Services/TimeClockPayInputSource.cs: TimeClockPayInputSource"] = 1,
         ["src/Core/CrestApps.OrchardCore.Workforce.Core/Services/TimeClockPaySetupUsage.cs: TimeClockPaySetupUsage"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Approvals/Workflows/ApprovalsWorkflowObserver.cs: ApprovalsWorkflowObserver"] = 1,

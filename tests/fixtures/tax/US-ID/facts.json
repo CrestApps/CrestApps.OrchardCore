@@ -1,0 +1,421 @@
+{
+  "jurisdiction": "US-ID",
+  "status": "complete",
+  "gaps": [
+    "No 2027 tables were published on tax.idaho.gov on 2026-12-29. The current tables are dated 07-23-2026.",
+    "The tables used in 2026 before the 07-23-2026 edition are no longer linked; the Commission says the new tables apply going forward, with no adjustment back to January.",
+    "There is no 'Guide to Idaho Income Tax Withholding' PDF any more: the guide is now a set of web pages, kept here as page sources."
+  ],
+  "sources": [
+    {
+      "id": "us-id-epb00744-2026",
+      "agency": "Idaho State Tax Commission",
+      "title": "Table for Percentage Computation Method of Withholding (EPB00744)",
+      "edition": "07-23-2026",
+      "url": "https://tax.idaho.gov/wp-content/uploads/pubs/EPB00744/EPB00744_07-23-2026.pdf",
+      "sha256": "19980e9b31a279c14fab49d68cd658d38959f88717bbe12cb4a84afd1fe8e581",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2026-07-23",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-epb00745-2026",
+      "agency": "Idaho State Tax Commission",
+      "title": "Table for Wage Bracket Method of Withholding (EPB00745)",
+      "edition": "07-23-2026",
+      "url": "https://tax.idaho.gov/wp-content/uploads/pubs/EPB00745/EPB00745_07-23-2026.pdf",
+      "sha256": "da64906801e314b51ef4157996a20a67abb918ef518fc108f13cff09f20c7e9e",
+      "fetched": "2026-12-29",
+      "pages": 24,
+      "effectiveFrom": "2026-07-23",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-web-computing-2026",
+      "agency": "Idaho State Tax Commission",
+      "title": "Withholding web guide: Computing Withholding",
+      "edition": "as served 2026-12-29",
+      "url": "https://tax.idaho.gov/taxes/income-tax/withholding/computing/",
+      "sha256": "81c27b84213edf154d635dbc59157814bfc181a85f71d2ff0263eadaa208b98b",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": "2026-07-23",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-news-2026-07-31",
+      "agency": "Idaho State Tax Commission",
+      "title": "Withholding tables updated for 2026",
+      "edition": "2026-07-31",
+      "url": "https://tax.idaho.gov/pressrelease/withholding-tables-updated-for-2026/",
+      "sha256": "97e7210bec782aba101f9767db0b8a2dee860dec9b3e9a93fd4720465a3a0cd2",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": "2026-07-31",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-web-employees",
+      "agency": "Idaho State Tax Commission",
+      "title": "Withholding web guide: Types of Employees",
+      "edition": "as served 2026-12-29",
+      "url": "https://tax.idaho.gov/taxes/income-tax/withholding/types-of-employees/",
+      "sha256": "736243ba2c5fcfda5c656b0227f2bcb62bfb29fa3f81d2c3aeae48d54cfac294",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-web-no-withholding",
+      "agency": "Idaho State Tax Commission",
+      "title": "Withholding web guide: Income you Don't Have to Withhold on",
+      "edition": "as served 2026-12-29",
+      "url": "https://tax.idaho.gov/taxes/income-tax/withholding/income-dont-withhold-on/",
+      "sha256": "4ae93edacab1866fce97097b07a28647a2f6b81bf21b3506eae8211de0b321ec",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-web-income",
+      "agency": "Idaho State Tax Commission",
+      "title": "Withholding web guide: Income You Must Withhold On",
+      "edition": "as served 2026-12-29",
+      "url": "https://tax.idaho.gov/taxes/income-tax/withholding/income-you-must-withhold-on/",
+      "sha256": "ac814d7ee34f94c6f9c517d2674185c2ce28de79da401e481c43bece0e5189d3",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-web-due-dates",
+      "agency": "Idaho State Tax Commission",
+      "title": "Withholding web guide: Due Dates",
+      "edition": "as served 2026-12-29",
+      "url": "https://tax.idaho.gov/taxes/income-tax/withholding/withholding-due-dates/",
+      "sha256": "67fbdda3d36b557f37dca7bcc1bbf03cb65c23ecc592d884143e79da295e4f97",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-web-filing",
+      "agency": "Idaho State Tax Commission",
+      "title": "Withholding web guide: Filing",
+      "edition": "as served 2026-12-29",
+      "url": "https://tax.idaho.gov/taxes/income-tax/withholding/withholding-filing/",
+      "sha256": "08731ea4f887daf2697b61ae02d368ba12a56bb648a0ce68b4770427d466cff0",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-web-forms",
+      "agency": "Idaho State Tax Commission",
+      "title": "Withholding web guide: Types of Withholding Forms",
+      "edition": "as served 2026-12-29",
+      "url": "https://tax.idaho.gov/taxes/income-tax/withholding/forms/",
+      "sha256": "75ea9269282793b2c87c5490007e849cd728fd77bb3e7b1a70812623af05104d",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-idw4-2025",
+      "agency": "Idaho State Tax Commission",
+      "title": "Form ID W-4, Employee's Withholding Allowance Certificate (EFO00307)",
+      "edition": "04-28-2025",
+      "url": "https://tax.idaho.gov/wp-content/uploads/forms/EFO00307/EFO00307_04-28-2025.pdf",
+      "sha256": "f2ba2abe3d830a2f1653bb029ca3b0385fe8bfb69af70771973c2a0b130bcaf7",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2025-04-28",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-idms1-2024",
+      "agency": "Idaho State Tax Commission",
+      "title": "Form ID-MS1, Employee's Idaho Military Spouse Withholding Exemption Certificate (EFO00226)",
+      "edition": "12-05-2024",
+      "url": "https://tax.idaho.gov/wp-content/uploads/forms/EFO00226/EFO00226_12-05-2024.pdf",
+      "sha256": "1eeb1e9b2d205a9300121f021714c6545c9bfa6716bbfd65bb015927d12990cc",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2024-12-05",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-910-instructions",
+      "agency": "Idaho State Tax Commission",
+      "title": "Form 910 Instructions, Idaho Withholding Payment (EIN00009)",
+      "edition": "04-24-2025, with the 2026 due dates",
+      "url": "https://tax.idaho.gov/wp-content/uploads/forms/EIN00009/EIN00009_04-24-2025.pdf",
+      "sha256": "e0265b2ff533fc12507707a1937bca2edd650fc21f6605f7c6024184017a4824",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-967-instructions",
+      "agency": "Idaho State Tax Commission",
+      "title": "Form 967 Instructions, Annual Withholding Report (EIN00041)",
+      "edition": "06-25-2025",
+      "url": "https://tax.idaho.gov/wp-content/uploads/forms/EIN00041/EIN00041_06-25-2025.pdf",
+      "sha256": "08b0124bd8929cc9f51847ce43a12ab24fe3bc71c1f22224f458b4784a297702",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2025-06-25",
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-id-epb00744-2026",
+      "effectiveFrom": "2026-07-23",
+      "effectiveTo": null,
+      "steps": [
+        "Multiply the Idaho allowances of Form ID W-4 by the allowance amount, which is zero since the Idaho Child Tax Credit ended [computing page, 'Any withholding allowances']",
+        "Subtract the result from the wages of the pay period [computing page]",
+        "Pick the chart of the payroll frequency and withholding status [EPB00744 p. 1-3]",
+        "Nothing is withheld up to the threshold; above it, 5.3% of the amount over the threshold [EPB00744 p. 1-3]",
+        "Round to the nearest whole dollar [computing page, 'Ways to compute withholding']",
+        "Add the additional amount of Form ID W-4 line 2 [ID W-4 p. 1]",
+        "Annualized wage method, also allowed: wages times the pay periods of the year, use the annual chart, divide by the pay periods, round to the nearest whole dollar [computing page]"
+      ],
+      "statuses": [
+        "single (ID W-4 box A, and box C 'Married, but withhold at Single rate'; includes head of household)",
+        "married (ID W-4 box B)"
+      ],
+      "figures": {
+        "rate": {
+          "value": 0.053,
+          "page": 1
+        },
+        "threshold": {
+          "single": {
+            "annual": 16100,
+            "monthly": 1342,
+            "semimonthly": 671,
+            "biweekly": 619,
+            "weekly": 310,
+            "daily": 62,
+            "page": "1-3"
+          },
+          "married": {
+            "annual": 32200,
+            "monthly": 2683,
+            "semimonthly": 1342,
+            "biweekly": 1238,
+            "weekly": 619,
+            "daily": 124,
+            "page": "1-3"
+          }
+        },
+        "allowanceAmount": {
+          "value": 0,
+          "page": "computing page"
+        }
+      },
+      "brackets": {
+        "single/annual": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 16100,
+            "rate": 0.053
+          }
+        ],
+        "single/monthly": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 1342,
+            "rate": 0.053
+          }
+        ],
+        "single/semimonthly": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 671,
+            "rate": 0.053
+          }
+        ],
+        "single/biweekly": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 619,
+            "rate": 0.053
+          }
+        ],
+        "single/weekly": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 310,
+            "rate": 0.053
+          }
+        ],
+        "single/daily": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 62,
+            "rate": 0.053
+          }
+        ],
+        "married/annual": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 32200,
+            "rate": 0.053
+          }
+        ],
+        "married/monthly": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 2683,
+            "rate": 0.053
+          }
+        ],
+        "married/semimonthly": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 1342,
+            "rate": 0.053
+          }
+        ],
+        "married/biweekly": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 1238,
+            "rate": 0.053
+          }
+        ],
+        "married/weekly": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 619,
+            "rate": 0.053
+          }
+        ],
+        "married/daily": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 124,
+            "rate": 0.053
+          }
+        ],
+        "_page": "1 to 3 (EPB00744)"
+      },
+      "noCertificate": "Not stated in the web guide. It says a federal Form W-4 must be on file for each employee and encourages Form ID W-4.",
+      "supplemental": "Either add the payment to regular wages and treat it as one payment, or multiply a separately issued payment by 5.3% [computing page; income page]",
+      "rounding": "Nearest whole dollar for the percentage method and for the annualized wage method [computing page]",
+      "extraNotes": [
+        "The Idaho Child Tax Credit has sunsetted (Idaho Code 63-3029L): allowances are still counted on the ID W-4 but have no value, so every column 0 to 10 of the wage bracket table is the same.",
+        "In the annualized example the page writes '5.3% of the amount over $32,000' where the chart says $32,200; the yearly tax it shows ($1,060) follows $32,000. Both give $20 a week after rounding.",
+        "The charts' daily thresholds (62 and 124) are the yearly amounts divided by 260."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "ID W-4",
+    "edition": "04-28-2025",
+    "source": "us-id-idw4-2025",
+    "fields": [
+      {
+        "name": "WithholdingStatus",
+        "label": "WITHHOLDING STATUS",
+        "kind": "choice",
+        "values": [
+          "A (Single)",
+          "B (Married)",
+          "C (Married, but withhold at Single rate)"
+        ]
+      },
+      {
+        "name": "Allowances",
+        "label": "1. Total number of Idaho allowances you're claiming",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalAmount",
+        "label": "2. Additional amount (if any) you need withheld from each paycheck (Enter whole dollars)",
+        "kind": "amount"
+      },
+      {
+        "name": "Exempt",
+        "label": "Write Exempt on line 1 (no Idaho income tax liability last year and none expected this year)",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": "The exemption is only good for the current year; the employee must give a new Form ID W-4 each year [Income you Don't Have to Withhold on]. Form ID-MS1 (military spouse) is valid through December 31 of the year filed [ID-MS1]."
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages for work physically done in Idaho when a nonresident earns $1,000 or more in Idaho during the year; report all Idaho wages on the W-2 even without withholding [Types of Employees].",
+    "reciprocity": [],
+    "residentCredit": "For an Idaho resident working in another state, the employer checks that state's rules and 'can also' withhold Idaho income tax; all the income is taxable in Idaho [Types of Employees].",
+    "convenience": "No convenience rule: 'You don't have to withhold Idaho income tax if the employee isn't physically working in Idaho' [Types of Employees]."
+  },
+  "pretax": "401(k) plans and cafeteria plans that the federal code treats as tax deferred are also deferred for Idaho and not subject to withholding [Income You Must Withhold On]. HSA is not mentioned.",
+  "returns": {
+    "forms": [
+      "Form 910 (payment): semimonthly filers the 20th and the 5th; monthly filers the 20th of the following month; quarterly filers the last day of the month after the quarter; annual filers the last day of January [Due Dates]",
+      "Filing cycle: semimonthly at $25,000 a month or $300,000 in 12 months; monthly below that and above $750 a quarter; quarterly at $750 or less a quarter; annual below $750 a year [Filing]",
+      "Form 910 has one amount, the Idaho tax withheld in the period, in whole dollars; payments of $100,000 or more must be made by ACH [910 instructions p. 1-2]",
+      "Form 967 (yearly report), last day of January: line 1 Idaho taxable wages, line 2 Idaho tax withheld on W-2s and 1099s, line 3 payments made, line 4 difference, line 5 penalty, line 6 interest, line 7 total, line 8 number of W-2s, line 9 number of 1099s, line 10 total statements, line 11 late W-2 penalty, line 12 due or refund; whole dollars [967 instructions p. 1-2]"
+    ],
+    "w2": "State copies of W-2s are filed with Form 967 by the last day of January; electronically when the IRS requires electronic filing (ten or more information returns) [967 instructions p. 1]."
+  },
+  "check": {
+    "cells": 13442,
+    "matched": 13430,
+    "examples": 2,
+    "matchedExamples": 2,
+    "differences": [
+      "daily-married 134 to 136, allowances 9: the table prints 0, all the other columns print 1 (a misprint in the document).",
+      "daily-married 321 to 323, all 11 allowance columns: the table prints 10; 5.3% of (322 - 123.846) is 10.502 and rounds to 11.",
+      "The cells are 5.3% of the middle of the wage row over the yearly threshold divided by 12, 24, 26, 52 or 260, not rounded, then to the nearest dollar with halves up. With the rounded thresholds of the percentage charts 13287 of 13442 cells match, the rest differ by 1.",
+      "The wage bracket table has no row at the exact threshold (for example monthly married starts paying at 2,680 while the chart says 2,683)."
+    ]
+  }
+}

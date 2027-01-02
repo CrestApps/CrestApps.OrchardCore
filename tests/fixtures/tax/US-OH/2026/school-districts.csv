@@ -1,0 +1,215 @@
+page,number,name,base,rate,counties,changedOrRenewed
+3,0203,Bluffton EVSD,traditional,0.005,Allen; Hancock,true
+3,0204,Delphos CSD,traditional,0.005,Allen; Van Wert,true
+4,0209,Spencerville LSD,traditional,0.01,Allen; Auglaize; Van Wert,false
+2,0302,Hillsdale LSD,earned-income,0.0125,Ashland; Wayne,false
+3,0303,Loudonville-Perrysville EVSD,traditional,0.0125,Ashland; Holmes; Knox; Richland,false
+2,0404,Geneva Area CSD,earned-income,0.0125,Ashtabula,false
+2,0502,Athens CSD,earned-income,0.01,Athens,false
+2,0505,Trimble LSD,earned-income,0.01,Athens; Morgan,true
+3,0601,Minster LSD,traditional,0.01,Auglaize; Darke; Mercer; Shelby,false
+4,0602,New Bremen LSD,traditional,0.01,Auglaize; Mercer; Shelby,false
+4,0603,New Knoxville LSD,traditional,0.0125,Auglaize; Shelby,false
+2,0604,St Marys CSD,earned-income,0.01,Auglaize,false
+4,0605,Wapakoneta CSD,traditional,0.0075,Auglaize,false
+4,0606,Waynesfield-Goshen LSD,traditional,0.01,Auglaize; Allen; Logan,false
+3,0905,Madison LSD,traditional,0.005,Butler,false
+4,0907,New Miami LSD,traditional,0.01,Butler,false
+2,0908,Ross LSD,earned-income,0.0125,Butler,false
+4,0909,Talawanda CSD,traditional,0.01,Butler; Preble,false
+3,1102,Mechanicsburg EVSD,traditional,0.015,Champaign; Madison,true
+4,1103,Triad LSD,traditional,0.015,Champaign; Logan; Union,true
+4,1105,West Liberty-Salem LSD,traditional,0.0175,Champaign; Logan,false
+2,1203,Northeastern LSD,earned-income,0.01,Clark; Champaign,true
+2,1204,Northwestern LSD,earned-income,0.01,Clark; Champaign,false
+4,1205,Southeastern LSD,traditional,0.01,Clark; Greene,false
+3,1303,Clermont-Northeastern LSD,traditional,0.01,Clermont; Brown,false
+3,1305,Goshen LSD,traditional,0.01,Clermont; Warren,false
+2,1401,Blanchester LSD,earned-income,0.01,Clinton; Brown; Clemont; Warren,false
+2,1402,Clinton-Massie LSD,earned-income,0.01,Clinton; Warren,true
+3,1502,Columbiana EVSD,traditional,0.01,Columbiana; Mahoning,false
+3,1503,Crestview LSD,traditional,0.01,Columbiana,false
+4,1510,United LSD,traditional,0.005,Columbiana,false
+3,1701,Buckeye Central LSD,traditional,0.015,Crawford; Huron; Richland; Seneca,false
+3,1703,Colonel Crawford LSD,traditional,0.0125,Crawford,false
+2,1704,Crestline EVSD,earned-income,0.0025,Crawford; Richland,false
+3,1901,Ansonia LSD,traditional,0.0175,Darke,true
+3,1902,Arcanum-Butler LSD,traditional,0.015,Darke,false
+3,1903,Franklin Monroe LSD,traditional,0.0075,Darke; Miami,false
+3,1904,Greenville CSD,traditional,0.005,Darke,false
+3,1905,Mississinawa Valley LSD,traditional,0.0175,Darke,true
+4,1906,Tri-Village LSD,traditional,0.015,Darke,false
+4,1907,Versailles EVSD,traditional,0.01,Darke; Shelby,false
+3,2001,Ayersville LSD,traditional,0.01,Defiance,false
+3,2002,Central LSD,traditional,0.0125,Defiance; Williams,false
+3,2003,Defiance CSD,traditional,0.005,Defiance; Paulding,false
+3,2004,Hicksville EVSD,traditional,0.015,Defiance,false
+3,2101,Big Walnut LSD,traditional,0.0075,Delaware,false
+3,2102,Buckeye Valley LSD,traditional,0.01,Delaware; Marion; Morrow; Union,false
+2,2301,Amanda-Clearcreek LSD,earned-income,0.02,Fairfield,false
+2,2302,Berne Union LSD,earned-income,0.02,Fairfield; Hocking,false
+3,2303,Bloom-Carroll LSD,traditional,0.0125,Fairfield,false
+3,2304,Fairfield Union LSD,traditional,0.02,Fairfield; Hocking; Perry,false
+2,2305,Lancaster CSD,earned-income,0.015,Fairfield,false
+3,2306,Liberty Union-Thurston LSD,traditional,0.0175,Fairfield,false
+4,2307,Pickerington LSD,traditional,0.01,Fairfield; Franklin,false
+2,2308,Walnut Township LSD,earned-income,0.0175,Fairfield,false
+2,2402,Washington Court House CSD,earned-income,0.01,Fayette,false
+3,2501,Bexley CSD,traditional,0.0075,Franklin,false
+3,2502,Canal Winchester LSD,traditional,0.0075,Franklin; Fairfield,false
+4,2509,Reynoldsburg CSD,traditional,0.005,Franklin; Fairfield; Licking,false
+2,2514,Westerville CSD,earned-income,0.0075,Franklin; Delaware,true
+3,2602,Evergreen LSD,traditional,0.015,Fulton; Lucas,false
+3,2603,Fayette LSD,traditional,0.01,Fulton,false
+4,2604,Pettisville LSD,traditional,0.01,Fulton; Henry,false
+4,2605,Pike-Delta-York LSD,traditional,0.01,Fulton,false
+4,2606,Swanton LSD,traditional,0.0075,Fulton; Lucas,false
+2,2607,Wauseon EVSD,earned-income,0.0175,Fulton,false
+2,2801,Berkshire LSD,earned-income,0.01,Geauga,false
+3,2902,Cedar Cliff LSD,traditional,0.0125,Greene; Clark,false
+3,2903,Fairborn CSD,traditional,0.005,Greene; Clark; Montgomery,false
+3,2904,Greeneview LSD,traditional,0.01,Greene; Clinton; Fayette,false
+4,2906,Xenia Community CSD,traditional,0.005,Greene; Warren,false
+4,2907,Yellow Springs EVSD,traditional,0.02,Greene; Clark) 4 of 4,false
+2,3118,Southwest LSD,earned-income,0.0075,Hamilton; Butler,false
+4,3122,Wyoming CSD,traditional,0.0125,Hamilton,false
+3,3201,Arcadia LSD,traditional,0.01,Hancock; Seneca,false
+3,3202,Arlington LSD,traditional,0.0175,Hancock,false
+3,3203,Cory-Rawson LSD,traditional,0.0175,Hancock,false
+2,3204,Findlay CSD,earned-income,0.01,Hancock,true
+3,3205,Liberty-Benton LSD,traditional,0.0075,Hancock,false
+3,3206,McComb LSD,traditional,0.015,Hancock; Putnam; Wood,false
+4,3207,Van Buren LSD,traditional,0.01,Hancock,false
+4,3208,Vanlue LSD,traditional,0.01,Hancock; Seneca; Wyandot,false
+3,3301,Ada EVSD,traditional,0.015,Hardin; Hancock,false
+3,3302,Hardin Northern LSD,traditional,0.0175,Hardin; Hancock,false
+3,3303,Kenton CSD,traditional,0.01,Hardin; Wyandot,false
+4,3304,Ridgemont LSD,traditional,0.0175,Hardin; Logan,true
+4,3305,Riverdale LSD,traditional,0.01,Hancock; Hardin; Wyandot,false
+4,3306,Upper Scioto Valley LSD,traditional,0.005,Hardin; Auglaize; Logan,false
+3,3501,Holgate LSD,traditional,0.015,Henry,false
+3,3502,Liberty Center LSD,traditional,0.0175,Henry; Fulton,false
+4,3504,Patrick Henry LSD,traditional,0.0175,Henry; Putnam; Wood,false
+2,3603,Greenfield EVSD,earned-income,0.0125,Highland; Fayette; Ross,false
+3,3604,Hillsboro CSD,traditional,0.01,Highland,false
+3,3901,Bellevue CSD,traditional,0.005,Huron; Erie; Sandusky; Seneca,true
+2,3902,Monroeville LSD,earned-income,0.015,Huron; Erie,false
+4,3903,New London LSD,traditional,0.01,Huron; Ashland; Lorain,false
+4,3904,Norwalk CSD,traditional,0.005,Huron,false
+4,3905,South Central LSD,traditional,0.0125,Huron; Richland,false
+4,3906,Western Reserve LSD,traditional,0.0125,Huron; Erie,false
+2,3907,Willard CSD,earned-income,0.0075,Huron; Crawford,false
+3,4201,Centerburg LSD,traditional,0.0075,Knox; Delaware; Licking,false
+3,4202,Danville LSD,traditional,0.0175,Knox; Holmes,false
+3,4501,Granville EVSD,traditional,0.0075,Licking,false
+3,4503,Johnstown-Monroe LSD,traditional,0.01,Licking; Delaware,false
+3,4506,Licking Valley LSD,traditional,0.01,Licking; Muskingum,false
+4,4507,Newark CSD,traditional,0.01,Licking,false
+2,4508,North Fork LSD,earned-income,0.01,Licking; Knox,true
+2,4509,Northridge LSD,earned-income,0.005,Licking; Delaware; Knox,false
+4,4510,Southwest Licking LSD,traditional,0.0075,Licking; Fairfield,false
+2,4604,Riverside LSD,earned-income,0.015,Logan; Shelby,false
+4,4712,Oberlin CSD,traditional,0.02,Lorain,false
+4,4715,Wellington EVSD,traditional,0.01,Lorain; Huron,false
+2,4901,Jefferson LSD,earned-income,0.01,Madison,true
+2,4902,Jonathan Alder LSD,earned-income,0.0125,Madison; Franklin; Union,false
+3,4903,London CSD,traditional,0.01,Madison,false
+2,4904,Madison Plains LSD,earned-income,0.0125,Madison; Fayette; Franklin,false
+2,5008,Sebring LSD,earned-income,0.01,Mahoning,false
+4,5010,Springfield LSD,traditional,0.01,Mahoning,false
+2,5101,Elgin LSD,earned-income,0.0075,Marion; Delaware; Hardin,false
+2,5103,Pleasant LSD,earned-income,0.01,Marion,false
+2,5104,Ridgedale LSD,earned-income,0.01,Marion; Crawford; Wyandot,false
+2,5105,River Valley LSD,earned-income,0.01,Marion; Morrow,false
+2,5204,Cloverleaf LSD,earned-income,0.01,Medina,false
+2,5401,Celina CSD,earned-income,0.01,Mercer,false
+3,5402,Coldwater EVSD,traditional,0.01,Mercer,true
+2,5403,Marion LSD,earned-income,0.005,Mercer; Auglaize; Darke,false
+4,5405,Parkway LSD,traditional,0.01,Mercer; Auglaize; Van Wert,true
+3,5406,Fort Recovery LSD,traditional,0.015,Mercer; Darke,false
+2,5501,Bethel LSD,earned-income,0.0075,Miami,true
+3,5502,Bradford EVSD,traditional,0.0175,Miami; Darke; Shelby,false
+3,5503,Covington EVSD,traditional,0.02,Miami,false
+2,5504,Miami East LSD,earned-income,0.0175,Miami; Champaign,false
+2,5505,Milton-Union EVSD,earned-income,0.02,Miami,true
+4,5506,Newton LSD,traditional,0.0175,Miami; Darke,false
+4,5507,Piqua CSD,traditional,0.0125,Miami,false
+2,5509,Troy CSD,earned-income,0.015,Miami,false
+4,5708,New Lebanon LSD,traditional,0.0125,Montgomery,true
+4,5713,Valley View LSD,traditional,0.0175,Montgomery; Preble,false
+2,5901,Cardington-Lincoln LSD,earned-income,0.0075,Morrow; Marion,false
+3,5902,Highland LSD,traditional,0.005,Morrow; Delaware,false
+3,5903,Mount Gilead EVSD,traditional,0.0075,Morrow) 3 of 4,false
+4,5904,Northmor LSD,traditional,0.01,Morrow; Marion; Richland,false
+3,6301,Antwerp LSD,traditional,0.015,Paulding,false
+4,6302,Paulding EVSD,traditional,0.01,Paulding; Putnam,false
+4,6303,Wayne Trace LSD,traditional,0.0125,Paulding; Putnam; Van Wert,true
+2,6501,Circleville CSD,earned-income,0.0075,Pickaway,false
+2,6502,Logan Elm LSD,earned-income,0.01,Pickaway; Hocking,true
+2,6503,Teays Valley LSD,earned-income,0.015,Pickaway; Fairfield; Franklin,false
+2,6704,James A Garfield LSD,earned-income,0.015,Portage,false
+4,6802,National Trail LSD,traditional,0.0175,Preble; Darke,false
+3,6803,Eaton CSD,traditional,0.015,Preble,false
+4,6804,Preble Shawnee LSD,traditional,0.0175,Preble; Butler; Montgomery,true
+4,6805,Twin Valley Community LSD,traditional,0.015,Preble,false
+2,6806,Tri-County North LSD,earned-income,0.01,Preble; Darke; Montgomery,false
+3,6901,Columbus Grove LSD,traditional,0.01,Putnam; Allen,false
+3,6902,Continental LSD,traditional,0.01,Putnam,false
+3,6903,Jennings LSD,traditional,0.0075,Putnam,false
+3,6904,Kalida LSD,traditional,0.01,Putnam,false
+3,6905,Leipsic LSD,traditional,0.0075,Putnam,false
+3,6906,Miller City-New Cleveland LSD,traditional,0.0125,Putnam,false
+4,6907,Ottawa-Glandorf LSD,traditional,0.015,Putnam,false
+4,6908,Ottoville LSD,traditional,0.0075,Putnam; Paulding,false
+4,6909,Pandora-Gilboa LSD,traditional,0.0175,Putnam; Allen,true
+2,7001,Clear Fork Valley LSD,earned-income,0.01,Richland; Knox,false
+4,7007,Plymouth-Shiloh LSD,traditional,0.01,Richland; Crawford; Huron,false
+4,7008,Shelby CSD,traditional,0.01,Richland,false
+4,7106,Union-Scioto LSD,traditional,0.005,Ross,false
+2,7107,Zane Trace LSD,earned-income,0.0075,Ross)  2 of 4,true
+2,7201,Clyde-Green Springs EVSD,earned-income,0.015,Sandusky; Seneca,false
+3,7202,Fremont CSD,traditional,0.0125,Sandusky,false
+2,7203,Gibsonburg EVSD,earned-income,0.01,Sandusky; Wood,false
+3,7204,Lakota LSD,traditional,0.015,Sandusky; Seneca; Wood,false
+2,7403,Hopewell-Loudon LSD,earned-income,0.005,Seneca,false
+4,7404,New Riegel LSD,traditional,0.015,Seneca,true
+4,7405,Old Fort LSD,traditional,0.01,Seneca; Sandusky,false
+4,7406,Seneca East LSD,traditional,0.01,Seneca; Huron,false
+2,7407,Tiffin CSD,earned-income,0.0075,Seneca,true
+3,7501,Anna LSD,traditional,0.015,Shelby,false
+2,7502,Botkins LSD,earned-income,0.0125,Shelby; Auglaize,false
+3,7503,Fairlawn LSD,traditional,0.0075,Shelby,false
+3,7504,Fort Loramie LSD,traditional,0.015,Shelby; Darke,false
+3,7505,Hardin-Houston LSD,traditional,0.0075,Shelby,false
+2,7506,Jackson Center LSD,earned-income,0.015,Shelby; Auglaize; Logan,false
+4,7507,Russia LSD,traditional,0.0075,Shelby; Darke,false
+2,7508,Sidney CSD,earned-income,0.0075,Shelby; Logan,false
+2,7612,Northwest LSD,earned-income,0.01,Stark; Summit; Wayne,false
+2,7711,Norton CSD,earned-income,0.005,Summit,false
+3,8001,Fairbanks LSD,traditional,0.01,Union; Madison,false
+4,8003,North Union LSD,traditional,0.01,Union; Delaware,false
+3,8101,Crestview LSD,traditional,0.01,Van Wert,false
+4,8104,Van Wert CSD,traditional,0.01,Van Wert,false
+3,8301,Carlisle LSD,traditional,0.01,Warren; Montgomery,false
+2,8303,Kings LSD,earned-income,0.01,Warren,true
+2,8501,Chippewa LSD,earned-income,0.01,Wayne,false
+3,8502,Dalton LSD,traditional,0.0075,Wayne,false
+2,8503,Green LSD,earned-income,0.005,Wayne,false
+2,8504,Norwayne LSD,earned-income,0.0075,Wayne; Medina,false
+4,8505,Northwestern LSD,traditional,0.0125,Wayne; Ashland,false
+2,8509,Triway LSD,earned-income,0.01,Wayne; Holmes,false
+3,8601,Bryan CSD,traditional,0.01,Williams,false
+3,8602,Edgerton LSD,traditional,0.01,Williams; Defiance,false
+3,8604,Millcreek-West Unity LSD,traditional,0.01,Williams,false
+2,8605,Montpelier EVSD,earned-income,0.0125,Williams,false
+4,8607,Stryker LSD,traditional,0.015,Williams,false
+3,8701,Bowling Green CSD,traditional,0.0125,Wood; Henry,true
+2,8702,Eastwood LSD,earned-income,0.01,Wood,true
+3,8703,Elmwood LSD,traditional,0.0125,Wood; Hancock,false
+2,8705,North Baltimore LSD,earned-income,0.0125,Wood; Hancock,false
+2,8706,Northwood LSD,earned-income,0.0025,Wood,false
+4,8707,Otsego LSD,traditional,0.01,Wood; Henry; Lucas,false
+4,8708,Perrysburg EVSD,traditional,0.005,Wood,false
+3,8801,Carey EVSD,traditional,0.01,Wyandot; Seneca,false
+3,8802,Mohawk LSD,traditional,0.01,Wyandot; Crawford; Seneca,false
+4,8803,Upper Sandusky EVSD,traditional,0.0125,Wyandot; Crawford; Marion,false

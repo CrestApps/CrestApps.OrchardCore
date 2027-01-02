@@ -19,6 +19,12 @@ internal sealed class PayrollAuditTrailEvents : IConfigureOptions<AuditTrailOpti
     public const string RunProcessed = "PayrollPayRunProcessed";
     public const string RunCanceled = "PayrollPayRunCanceled";
     public const string StatementVoided = "PayrollPayStatementVoided";
+    public const string FilingChanged = "PayrollFilingChanged";
+    public const string FilingAmountTyped = "PayrollFilingAmountTyped";
+    public const string RecordOfEmploymentChanged = "PayrollRecordOfEmploymentChanged";
+    public const string NewHireReportChanged = "PayrollNewHireReportChanged";
+    public const string FileSchemaChanged = "PayrollFileSchemaChanged";
+    public const string RecordsImported = "PayrollRecordsImported";
 
     public void Configure(AuditTrailOptions options)
     {
@@ -32,6 +38,12 @@ internal sealed class PayrollAuditTrailEvents : IConfigureOptions<AuditTrailOpti
             .WithEvent(RunDecided, S => S["Pay run approved or rejected"], S => S["Someone approved or rejected a pay run."], enableByDefault: true)
             .WithEvent(RunProcessed, S => S["Pay run processed"], S => S["Someone processed a pay run and paid it, in full or in part."], enableByDefault: true)
             .WithEvent(RunCanceled, S => S["Pay run cancelled"], S => S["Someone cancelled a pay run."], enableByDefault: true)
-            .WithEvent(StatementVoided, S => S["Pay statement voided"], S => S["Someone voided a pay statement."], enableByDefault: true);
+            .WithEvent(StatementVoided, S => S["Pay statement voided"], S => S["Someone voided a pay statement."], enableByDefault: true)
+            .WithEvent(FilingChanged, S => S["Tax filing or payroll year changed"], S => S["Someone marked a tax filing as filed, amended one, or closed or reopened a payroll year."], enableByDefault: true)
+            .WithEvent(FilingAmountTyped, S => S["Amount typed on a tax filing"], S => S["Someone typed, replaced or removed an amount on a tax filing."], enableByDefault: true)
+            .WithEvent(RecordOfEmploymentChanged, S => S["Record of employment changed"], S => S["Someone added, issued or removed a record of employment."], enableByDefault: true)
+            .WithEvent(NewHireReportChanged, S => S["New hire report changed"], S => S["Someone marked a hire as reported to the state, or took the mark back."], enableByDefault: true)
+            .WithEvent(FileSchemaChanged, S => S["File schema changed"], S => S["Someone gave the site an agency's file schema, or removed it."], enableByDefault: true)
+            .WithEvent(RecordsImported, S => S["Payroll tax records imported"], S => S["A recipe or a deployment plan added or changed records of employment or an employer's tax exceptions."], enableByDefault: true);
     }
 }

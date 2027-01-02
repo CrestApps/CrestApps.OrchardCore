@@ -209,13 +209,38 @@ public static class PayrollPayCodeSettingsExtensions
     }
 
     /// <summary>
-    /// Gets how a code counts for a tax category: its own treatment, else the class's default.
+    /// Gets how a code counts for a tax category: its own treatment, else the class's default. A state that differs has its
+    /// own key, such as <c>IncomeTax@US-PA</c>; a code without it counts there as the state's rule says of the form box it
+    /// reports to, or as it does for the category.
     /// </summary>
     /// <param name="code">The pay code.</param>
-    /// <param name="category">The tax category.</param>
+    /// <param name="category">The tax category, alone or with a jurisdiction.</param>
+    /// <param name="stateRules">The rules of the states in effect on the day; needed only with a jurisdiction.</param>
     /// <returns>The treatment.</returns>
-    public static PayCodeTaxTreatment TreatmentFor(this PayCode code, string category)
-        => code.GetPayrollSettings().TaxTreatment.TryGetValue(category, out var treatment) ? treatment : DefaultTreatment(code.Class);
+    public static PayCodeTaxTreatment TreatmentFor(this PayCode code, string category, IEnumerable<PayCodeStateRule> stateRules = null)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(category);
+
+        var treatments = code.GetPayrollSettings().TaxTreatment;
+
+        if (treatments.TryGetValue(category, out var treatment))
+        {
+            return treatment;
+        }
+
+        return category.Contains('@', StringComparison.Ordinal) && (stateRules ?? []).FirstOrDefault(rule => rule.TreatmentKey() == category && rule.AppliesTo(code)) is { } state
+            ? state.Treatment
+            : treatments.TryGetValue(category.Split('@')[0], out treatment) ? treatment : DefaultTreatment(code.Class);
+    }
+
+    /// <summary>
+    /// Gets the names a code has a treatment for: categories, and the states that differ from them.
+    /// </summary>
+    /// <param name="code">The pay code.</param>
+    /// <param name="stateRules">The rules of the states in effect on the day.</param>
+    /// <returns>The names, such as <c>IncomeTax</c> and <c>IncomeTax@US-PA</c>.</returns>
+    public static IEnumerable<string> TreatmentKeys(this PayCode code, IEnumerable<PayCodeStateRule> stateRules)
+        => code.GetPayrollSettings().TaxTreatment.Keys.Concat((stateRules ?? []).Where(rule => rule.AppliesTo(code)).Select(rule => rule.TreatmentKey())).Distinct(StringComparer.Ordinal);
 
     /// <summary>
     /// Gets how a class counts for every tax category unless a code says otherwise: earnings and imputed income are

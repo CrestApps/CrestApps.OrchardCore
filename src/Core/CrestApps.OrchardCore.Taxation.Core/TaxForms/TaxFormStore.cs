@@ -145,6 +145,7 @@ public sealed class TaxFormHandler : CatalogEntryHandlerBase<TaxForm>
     private readonly TaxFormStore _store;
     private readonly TaxFormFunctionCatalog _functions;
     private readonly TaxFormSourceOptions _sources;
+    private readonly IEnumerable<ITaxFormValidator> _validators;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
@@ -153,13 +154,15 @@ public sealed class TaxFormHandler : CatalogEntryHandlerBase<TaxForm>
     /// <param name="store">The store.</param>
     /// <param name="functions">The functions of the formulas.</param>
     /// <param name="sources">The tax form sources.</param>
+    /// <param name="validators">What checks the settings a source's module keeps on a form.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public TaxFormHandler(TaxFormStore store, TaxFormFunctionCatalog functions, IOptions<TaxFormSourceOptions> sources, IClock clock, IStringLocalizer<TaxFormHandler> stringLocalizer)
+    public TaxFormHandler(TaxFormStore store, TaxFormFunctionCatalog functions, IOptions<TaxFormSourceOptions> sources, IEnumerable<ITaxFormValidator> validators, IClock clock, IStringLocalizer<TaxFormHandler> stringLocalizer)
     {
         _store = store;
         _functions = functions;
         _sources = sources.Value;
+        _validators = validators;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -282,6 +285,33 @@ public sealed class TaxFormHandler : CatalogEntryHandlerBase<TaxForm>
             }
         }
 
+        foreach (var check in form.Checks.Where(check => check.PerRecipient && !string.IsNullOrEmpty(check.Note)))
+        {
+            try
+            {
+                _ = string.Format(System.Globalization.CultureInfo.InvariantCulture, check.Note, "x");
+            }
+            catch (FormatException)
+            {
+                context.Result.Fail(new ValidationResult(S["The note of a check of each recipient may only use {0}, for their name: {1}", "{0}", check.Note], [nameof(TaxForm.Checks)]));
+            }
+
+            if (!string.IsNullOrEmpty(check.Field) && !form.Fields.Any(field => field.Level == TaxFormFieldLevel.Recipient && string.Equals(field.Number, check.Field, StringComparison.Ordinal)))
+            {
+                context.Result.Fail(new ValidationResult(S["A check of each recipient points to field {0}, which the form doesn't have on each recipient's statement.", check.Field], [nameof(TaxForm.Checks)]));
+            }
+        }
+
+        if (!string.IsNullOrEmpty(form.FilingUrl) && (!Uri.TryCreate(form.FilingUrl, UriKind.Absolute, out var filingUrl) || (filingUrl.Scheme != Uri.UriSchemeHttps && filingUrl.Scheme != Uri.UriSchemeHttp)))
+        {
+            context.Result.Fail(new ValidationResult(S["The address of the agency's page starts with https://."], [nameof(TaxForm.FilingUrl)]));
+        }
+
+        foreach (var (setting, message) in _validators.Where(validator => string.Equals(validator.Source, form.Source, StringComparison.OrdinalIgnoreCase)).SelectMany(validator => validator.Validate(form)))
+        {
+            context.Result.Fail(new ValidationResult(message, [setting]));
+        }
+
         if (_sources.Sources.Any(source => string.Equals(source.Name, form.Source, StringComparison.OrdinalIgnoreCase))
             && TaxFormFormulas.Compile(form, _functions.For(form.Source), S, out var errors) is null)
         {
@@ -303,6 +333,8 @@ public sealed class TaxFormHandler : CatalogEntryHandlerBase<TaxForm>
         form.Jurisdiction = form.Jurisdiction?.Trim().ToUpperInvariant();
         form.RecipientCondition = string.IsNullOrWhiteSpace(form.RecipientCondition) ? null : form.RecipientCondition.Trim();
         form.MissingTaxIdNote = string.IsNullOrWhiteSpace(form.MissingTaxIdNote) ? null : form.MissingTaxIdNote.Trim();
+        form.FilingInstructions = string.IsNullOrWhiteSpace(form.FilingInstructions) ? null : form.FilingInstructions.Trim();
+        form.FilingUrl = string.IsNullOrWhiteSpace(form.FilingUrl) ? null : form.FilingUrl.Trim();
         form.Fields ??= [];
         form.Values ??= [];
         form.Checks ??= [];
@@ -319,6 +351,14 @@ public sealed class TaxFormHandler : CatalogEntryHandlerBase<TaxForm>
                 box.AddToFiling = false;
                 box.Print = TaxFormFieldPrint.Never;
             }
+            else if (box.IsText)
+            {
+                // A text is not added up, and no record reports an amount to it.
+                box.AddToFiling = false;
+                box.AcceptsReportedAmounts = false;
+                box.CanBeCorrected = false;
+                box.IsCount = false;
+            }
         }
 
         foreach (var value in form.Values)
@@ -330,6 +370,7 @@ public sealed class TaxFormHandler : CatalogEntryHandlerBase<TaxForm>
         {
             check.Condition = check.Condition?.Trim();
             check.Note = check.Note?.Trim();
+            check.Field = check.PerRecipient && !string.IsNullOrWhiteSpace(check.Field) ? check.Field.Trim() : null;
         }
     }
 }

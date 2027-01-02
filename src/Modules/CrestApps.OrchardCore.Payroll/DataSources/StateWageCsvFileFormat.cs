@@ -1,0 +1,49 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates.WageFiles;
+using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Payroll.Services;
+using CrestApps.OrchardCore.Reports.DataSources;
+using CrestApps.OrchardCore.Staff;
+using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Taxation.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Localization;
+using OrchardCore.DataSources;
+using OrchardCore.DataSources.Files;
+using OrchardCore.Localization;
+
+namespace CrestApps.OrchardCore.Payroll.DataSources;
+
+/// <summary>
+/// The quarterly wage file of a state that takes comma-separated lines: New York and Washington, whose paid leave and
+/// long-term care report is a file of its own.
+/// </summary>
+public sealed class StateWageCsvFileFormat : StateWageFileFormat, IDataFileFormat
+{
+    private static readonly LocalizationSource _displayName = LocalizationSource.Create<StateWageCsvFileFormat>("State wage file (CSV)");
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="StateWageCsvFileFormat"/> class.
+    /// </summary>
+    /// <param name="dataProtection">The data protection provider.</param>
+    public StateWageCsvFileFormat(IDataProtectionProvider dataProtection)
+        : base(dataProtection, csv: true)
+    {
+    }
+
+    /// <inheritdoc />
+    public static string Name => "us-state-wages-csv";
+
+    /// <inheritdoc />
+    public static LocalizationSource DisplayName => _displayName;
+
+    /// <inheritdoc />
+    public static string Extension => ".csv";
+
+    /// <inheritdoc />
+    public static string ContentType => "text/csv";
+}

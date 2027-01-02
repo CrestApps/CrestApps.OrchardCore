@@ -1,0 +1,73 @@
+{
+  "jurisdiction": "US-ND",
+  "sources": [
+    {
+      "id": "us-nd-ui-rates-2026",
+      "agency": "Job Service North Dakota",
+      "title": "2026 Unemployment Insurance Tax Rate Schedules",
+      "edition": "2026",
+      "url": "https://www.jobsnd.com/sites/www/files/documents/jsnd-documents/uitaxrateschedules2026.pdf",
+      "sha256": "073ab5c57391f83c66e56ca44e15cd78d77e0785198a2e3ed4c4541cfb78fbf7",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-nd-rates-2027",
+      "agency": "Job Service North Dakota",
+      "title": "2027 Unemployment Insurance Tax Rate Schedules",
+      "edition": "2027",
+      "url": "https://www.jobsnd.com/sites/default/files/documents/jsnd-documents/UI/V3A_2027%20Experience%20Rate%20Schedule.pdf",
+      "sha256": "124a0d04994039ea249f4a833f4799b34293604408d0cf4dfb9acb5898a61942",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-nd-file",
+      "agency": "Job Service North Dakota",
+      "title": "Electronic tax and wage reporting: filing guide",
+      "edition": "undated",
+      "url": "https://www.jobsnd.com/sites/www/files/documents/jsnd-documents/uielectronictaxreportfilingguide.pdf",
+      "sha256": "38fd8feb772d6387bd6e0c80d8aae0eb6f1eb6e666321fbf8b8da6ee3de6b9a0",
+      "fetched": "2026-12-30",
+      "pages": 7,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [],
+  "unemployment": {
+    "agency": "Job Service North Dakota",
+    "years": {
+      "2026": {
+        "wageBase": 46600,
+        "source": "us-nd-ui-rates-2026",
+        "page": 1,
+        "newEmployerRate": 0.01,
+        "rateNote": "Non-construction, positive balance. Negative balance: 6.07%. Construction: 9.67%.",
+        "newEmployerRateNegativeBalance": 0.0607,
+        "newEmployerRateConstruction": 0.0967
+      },
+      "2027": {
+        "wageBase": 47800,
+        "source": "us-nd-rates-2027",
+        "page": 1,
+        "newEmployerRate": 0.01,
+        "rateNote": "Non-construction, positive balance. Negative balance: 6.06%. Construction: 9.66%.",
+        "newEmployerRateNegativeBalance": 0.0606,
+        "newEmployerRateConstruction": 0.0966
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "ICESA",
+    "note": "Text file in the ICESA format by Secure FTP, 276 characters a record. Filing is electronic.",
+    "source": "us-nd-file"
+  }
+}

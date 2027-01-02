@@ -1,0 +1,288 @@
+{
+  "jurisdiction": "US-SC",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-sc-ui-handbook-2026-10",
+      "agency": "South Carolina Department of Employment and Workforce",
+      "title": "Employer Handbook, a guide to the unemployment insurance program for employers",
+      "edition": "As of October 2026",
+      "url": "https://dew.sc.gov/sites/dew/files/Documents/Employer%20Handbook_As%20of%2010.2026.pdf",
+      "sha256": "04d69d6054c02e715e26f4d0f7b5a0894068f141f8e598105ddb464d886f9e56",
+      "fetched": "2026-12-30",
+      "pages": 30,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-sc-wh1605",
+      "agency": "South Carolina Department of Revenue",
+      "title": "WH-1605, SC Withholding Quarterly Tax Return",
+      "edition": "Rev. 8/29/23, instructions Rev. 1/9/24",
+      "url": "https://dor.sc.gov/sites/dor/files/forms/WH1605.pdf",
+      "sha256": "1149ef04f89002d072d0d9f5273203da8d1728226749fe6fe30385c680cb5c73",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-sc-wh1606",
+      "agency": "South Carolina Department of Revenue",
+      "title": "WH-1606, SC Withholding Fourth Quarter and Annual Reconciliation Return",
+      "edition": "Rev. 8/29/23, instructions Rev. 1/4/24",
+      "url": "https://dor.sc.gov/sites/dor/files/forms/WH1606.pdf",
+      "sha256": "ebd10480efebd2da8da32ad397ca39c8fb15ec7a4da85d0999e65c9ff4b93bbc",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "WH-1605",
+      "title": "SC Withholding Quarterly Tax Return",
+      "kind": "withholding",
+      "edition": "Rev. 8/29/23",
+      "period": "quarterly, first to third quarter",
+      "whoFiles": "Every account, even without tax",
+      "dueDate": {
+        "rule": "April 30, July 31 and October 31",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Quarterly SC income tax withheld from all sources",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "2",
+          "label": "Quarterly SC income tax deposits or payments previously made",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "3",
+          "label": "Refund",
+          "enter": "When 2 is greater than 1; skip 4 to 6",
+          "calculation": "2 - 1",
+          "page": 2
+        },
+        {
+          "number": "4",
+          "label": "Tax due",
+          "enter": "When 2 is less than 1",
+          "calculation": "1 - 2",
+          "page": 2
+        },
+        {
+          "number": "5",
+          "label": "Penalty and interest",
+          "enter": "Two amounts",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "6",
+          "label": "Total SC income tax, penalty and interest due",
+          "enter": "",
+          "calculation": "4 + 5",
+          "page": 2
+        }
+      ],
+      "rules": [
+        "No negative numbers",
+        "Never used for the fourth quarter"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-sc-wh1605",
+          "page": 2,
+          "what": "form"
+        },
+        {
+          "source": "us-sc-wh1605",
+          "page": 3,
+          "what": "instructions"
+        }
+      ]
+    },
+    {
+      "form": "WH-1606",
+      "title": "SC Withholding Fourth Quarter and Annual Reconciliation Return",
+      "kind": "reconciliation",
+      "edition": "Rev. 8/29/23",
+      "period": "fourth quarter and year",
+      "whoFiles": "Every account that was open in any part of the year",
+      "dueDate": {
+        "rule": "January 31 of the following year",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "4th quarter SC income tax withheld from all sources",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "2",
+          "label": "4th quarter SC income tax deposits or payments previously made",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "3",
+          "label": "Refund",
+          "enter": "When 2 is greater than 1; skip 4 to 6",
+          "calculation": "2 - 1",
+          "page": 2
+        },
+        {
+          "number": "4",
+          "label": "Tax due",
+          "enter": "When 2 is less than 1",
+          "calculation": "1 - 2",
+          "page": 2
+        },
+        {
+          "number": "5",
+          "label": "Penalty and interest",
+          "enter": "Two amounts",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "6",
+          "label": "Total SC income tax, penalty and interest due",
+          "enter": "",
+          "calculation": "4 + 5",
+          "page": 2
+        },
+        {
+          "number": "7",
+          "label": "South Carolina tax withheld by quarter",
+          "enter": "Four amounts",
+          "calculation": "Sum of the four quarters",
+          "page": 2
+        },
+        {
+          "number": "8",
+          "label": "Total SC income tax withheld from all quarters reported from W-2s, W-2Gs and 1099s",
+          "enter": "Three amounts; should equal line 7",
+          "calculation": "Sum of the three",
+          "page": 2
+        },
+        {
+          "number": "9",
+          "label": "Total SC income from W-2s, W-2Gs and 1099s",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "10",
+          "label": "Number of W-2s, W-2Gs and 1099s submitted",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-sc-wh1606",
+          "page": 2,
+          "what": "form"
+        },
+        {
+          "source": "us-sc-wh1606",
+          "page": 3,
+          "what": "instructions"
+        }
+      ]
+    },
+    {
+      "form": null,
+      "title": "Quarterly wage report",
+      "kind": "unemployment",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Every liable employer",
+      "dueDate": {
+        "rule": "April 30, July 31, October 31 and January 31; a mailed report on the following business day",
+        "dates": null
+      },
+      "electronic": "Required from ten employees",
+      "linesFrom": "The list of the handbook; the numbers are ours",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Employee's name",
+          "enter": "",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "2",
+          "label": "Social Security Number",
+          "enter": "",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "3",
+          "label": "Standard Occupation Classification (SOC) code",
+          "enter": "",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "4",
+          "label": "Hours worked",
+          "enter": "",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "5",
+          "label": "Total wages",
+          "enter": "",
+          "calculation": null,
+          "page": 9
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The paper form was not found; the totals of the report are in the T, RT and employer records of wage-file.json"
+      ],
+      "cites": [
+        {
+          "source": "us-sc-ui-handbook-2026-10",
+          "page": 7,
+          "what": "due dates"
+        },
+        {
+          "source": "us-sc-ui-handbook-2026-10",
+          "page": 9,
+          "what": "content"
+        }
+      ]
+    }
+  ],
+  "gaps": []
+}

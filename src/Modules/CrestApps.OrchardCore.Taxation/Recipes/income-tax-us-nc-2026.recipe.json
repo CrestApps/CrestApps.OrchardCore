@@ -1,0 +1,78 @@
+{
+  "name": "IncomeTaxUnitedStatesNorthCarolina2026",
+  "displayName": "United States Payroll Taxes: North Carolina for 2026",
+  "description": "Adds North Carolina's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-NC. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "north carolina"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4t0m4h4s1k7pdxrhtbwyfxtrm3",
+          "TaxCode": "US-NC-SIT",
+          "Name": "North Carolina income tax",
+          "Jurisdiction": "US-NC",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "NotWithheld",
+          "SupplementalRate": 4.09,
+          "Parameters": {
+            "Rate": 4.09,
+            "StandardDeduction": 12750,
+            "StandardDeduction.HeadOfHousehold": 19125,
+            "Allowance": 2500,
+            "RoundTo": 1
+          },
+          "SourceId": "us-nc-rates-page",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4bf1q35pr976r93jabq3epdmh8",
+          "TaxCode": "US-NC-SUI",
+          "Name": "North Carolina unemployment insurance",
+          "Jurisdiction": "US-NC",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1,
+          "WageBase": 34200,
+          "SourceId": "us-nc-ui-rates",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

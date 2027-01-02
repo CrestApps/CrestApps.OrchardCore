@@ -152,7 +152,7 @@ public sealed class PayRunsController : Controller
             return Forbid();
         }
 
-        if (await CatalogEntryValidation.ValidateAsync(_runs, run, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
+        if (await CatalogEntryValidation.ValidateAsync(_runs, run, _updateModelAccessor.ModelUpdater, nameof(PayRun)) && ModelState.IsValid)
         {
             await _service.OpenAsync(run, User, HttpContext.RequestAborted);
             await _notifier.SuccessAsync(H["{0} has been added. Enter its inputs, then calculate it.", _names.Run(run)]);
@@ -436,6 +436,9 @@ public sealed class PayRunsController : Controller
             return Forbid();
         }
 
+        // The document is one person's: no browser or proxy keeps it.
+        Response.Headers.CacheControl = "no-store";
+
         return File(await stubs.WriteAsync(statement, HttpContext.RequestAborted), "application/pdf", PayStubService.FileName(statement));
     }
 
@@ -546,9 +549,11 @@ public sealed class PayRunsController : Controller
             CanPrepare = await _scope.AuthorizeAsync(User, PayrollPermissions.PreparePayRuns, run.EmployerId),
             CanProcess = await _scope.AuthorizeAsync(User, PayrollPermissions.ProcessPayRuns, run.EmployerId),
             Inputs = [.. (await _inputs.ListByRunAsync(run.ItemId)).OrderBy(input => NameOf(input.StaffMemberId), StringComparer.CurrentCultureIgnoreCase)
-                .Select(input => (input, NameOf(input.StaffMemberId), codes.GetValueOrDefault(input.PayCodeId)?.Code ?? input.PayCodeId))],
+                .Select(input => (input, NameOf(input.StaffMemberId), input.PayCodeId is null ? null : codes.GetValueOrDefault(input.PayCodeId)?.Code ?? input.PayCodeId))],
             Issues = [.. run.Issues.Select(issue => (issue, NameOf(issue.StaffMemberId)))],
-            StaffOptions = [.. staffNames.OrderBy(pair => pair.Value, StringComparer.CurrentCultureIgnoreCase).Select(pair => new SelectListItem(pair.Value, pair.Key))],
+            StaffOptions = [.. PayRunPeople.Of(run, profiles).Select(profile => profile.StaffMemberId).Distinct(StringComparer.Ordinal)
+                .Select(staffMemberId => new SelectListItem(NameOf(staffMemberId), staffMemberId))
+                .OrderBy(option => option.Text, StringComparer.CurrentCultureIgnoreCase)],
             CodeOptions = [.. codes.Values.Where(code => code.Enabled).OrderBy(code => code.Code, StringComparer.OrdinalIgnoreCase).Select(code => new SelectListItem($"{code.Code} · {code.Name}", code.ItemId))],
             Statements = new AdminListContext<PayStatement>
             {

@@ -1,0 +1,87 @@
+{
+  "jurisdiction": "US-MI",
+  "sources": [
+    {
+      "id": "us-mi-advisor-2025-11",
+      "agency": "Michigan Unemployment Insurance Agency",
+      "title": "Michigan Employer Advisor, November 2025",
+      "edition": "November 26, 2025",
+      "url": "https://www.michigan.gov/leo/bureaus-agencies/uia/employers/michigan-employer-advisor/2025/11/26/michigan-employer-advisor-november-2025",
+      "sha256": "70601fbe1b00578cd81e1d1a0395dfd93a505a8c3c41654bad222379beb83f2d",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mi-advisor-2026-11",
+      "agency": "Michigan Unemployment Insurance Agency",
+      "title": "Michigan Employer Advisor, November 2026",
+      "edition": "November 20, 2026",
+      "url": "https://www.michigan.gov/leo/bureaus-agencies/uia/employers/michigan-employer-advisor/2026/11/20/november",
+      "sha256": "784ceca97785a38d2c19f41a14e912b05fa91b040af587bf850ad95db3cb0882",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-mi-rate",
+      "agency": "Michigan Unemployment Insurance Agency",
+      "title": "Unemployment tax rate",
+      "edition": "undated web page",
+      "url": "https://www.michigan.gov/leo/bureaus-agencies/uia/assets/unemployment-tax-rate",
+      "sha256": "6db7be3542ce2fcafd046b24f5f480f32f95d9fbed4fe46434c5164e06088312",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mi-accounts-2027",
+      "agency": "Michigan Unemployment Insurance Agency",
+      "title": "UIA urges employers to review accounts and payments for tax savings in 2027",
+      "edition": "December 1, 2026",
+      "url": "https://www.michigan.gov/leo/news/2026/12/01/uia-urges-employers-to-review-accounts-and-payments-for-tax-savings-in-2027",
+      "sha256": "75e10191f56e32909b8e79d87834c62a52fa2c2618ca834bfcf06745ea5ef083",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The construction industry new employer rate for 2026 and 2027 was not found."
+  ],
+  "unemployment": {
+    "agency": "Michigan Unemployment Insurance Agency",
+    "years": {
+      "2026": {
+        "wageBase": 9000,
+        "source": "us-mi-advisor-2025-11",
+        "page": 1,
+        "newEmployerRate": 0.027,
+        "rateNote": "First two years. Construction employers pay the construction industry average instead, announced by the agency each year (not recorded). Delinquent employers pay on the first $9,500.",
+        "delinquentWageBase": 9500,
+        "rateSource": "us-mi-rate"
+      },
+      "2027": {
+        "wageBase": 9000,
+        "source": "us-mi-advisor-2026-11",
+        "page": 1,
+        "newEmployerRate": 0.027,
+        "rateNote": "First two years. Construction employers pay the construction industry average instead, announced by the agency each year (not recorded). Delinquent employers pay on the first $9,500. The rate page has no year.",
+        "delinquentWageBase": 9500,
+        "rateSource": "us-mi-rate"
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "ICESA",
+    "note": "Delimited, ICESA, EFW2 or XML in MiUI.",
+    "source": "us-mi-accounts-2027"
+  }
+}

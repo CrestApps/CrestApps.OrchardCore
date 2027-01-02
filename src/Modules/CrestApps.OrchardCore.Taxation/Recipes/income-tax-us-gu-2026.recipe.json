@@ -1,0 +1,459 @@
+{
+  "name": "IncomeTaxUnitedStatesGuam2026",
+  "displayName": "United States Payroll Taxes: Guam for 2026",
+  "description": "Adds Guam's taxes on wages for pay dates in 2026: income tax withholding, by the federal method and the lines of a Form W-4. It applies to employers registered in US-GU. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "guam"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "45xrhz9881jhnyvcqmnfv38h8k",
+          "Name": "Guam income tax 2026-01-01 MarriedFilingJointly",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 19300,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 19300,
+              "Maximum": 44100,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 44100,
+              "Maximum": 120100,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 120100,
+              "Maximum": 230700,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 230700,
+              "Maximum": 422850,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 422850,
+              "Maximum": 531750,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 531750,
+              "Maximum": 788000,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 788000,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4ffb8sbc2bm7r1xvr7qpxmw4ec",
+          "Name": "Guam income tax 2026-01-01 MarriedFilingJointly.Step2",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 16100,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 16100,
+              "Maximum": 28500,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 28500,
+              "Maximum": 66500,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 66500,
+              "Maximum": 121800,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 121800,
+              "Maximum": 217875,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 217875,
+              "Maximum": 272325,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 272325,
+              "Maximum": 400450,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 400450,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4rwhe3gawfgqsyk001x10w2hvq",
+          "Name": "Guam income tax 2026-01-01 Single",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 7500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 7500,
+              "Maximum": 19900,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 19900,
+              "Maximum": 57900,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 57900,
+              "Maximum": 113200,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 113200,
+              "Maximum": 209275,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 209275,
+              "Maximum": 263725,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 263725,
+              "Maximum": 648100,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 648100,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4htk1btgyzf6479e3kzwv1za2m",
+          "Name": "Guam income tax 2026-01-01 Single.Step2",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 8050,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 8050,
+              "Maximum": 14250,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 14250,
+              "Maximum": 33250,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 620
+            },
+            {
+              "Minimum": 33250,
+              "Maximum": 60900,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 2900
+            },
+            {
+              "Minimum": 60900,
+              "Maximum": 108938,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 8983
+            },
+            {
+              "Minimum": 108938,
+              "Maximum": 136163,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 20512
+            },
+            {
+              "Minimum": 136163,
+              "Maximum": 328350,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 29224
+            },
+            {
+              "Minimum": 328350,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 96489.63
+            }
+          ]
+        },
+        {
+          "ItemId": "4fyaf4pkg3zvweaerw8qf9ym37",
+          "Name": "Guam income tax 2026-01-01 HeadOfHousehold",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 15550,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 15550,
+              "Maximum": 33250,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 33250,
+              "Maximum": 83000,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 83000,
+              "Maximum": 121250,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 121250,
+              "Maximum": 217300,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 217300,
+              "Maximum": 271750,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 271750,
+              "Maximum": 656150,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 656150,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4x6m7vm2x0zyab2w3jj5smn1h7",
+          "Name": "Guam income tax 2026-01-01 HeadOfHousehold.Step2",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 12075,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 12075,
+              "Maximum": 20925,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20925,
+              "Maximum": 45800,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 45800,
+              "Maximum": 64925,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 64925,
+              "Maximum": 112950,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 112950,
+              "Maximum": 140175,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 140175,
+              "Maximum": 332375,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 332375,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "400bzkyzp22xjjj4v7qjnxdsje",
+          "TaxCode": "US-GU-SIT",
+          "Name": "Guam income tax",
+          "Jurisdiction": "US-GU",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesFormW4",
+          "Method": "UnitedStatesFormW4",
+          "UsesElections": true,
+          "AllowanceAmount": 4300,
+          "SupplementalRate": 22,
+          "SupplementalExcessRate": 37,
+          "SupplementalExcessThreshold": 1000000,
+          "Tables": {
+            "MarriedFilingJointly": "45xrhz9881jhnyvcqmnfv38h8k",
+            "MarriedFilingJointly.Step2": "4ffb8sbc2bm7r1xvr7qpxmw4ec",
+            "Single": "4rwhe3gawfgqsyk001x10w2hvq",
+            "Single.Step2": "4htk1btgyzf6479e3kzwv1za2m",
+            "HeadOfHousehold": "4fyaf4pkg3zvweaerw8qf9ym37",
+            "HeadOfHousehold.Step2": "4x6m7vm2x0zyab2w3jj5smn1h7"
+          },
+          "Parameters": {
+            "AdjustmentMarriedFilingJointly": 12900,
+            "Adjustment": 8600,
+            "NonresidentAlienAddition": 16100,
+            "NonresidentAlienAddition.2019": 11800,
+            "QualifiedOvertime.Hours": 40,
+            "QualifiedOvertime.Premium": 0.5
+          },
+          "SourceId": "p15t-2026",
+          "Evidence": "Entered",
+          "SourcePage": "12"
+        }
+      ]
+    }
+  ]
+}

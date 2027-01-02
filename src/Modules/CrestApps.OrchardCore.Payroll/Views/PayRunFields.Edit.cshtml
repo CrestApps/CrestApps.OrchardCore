@@ -37,7 +37,7 @@
         </div>
         <div class="mt-2@(paysPeople ? null : " d-none")" data-pay-run-people>
             <label asp-for="StaffMemberIds" class="visually-hidden">@T["Staff members"]</label>
-            @await Component.InvokeAsync("StaffPicker", new { name = Html.NameFor(m => m.StaffMemberIds).ToString(), selectedValues = Model.StaffMemberIds, multiple = true, buttonText = T["Choose staff members"].Value })
+            @await Component.InvokeAsync("StaffPicker", new { name = Html.NameFor(m => m.StaffMemberIds).ToString(), selectedValues = Model.StaffMemberIds, multiple = true, buttonText = T["Choose staff members"].Value, includeInactive = true })
         </div>
         <span asp-validation-for="StaffMemberIds" class="text-danger"></span>
     </div>

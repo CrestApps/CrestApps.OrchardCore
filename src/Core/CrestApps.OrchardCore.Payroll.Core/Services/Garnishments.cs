@@ -213,12 +213,10 @@ public sealed class GarnishmentOrderHandler : CatalogEntryHandlerBase<Garnishmen
     }
 
     /// <inheritdoc />
-    public override Task InitializingAsync(InitializingContext<GarnishmentOrder> context, CancellationToken cancellationToken = default)
+    public override async Task InitializingAsync(InitializingContext<GarnishmentOrder> context, CancellationToken cancellationToken = default)
     {
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
-        Defaults(context.Model);
-
-        return Task.CompletedTask;
+        Defaults(context.Model, await _services.GetRequiredService<IGarnishmentLimitManager>().FindForAsync(context.Model, cancellationToken));
     }
 
     /// <inheritdoc />
@@ -252,25 +250,27 @@ public sealed class GarnishmentOrderHandler : CatalogEntryHandlerBase<Garnishmen
     }
 
     /// <summary>
-    /// Fills what the kind of an order gives when an order leaves it empty: its priority, its limit and, for a creditor
-    /// order, the pay a week left to the person.
+    /// Fills what the limit of its kind gives when an order leaves it empty: its priority, its percent and the pay a week
+    /// left to the person.
     /// </summary>
     /// <param name="order">The order.</param>
-    public static void Defaults(GarnishmentOrder order)
+    /// <param name="limit">The limit of its kind, or <see langword="null"/> when none is on record.</param>
+    public static void Defaults(GarnishmentOrder order, GarnishmentLimit limit)
     {
         ArgumentNullException.ThrowIfNull(order);
 
+        if (limit is null)
+        {
+            return;
+        }
+
         if (order.Priority == 0)
         {
-            order.Priority = GarnishmentDefaults.PriorityFor(order.Type);
+            order.Priority = limit.Priority;
         }
 
-        order.LimitPercent ??= GarnishmentDefaults.LimitPercentFor(order);
-
-        if (GarnishmentDefaults.ProtectsWeeklyAmount(order.Type))
-        {
-            order.ProtectedWeeklyAmount ??= GarnishmentDefaults.ProtectedWeeklyAmount;
-        }
+        order.LimitPercent ??= limit.PercentFor(order.OtherDependents, order.ArrearsOver12Weeks);
+        order.ProtectedWeeklyAmount ??= limit.ProtectedWeeklyAmount;
     }
 
     /// <inheritdoc />
@@ -303,15 +303,21 @@ public sealed class GarnishmentOrderHandler : CatalogEntryHandlerBase<Garnishmen
             context.Result.Fail(new ValidationResult(S["A percent is from 0 to 100."], [nameof(GarnishmentOrder.Percent)]));
         }
 
-        // Federal law caps support at 50% or 60% of disposable earnings, 5 points more for old arrears; an order may ask
-        // for less, never more.
-        if (order.Type == GarnishmentType.Support)
-        {
-            var maximum = GarnishmentDefaults.SupportLimitPercent(order.OtherDependents, order.ArrearsOver12Weeks);
+        // Without the limit of its kind nobody knows what the law protects: an order without its own would take all it asks.
+        var limit = await _services.GetRequiredService<IGarnishmentLimitManager>().FindForAsync(order, cancellationToken);
 
+        if (limit is null && (order.LimitPercent is null || order.Type == GarnishmentType.Support))
+        {
+            context.Result.Fail(new ValidationResult(S["No limit of this kind of order is on record for its first day. Add one on the 'Garnishment limits' page."], [nameof(GarnishmentOrder.LimitPercent)]));
+        }
+
+        // Federal law caps support, less when the person supports someone else and more for old arrears; an order may ask
+        // for less, never more.
+        if (order.Type == GarnishmentType.Support && limit?.PercentFor(order.OtherDependents, order.ArrearsOver12Weeks) is { } maximum)
+        {
             if (order.Percent > maximum || order.LimitPercent > maximum)
             {
-                context.Result.Fail(new ValidationResult(S["A support order takes at most {0}% of disposable earnings: 50% when the person supports another spouse or child, 60% otherwise, 5 more for arrears over 12 weeks old.", maximum], [nameof(GarnishmentOrder.LimitPercent)]));
+                context.Result.Fail(new ValidationResult(S["A support order takes at most {0}% of disposable earnings for this person: less when they support another spouse or child, more for arrears over 12 weeks old.", maximum.ToString("0.##", CultureInfo.CurrentCulture)], [nameof(GarnishmentOrder.LimitPercent)]));
             }
         }
 
@@ -358,146 +364,6 @@ public sealed class GarnishmentOrderHandler : CatalogEntryHandlerBase<Garnishmen
                 context.Result.Fail(new ValidationResult(S["Choose the payee's bank account."], [nameof(GarnishmentOrder.PayeeBankAccountId)]));
             }
         }
-    }
-}
-
-/// <summary>
-/// Garnishments: each of the person's orders in effect takes what it asks, the lowest priority number first, within the
-/// limit of its kind on disposable earnings (gross pay less the employee's taxes): support orders share their own
-/// percent; a tax levy takes what is left above its exempt amount; a bankruptcy order takes its amount; every other
-/// order shares the creditor limit, the smaller of its percent and what is left above the protected weekly amount, less
-/// what the orders before it took. What a limit holds back is a warning; an order with a total owed stops at it.
-/// </summary>
-public sealed class GarnishmentsPayCalculationStep : IPayCalculationStep
-{
-    internal readonly IStringLocalizer S;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="GarnishmentsPayCalculationStep"/> class.
-    /// </summary>
-    /// <param name="stringLocalizer">The string localizer.</param>
-    public GarnishmentsPayCalculationStep(IStringLocalizer<GarnishmentsPayCalculationStep> stringLocalizer)
-    {
-        S = stringLocalizer;
-    }
-
-    /// <summary>
-    /// The order of the step: after the deductions that are a percent of disposable earnings, before the net check.
-    /// </summary>
-    public const int StepOrder = PayCalculationOrder.Garnishments + 50;
-
-    /// <inheritdoc />
-    public int Order => StepOrder;
-
-    /// <inheritdoc />
-    public Task ExecuteAsync(PayCalculationContext context, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        var orders = context.Garnishments
-            .Where(order => order.AppliesOn(context.PayDate))
-            .OrderBy(order => order.Priority)
-            .ThenBy(order => order.ReceivedDate)
-            .ThenBy(order => order.CreatedUtc)
-            .ToList();
-
-        if (orders.Count == 0)
-        {
-            return Task.CompletedTask;
-        }
-
-        var disposable = Math.Max(0, context.Gross - context.Lines.Where(line => line.Type == PayLineType.Tax && line.Payer == PayLinePayer.Employee).Sum(line => line.Amount));
-        var weeks = 52m / PayCalculator.PeriodsPerYear(context.Schedule?.Frequency ?? PayFrequency.Biweekly);
-        var supportTaken = 0m;
-        var taken = 0m;
-
-        foreach (var order in orders)
-        {
-            if (context.Code(order.PayCodeId) is not { } code)
-            {
-                context.Warnings.Add(S["The garnishment {0} names a pay code that is not there: nothing was withheld.", order.CaseNumber ?? order.ItemId]);
-
-                continue;
-            }
-
-            var wanted = (order.Amount ?? 0) + (order.Percent is { } percent ? disposable * percent / 100m : 0);
-
-            if (order.Remaining is { } remaining)
-            {
-                wanted = Math.Min(wanted, remaining);
-            }
-
-            var limit = Limit(order, disposable, weeks, supportTaken, taken);
-            var amount = context.Round(Math.Max(0, Math.Min(wanted, Math.Min(limit, disposable - taken))));
-
-            if (amount < context.Round(wanted))
-            {
-                context.Warnings.Add(S["The garnishment {0} asked for {1} and was limited to {2}, the most its kind may take from this pay.", order.CaseNumber ?? code.Name, context.Round(wanted).ToString("0.00", CultureInfo.InvariantCulture), amount.ToString("0.00", CultureInfo.InvariantCulture)]);
-            }
-
-            if (amount <= 0)
-            {
-                continue;
-            }
-
-            context.Lines.Add(new PayStatementLine
-            {
-                Type = PayLineType.Deduction,
-                PayCodeId = code.ItemId,
-                Description = string.IsNullOrEmpty(order.CaseNumber) ? code.Name : $"{code.Name} {order.CaseNumber}",
-                Payer = PayLinePayer.Employee,
-                Amount = amount,
-                GarnishmentOrderId = order.ItemId,
-            });
-
-            taken += amount;
-
-            if (order.Type == GarnishmentType.Support)
-            {
-                supportTaken += amount;
-            }
-        }
-
-        return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// Gets the most an order may take from a pay, before the disposable earnings left.
-    /// </summary>
-    /// <param name="order">The order.</param>
-    /// <param name="disposable">The disposable earnings of the pay.</param>
-    /// <param name="weeks">The weeks of the pay period.</param>
-    /// <param name="supportTaken">What the support orders before it took.</param>
-    /// <param name="taken">What every order before it took.</param>
-    /// <returns>The limit.</returns>
-    public static decimal Limit(GarnishmentOrder order, decimal disposable, decimal weeks, decimal supportTaken, decimal taken)
-    {
-        ArgumentNullException.ThrowIfNull(order);
-
-        if (order.Type == GarnishmentType.Support)
-        {
-            return (disposable * (order.LimitPercent ?? 50m) / 100m) - supportTaken;
-        }
-
-        if (order.Type == GarnishmentType.Bankruptcy)
-        {
-            return disposable - taken;
-        }
-
-        // A levy takes what is left above its exempt amount, for a federal one always and for a state one that has one.
-        if (order.Type == GarnishmentType.FederalTaxLevy || (order.Type == GarnishmentType.StateTaxLevy && order.ExemptAmount is not null))
-        {
-            return disposable - taken - (order.ExemptAmount ?? 0);
-        }
-
-        var limit = order.LimitPercent is { } percent ? disposable * percent / 100m : disposable;
-
-        if (order.ProtectedWeeklyAmount is { } protectedWeekly)
-        {
-            limit = Math.Min(limit, disposable - (protectedWeekly * weeks));
-        }
-
-        return limit - taken;
     }
 }
 
@@ -1056,6 +922,9 @@ public static class GarnishmentsServiceCollectionExtensions
 
         services.TryAddScoped<GarnishmentOrderStore>();
         services.TryAddScoped<GarnishmentPayCodeSeeder>();
+        services.TryAddScoped<GarnishmentLimitStore>();
+        services.TryAddScoped<IGarnishmentLimitManager, GarnishmentLimitManager>();
+        services.TryAddScoped<ICatalogManager<GarnishmentLimit>>(serviceProvider => serviceProvider.GetRequiredService<IGarnishmentLimitManager>());
         services.TryAddScoped<IGarnishmentOrderManager, GarnishmentOrderManager>();
         services.TryAddScoped<ICatalogManager<GarnishmentOrder>>(serviceProvider => serviceProvider.GetRequiredService<IGarnishmentOrderManager>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, GarnishmentsPayCalculationStep>());

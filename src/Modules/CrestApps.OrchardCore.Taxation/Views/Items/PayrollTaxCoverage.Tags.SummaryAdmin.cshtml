@@ -1,0 +1,23 @@
+@model PayrollTaxCoverageRowViewModel
+@using System.Globalization
+
+@foreach (var tax in Model.Coverage.Taxes)
+{
+    var evidence = tax.Evidence switch
+    {
+        IncomeTaxEvidence.Entered => T["Entered from an official document"],
+        IncomeTaxEvidence.Compared => T["Compared with the agency's published amounts"],
+        IncomeTaxEvidence.Checked => T["Compared, and checked with other cases"],
+        IncomeTaxEvidence.Reviewed => T["Reviewed by a payroll professional"],
+        _ => T["Entered on this site"],
+    };
+
+    if (tax.MissingFrom is { } missing)
+    {
+        <span class="badge ta-badge fw-normal text-wrap text-break text-start" data-bs-toggle="tooltip" title="@(tax.IsOptional ? T["{0}: no rule from {1}. Only some employers owe it, so a pay run warns and goes on.", tax.Name ?? tax.TaxCode, missing.ToString("d", CultureInfo.CurrentCulture)] : T["{0}: no rule from {1}. A pay run stops until it has one.", tax.Name ?? tax.TaxCode, missing.ToString("d", CultureInfo.CurrentCulture)])"><i class="fa-solid @(tax.IsOptional ? "fa-circle-question text-warning" : "fa-circle-xmark text-danger") me-1" aria-hidden="true"></i>@tax.TaxCode<span class="visually-hidden"> @T["missing"]</span></span>
+    }
+    else
+    {
+        <span class="badge ta-badge fw-normal text-wrap text-break text-start" data-bs-toggle="tooltip" title="@(tax.IsVerified ? T["{0}. Verified on this site.", tax.Name ?? tax.TaxCode] : T["{0}. {1}.", tax.Name ?? tax.TaxCode, evidence.Value])"><i class="fa-solid @(tax.IsVerified || tax.Evidence >= IncomeTaxEvidence.Compared ? "fa-circle-check text-success" : "fa-circle-check text-secondary") me-1" aria-hidden="true"></i>@tax.TaxCode</span>
+    }
+}

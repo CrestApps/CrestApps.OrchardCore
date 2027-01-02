@@ -19,6 +19,12 @@ public sealed class TaxDeposit : CatalogItem, IModifiedUtcAwareModel
     /// <summary>Gets or sets the group of taxes (<see cref="TaxLiabilityGroups"/>).</summary>
     public string Group { get; set; } = TaxLiabilityGroups.Withholding;
 
+    /// <summary>
+    /// Gets or sets the code of the agency (<see cref="TaxAgency.Code"/>) when its taxes are a liability of their own, or
+    /// <see langword="null"/>.
+    /// </summary>
+    public string Agency { get; set; }
+
     /// <summary>Gets or sets the first day of the liability period paid.</summary>
     public DateOnly PeriodStart { get; set; }
 
@@ -61,6 +67,12 @@ public static class TaxLiabilityGroups
     /// and filed apart from the payroll taxes (Form 945 in the United States).
     /// </summary>
     public const string NonPayrollWithholding = "NonPayrollWithholding";
+
+    /// <summary>
+    /// The country's income tax and social insurance of farm workers, deposited and filed apart from those of other
+    /// employees (Form 943 in the United States).
+    /// </summary>
+    public const string FarmWithholding = "FarmWithholding";
 }
 
 /// <summary>
@@ -68,6 +80,9 @@ public static class TaxLiabilityGroups
 /// </summary>
 public static class DepositSchedules
 {
+    /// <summary>Gets every schedule.</summary>
+    public static IReadOnlyList<string> All { get; } = [Monthly, SemiWeekly, Quarterly, Annual, QuarterlyMidMonth, TwiceMonthly, FourTimesMonthly, Weekly, EarlyMonthly, EighthMonthly, WithinThreeDays, WithinFiveDays, Federal];
+
     /// <summary>By the 15th of the next month.</summary>
     public const string Monthly = "Monthly";
 
@@ -96,6 +111,36 @@ public static class DepositSchedules
     /// end, each by the third working day after it (a Canadian accelerated remitter, threshold 2).
     /// </summary>
     public const string FourTimesMonthly = "FourTimesMonthly";
+
+    /// <summary>
+    /// Every week, by the Wednesday after it (such as Connecticut's weekly remitters).
+    /// </summary>
+    public const string Weekly = "Weekly";
+
+    /// <summary>
+    /// Every month, by the 20th day after it (such as Indiana's early monthly filers).
+    /// </summary>
+    public const string EarlyMonthly = "EarlyMonthly";
+
+    /// <summary>
+    /// Eight times a month, within three working days (Delaware).
+    /// </summary>
+    public const string EighthMonthly = "EighthMonthly";
+
+    /// <summary>
+    /// Within three working days after the payroll that brings the taxes to the agency's amount.
+    /// </summary>
+    public const string WithinThreeDays = "WithinThreeDays";
+
+    /// <summary>
+    /// Within five working days after the payroll that brings the taxes to the agency's amount.
+    /// </summary>
+    public const string WithinFiveDays = "WithinFiveDays";
+
+    /// <summary>
+    /// With each federal deposit of the employer.
+    /// </summary>
+    public const string Federal = "Federal";
 }
 
 /// <summary>
@@ -113,6 +158,15 @@ public sealed class TaxLiabilityPeriod
     /// <summary>Gets or sets the group of taxes.</summary>
     public string Group { get; set; }
 
+    /// <summary>
+    /// Gets or sets the code of the agency (<see cref="TaxAgency.Code"/>) when its taxes are a liability of their own, or
+    /// <see langword="null"/> for the jurisdiction's own agency.
+    /// </summary>
+    public string Agency { get; set; }
+
+    /// <summary>Gets or sets the agency's name, or <see langword="null"/> when none is known.</summary>
+    public string AgencyName { get; set; }
+
     /// <summary>Gets or sets the deposit schedule the period follows.</summary>
     public string Schedule { get; set; }
 
@@ -122,8 +176,14 @@ public sealed class TaxLiabilityPeriod
     /// <summary>Gets or sets the last day.</summary>
     public DateOnly PeriodEnd { get; set; }
 
-    /// <summary>Gets or sets the day the deposit is due.</summary>
+    /// <summary>
+    /// Gets or sets the day the deposit is due. Meaningless when <see cref="Reason"/> is
+    /// <see cref="TaxDueReason.NoDueDate"/>.
+    /// </summary>
     public DateOnly DueDate { get; set; }
+
+    /// <summary>Gets or sets why the deposit is due that day when it isn't the schedule's ordinary day.</summary>
+    public TaxDueReason Reason { get; set; }
 
     /// <summary>Gets or sets the currency.</summary>
     public string Currency { get; set; }
@@ -147,7 +207,9 @@ public sealed class TaxLiabilityPeriod
 
     /// <summary>Gets a stable key of the period.</summary>
     public string Key
-        => $"{EmployerId}:{Jurisdiction}:{Group}:{PeriodStart:yyyyMMdd}";
+        => string.IsNullOrEmpty(Agency)
+            ? $"{EmployerId}:{Jurisdiction}:{Group}:{PeriodStart:yyyyMMdd}"
+            : $"{EmployerId}:{Jurisdiction}:{Group}:{Agency}:{PeriodStart:yyyyMMdd}";
 }
 
 /// <summary>
@@ -180,6 +242,21 @@ public sealed class PayrollFiling : CatalogItem, IModifiedUtcAwareModel
 
     /// <summary>Gets or sets the notes the form found, such as a person with no tax id.</summary>
     public IList<string> Notes { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the form's values that are set anew each year and had none for the filing's year, so an earlier
+    /// year's was used: the filing is marked as filed only once a person confirms them.
+    /// </summary>
+    public IList<PayrollFilingOldValue> OldValues { get; set; } = [];
+
+    /// <summary>Gets or sets the tables that go with the form, such as Form 940's Schedule A.</summary>
+    public IList<PayrollFilingSchedule> Schedules { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the amounts a person typed on the draft in place of what the form worked out: they are kept when the
+    /// draft is prepared again, and an amendment starts with them.
+    /// </summary>
+    public IList<PayrollFilingCorrection> Corrections { get; set; } = [];
 
     /// <summary>Gets or sets who prepared it last.</summary>
     public string PreparedBy { get; set; }
@@ -244,6 +321,12 @@ public sealed class PayrollFilingPerson
     public string TaxIdHint { get; set; }
 
     /// <summary>
+    /// Gets or sets the site's keyed hash of the whole tax id, which tells a corrected number from the filed one when
+    /// their last characters are the same. It is never exported.
+    /// </summary>
+    public string TaxIdHash { get; set; }
+
+    /// <summary>
     /// Gets or sets the jurisdiction the statement is for, when a person has one statement per jurisdiction, such as a
     /// T4 slip per province of employment (its box 10): stored when the filing is prepared, as statements said it then.
     /// </summary>
@@ -251,6 +334,14 @@ public sealed class PayrollFilingPerson
 
     /// <summary>Gets or sets the boxes.</summary>
     public Dictionary<string, decimal> Boxes { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets the boxes that hold a text, such as the occupation codes of a W-2's box 14b, by number.
+    /// </summary>
+    public Dictionary<string, string> Codes { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets or sets the numbers of the boxes a person should look at, because a check of the form failed.</summary>
+    public IList<string> ToCheck { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the amounts of each jurisdiction below the country on the statement, such as a W-2's state and local
@@ -268,6 +359,12 @@ public sealed class PayrollFilingJurisdictionAmount
     /// <summary>Gets or sets the jurisdiction, such as US-MI or US-MI-DETROIT.</summary>
     public string Jurisdiction { get; set; }
 
+    /// <summary>
+    /// Gets or sets the code of the place within a jurisdiction that has many, such as 0203 for an Ohio school district,
+    /// or <see langword="null"/>.
+    /// </summary>
+    public string LocalCode { get; set; }
+
     /// <summary>Gets or sets the name printed for a local jurisdiction, such as DETROIT (a W-2's box 20).</summary>
     public string Name { get; set; }
 
@@ -279,6 +376,12 @@ public sealed class PayrollFilingJurisdictionAmount
 
     /// <summary>Gets or sets the income tax withheld for the jurisdiction.</summary>
     public decimal Tax { get; set; }
+
+    /// <summary>
+    /// Gets or sets every tax the person paid the state, the income tax among them, for a state's file that asks for
+    /// more than the income tax; <see langword="null"/> on a filing prepared before they were kept, and on a local one.
+    /// </summary>
+    public IList<PayrollFilingTaxAmount> Taxes { get; set; }
 
     /// <summary>
     /// Gets a value indicating whether the jurisdiction is local (a county, a city, a school district): it has a region

@@ -1,0 +1,256 @@
+{
+  "name": "PayrollTaxFormsUSRI",
+  "displayName": "Payroll tax forms: Rhode Island",
+  "description": "Adds the payroll returns of Rhode Island to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-RI-941",
+          "DisplayName": "Rhode Island Form RI-941 (quarter)",
+          "Description": "Employer's Quarterly Tax Return and Reconciliation. Lines from: Rhode Island Division of Taxation, Form RI-941, Employer's Quarterly Tax Return and Reconciliation, Revised 10/2020.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-RI",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: The last day of the month after the quarter. Electronic filing: Required for weekly payers, for monthly payers of $200 or more a month, and for others with $5,000 of all state taxes a year or gross income above $100,000.",
+          "FilingUrl": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2022-03/941-quarterly-return_w.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "Month.1",
+              "Label": "Month.1 Tax withheld in month 1 of the quarter",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(1, 'US-RI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Month.2",
+              "Label": "Month.2 Tax withheld in month 2 of the quarter",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(2, 'US-RI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Month.3",
+              "Label": "Month.3 Tax withheld in month 3 of the quarter",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(3, 'US-RI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1",
+              "Label": "1 State income tax withheld from wages, tips, and other compensation for this quarter",
+              "Level": "Filing",
+              "Formula": "[Month.1] + [Month.2] + [Month.3]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 State income tax withholding payments made to the RI Division of Taxation to date for this quarter",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-RI', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 State income tax withholding amount due and paid with this return",
+              "Level": "Filing",
+              "Formula": "[1] - [2]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Number of employees who received wages, tips, and other compensation for this quarter",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-RI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Total amount of wages, tips, and other compensation for this quarter",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-RI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-RI",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "US-RI-W3",
+          "DisplayName": "Rhode Island Form RI W-3 (year)",
+          "Description": "Reconciliation return for the W-2s. Lines from: Rhode Island Division of Taxation, Withholding Tax Filing and Transmittal Requirements, 12/30/2025.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-RI",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31. Electronic filing: Required when the federal W-2s must be electronic; the template is for ten or more employers.",
+          "FilingUrl": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-01/Withholding%20Filing%20Requirements_12302025.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "Q1",
+              "Label": "Q1 Tax withheld in quarter 1",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(1, 'US-RI-SIT') + MONTHTAX(2, 'US-RI-SIT') + MONTHTAX(3, 'US-RI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q2",
+              "Label": "Q2 Tax withheld in quarter 2",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(4, 'US-RI-SIT') + MONTHTAX(5, 'US-RI-SIT') + MONTHTAX(6, 'US-RI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q3",
+              "Label": "Q3 Tax withheld in quarter 3",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(7, 'US-RI-SIT') + MONTHTAX(8, 'US-RI-SIT') + MONTHTAX(9, 'US-RI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q4",
+              "Label": "Q4 Tax withheld in quarter 4",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(10, 'US-RI-SIT') + MONTHTAX(11, 'US-RI-SIT') + MONTHTAX(12, 'US-RI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6",
+              "Label": "6 Total Tax Withheld",
+              "Level": "Filing",
+              "Formula": "[Q1] + [Q2] + [Q3] + [Q4]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7",
+              "Label": "7 Total Payments",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-RI', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8",
+              "Label": "8 Amount Due",
+              "Level": "Filing",
+              "Formula": "[6] - [7]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "9",
+              "Label": "9 Total Wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-RI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "10",
+              "Label": "10 W2 Count",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-RI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-RI",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

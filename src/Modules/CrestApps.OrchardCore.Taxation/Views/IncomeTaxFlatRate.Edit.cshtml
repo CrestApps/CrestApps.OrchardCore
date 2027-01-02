@@ -9,11 +9,26 @@
                 <span asp-validation-for="Rate" class="text-danger"></span>
             </div>
         </div>
-        <div class="form-check">
-            <input asp-for="PayerRate" type="checkbox" class="form-check-input" />
-            <label asp-for="PayerRate" class="form-check-label">@T["Each payer has its own rate"]</label>
-            <span class="hint dashed">@T["The agency gives each payer a rate for this tax, such as an unemployment insurance rate. Payers keep their own rate by the tax code, such as under an employer's 'Assigned rates'; the rate above applies to a payer without one."]</span>
-        </div>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="PayerValue">
+    <label asp-for="PayerValue" class="ocat-label">@T["Each payer's own"]</label>
+    <div class="ocat-end">
+        <select asp-for="PayerValue" class="form-select">
+            <option value="">@T["Nothing: the rule applies as it is"]</option>
+            <option value="Rate">@T["Rate, given by the agency"]</option>
+            <option value="PaidShare">@T["Part of the employee's tax the payer pays"]</option>
+        </select>
+        <span asp-validation-for="PayerValue" class="text-danger"></span>
+        <span class="hint">@T["Payers keep their own by the tax code, such as under an employer's 'Assigned rates'. The rate above applies to a payer without one; with no rate above, its pay runs stop until it has one."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="NewPayerValue">
+    <label asp-for="NewPayerValue" class="ocat-label">@T["A new payer's rate (%)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="NewPayerValue" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="NewPayerValue" class="text-danger"></span>
+        <span class="hint">@T["Only shown where payers enter their own rate, such as the usual rate of a new employer. Nothing is worked out with it."]</span>
     </div>
 </div>
 <div class="ocat-limited-wrapper" asp-validation-class-for="WageBase">
@@ -48,11 +63,71 @@
         <span class="hint">@T["The most tax taken in a calendar year, such as a contribution's maximum; empty for no limit. Amounts take a dot for decimals."]</span>
     </div>
 </div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaximumSharedWith">
+    <label asp-for="MaximumSharedWith" class="ocat-label">@T["Taxes that share the maximum"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaximumSharedWith" class="form-control text-uppercase" placeholder="CA-QC-QPP" />
+        <span asp-validation-for="MaximumSharedWith" class="text-danger"></span>
+        <span class="hint">@T["The tax codes, apart by commas, of taxes on the same earnings that count toward the yearly maximum, each at this rule's rate, such as the Quebec Pension Plan for the CPP of a person who moved in the year. Empty for none."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end">
+        <div class="form-check">
+            <input asp-for="ProratedByMonths" type="checkbox" class="form-check-input" />
+            <label asp-for="ProratedByMonths" class="form-check-label">@T["Owed for some months of a year"]</label>
+            <span class="hint dashed">@T["A person can start or stop paying it in a year: the maximum and the threshold are then for the months between the dates on their certificate, and nothing is taken outside them."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ThresholdIncomeOf">
+    <label asp-for="ThresholdIncomeOf" class="ocat-label">@T["Income counted for the threshold"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ThresholdIncomeOf" class="form-control text-uppercase" placeholder="CA-CPP, CA-QC-QPP" />
+        <span asp-validation-for="ThresholdIncomeOf" class="text-danger"></span>
+        <span class="hint">@T["For a person who owes it for some months only: the tax codes, apart by commas, whose income of the year counts toward the wage threshold. Empty to count all of the year's income."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="WeeklyMaximum">
+    <label asp-for="WeeklyMaximum" class="ocat-label">@T["Weekly maximum"]</label>
+    <div class="ocat-limited">
+        <input asp-for="WeeklyMaximum" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="WeeklyMaximum" class="text-danger"></span>
+        <span class="hint">@T["The most tax for a week, times the weeks of the pay period, such as New York's disability contribution; empty for no limit."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="PaymentThreshold">
+    <label asp-for="PaymentThreshold" class="ocat-label">@T["Year's payments before it starts"]</label>
+    <div class="ocat-limited">
+        <input asp-for="PaymentThreshold" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="PaymentThreshold" class="text-danger"></span>
+        <span class="hint">@T["Nothing is taken while a person's payments of the calendar year are under it; the payment that reaches it is taxed in full, such as backup withholding. Empty to tax from the first payment."]</span>
+    </div>
+</div>
 <div class="ocat-limited-wrapper" asp-validation-class-for="ExemptionAllowance">
     <label asp-for="ExemptionAllowance" class="ocat-label">@T["Each exemption"]</label>
     <div class="ocat-limited">
         <input asp-for="ExemptionAllowance" class="form-control" inputmode="decimal" placeholder="600" />
         <span asp-validation-for="ExemptionAllowance" class="text-danger"></span>
         <span class="hint">@T["What each exemption on the person's election (of this jurisdiction or the one the rule reads its election from) lowers a year's income by, such as a city's 600; empty for none."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="ResidentCredit" class="ocat-label">@T["Residents who work in another state or city"]</label>
+    <div class="ocat-end">
+        <select asp-for="ResidentCredit" class="form-select">
+            <option value="None">@T["Withhold in full"]</option>
+            <option value="Difference">@T["Withhold what is left after the other place's tax"]</option>
+            <option value="NotWithheld">@T["Don't withhold on wages the other place taxes"]</option>
+        </select>
+        <span class="hint">@T["What the state a person lives in does with wages the state they work in withholds from too, or a city with another city of its state, as its employer guide says."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ResidentCreditMaximumShare">
+    <label asp-for="ResidentCreditMaximumShare" class="ocat-label">@T["Most the other place's tax takes off (%)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ResidentCreditMaximumShare" class="form-control" inputmode="decimal" placeholder="50" />
+        <span asp-validation-for="ResidentCreditMaximumShare" class="text-danger"></span>
+        <span class="hint">@T["When what is left after the other place's tax is withheld: the most of this tax it takes off, such as half in Michigan's cities; empty for all of it."]</span>
     </div>
 </div>

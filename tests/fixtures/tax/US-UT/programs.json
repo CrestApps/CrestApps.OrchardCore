@@ -1,0 +1,88 @@
+{
+  "jurisdiction": "US-UT",
+  "sources": [
+    {
+      "id": "us-ut-advisor-2026",
+      "agency": "Utah Department of Workforce Services, Unemployment Insurance",
+      "title": "Employer Advisor: Understanding Unemployment Insurance",
+      "edition": "Summer 2026",
+      "url": "https://jobs.utah.gov/ui/employer/Public/Empadv/Summer_2026.pdf",
+      "sha256": "6bc352959097b74d89bf88fd416a15aaacf70b9368cac10ccc38666a809e2e5f",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ut-excess-2026",
+      "agency": "Utah Department of Workforce Services, Unemployment Insurance",
+      "title": "Calculating excess wages",
+      "edition": "2026",
+      "url": "https://jobs.utah.gov/ui/employer/Public/Questions/ExcessWages.aspx",
+      "sha256": "bc3d88f964e17487ef9511de84d6fbacbfd8eb78c348ff297e596480a6e34e27",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ut-rates-2027",
+      "agency": "Utah Department of Workforce Services, Unemployment Insurance",
+      "title": "Tax rates",
+      "edition": "2027",
+      "url": "https://jobs.utah.gov/ui/employer/public/Questions/TaxRates.aspx",
+      "sha256": "324f103df1cc23c5fdeeae029a2f27d1a1c276e93eee62ce18aa3b26e8136598",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    }
+  ],
+  "gaps": [
+    "The new employer rates by industry are not published; the employer gets the rate on its notice.",
+    "The 2026 social cost and reserve factor: the rates page now shows 2027 only.",
+    "The wage file layout was not read."
+  ],
+  "unemployment": {
+    "agency": "Utah Department of Workforce Services",
+    "years": {
+      "2026": {
+        "wageBase": 50700,
+        "source": "us-ut-excess-2026",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "Assigned by industry; no table is published."
+      },
+      "2027": {
+        "wageBase": 52700,
+        "source": "us-ut-rates-2027",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "Assigned by the two-year average benefit ratio of the industry; no table is published. New out-of-state contractors: 7.1%. Overall rates run from 0.1% to 7.1%: benefit ratio x reserve factor 1.10 + social cost."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Social cost",
+        "code": "SOCIAL",
+        "rate": 0.001,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-ut-rates-2027",
+        "includedInNewEmployerRate": true,
+        "years": {
+          "2026": null,
+          "2027": 0.001
+        },
+        "note": "A part of the overall rate, not an extra amount. The 2026 figure was not found."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "A wage file can be uploaded on the agency's site. The layout was not read.",
+    "source": ""
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "jurisdiction": "US-LA",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-la-l1i-2027",
+      "agency": "Louisiana Department of Revenue",
+      "title": "R-1201i, Instructions for Employer's Return of Louisiana Withholding Tax (Form L-1)",
+      "edition": "R-1201i (1/27)",
+      "url": "https://dam.ldr.la.gov/taxforms/1201i-1-27.pdf",
+      "sha256": "92e121a4d59d131c9f3b21774c8870544368a8d524a7813c76cb4122d9d32f02",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-l3-2024",
+      "agency": "Louisiana Department of Revenue",
+      "title": "R-1203, Form L-3, Transmittal of Withholding Tax Statements, 2024",
+      "edition": "R-1203 WEB (1/24)",
+      "url": "https://dam.ldr.la.gov/taxforms/1203%20WEB(1_24)%20F.pdf",
+      "sha256": "97cfc94a05ee96bb6dc7d1323d1130f8f4223ef21ed52afbc479404cf1ace502",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2024-01-01",
+      "effectiveTo": "2024-12-31"
+    }
+  ],
+  "returns": [
+    {
+      "form": "L-1",
+      "title": "Employer's Return of Louisiana Withholding Tax",
+      "kind": "withholding",
+      "edition": "R-1201i (1/27)",
+      "period": "quarterly",
+      "whoFiles": "Every employer that withheld or must withhold Louisiana tax, even when nothing was withheld",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter; the next business day on a weekend or holiday",
+        "dates": {
+          "2027Q1": "2027-04-30",
+          "2027Q2": "2027-08-02",
+          "2027Q3": "2027-11-01",
+          "2027Q4": "2028-01-31"
+        }
+      },
+      "electronic": "Required from January 1, 2026, unless exempted; else a penalty of $100 or 5% of the tax, whichever is more",
+      "linesFrom": "Instructions only; the letters are ours. The form is filed in LaTAP",
+      "lines": [
+        {
+          "number": "A",
+          "label": "Tax withheld, for each month of the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B",
+          "label": "Total tax withheld for the quarter",
+          "enter": "",
+          "calculation": "Sum of the months",
+          "page": 1
+        },
+        {
+          "number": "C",
+          "label": "Total tax remitted during the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "D",
+          "label": "Amount due",
+          "enter": "",
+          "calculation": "B - C, when B is more",
+          "page": 1
+        },
+        {
+          "number": "E",
+          "label": "Overpayment",
+          "enter": "",
+          "calculation": "C - B, when C is more",
+          "page": 1
+        },
+        {
+          "number": "F",
+          "label": "Final date wages were paid",
+          "enter": "Closed businesses",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The form with its own line numbers was not found"
+      ],
+      "cites": [
+        {
+          "source": "us-la-l1i-2027",
+          "page": 1,
+          "what": "instructions"
+        }
+      ]
+    },
+    {
+      "form": "L-3",
+      "title": "Transmittal of Withholding Tax Statements",
+      "kind": "reconciliation",
+      "edition": "2024, R-1203 (1/24)",
+      "period": "yearly",
+      "whoFiles": "Every employer, with the W-2s, W-2Gs and 1099s",
+      "dueDate": {
+        "rule": "January 31, or 30 days after the last payment of wages",
+        "dates": null
+      },
+      "electronic": "Required from 50 W-2s in this edition",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "Quarters",
+          "label": "First to fourth quarter and total",
+          "enter": "Three columns: wages and payments per information returns; withholding per information returns; withholding per Form L-1",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Number of W-2, W-2G and 1099 forms",
+          "label": "Three numbers and the total",
+          "enter": "",
+          "calculation": "Sum",
+          "page": 1
+        },
+        {
+          "number": "Schedule",
+          "label": "Social Security number, Louisiana wages and tax for each statement",
+          "enter": "",
+          "calculation": null,
+          "page": 3
+        }
+      ],
+      "rules": [
+        "When a quarter does not match, an amended Form L-1 is filed for it; no payment with the transmittal [p. 1, 2]"
+      ],
+      "gaps": [
+        "The editions for 2025 and 2026 were not found on the department's list; compare the electronic threshold with w2-states.json"
+      ],
+      "cites": [
+        {
+          "source": "us-la-l3-2024",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-la-l3-2024",
+          "page": 2,
+          "what": "instructions"
+        },
+        {
+          "source": "us-la-l3-2024",
+          "page": 3,
+          "what": "schedule"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment contribution return was not searched"
+  ]
+}

@@ -1,9 +1,20 @@
 @model PayProfileElectionsViewModel
 @using System.Globalization
-@using OrchardCore.Localization
-@using Microsoft.Extensions.Localization
 @inject OrchardCore.Modules.ILocalClock LocalClock
-@inject Microsoft.Extensions.Localization.IStringLocalizerFactory LocalizerFactory
+
+@foreach (var (jurisdiction, lastDay, ended) in Model.EndingExemptions)
+{
+    <div class="alert alert-warning">
+        @if (ended)
+        {
+            @T["The claim to be exempt from {0} withholding ended on {1}. Tax is withheld until there is a new form.", jurisdiction, lastDay.ToString("d", CultureInfo.CurrentCulture)]
+        }
+        else
+        {
+            @T["The claim to be exempt from {0} withholding ends on {1}. Ask for a new form before then.", jurisdiction, lastDay.ToString("d", CultureInfo.CurrentCulture)]
+        }
+    </div>
+}
 
 @if (Model.History.Count == 0)
 {
@@ -18,20 +29,26 @@ else
                     <th scope="col">@T["Jurisdiction"]</th>
                     <th scope="col">@T["From"]</th>
                     <th scope="col">@T["Election"]</th>
-                    <th scope="col">@T["Entered"]</th>
+                    <th scope="col" class="d-none d-md-table-cell">@T["Entered"]</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var election in Model.History)
+                @foreach (var (election, text) in Model.History)
                 {
+                    var entered = (election.EnteredUtc == default ? string.Empty : (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(election.EnteredUtc, DateTimeKind.Utc))).DateTime.ToString("g", CultureInfo.CurrentCulture) + " ") + election.EnteredBy;
+
                     <tr>
                         <td>@election.Jurisdiction</td>
                         <td>@election.EffectiveFrom.ToString("d", CultureInfo.CurrentCulture)</td>
-                        <td>@string.Join(" · ", election.Values.Select(value => $"{(Model.FieldLabels.TryGetValue(value.Key, out var fieldLabel) ? fieldLabel : value.Key)}: {(value.Value switch { "true" => T["Yes"].Value, "false" => T["No"].Value, _ => value.Value })}"))</td>
-                        <td class="small text-muted">@if (election.EnteredUtc != default)
-                        {
-                            @((await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(election.EnteredUtc, DateTimeKind.Utc))).DateTime.ToString("g", CultureInfo.CurrentCulture))
-                        } @election.EnteredBy</td>
+                        <td class="text-break">
+                            @text
+                            @* A phone has no room for the column. *@
+                            @if (!string.IsNullOrWhiteSpace(entered))
+                            {
+                                <div class="d-md-none small text-body-secondary">@T["Entered {0}", entered]</div>
+                            }
+                        </td>
+                        <td class="d-none d-md-table-cell small text-muted">@entered</td>
                     </tr>
                 }
             </tbody>

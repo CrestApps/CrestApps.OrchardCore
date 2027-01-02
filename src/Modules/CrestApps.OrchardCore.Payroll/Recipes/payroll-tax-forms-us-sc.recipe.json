@@ -1,0 +1,298 @@
+{
+  "name": "PayrollTaxFormsUSSC",
+  "displayName": "Payroll tax forms: South Carolina",
+  "description": "Adds the payroll returns of South Carolina to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-SC-WH1605",
+          "DisplayName": "South Carolina Form WH-1605 (quarter)",
+          "Description": "SC Withholding Quarterly Tax Return. Lines from: South Carolina Department of Revenue, WH-1605, SC Withholding Quarterly Tax Return, Rev. 8/29/23, instructions Rev. 1/9/24.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-SC",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: April 30, July 31 and October 31. For the first three quarters only: the fourth quarter goes on Form WH-1606. Type these lines when they apply, because the records can't tell them: 5.",
+          "FilingUrl": "https://dor.sc.gov/sites/dor/files/forms/WH1605.pdf",
+          "Checks": [
+            {
+              "Condition": "FILINGQUARTER() < 4",
+              "Note": "Form WH-1605 is never used for the fourth quarter: file Form WH-1606.",
+              "PerRecipient": false,
+              "Field": null
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 Quarterly SC income tax withheld from all sources",
+              "Level": "Filing",
+              "Formula": "TAX('US-SC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Quarterly SC income tax deposits or payments previously made",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-SC', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Refund",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [2] - [1])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Tax due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [1] - [2])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Penalty and interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "6",
+              "Label": "6 Total SC income tax, penalty and interest due",
+              "Level": "Filing",
+              "Formula": "[4] + [5]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-SC",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null,
+              "Quarters": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "Name": "US-SC-WH1606",
+          "DisplayName": "South Carolina Form WH-1606 (year)",
+          "Description": "SC Withholding Fourth Quarter and Annual Reconciliation Return. Lines from: South Carolina Department of Revenue, WH-1606, SC Withholding Fourth Quarter and Annual Reconciliation Return, Rev. 8/29/23, instructions Rev. 1/4/24.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-SC",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31 of the following year. Type these lines when they apply, because the records can't tell them: 5.",
+          "FilingUrl": "https://dor.sc.gov/sites/dor/files/forms/WH1606.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 4th quarter SC income tax withheld from all sources",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(10, 'US-SC-SIT') + MONTHTAX(11, 'US-SC-SIT') + MONTHTAX(12, 'US-SC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 4th quarter SC income tax deposits or payments previously made",
+              "Level": "Filing",
+              "Formula": "MONTHDEPOSITS(10, 'US-SC', 'Withholding') + MONTHDEPOSITS(11, 'US-SC', 'Withholding') + MONTHDEPOSITS(12, 'US-SC', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Refund",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [2] - [1])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Tax due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [1] - [2])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Penalty and interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "6",
+              "Label": "6 Total SC income tax, penalty and interest due",
+              "Level": "Filing",
+              "Formula": "[4] + [5]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7.1",
+              "Label": "7.1 South Carolina tax withheld in quarter 1",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(1, 'US-SC-SIT') + MONTHTAX(2, 'US-SC-SIT') + MONTHTAX(3, 'US-SC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7.2",
+              "Label": "7.2 South Carolina tax withheld in quarter 2",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(4, 'US-SC-SIT') + MONTHTAX(5, 'US-SC-SIT') + MONTHTAX(6, 'US-SC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7.3",
+              "Label": "7.3 South Carolina tax withheld in quarter 3",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(7, 'US-SC-SIT') + MONTHTAX(8, 'US-SC-SIT') + MONTHTAX(9, 'US-SC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7.4",
+              "Label": "7.4 South Carolina tax withheld in quarter 4",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(10, 'US-SC-SIT') + MONTHTAX(11, 'US-SC-SIT') + MONTHTAX(12, 'US-SC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7",
+              "Label": "7 South Carolina tax withheld by quarter, total",
+              "Level": "Filing",
+              "Formula": "[7.1] + [7.2] + [7.3] + [7.4]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8",
+              "Label": "8 Total SC income tax withheld from all quarters reported from W-2s, W-2Gs and 1099s",
+              "Level": "Filing",
+              "Formula": "TAX('US-SC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "9",
+              "Label": "9 Total SC income from W-2s, W-2Gs and 1099s",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-SC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "10",
+              "Label": "10 Number of W-2s, W-2Gs and 1099s submitted",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-SC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-SC",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

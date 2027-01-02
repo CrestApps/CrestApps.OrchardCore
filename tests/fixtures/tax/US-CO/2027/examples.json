@@ -1,0 +1,167 @@
+[
+  {
+    "page": 1,
+    "text": "DR 1098 calculator: $400 weekly, W-4 Single",
+    "period": "weekly",
+    "wages": 400,
+    "certificate": {},
+    "federalForm": {
+      "FormYear": "2020",
+      "FilingStatus": "Single"
+    },
+    "expected": 10.89
+  },
+  {
+    "page": 1,
+    "text": "DR 1098 calculator: $100 weekly, W-4 Single",
+    "period": "weekly",
+    "wages": 100,
+    "certificate": {},
+    "federalForm": {
+      "FormYear": "2020",
+      "FilingStatus": "Single"
+    },
+    "expected": 0.0
+  },
+  {
+    "page": 1,
+    "text": "DR 1098 calculator: $2,000 biweekly, W-4 MarriedFilingJointly",
+    "period": "biweekly",
+    "wages": 2000,
+    "certificate": {},
+    "federalForm": {
+      "FormYear": "2020",
+      "FilingStatus": "MarriedFilingJointly"
+    },
+    "expected": 61.42
+  },
+  {
+    "page": 1,
+    "text": "DR 1098 calculator: $2,000 biweekly, W-4 HeadOfHousehold",
+    "period": "biweekly",
+    "wages": 2000,
+    "certificate": {},
+    "federalForm": {
+      "FormYear": "2020",
+      "FilingStatus": "HeadOfHousehold"
+    },
+    "expected": 65.46
+  },
+  {
+    "page": 1,
+    "text": "DR 1098 calculator: $4,500 semimonthly, W-4 Single",
+    "period": "semimonthly",
+    "wages": 4500,
+    "certificate": {},
+    "federalForm": {
+      "FormYear": "2020",
+      "FilingStatus": "Single"
+    },
+    "expected": 174.38
+  },
+  {
+    "page": 1,
+    "text": "DR 1098 calculator: $12,000 monthly, W-4 MarriedFilingJointly",
+    "period": "monthly",
+    "wages": 12000,
+    "certificate": {},
+    "federalForm": {
+      "FormYear": "2020",
+      "FilingStatus": "MarriedFilingJointly"
+    },
+    "expected": 460.58
+  },
+  {
+    "page": 1,
+    "text": "DR 1098 calculator: $2,000 biweekly, W-4 Single, DR 0004",
+    "period": "biweekly",
+    "wages": 2000,
+    "certificate": {
+      "DeductionAmount": 0
+    },
+    "federalForm": {
+      "FormYear": "2020",
+      "FilingStatus": "Single"
+    },
+    "expected": 79.19
+  },
+  {
+    "page": 1,
+    "text": "DR 1098 calculator: $2,000 biweekly, W-4 Single, DR 0004",
+    "period": "biweekly",
+    "wages": 2000,
+    "certificate": {
+      "DeductionAmount": 14500,
+      "CreditAmount": 600,
+      "ExtraWithholding": 25
+    },
+    "federalForm": {
+      "FormYear": "2020",
+      "FilingStatus": "Single"
+    },
+    "expected": 57.69
+  },
+  {
+    "page": 1,
+    "text": "DR 1098 calculator: $500 weekly, W-4 Single, DR 0004",
+    "period": "weekly",
+    "wages": 500,
+    "certificate": {
+      "DeductionAmount": 14500,
+      "CreditAmount": 1200
+    },
+    "federalForm": {
+      "FormYear": "2020",
+      "FilingStatus": "Single"
+    },
+    "expected": 0.0
+  },
+  {
+    "page": 1,
+    "text": "DR 1098 calculator: $60,000 monthly, W-4 Single",
+    "period": "monthly",
+    "wages": 60000,
+    "certificate": {},
+    "federalForm": {
+      "FormYear": "2020",
+      "FilingStatus": "Single"
+    },
+    "expected": 3129.0
+  },
+  {
+    "page": 1,
+    "text": "DR 1098 calculator: $80,000 monthly, W-4 HeadOfHousehold",
+    "period": "monthly",
+    "wages": 80000,
+    "certificate": {},
+    "federalForm": {
+      "FormYear": "2020",
+      "FilingStatus": "HeadOfHousehold"
+    },
+    "expected": 4674.46
+  },
+  {
+    "page": 1,
+    "text": "DR 1098 calculator: $50,000 semimonthly, W-4 MarriedFilingJointly",
+    "period": "semimonthly",
+    "wages": 50000,
+    "certificate": {},
+    "federalForm": {
+      "FormYear": "2020",
+      "FilingStatus": "MarriedFilingJointly"
+    },
+    "expected": 3158.38
+  },
+  {
+    "page": 1,
+    "text": "DR 1098 calculator: $350 daily, W-4 Single",
+    "period": "daily",
+    "wages": 350,
+    "certificate": {},
+    "federalForm": {
+      "FormYear": "2020",
+      "FilingStatus": "Single"
+    },
+    "expected": 13.33
+  }
+]

@@ -66,3 +66,24 @@
         </div>
     </div>
 }
+@if (Model.ShowCreditedTaxCodes)
+{
+    <div class="ocat-limited-wrapper">
+        <label asp-for="CreditedTaxCodes" class="ocat-label">@T["Lowered by the taxes"]</label>
+        <div class="ocat-limited">
+            <input asp-for="CreditedTaxCodes" class="form-control text-uppercase" placeholder="US-MP-WST" />
+            <span class="hint">@T["The codes, separated by commas, of the employee's taxes of the same pay taken off this tax, such as the wage and salary tax of the Northern Mariana Islands; empty for none."]</span>
+        </div>
+    </div>
+}
+<div class="ocat-wrapper">
+    <label asp-for="ResidentCredit" class="ocat-label">@T["Residents who work in another state"]</label>
+    <div class="ocat-end">
+        <select asp-for="ResidentCredit" class="form-select">
+            <option value="None">@T["Withhold in full"]</option>
+            <option value="Difference">@T["Withhold what is left after the other state's tax"]</option>
+            <option value="NotWithheld">@T["Don't withhold on wages the other state taxes"]</option>
+        </select>
+        <span class="hint">@T["What the state a person lives in does with wages the state they work in withholds from too, as its employer guide says."]</span>
+    </div>
+</div>

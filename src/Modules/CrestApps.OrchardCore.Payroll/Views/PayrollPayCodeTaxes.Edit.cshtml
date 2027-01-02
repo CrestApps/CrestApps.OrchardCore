@@ -34,6 +34,47 @@
     </table>
 </div>
 
+<div class="ocat-wrapper" asp-validation-class-for="StateTreatments">
+    <label class="ocat-label">@T["States that differ"]</label>
+    <div class="ocat-end">
+        @foreach (var difference in Model.ShippedStateTreatments)
+        {
+            <div class="small" data-shipped-state-treatment="@difference.TreatmentKey()">
+                <i class="fa-solid fa-circle-info text-info me-1" aria-hidden="true"></i>@(difference.Treatment == PayCodeTaxTreatment.Taxed ? T["{0} taxes it ({1}).", difference.Jurisdiction, Model.CategoryName(difference.Category)] : T["{0} doesn't tax it ({1}).", difference.Jurisdiction, Model.CategoryName(difference.Category)])
+            </div>
+        }
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-1">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["State"]</th>
+                        <th scope="col">@T["Tax"]</th>
+                        <th scope="col">@T["Treatment"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.StateTreatments.Count; i++)
+                    {
+                        <tr>
+                            <td><input asp-for="StateTreatments[i].Jurisdiction" class="form-control form-control-sm" placeholder="US-PA" maxlength="40" aria-label="@T["State"]" /></td>
+                            <td><select asp-for="StateTreatments[i].Category" asp-items="@(new SelectList(Model.Categories, "Value", "Text", Model.StateTreatments[i].Category))" class="form-select form-select-sm" aria-label="@T["Tax"]"></select></td>
+                            <td>
+                                <select asp-for="StateTreatments[i].Treatment" class="form-select form-select-sm" aria-label="@T["Treatment"]">
+                                    <option value="">@T["Choose"]</option>
+                                    <option value="Taxed">@T["Taxed"]</option>
+                                    <option value="Exempt">@T["Not taxed"]</option>
+                                </select>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <span asp-validation-for="StateTreatments" class="text-danger"></span>
+        <span class="hint">@T["Only the states whose rule isn't the one above, such as Pennsylvania, which taxes a deferral to a 401(k) plan. Empty the state and the treatment to remove a row."]</span>
+    </div>
+</div>
+
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
         <div class="form-check">

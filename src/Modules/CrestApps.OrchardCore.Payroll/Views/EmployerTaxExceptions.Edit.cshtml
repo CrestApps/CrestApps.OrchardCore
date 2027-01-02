@@ -1,0 +1,49 @@
+@model EmployerViewModel
+@using System.Globalization
+
+@{
+    var prefix = Html.NameFor(m => m.TaxExceptions).ToString();
+    var templateRow = new EmployerTaxExceptionRowEditor(prefix, "__KEY__", new EmployerTaxExceptionRow(), Model);
+}
+
+<div data-repeater>
+    <p class="hint">@T["A pay run stops when a tax the company may owe wasn't calculated. If someone else calculates and pays the tax, such as an outside payroll provider, record it here with a last day. Until then the run shows a warning instead."]</p>
+    <span asp-validation-for="TaxExceptions" class="text-danger"></span>
+
+    <div class="table-responsive position-relative" data-repeater-table @(Model.TaxExceptions.Count == 0 ? "hidden" : null)>
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th scope="col" style="min-width: 11rem">@T["Jurisdiction"]</th>
+                    <th scope="col" style="min-width: 10rem">@T["Tax code"]</th>
+                    <th scope="col" style="min-width: 14rem">@T["Who calculates it and why"]</th>
+                    <th scope="col" style="min-width: 10rem">@T["Last pay date"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.TaxExceptions.Count; i++)
+                {
+                    <partial name="_EmployerTaxExceptionRow" model="new EmployerTaxExceptionRowEditor(prefix, i.ToString(CultureInfo.InvariantCulture), Model.TaxExceptions[i], Model)" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty @(Model.TaxExceptions.Count == 0 ? null : "hidden")>@T["Every tax is calculated here."]</p>
+
+    <template data-repeater-template>
+        <partial name="_EmployerTaxExceptionRow" model="templateRow" />
+    </template>
+
+    <datalist id="@Html.IdFor(m => m.TaxCodeOptions)">
+        @foreach (var code in Model.TaxCodeOptions)
+        {
+            <option value="@code"></option>
+        }
+    </datalist>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add exception"]</button>
+    <p class="hint mb-0 mt-2">@T["An exception covers the jurisdiction it names only, not the cities in it. Leave the tax code empty for all of its taxes."]</p>
+</div>
+
+<partial name="_PayrollRowRepeater" />

@@ -1,0 +1,571 @@
+{
+  "jurisdiction": "US-OR",
+  "status": "partial",
+  "gaps": [
+    "Metro and Multnomah: the 2027 employer handbooks are not published (404 on 2026-12-30), so the 2027 deductions of the formula are not confirmed",
+    "Multnomah: the year of the 0.8% increase differs between official pages (2028 on the county page and the Portland personal tax page, 2027 on the Portland employer page, 2026 in the code text of 2023); 2028 is recorded",
+    "The handbook of Multnomah County is a docx without page numbers; every citation says page 1",
+    "TriMet and Lane transit taxes are in US-OR/programs.json, not here",
+    "Eugene: the chart of July 1, 2027 is not published yet, so the employee part ends on June 30, 2027. Overtime pay counts toward the amount the exemption goes by, although the city leaves it out. An employer with two or fewer employees settles its reduced rate on the fourth-quarter return itself."
+  ],
+  "sources": [
+    {
+      "id": "us-or-metro-shs-handbook-2026",
+      "agency": "Metro (Oregon)",
+      "title": "Metro Supportive Housing Services Income Tax: Employer Withholding Requirements",
+      "edition": "2026, updated 12/30/25",
+      "url": "https://www.oregonmetro.gov/sites/default/files/2026-01/metro-employer-handbook-2026.pdf",
+      "sha256": "d2652373d8419f5ccb185c7e186329a45141523224518ffdccda906448b0e5bf",
+      "fetched": "2026-12-30",
+      "pages": 5,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-metro-shs-faq",
+      "agency": "Metro (Oregon)",
+      "title": "Supportive Housing Services taxes frequently asked questions (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.oregonmetro.gov/what-metro-does/housing-and-homelessness/supportive-housing-services/pay-my-shs-taxes/shs-taxes-faq",
+      "sha256": "d2590f95a6afd3896e2a1565cc75b8b5bec448e3816187e6395849c4e76f4f85",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-metro-opt-2026",
+      "agency": "Metro (Oregon)",
+      "title": "Employee OPT IN/OUT Form, Metro SHS tax, with 2026 tax tables",
+      "edition": "2026, updated 12/30/25",
+      "url": "https://www.oregonmetro.gov/sites/default/files/2026-09/-2026-shs-tax-metro-opt-in-out-form-english-20240104_a11y.pdf",
+      "sha256": "dcfc094fd6f075eb167c683d125f3caa99922312f8be7b83e4c6495de118af57",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-multnomah-pfa-handbook-2026",
+      "agency": "Multnomah County",
+      "title": "Preschool For All Personal Income Tax: employer handbook (docx)",
+      "edition": "2026",
+      "url": "https://multco.us/file/employer_handbook_pfa_2026/download",
+      "sha256": "93d02609b482cef3dbd88af2016b3db5ccf0dd11f8f4a316aea3ab119d1a4057",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-multnomah-pfa-page",
+      "agency": "Multnomah County",
+      "title": "Multnomah County Preschool For All Personal Income Tax (web page)",
+      "edition": "as fetched 2026-12-30, changed in December 2026",
+      "url": "https://multco.us/info/multnomah-county-preschool-all-personal-income-tax",
+      "sha256": "a2e959e677bfda863b35807039deaae91899308365d42971cef2123cd5ff93a5",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-multnomah-pfa-code",
+      "agency": "Multnomah County",
+      "title": "Preschool For All Personal Income Tax, Multnomah County Code chapter 11",
+      "edition": "S-1 2023",
+      "url": "https://multco.us/file/preschool_for_all_personal_income_tax_code/download",
+      "sha256": "bbd8982dc8687b0b1fe11c052d0d9c7e1496a57a40e7687129c7a6064df6bb2d",
+      "fetched": "2026-12-30",
+      "pages": 44,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-metro-multnomah-opt-2026",
+      "agency": "Multnomah County",
+      "title": "Employee OPT IN/OUT Form, Metro/MultCo OPT",
+      "edition": "2026, updated 12/30/25",
+      "url": "https://multco.us/file/metro_&_multnomah_county_opt_form_2026_-_english-2/download",
+      "sha256": "4ec5155b13c77675c1e2fe39e8765cb572165817d3bfa54b99db198af4bbde8d",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-portland-withholding-page",
+      "agency": "City of Portland, Revenue Division",
+      "title": "Personal Income Tax Withholding Information for Employers/Payroll Providers (web page)",
+      "edition": "as fetched 2026-12-30, no end date",
+      "url": "https://www.portland.gov/revenue/withholding",
+      "sha256": "178c10182843fe293ad166339fecd01b07ee7c547fc29fd2321c40f89d68991b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-portland-personal-tax-page",
+      "agency": "City of Portland, Revenue Division",
+      "title": "Personal Income Tax Filing and Payment Information (web page)",
+      "edition": "as fetched 2026-12-30, thresholds for 2026 and 2027",
+      "url": "https://www.portland.gov/revenue/shs",
+      "sha256": "9a8a91425f3ab9f2080354bec00124983eef64601f83810214f9b6a4e1cce4fa",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-portland-w2-specs",
+      "agency": "City of Portland, Revenue Division",
+      "title": "Specifications for Filing Forms W-2 Electronically",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.portland.gov/revenue/documents/specifications-filing-forms-w-2-electronically/download",
+      "sha256": "7728257091cc94dcd61f0fb5f5d59828eb900c4ea712aaf6b16738117ed4b4c3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-eugene-employer",
+      "agency": "City of Eugene",
+      "title": "Employer Payroll Tax",
+      "edition": "As shown in January 2027",
+      "url": "https://www.eugene-or.gov/4864/Employer-Payroll-Tax",
+      "sha256": "68fcb8d3710cccb6218df935a3b0f4d2388e48de0b82fe924fe39c3c462534b6",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: For all quarters, the employer payroll tax rate is 0.0021 for all employers subject to the payroll tax. With two or less employees during the year, the first $100,000 of annual wages are taxed at .0015, settled on the fourth-quarter return."
+    },
+    {
+      "id": "us-or-eugene-chart-2025",
+      "agency": "City of Eugene",
+      "title": "Employee tax rate charts",
+      "edition": "July 1, 2025 to June 30, 2026",
+      "url": "https://www.eugene-or.gov/DocumentCenter/View/79205/7125---63026-Employee-tax-rate-charts",
+      "sha256": "232c21564eb82484f652c40769bf52bbd4f723c396994ebf1551eae5fff389b2",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": "2026-06-30",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Gross wages less overtime pay, exempt or 0.0044 from: annual $31,304, monthly $2,609, semimonthly $1,304, biweekly $1,204, weekly $602, daily $120"
+    },
+    {
+      "id": "us-or-eugene-chart-2026",
+      "agency": "City of Eugene",
+      "title": "Employee tax rate charts",
+      "edition": "July 1, 2026 to June 30, 2027",
+      "url": "https://www.eugene-or.gov/DocumentCenter/View/83387/7126---63027-Employee-tax-rate-charts",
+      "sha256": "8259bc60fcea9eef6aa1819898e44bfb0c0f58c185d29994e70c9b3737d7655f",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": "2027-06-30",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Gross wages less overtime pay, exempt or 0.0044 from: annual $32,344, monthly $2,695, semimonthly $1,348, biweekly $1,244, weekly $622, daily $124"
+    }
+  ],
+  "taxes": [
+    {
+      "code": "METROSHS",
+      "place": "Metro",
+      "jurisdiction": "US-OR-METRO",
+      "level": "District",
+      "name": "Metro supportive housing services tax",
+      "payer": "employee",
+      "kind": "income",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 200000,
+              "per": "year"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-metro-shs-handbook-2026",
+            "page": 4
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 200000,
+              "per": "year"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-portland-withholding-page",
+            "page": 1,
+            "note": "No 2027 employer handbook is published (2026-12-30). Rate and threshold from the standing employer page. The Oregon standard deduction and federal tax subtraction of 2027 (6,000 and 9,000 in US-OR/facts.json, 206-436 for 2027) are not yet confirmed for this tax."
+          }
+        ]
+      },
+      "wages": "Wages as for Oregon withholding (ORS chapter 316) [us-or-metro-shs-handbook-2026 p. 3], so what reduces Oregon wages reduces these; residents on all wages, nonresidents on wages for work in the district [us-or-metro-shs-faq p. 1]",
+      "rules": [
+        "Mandatory for employers with a location in Metro, for employees who work in Metro and earn 200,000 or more in the calendar year [us-or-metro-shs-handbook-2026 p. 1]",
+        "Formula 2026, yearly: wages - Oregon federal tax subtraction (withholdingDeductions) - 5,820 - 200,000, times 1%; divide by the pay periods. Filing status is not used [us-or-metro-shs-handbook-2026 pp. 4-5]",
+        "Worked example: 300,000 gives 94,180 subject and 942 a year: monthly 79, semi-monthly 39, biweekly 36, weekly 18 [us-or-metro-shs-handbook-2026 p. 4]",
+        "Annualize the base salary; do not annualize variable pay; may be spread over the year or begin when 200,000 is reached [us-or-metro-shs-faq p. 1]",
+        "Supplemental pay: 1% of the payment when the employee is already subject; nothing when not subject, opted out or opted in with an own amount [us-or-metro-shs-handbook-2026 p. 4]",
+        "Every employee may opt in, opt out or name an amount per paycheck on the OPT form, valid until replaced; employers must offer withholding to everyone [us-or-metro-opt-2026 p. 1; us-or-metro-shs-faq p. 1]",
+        "Employers outside the district are not required to withhold for residents [us-or-metro-shs-faq p. 1]. Nonresidents teleworking outside owe nothing for that work [us-or-portland-personal-tax-page p. 1]",
+        "The TAX itself starts at 128,000 single and 205,000 joint in 2026, 132,000 and 211,000 in 2027 [us-or-portland-personal-tax-page p. 1]; the withholding formula keeps 200,000",
+        "Round to the nearest dollar with bankers rounding, or use exact amounts [us-or-metro-shs-handbook-2026 p. 3]",
+        "Ends in 2030 unless voters renew it [us-or-metro-shs-handbook-2026 p. 1]"
+      ],
+      "returns": {
+        "forms": [
+          "Quarterly withholding return due April 30, July 31, October 31, January 31; annual reconciliation due January 31; both to the Portland Revenue Division (Portland Revenue Online) [us-or-metro-shs-handbook-2026 p. 2; us-or-portland-withholding-page p. 1]",
+          "W-2 file (EFW2) by January 31 when tax was withheld or Metro wages are 200,000 or more [us-or-portland-withholding-page p. 1]"
+        ],
+        "payments": "Same dates as federal and Oregon withholding: federal liability under 2,500 a quarter: with the quarterly return; 50,000 or less in the lookback period: by the 15th of the next month; more: semi-weekly; 100,000 in one pay period: next banking day [us-or-metro-shs-handbook-2026 p. 2]"
+      },
+      "w2": "Locality name \"Metro\", reported apart from Multnomah [us-or-metro-shs-handbook-2026 p. 1]; EFW2 record RS positions 5-9: METRO, 309-319 wages, 320-330 tax [us-or-portland-w2-specs p. 5]",
+      "withholdingDeductions": {
+        "2026": {
+          "standardDeduction": 5820,
+          "federalTaxSubtraction": [
+            {
+              "wagesFrom": 200000,
+              "deduction": 8750
+            },
+            {
+              "wagesFrom": 250000,
+              "deduction": 7000
+            },
+            {
+              "wagesFrom": 260000,
+              "deduction": 5250
+            },
+            {
+              "wagesFrom": 270000,
+              "deduction": 3500
+            },
+            {
+              "wagesFrom": 280000,
+              "deduction": 1750
+            },
+            {
+              "wagesFrom": 290000,
+              "deduction": 0
+            }
+          ],
+          "source": "us-or-metro-shs-handbook-2026",
+          "page": 5
+        }
+      }
+    },
+    {
+      "code": "MULTPFA",
+      "place": "Multnomah County",
+      "jurisdiction": "US-OR-MULTNOMAH",
+      "level": "County",
+      "name": "Multnomah County preschool for all tax",
+      "payer": "employee",
+      "kind": "income",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 200000,
+              "per": "year"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-multnomah-pfa-handbook-2026",
+            "page": 1,
+            "brackets": [
+              {
+                "over": 0,
+                "rate": 0
+              },
+              {
+                "over": 200000,
+                "rate": 0.015
+              },
+              {
+                "over": 400000,
+                "rate": 0.03
+              }
+            ]
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 200000,
+              "per": "year"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-multnomah-pfa-page",
+            "page": 1,
+            "brackets": [
+              {
+                "over": 0,
+                "rate": 0
+              },
+              {
+                "over": 200000,
+                "rate": 0.015
+              },
+              {
+                "over": 400000,
+                "rate": 0.03
+              }
+            ],
+            "note": "The county page says the 0.8% increase (to 2.3% and 3.8%) begins January 1, 2028, and so does Portland's personal tax page; Portland's employer page still says 2027 and the county code text of 2023 says 2026. Confirm before the first payroll of 2027. No 2027 employer handbook is published (2026-12-30). Rate and threshold from the standing employer page. The Oregon standard deduction and federal tax subtraction of 2027 (6,000 and 9,000 in US-OR/facts.json, 206-436 for 2027) are not yet confirmed for this tax."
+          }
+        ]
+      },
+      "wages": "Wages as for Oregon withholding (ORS chapter 316); county residents on all wages, nonresidents on wages for services performed in the county [us-or-multnomah-pfa-handbook-2026 p. 1]",
+      "rules": [
+        "Mandatory for employers with a location in the county, for employees who work in the county and earn 200,000 or more in the year [us-or-multnomah-pfa-handbook-2026 p. 1; us-or-portland-withholding-page p. 1]",
+        "Formula 2026, yearly: subject wages = gross wages - Oregon federal tax subtraction - 5,820; 1.5% of the part over 200,000 and 3% of the part over 400,000; divide by the pay periods. Joint status is assumed [us-or-multnomah-pfa-handbook-2026 p. 1]",
+        "Worked examples: 300,000 gives 294,180 subject and 1,413 a year (monthly 118, semi-monthly 59, biweekly 54, weekly 27); 450,000 gives 444,180 and 4,325 (360, 180, 166, 83) [us-or-multnomah-pfa-handbook-2026 p. 1]",
+        "Supplemental pay: 1.5% between 200,000 and 400,000 and 3% above, only when the employee is already subject [us-or-multnomah-pfa-handbook-2026 p. 1]",
+        "Opt in, opt out or a named amount per paycheck on the Metro/MultCo OPT form [us-or-metro-multnomah-opt-2026 p. 1]",
+        "The TAX itself starts at 125,000 single and 200,000 joint, not indexed [us-or-portland-personal-tax-page p. 1]. Nonresidents teleworking outside owe nothing for that work [us-or-portland-personal-tax-page p. 1]",
+        "Round to the nearest dollar with bankers rounding, or use exact amounts [us-or-multnomah-pfa-handbook-2026 p. 1]"
+      ],
+      "returns": {
+        "forms": [
+          "Quarterly withholding return due April 30, July 31, October 31, January 31; annual reconciliation due January 31; both to the Portland Revenue Division (Portland Revenue Online) [us-or-multnomah-pfa-handbook-2026 p. 1; us-or-portland-withholding-page p. 1]",
+          "W-2 file by January 31 when tax was withheld or county wages are 200,000 or more [us-or-portland-withholding-page p. 1]"
+        ],
+        "payments": "Same dates as federal and Oregon withholding: federal liability under 2,500 a quarter: with the quarterly return; 50,000 or less in the lookback period: by the 15th of the next month; more: semi-weekly; 100,000 in one pay period: next banking day [us-or-multnomah-pfa-handbook-2026 p. 1]"
+      },
+      "w2": "Locality name \"MULT\" [us-or-multnomah-pfa-handbook-2026 p. 1]; EFW2 record RS positions 5-9: MULT [us-or-portland-w2-specs p. 5]",
+      "withholdingDeductions": {
+        "2026": {
+          "standardDeduction": 5820,
+          "federalTaxSubtraction": [
+            {
+              "wagesFrom": 200000,
+              "deduction": 8750
+            },
+            {
+              "wagesFrom": 250000,
+              "deduction": 7000
+            },
+            {
+              "wagesFrom": 260000,
+              "deduction": 5250
+            },
+            {
+              "wagesFrom": 270000,
+              "deduction": 3500
+            },
+            {
+              "wagesFrom": 280000,
+              "deduction": 1750
+            },
+            {
+              "wagesFrom": 290000,
+              "deduction": 0
+            }
+          ],
+          "source": "us-or-multnomah-pfa-handbook-2026",
+          "page": 1
+        }
+      }
+    },
+    {
+      "code": "EUGEE",
+      "place": "Eugene",
+      "jurisdiction": "US-OR-EUGENE",
+      "level": "City",
+      "name": "Eugene community safety payroll tax, employee part",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-06-30",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0044,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-eugene-chart-2025",
+            "page": 1,
+            "exemptBelow": {
+              "annual": 31304,
+              "monthly": 2609,
+              "semimonthly": 1304,
+              "biweekly": 1204,
+              "weekly": 602,
+              "daily": 120
+            }
+          },
+          {
+            "effectiveFrom": "2026-07-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0044,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-eugene-chart-2026",
+            "page": 1,
+            "exemptUpTo": {
+              "annual": 32344,
+              "monthly": 2695,
+              "semimonthly": 1348,
+              "biweekly": 1244,
+              "weekly": 622,
+              "daily": 124
+            }
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-06-30",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0044,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-eugene-chart-2026",
+            "page": 1,
+            "exemptUpTo": {
+              "annual": 32344,
+              "monthly": 2695,
+              "semimonthly": 1348,
+              "biweekly": 1244,
+              "weekly": 622,
+              "daily": 124
+            }
+          }
+        ]
+      },
+      "wages": "Gross wages for work in the city; overtime pay is left out of the amount the exemption goes by",
+      "rules": [
+        "Nothing under the amount of the pay period (at or under it from July 1, 2026), 0.44% of all the wages otherwise. The reduced rate of 0.30% ended when the minimum wage passed $15 [us-or-eugene-chart-2025 p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "EUGER",
+      "place": "Eugene",
+      "jurisdiction": "US-OR-EUGENE",
+      "level": "City",
+      "name": "Eugene community safety payroll tax, employer part",
+      "payer": "employer",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0021,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-eugene-employer",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0021,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-eugene-employer",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "Wages for work in the city",
+      "rules": [
+        "0.21%; with two or fewer employees, 0.15% of the first 100,000 a year, settled on the fourth-quarter return [us-or-eugene-employer p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    }
+  ]
+}

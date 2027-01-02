@@ -9,7 +9,7 @@
     var canManageRules = await AuthorizationService.AuthorizeAsync(User, TaxationPermissions.ManageIncomeTaxRules);
 }
 
-<p class="hint">@T["Rates an agency gives this company for a tax, such as a state unemployment insurance rate. A pay run uses the one in effect on the pay date; without one, the tax rule's own rate applies."]</p>
+<p class="hint">@T["Rates and amounts of this company's own for a tax, such as the state unemployment insurance rate on the agency's notice, or the part of a paid leave contribution the company pays for its people. A pay run uses the one in effect on the pay date."]</p>
 <span asp-validation-for="TaxValueRows" class="text-danger"></span>
 
 @if (Model.TaxEditors.Count == 0)
@@ -21,6 +21,8 @@
 {
     var tax = Model.TaxEditors[t];
     var defaultText = tax.Default?.ToString("0.####", CultureInfo.CurrentCulture);
+    var newEmployerText = tax.NewEmployer?.ToString("0.####", CultureInfo.CurrentCulture);
+    var valueLabel = tax.IsMultiplier ? T["Multiplier"] : tax.IsHourly ? T["Amount for each hour"] : tax.IsPaidShare ? T["Paid by the company"] : T["Rate"];
     var templateRow = new EmployerTaxValueRowEditor(prefix, "__KEY__", new EmployerTaxValueRow { TaxCode = tax.TaxCode }, tax);
 
     <div class="mb-4" data-repeater>
@@ -32,9 +34,30 @@
         {
             <p class="hint">@T["No tax rule takes a rate for this code now, so pay runs don't use these. Remove them when they are no longer needed."]</p>
         }
+        else if (tax.IsPaidShare)
+        {
+            <p class="hint">@T["The employee pays all of it. Add a percent only if the company pays that part instead of taking it from pay."]</p>
+        }
         else if (defaultText is null)
         {
-            <p class="hint">@T["The tax rule has no rate of its own: pay runs skip this tax until the company has one."]</p>
+            <p class="hint">
+                @if (tax.IsHourly)
+                {
+                    @T["Pay runs stop until the company has its amount. Take it from the agency's notice; with several risk classes, the amounts differ by employee, so enter one only when it is right for everyone."]
+                }
+                else
+                {
+                    @T["Pay runs stop until the company has its rate. Take it from the agency's notice; enter 0 if the company doesn't owe the tax."]
+                }
+                @if (newEmployerText is not null && !tax.IsHourly)
+                {
+                    @:&nbsp;@T["A new employer usually has {0}%.", newEmployerText]
+                }
+            </p>
+        }
+        else if (tax.IsHourly)
+        {
+            <p class="hint">@T["Without an amount of its own, the tax is {0} for each hour.", defaultText]</p>
         }
         else if (tax.IsMultiplier)
         {
@@ -50,7 +73,7 @@
                 <thead>
                     <tr>
                         <th scope="col" style="min-width: 10rem">@T["From"]</th>
-                        <th scope="col" style="min-width: 9rem">@(tax.IsMultiplier ? T["Multiplier"] : T["Rate"])</th>
+                        <th scope="col" style="min-width: 9rem">@valueLabel</th>
                         <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
                     </tr>
                 </thead>
@@ -67,7 +90,7 @@
             <partial name="_EmployerTaxValueRow" model="templateRow" />
         </template>
 
-        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @(tax.IsMultiplier ? T["Add multiplier"] : T["Add rate"])</button>
+        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @(tax.IsMultiplier ? T["Add multiplier"] : tax.IsHourly ? T["Add amount"] : tax.IsPaidShare ? T["Add percent"] : T["Add rate"])</button>
     </div>
 }
 

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Taxation;
 using CrestApps.OrchardCore.Taxation.Core.Canada;
 using CrestApps.OrchardCore.Taxation.Core.Services;
@@ -37,8 +38,9 @@ public sealed class CanadaIncomeTaxTests
         // A weekly pay: the CPP basic exemption is 3,500 ÷ 52 = 67.3077, cut to 67.30.
         { "Ontario, 1,000 weekly", "CA-ON", 52, "2026-03-13", 1000m, 0m, Expect(cpp: 55.50m, ei: 16.30m, federal: 81.61m, provincial: 45.80m, province: "CA-ON") },
 
-        // A bonus with the pay: CPP and EI on all of it, tax by the year's tax with and without the bonus.
-        { "Ontario, 2,500 and a 5,000 bonus", "CA-ON", 26, "2026-03-13", 2500m, 5000m, Expect(cpp: 438.24m, ei: 122.25m, federal: 1256.70m, provincial: 584.16m, province: "CA-ON") },
+        // A bonus with the pay: CPP and EI on all of it, tax by the year's tax with and without the bonus. The tax is the
+        // CRA calculator's (pdoc.json, on-2500-b5000): the year with the bonus has the credits for its CPP and EI too.
+        { "Ontario, 2,500 and a 5,000 bonus", "CA-ON", 26, "2026-03-13", 2500m, 5000m, Expect(cpp: 438.24m, ei: 122.25m, federal: 1213.77m, provincial: 568.66m, province: "CA-ON") },
 
         // British Columbia changes on July 1 (123rd edition): a lowest rate of 6.14% and a tax reduction of 805.
         { "British Columbia, 3,000 biweekly in March", "CA-BC", 26, "2026-03-13", 3000m, 0m, Expect(cpp: 170.49m, ei: 48.90m, federal: 341.15m, provincial: 142.88m, province: "CA-BC") },
@@ -114,7 +116,7 @@ public sealed class CanadaIncomeTaxTests
         request.Registrations = [];
         request.RegisteredJurisdictions = ["CA"];
 
-        Assert.False((await AmountsAsync(harness, request)).ContainsKey("CA-QC-HSF"));
+        Assert.False((await AmountsAsync(harness, request, unregistered: "CA-QC")).ContainsKey("CA-QC-HSF"));
     }
 
     [Fact]
@@ -146,7 +148,8 @@ public sealed class CanadaIncomeTaxTests
 
         var amounts = await AmountsAsync(harness, Request("CA-QC", 26, new DateOnly(2026, 3, 13), 2500m, 3000m));
 
-        Assert.Equal((338.02m, 71.50m, 23.65m, 709.23m, 817.66m), (amounts["CA-QC-QPP"], amounts["CA-EI-QC"], amounts["CA-QC-QPIP"], amounts["CA-FIT"], amounts["CA-QC-PIT"]));
+        // The federal tax is the CRA calculator's (pdoc.json, qc-2500-b3000).
+        Assert.Equal((338.02m, 71.50m, 23.65m, 685.03m, 817.66m), (amounts["CA-QC-QPP"], amounts["CA-EI-QC"], amounts["CA-QC-QPIP"], amounts["CA-FIT"], amounts["CA-QC-PIT"]));
     }
 
     [Theory]
@@ -203,7 +206,8 @@ public sealed class CanadaIncomeTaxTests
 
         Assert.DoesNotContain(codes, code => code.StartsWith("CA-QC-", StringComparison.Ordinal));
         Assert.Contains(CanadaIncomeTax.TaxCodes.Cpp, codes);
-        Assert.Contains("No place of work in CA", Assert.Single(result.Warnings), StringComparison.Ordinal);
+        Assert.Empty(result.Warnings);
+        Assert.Equal((IncomeTaxProblemCodes.NoPlaceOfWork, "CA"), Assert.Single(result.Problems) is { } problem ? (problem.Code, problem.Jurisdiction) : default);
     }
 
     [Fact]
@@ -224,8 +228,9 @@ public sealed class CanadaIncomeTaxTests
 
         var amounts = await AmountsAsync(harness, request);
 
-        // CPP up to 4,230.45; CPP2 on 77,000 − 74,600; EI up to 1,123.07; the employer's EI within 1,572.30.
-        Assert.Equal((30.45m, 30.45m, 96.00m, 96.00m, 3.07m, 4.30m, 779.18m, 429.72m),
+        // CPP up to 4,230.45; CPP2 on 77,000 − 74,600; EI up to 1,123.07; the employer's EI within 1,572.30. The tax is
+        // the CRA calculator's (pdoc.json, on-max-almost): its credit counts the year's maximum of CPP and EI, now reached.
+        Assert.Equal((30.45m, 30.45m, 96.00m, 96.00m, 3.07m, 4.30m, 758.16m, 417.89m),
             (amounts["CA-CPP"], amounts["CA-CPP-ER"], amounts["CA-CPP2"], amounts["CA-CPP2-ER"], amounts["CA-EI"], amounts["CA-EI-ER"], amounts["CA-FIT"], amounts["CA-ON-PIT"]));
 
         // Once at the maximums nothing more is taken.
@@ -284,7 +289,7 @@ public sealed class CanadaIncomeTaxTests
 
         request.RegisteredJurisdictions = ["CA"];
 
-        var amounts = await AmountsAsync(harness, request);
+        var amounts = await AmountsAsync(harness, request, unregistered: "CA-QC");
 
         // The federal tax and the Quebec EI rate are the CRA's; QPP, QPIP and Quebec tax need a Revenu Québec number.
         Assert.Contains("CA-FIT", amounts.Keys);
@@ -322,6 +327,33 @@ public sealed class CanadaIncomeTaxTests
             ["CA-FIT"] = federal,
             [province + "-PIT"] = provincial,
         };
+
+    [Fact]
+    public async Task TheExtraTaxAskedFor_IsTakenOnceAPeriod_FromTheRegularPay()
+    {
+        await using var harness = await CreateHarnessAsync();
+
+        Assert.Empty(await ImportRecipeAsync(harness));
+
+        async Task<decimal> FederalAsync(bool paidBefore, bool onlyBonus, string extra)
+        {
+            var request = Request("CA-ON", 26, new DateOnly(2026, 3, 13), 2500m, 0m);
+
+            request.Elections = [new IncomeTaxElection { Jurisdiction = "CA", Values = new() { ["ExtraWithholding"] = extra } }];
+            request.EarlierPayWasSupplemental = onlyBonus;
+
+            if (paidBefore)
+            {
+                request.TaxesToDate["CA-FIT"] = new IncomeTaxToDate { PeriodTaxableIncome = 1000m, YearTaxableIncome = 1000m };
+            }
+
+            return (await AmountsAsync(harness, request))["CA-FIT"];
+        }
+
+        Assert.Equal(40m, await FederalAsync(false, false, "40") - await FederalAsync(false, false, "0"));
+        Assert.Equal(0m, await FederalAsync(true, false, "40") - await FederalAsync(true, false, "0"));
+        Assert.Equal(40m, await FederalAsync(true, true, "40") - await FederalAsync(true, true, "0"));
+    }
 
     private static IncomeTaxRequest Request(string province, int periods, DateOnly payDate, decimal pay, decimal bonus)
     {
@@ -444,12 +476,20 @@ public sealed class CanadaIncomeTaxTests
         Assert.DoesNotContain(errors, error => error.Contains("share of itself", StringComparison.Ordinal));
     }
 
-    private static async Task<Dictionary<string, decimal>> AmountsAsync(CalendarTestHarness harness, IncomeTaxRequest request)
+    private static async Task<Dictionary<string, decimal>> AmountsAsync(CalendarTestHarness harness, IncomeTaxRequest request, string unregistered = null)
         => await harness.RunAsync(async services =>
         {
             var result = await services.GetServices<IIncomeTaxProvider>().Single().CalculateAsync(request);
 
-            Assert.Empty(result.Warnings);
+            // The only thing to say is that the payer isn't registered where the person works.
+            if (unregistered is null)
+            {
+                Assert.Empty(result.Warnings);
+            }
+            else
+            {
+                Assert.Contains(unregistered, Assert.Single(result.Warnings), StringComparison.Ordinal);
+            }
 
             return result.Lines
                 .Where(line => Math.Round(line.Amount, 2, MidpointRounding.AwayFromZero) != 0)
@@ -472,6 +512,9 @@ public sealed class CanadaIncomeTaxTests
         return await harness.RunAsync(async services =>
         {
             var catalog = services.GetRequiredService<INamedCatalog<TaxTable>>();
+
+            // As turning the feature on does.
+            await CatalogRecipeSeeder.SeedAsync(services.GetRequiredService<IIncomeTaxCoverageManager>(), ShippedTaxRules.ExpectedData("canada"), null);
 
             foreach (var table in tables)
             {
@@ -504,10 +547,16 @@ public sealed class CanadaIncomeTaxTests
             {
                 services.AddIncomeTaxCore();
                 services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleHandler>());
+                services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxCoverage>, IncomeTaxCoverageHandler>());
                 services.AddSingleton<INamedCatalog<TaxTable>>(new InMemoryNamedCatalog<TaxTable>());
                 services.AddCanadaIncomeTax();
             },
-            IncomeTaxRuleIndexSchema.CreateAsync,
-            [new IncomeTaxRuleIndexProvider()],
+            async schemaBuilder =>
+            {
+                await IncomeTaxRuleIndexSchema.CreateAsync(schemaBuilder);
+                await IncomeTaxCoverageIndexSchema.CreateAsync(schemaBuilder);
+                await IncomeTaxCertificateIndexSchema.CreateAsync(schemaBuilder);
+            },
+            [new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider(), new IncomeTaxCertificateIndexProvider()],
             [TaxationConstants.IncomeTaxCollectionName]);
 }

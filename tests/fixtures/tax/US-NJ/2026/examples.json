@@ -1,0 +1,101 @@
+[
+  {
+    "page": 25,
+    "text": "Rate Table \"A\", example 1: single, one allowance",
+    "period": "weekly",
+    "wages": 300,
+    "certificate": {
+      "RateTable": "A",
+      "Allowances": 1
+    },
+    "expected": 4.21,
+    "intermediate": {
+      "allowancesAmount": 19.2,
+      "amountSubjectToWithholding": 280.8
+    },
+    "matchesCurrentTable": true
+  },
+  {
+    "page": 25,
+    "text": "Rate Table \"A\", example 2: single, one allowance",
+    "period": "weekly",
+    "wages": 700,
+    "certificate": {
+      "RateTable": "A",
+      "Allowances": 1
+    },
+    "expected": 11.84,
+    "intermediate": {
+      "allowancesAmount": 19.2,
+      "amountSubjectToWithholding": 680.8
+    },
+    "matchesCurrentTable": true
+  },
+  {
+    "page": 25,
+    "text": "Rate Table \"A\", example 3: single, one allowance",
+    "period": "weekly",
+    "wages": 1200,
+    "certificate": {
+      "RateTable": "A",
+      "Allowances": 1
+    },
+    "expected": 40.4,
+    "intermediate": {
+      "allowancesAmount": 19.2,
+      "amountSubjectToWithholding": 1180.8
+    },
+    "matchesCurrentTable": false,
+    "note": "The October 2020 rate table gives 40.41. The example still uses older limits and base amounts (384, 769 with 15.28, 961 with 17.30)."
+  },
+  {
+    "page": 25,
+    "text": "Rate Table \"B\", example 1: married/civil union couple, three allowances",
+    "period": "weekly",
+    "wages": 375,
+    "certificate": {
+      "RateTable": "B",
+      "Allowances": 3
+    },
+    "expected": 4.76,
+    "intermediate": {
+      "allowancesAmount": 57.6,
+      "amountSubjectToWithholding": 317.4
+    },
+    "matchesCurrentTable": true
+  },
+  {
+    "page": 25,
+    "text": "Rate Table \"B\", example 2: married/civil union couple, three allowances",
+    "period": "weekly",
+    "wages": 950,
+    "certificate": {
+      "RateTable": "B",
+      "Allowances": 3
+    },
+    "expected": 15.93,
+    "intermediate": {
+      "allowancesAmount": 57.6,
+      "amountSubjectToWithholding": 892.4
+    },
+    "matchesCurrentTable": false,
+    "note": "The October 2020 rate table gives 15.92. The example still uses older limits and base amounts (384, 769 with 15.28, 961 with 17.30)."
+  },
+  {
+    "page": 25,
+    "text": "Rate Table \"B\", example 3: married/civil union couple, three allowances",
+    "period": "weekly",
+    "wages": 1400,
+    "certificate": {
+      "RateTable": "B",
+      "Allowances": 3
+    },
+    "expected": 27.6,
+    "intermediate": {
+      "allowancesAmount": 57.6,
+      "amountSubjectToWithholding": 1342.4
+    },
+    "matchesCurrentTable": false,
+    "note": "The October 2020 rate table gives 27.58. The example still uses older limits and base amounts (384, 769 with 15.28, 961 with 17.30)."
+  }
+]

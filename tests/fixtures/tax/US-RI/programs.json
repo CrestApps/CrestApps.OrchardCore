@@ -1,0 +1,124 @@
+{
+  "jurisdiction": "US-RI",
+  "sources": [
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ri-rates-2027",
+      "agency": "Rhode Island Department of Labor and Training",
+      "title": "2027 Tax Rates for Unemployment Insurance and Temporary Disability Insurance",
+      "edition": "2027",
+      "url": "https://dlt.ri.gov/press-releases/2027-tax-rates-unemployment-insurance-and-temporary-disability-insurance",
+      "sha256": "62db5843a17e487293e0d21183a3f590f61c5f65bb88b4a10aa40eb0ac4cd9dd",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: 2027 UI taxable wage base for most employers $32,000, for employers at the highest tax rate $33,500. New employer rate 1.21 percent, including the 0.21 percent Job Development Assessment. TDI contribution rate 1.2 percent for calendar year 2027, up from 1.1 percent in 2026, wage base $100,000."
+    },
+    {
+      "id": "us-ri-quick-reference-2026",
+      "agency": "Rhode Island Department of Labor and Training",
+      "title": "UI and TDI quick reference",
+      "edition": "July 1, 2026",
+      "url": "https://dlt.ri.gov/sites/g/files/xkgbur571/files/2026-06/7.1.26%20UI%20%26%20TDI%20Quick%20Reference.pdf",
+      "sha256": "904fdb7e6f057f2bcc0fe3288880f32ebd874d3ace44f133bae481db06168f2f",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Taxable wage base: unemployment insurance $30,800, TDI/TCI $100,000. TDI contribution rate 1.1%. Job Development Assessment 0.21%."
+    }
+  ],
+  "gaps": [
+    "An employer in the group with the highest unemployment rates has a higher wage base ($32,300 in 2026, $33,500 in 2027): it changes the base of its rule."
+  ],
+  "unemployment": {
+    "agency": "Rhode Island Department of Labor and Training",
+    "years": {
+      "2026": {
+        "wageBase": 30800,
+        "source": "us-dol-sigpros-2026-07",
+        "page": 5,
+        "newEmployerRate": 0.01,
+        "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. The publication calls it the base rate: higher rates may apply by industry or for other reasons in state law. It does not show surcharges or assessments collected with the tax. The wage base is $32,300 for employers in the group with the highest rates.",
+        "wageBaseHighestRates": 32300
+      },
+      "2027": {
+        "wageBase": 32000,
+        "source": "us-ri-rates-2027",
+        "page": 1,
+        "newEmployerRate": 0.01,
+        "rateNote": "1.21% with the Job Development Assessment, which is a tax of its own here. The base is $33,500 for employers at the highest rate.",
+        "wageBaseHighestRates": 33500
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Job Development Assessment",
+        "code": "JDF",
+        "rate": 0.0021,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-ri-rates-2027",
+        "source2026": "us-ri-quick-reference-2026",
+        "page": 1,
+        "includedInNewEmployerRate": false,
+        "years": {
+          "2026": 0.0021,
+          "2027": 0.0021
+        }
+      }
+    ]
+  },
+  "programs": [
+    {
+      "code": "TDI",
+      "name": "Temporary Disability Insurance (with Temporary Caregiver Insurance)",
+      "kind": "disability",
+      "years": {
+        "2026": {
+          "employeeRate": 0.011,
+          "employerRate": null,
+          "wageBase": 100000,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-ri-quick-reference-2026",
+          "page": 1,
+          "totalRate": 0.011,
+          "note": "Paid by the employee alone."
+        },
+        "2027": {
+          "employeeRate": 0.012,
+          "employerRate": null,
+          "wageBase": 100000,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-ri-rates-2027",
+          "page": 1,
+          "totalRate": 0.012,
+          "note": "Paid by the employee alone."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "",
+      "privatePlan": "",
+      "exemptions": "",
+      "taxableWages": ""
+    }
+  ],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site refuses automated requests.",
+    "source": ""
+  }
+}

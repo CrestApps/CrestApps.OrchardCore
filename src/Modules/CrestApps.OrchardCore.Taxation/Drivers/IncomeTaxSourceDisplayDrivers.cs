@@ -32,12 +32,20 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
         => Initialize<IncomeTaxFlatRateViewModel>("IncomeTaxFlatRate_Edit", model =>
         {
             model.Rate = Text(rule.Rate);
-            model.PayerRate = rule.PayerValue == IncomeTaxPayerValueKinds.Rate;
+            model.PayerValue = rule.PayerValue;
+            model.NewPayerValue = Text(rule.NewPayerValue);
             model.WageBase = Text(rule.WageBase);
             model.WageThreshold = Text(rule.WageThreshold);
             model.YearlyExemption = Text(rule.YearlyExemption);
             model.YearlyMaximum = Text(rule.YearlyMaximum);
             model.ExemptionAllowance = Text(rule.ExemptionAllowance);
+            model.PaymentThreshold = Text(rule.PaymentThreshold);
+            model.WeeklyMaximum = Text(rule.WeeklyMaximum);
+            model.ProratedByMonths = rule.ProratedByMonths;
+            model.MaximumSharedWith = CodesText(rule.MaximumSharedWith);
+            model.ThresholdIncomeOf = CodesText(rule.ThresholdIncomeOf);
+            model.ResidentCredit = rule.ResidentCredit.ToString();
+            model.ResidentCreditMaximumShare = Text(rule.ResidentCreditMaximumShare);
         }).Location(l => l.Zone("Content", "5").Card(_rateSource, "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
@@ -49,12 +57,20 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
         ClearAmounts(rule);
         rule.Method = TaxCalculationMethodNames.Percentage;
         rule.Rate = Number(model.Rate, nameof(model.Rate), context);
-        rule.PayerValue = model.PayerRate ? IncomeTaxPayerValueKinds.Rate : null;
+        rule.PayerValue = IncomeTaxPayerValueKinds.Find(model.PayerValue);
+        rule.NewPayerValue = rule.PayerValue == IncomeTaxPayerValueKinds.Rate ? Number(model.NewPayerValue, nameof(model.NewPayerValue), context) : null;
         rule.WageBase = Number(model.WageBase, nameof(model.WageBase), context);
         rule.WageThreshold = Number(model.WageThreshold, nameof(model.WageThreshold), context);
         rule.YearlyExemption = Number(model.YearlyExemption, nameof(model.YearlyExemption), context);
         rule.YearlyMaximum = Number(model.YearlyMaximum, nameof(model.YearlyMaximum), context);
         rule.ExemptionAllowance = Number(model.ExemptionAllowance, nameof(model.ExemptionAllowance), context);
+        rule.PaymentThreshold = Number(model.PaymentThreshold, nameof(model.PaymentThreshold), context);
+        rule.WeeklyMaximum = Number(model.WeeklyMaximum, nameof(model.WeeklyMaximum), context);
+        rule.ProratedByMonths = model.ProratedByMonths;
+        rule.MaximumSharedWith = Codes(model.MaximumSharedWith);
+        rule.ThresholdIncomeOf = Codes(model.ThresholdIncomeOf);
+        rule.ResidentCredit = Choice<IncomeTaxResidentCredit>(model.ResidentCredit);
+        rule.ResidentCreditMaximumShare = Number(model.ResidentCreditMaximumShare, nameof(model.ResidentCreditMaximumShare), context);
 
         return Edit(rule, context);
     }
@@ -82,6 +98,8 @@ internal sealed class IncomeTaxShareOfTaxDisplayDriver : IncomeTaxRuleSourceDisp
             model.ShareMultiplier = Text(rule.ShareMultiplier);
             model.PayerMultiplier = rule.PayerValue == IncomeTaxPayerValueKinds.Multiplier;
             model.YearlyMaximum = Text(rule.YearlyMaximum);
+            model.ProratedByMonths = rule.ProratedByMonths;
+            model.MaximumSharedWith = CodesText(rule.MaximumSharedWith);
         }).Location(l => l.Zone("Content", "5").Card(_shareOfAnotherTaxSource, "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
@@ -96,6 +114,8 @@ internal sealed class IncomeTaxShareOfTaxDisplayDriver : IncomeTaxRuleSourceDisp
         rule.ShareMultiplier = Number(model.ShareMultiplier, nameof(model.ShareMultiplier), context);
         rule.PayerValue = model.PayerMultiplier ? IncomeTaxPayerValueKinds.Multiplier : null;
         rule.YearlyMaximum = Number(model.YearlyMaximum, nameof(model.YearlyMaximum), context);
+        rule.ProratedByMonths = model.ProratedByMonths;
+        rule.MaximumSharedWith = Codes(model.MaximumSharedWith);
 
         return Edit(rule, context);
     }
@@ -157,6 +177,9 @@ internal sealed class IncomeTaxTableDisplayDriver : IncomeTaxRuleSourceDisplayDr
         model.SupplementalRate = Text(rule.SupplementalRate);
         model.SupplementalExcessRate = Text(rule.SupplementalExcessRate);
         model.SupplementalExcessThreshold = Text(rule.SupplementalExcessThreshold);
+        model.SupplementalRates = RateLines(rule.SupplementalRates);
+        model.SupplementalBasis = rule.SupplementalBasis.ToString();
+        model.ResidentCredit = rule.ResidentCredit.ToString();
     }
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
@@ -175,6 +198,9 @@ internal sealed class IncomeTaxTableDisplayDriver : IncomeTaxRuleSourceDisplayDr
         rule.SupplementalRate = Number(model.SupplementalRate, nameof(model.SupplementalRate), context);
         rule.SupplementalExcessRate = Number(model.SupplementalExcessRate, nameof(model.SupplementalExcessRate), context);
         rule.SupplementalExcessThreshold = Number(model.SupplementalExcessThreshold, nameof(model.SupplementalExcessThreshold), context);
+        rule.SupplementalRates = Rates(model.SupplementalRates, nameof(model.SupplementalRates), context);
+        rule.SupplementalBasis = Choice<IncomeTaxSupplementalBasis>(model.SupplementalBasis);
+        rule.ResidentCredit = Choice<IncomeTaxResidentCredit>(model.ResidentCredit);
 
         return Edit(rule, context);
     }
@@ -199,6 +225,12 @@ internal sealed class IncomeTaxFixedAmountDisplayDriver : IncomeTaxRuleSourceDis
         => Initialize<IncomeTaxFixedAmountViewModel>("IncomeTaxFixedAmount_Edit", model =>
         {
             model.FixedAmount = Text(rule.FixedAmount);
+            model.HourlyAmount = Text(rule.HourlyAmount);
+            model.QuarterlyAmount = Text(rule.QuarterlyAmount);
+            model.WeeklyAmount = Text(rule.WeeklyAmount);
+            model.MonthlyAmount = Text(rule.MonthlyAmount);
+            model.MonthlyThreshold = Text(rule.MonthlyThreshold);
+            model.PayerValue = rule.PayerValue;
             model.YearlyMaximum = Text(rule.YearlyMaximum);
         }).Location(l => l.Zone("Content", "5").Card(_amountSource, "20"));
 
@@ -208,9 +240,19 @@ internal sealed class IncomeTaxFixedAmountDisplayDriver : IncomeTaxRuleSourceDis
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        // The amounts of each local place come from an official list, not from this page.
+        var places = rule.Parameters;
+
         ClearAmounts(rule);
+        rule.Parameters = places;
         rule.Method = TaxCalculationMethodNames.FixedAmount;
         rule.FixedAmount = Number(model.FixedAmount, nameof(model.FixedAmount), context);
+        rule.HourlyAmount = Number(model.HourlyAmount, nameof(model.HourlyAmount), context);
+        rule.QuarterlyAmount = Number(model.QuarterlyAmount, nameof(model.QuarterlyAmount), context);
+        rule.WeeklyAmount = Number(model.WeeklyAmount, nameof(model.WeeklyAmount), context);
+        rule.MonthlyAmount = Number(model.MonthlyAmount, nameof(model.MonthlyAmount), context);
+        rule.MonthlyThreshold = Number(model.MonthlyThreshold, nameof(model.MonthlyThreshold), context);
+        rule.PayerValue = IncomeTaxPayerValueKinds.Find(model.PayerValue);
         rule.YearlyMaximum = Number(model.YearlyMaximum, nameof(model.YearlyMaximum), context);
 
         return Edit(rule, context);
@@ -268,8 +310,10 @@ internal sealed class IncomeTaxWithholdingDisplayDriver : IncomeTaxRuleSourceDis
                 model.ParameterInputs = [.. method.Parameters.Select(parameter => (parameter.Key, _localizerFactory.Localize(parameter.Label).Value, parameter.Required))];
                 model.Tables = new Dictionary<string, string>(rule.Tables ?? [], StringComparer.Ordinal);
                 model.Parameters = (rule.Parameters ?? []).ToDictionary(pair => pair.Key, pair => Text(pair.Value), StringComparer.Ordinal);
-                model.ShowDeductedTaxCodes = OwnsDeductedTaxCodes(rule);
+                model.ShowDeductedTaxCodes = Owns(rule, nameof(IncomeTaxRule.DeductedTaxCodes));
                 model.DeductedTaxCodes = string.Join(", ", rule.DeductedTaxCodes ?? []);
+                model.ShowCreditedTaxCodes = Owns(rule, nameof(IncomeTaxRule.CreditedTaxCodes));
+                model.CreditedTaxCodes = string.Join(", ", rule.CreditedTaxCodes ?? []);
                 model.AvailableTables = [.. (await _tables.GetAllAsync())
                     .OrderBy(table => table.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Select(table => new SelectListItem(table.Name, table.ItemId))];
@@ -288,6 +332,9 @@ internal sealed class IncomeTaxWithholdingDisplayDriver : IncomeTaxRuleSourceDis
         model.SupplementalRate = Text(rule.SupplementalRate);
         model.SupplementalExcessRate = Text(rule.SupplementalExcessRate);
         model.SupplementalExcessThreshold = Text(rule.SupplementalExcessThreshold);
+        model.SupplementalRates = RateLines(rule.SupplementalRates);
+        model.SupplementalBasis = rule.SupplementalBasis.ToString();
+        model.ResidentCredit = rule.ResidentCredit.ToString();
     }
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
@@ -306,10 +353,22 @@ internal sealed class IncomeTaxWithholdingDisplayDriver : IncomeTaxRuleSourceDis
         rule.SupplementalRate = method.HandlesSupplementalIncome ? null : Number(model.SupplementalRate, nameof(model.SupplementalRate), context);
         rule.SupplementalExcessRate = method.HandlesSupplementalIncome ? null : Number(model.SupplementalExcessRate, nameof(model.SupplementalExcessRate), context);
         rule.SupplementalExcessThreshold = method.HandlesSupplementalIncome ? null : Number(model.SupplementalExcessThreshold, nameof(model.SupplementalExcessThreshold), context);
+        rule.ResidentCredit = Choice<IncomeTaxResidentCredit>(model.ResidentCredit);
 
-        if (OwnsDeductedTaxCodes(rule))
+        if (!method.HandlesSupplementalIncome)
         {
-            rule.DeductedTaxCodes = [.. (model.DeductedTaxCodes ?? string.Empty).Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+            rule.SupplementalRates = Rates(model.SupplementalRates, nameof(model.SupplementalRates), context);
+            rule.SupplementalBasis = Choice<IncomeTaxSupplementalBasis>(model.SupplementalBasis);
+        }
+
+        if (Owns(rule, nameof(IncomeTaxRule.DeductedTaxCodes)))
+        {
+            rule.DeductedTaxCodes = Codes(model.DeductedTaxCodes);
+        }
+
+        if (Owns(rule, nameof(IncomeTaxRule.CreditedTaxCodes)))
+        {
+            rule.CreditedTaxCodes = Codes(model.CreditedTaxCodes);
         }
 
         foreach (var table in method.Tables)
@@ -331,10 +390,9 @@ internal sealed class IncomeTaxWithholdingDisplayDriver : IncomeTaxRuleSourceDis
         return Edit(rule, context);
     }
 
-    // Whether the rule's source holds the codes of the taxes its method deducts (a state certificate's Social Security
-    // and Medicare).
-    private bool OwnsDeductedTaxCodes(IncomeTaxRule rule)
-        => rule?.Source is { } name && _sources.Sources.TryGetValue(name, out var source) && source.Fields.Contains(nameof(IncomeTaxRule.DeductedTaxCodes));
+    // Whether the rule's source holds a field only some methods read, such as the taxes a state certificate deducts.
+    private bool Owns(IncomeTaxRule rule, string field)
+        => rule?.Source is { } name && _sources.Sources.TryGetValue(name, out var source) && source.Fields.Contains(field);
 
     // The withholding method of the rule's source, when its source names one that is on.
     private IIncomeTaxWithholdingMethod GetMethod(IncomeTaxRule rule)

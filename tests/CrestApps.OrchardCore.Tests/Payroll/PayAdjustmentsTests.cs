@@ -44,6 +44,15 @@ public sealed class PayAdjustmentsTests
 
         Assert.Equal(60m, Assert.Single(again.Lines).Amount);
 
+        // So did another run for the same days, when these are paid a second time.
+        var second = Context(rates: [(new DateOnly(2020, 1, 1), 20m), (new DateOnly(2026, 10, 1), 22m)]);
+
+        second.History = [earlier];
+        second.LaterStatements = [retro];
+        await Step<RetroPayCalculationStep>().ExecuteAsync(second, TestContext.Current.CancellationToken);
+
+        Assert.Equal(60m, Assert.Single(second.Lines).Amount);
+
         // A cut is never taken back, and a bonus run pays no retro.
         var cut = Context(rates: [(new DateOnly(2020, 1, 1), 20m), (new DateOnly(2026, 10, 1), 18m)]);
         var bonusRun = Context(rates: [(new DateOnly(2020, 1, 1), 20m), (new DateOnly(2026, 10, 1), 22m)]);
@@ -222,6 +231,7 @@ public sealed class PayAdjustmentsTests
             input.StaffMemberId = setup.StaffMemberId;
             input.PayCodeId = setup.BonusCodeId;
             input.Amount = 500;
+            input.Hours = 3;
             input.IsNet = true;
             await inputs.CreateAsync(input);
 
@@ -235,7 +245,10 @@ public sealed class PayAdjustmentsTests
 
         // 80 hours at 20 nets 1500.80 after 6.2%; 500 more to take home needs a gross of 500 / 0.938 = 533.05.
         Assert.Equal(2000.80m, statement.Net);
-        Assert.Equal(533.05m, statement.Lines.Single(line => line.PayCodeId == setup.BonusCodeId).Amount);
+
+        var bonus = statement.Lines.Single(line => line.PayCodeId == setup.BonusCodeId);
+
+        Assert.Equal((533.05m, 3m), (bonus.Amount, bonus.Hours));
     }
 
     [Fact]

@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Payroll.Core.Indexes;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.SourceAccess;
+using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -430,9 +431,24 @@ public sealed class PayRunInputHandler : CatalogEntryHandlerBase<PayRunInput>
     {
         var input = context.Model;
 
-        if (string.IsNullOrEmpty(input.RunId) || string.IsNullOrEmpty(input.StaffMemberId) || string.IsNullOrEmpty(input.PayCodeId))
+        if (string.IsNullOrEmpty(input.RunId) || string.IsNullOrEmpty(input.StaffMemberId) || (string.IsNullOrEmpty(input.PayCodeId) && input.TaxAdjustment is null))
         {
             context.Result.Fail(new ValidationResult(S["An input needs its run, its person and its pay code."], [nameof(PayRunInput.PayCodeId)]));
+        }
+
+        if (input.TaxAdjustment is { } adjustment)
+        {
+            if (string.IsNullOrEmpty(adjustment.StatementId) || string.IsNullOrEmpty(adjustment.TaxCode) || adjustment.PayDate == default || (adjustment.EmployeeAmount == 0 && adjustment.EmployerAmount == 0 && adjustment.TaxableWages == 0))
+            {
+                context.Result.Fail(new ValidationResult(S["A tax adjustment needs the statement it corrects, the tax and an amount."], [nameof(PayRunInput.TaxAdjustment)]));
+            }
+
+            if (adjustment.Payer == PayLinePayer.Employer && adjustment.EmployeeAmount != 0)
+            {
+                context.Result.Fail(new ValidationResult(S["The employer's own tax can't be taken from the person's pay."], [nameof(PayRunInput.TaxAdjustment)]));
+            }
+
+            return Task.CompletedTask;
         }
 
         if (input.Hours is null && input.Amount is null)
@@ -588,30 +604,8 @@ public sealed partial class DefaultPayRunService : IPayRunService
                 var context = await CalculateOneAsync(run, profile, [.. inputs[profile.StaffMemberId]], cancellationToken);
 
                 var statement = drafts.FirstOrDefault(draft => draft.ProfileId == profile.ItemId) ?? new PayStatement { ItemId = UniqueId.GenerateId(), CreatedUtc = _clock.UtcNow };
-                var staffMember = names.GetValueOrDefault(profile.StaffMemberId);
 
-                statement.RunId = run.ItemId;
-                statement.ProfileId = profile.ItemId;
-                statement.StaffMemberId = profile.StaffMemberId;
-                statement.EmployerId = run.EmployerId;
-                statement.PayDate = run.PayDate;
-                statement.PeriodStart = run.PeriodStart;
-                statement.PeriodEnd = run.PeriodEnd;
-                statement.Currency = context.Currency;
-                statement.Lines = [.. context.Lines];
-                statement.Payments = [.. context.Payments];
-                statement.Warnings = [.. context.Warnings];
-                statement.Gross = context.Gross;
-                statement.Net = context.Round(context.Net);
-                statement.Status = PayStatementStatus.Draft;
-                statement.ModifiedUtc = _clock.UtcNow;
-                statement.Snapshot = new PayStatementSnapshot
-                {
-                    EmployeeName = string.IsNullOrEmpty(profile.LegalName) ? staffMember?.DisplayName : profile.LegalName,
-                    EmployeeNumber = staffMember?.EmployeeNumber,
-                    TaxIdHint = profile.TaxId?.Hint,
-                    EmployerName = employer?.PrintedName,
-                };
+                Fill(statement, run, profile, context, names.GetValueOrDefault(profile.StaffMemberId), employer);
                 statement.Balances = [.. await BalancesAsync(profile.StaffMemberId, run.PayDate, cancellationToken)];
 
                 if (drafts.Contains(statement))
@@ -624,9 +618,17 @@ public sealed partial class DefaultPayRunService : IPayRunService
                     drafts.Add(statement);
                 }
 
-                foreach (var blocker in await _profileService.GetBlockersAsync(profile, cancellationToken))
+                foreach (var blocker in (await _profileService.GetBlockersAsync(profile, run.PayDate, cancellationToken)).Concat(context.Blockers))
                 {
-                    issues.Add(new PayRunIssue { StaffMemberId = profile.StaffMemberId, Message = blocker.Message, IsBlocker = true });
+                    issues.Add(new PayRunIssue
+                    {
+                        StaffMemberId = profile.StaffMemberId,
+                        Message = blocker.Message,
+                        IsBlocker = true,
+                        Code = blocker.Code,
+                        TaxCode = blocker.TaxCode,
+                        Jurisdiction = blocker.Jurisdiction,
+                    });
                 }
 
                 issues.AddRange(context.Warnings.Select(warning => new PayRunIssue { StaffMemberId = profile.StaffMemberId, Message = warning }));
@@ -635,13 +637,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
             // A full calculation drops the drafts of people no longer in the run.
             if (only is null)
             {
-                var kept = profiles.Select(profile => profile.ItemId).ToHashSet(StringComparer.Ordinal);
-
-                foreach (var stale in drafts.Where(draft => !kept.Contains(draft.ProfileId)).ToList())
-                {
-                    await _statements.DeleteAsync(stale, cancellationToken);
-                    drafts.Remove(stale);
-                }
+                await DropDraftsAsync(drafts, profiles.Select(profile => profile.ItemId).ToHashSet(StringComparer.Ordinal), cancellationToken);
             }
 
             if (profiles.Count == 0)
@@ -656,7 +652,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
             }
 
             run.Totals = Totals(drafts);
-            run.Issues = issues;
+            run.Issues = [.. issues, .. PayRunPaymentIssues.Of(_services, employer, drafts, only, HelperLocalizer.Of(_services, typeof(PayRunPaymentIssues), S)), .. await PayRunRepeatedSalaries.OfAsync(_services, run, drafts, only, HelperLocalizer.Of(_services, typeof(PayRunRepeatedSalaries), S), cancellationToken)];
             run.Version = UniqueId.GenerateId();
             run.Status = PayRunStatus.Calculated;
             run.CalculatedUtc = _clock.UtcNow;
@@ -668,6 +664,38 @@ public sealed partial class DefaultPayRunService : IPayRunService
         }
 
         return result;
+    }
+
+    // Writes what was calculated for a person on their draft statement.
+    private void Fill(PayStatement statement, PayRun run, EmployeePayProfile profile, PayCalculationContext context, StaffMember staffMember, Employer employer)
+    {
+        statement.RunId = run.ItemId;
+        statement.ProfileId = profile.ItemId;
+        statement.StaffMemberId = profile.StaffMemberId;
+        statement.EmployerId = run.EmployerId;
+        statement.PayDate = run.PayDate;
+        statement.PeriodStart = run.PeriodStart;
+        statement.PeriodEnd = run.PeriodEnd;
+        PayStatementResults.Write(context, statement);
+        statement.Status = PayStatementStatus.Draft;
+        statement.ModifiedUtc = _clock.UtcNow;
+        statement.Snapshot = new PayStatementSnapshot
+        {
+            EmployeeName = string.IsNullOrEmpty(profile.LegalName) ? staffMember?.DisplayName : profile.LegalName,
+            EmployeeNumber = staffMember?.EmployeeNumber,
+            TaxIdHint = profile.TaxId?.Hint,
+            EmployerName = employer?.PrintedName,
+        };
+    }
+
+    // Deletes the drafts of the profiles that aren't kept.
+    private async Task DropDraftsAsync(List<PayStatement> drafts, HashSet<string> kept, CancellationToken cancellationToken)
+    {
+        foreach (var stale in drafts.Where(draft => !kept.Contains(draft.ProfileId)).ToList())
+        {
+            await _statements.DeleteAsync(stale, cancellationToken);
+            drafts.Remove(stale);
+        }
     }
 
     // Commits while the run's lock is held.
@@ -952,16 +980,8 @@ public sealed partial class DefaultPayRunService : IPayRunService
         }
     }
 
-    // The profiles a run pays: the people named, or every active profile of the employer on the schedule.
     private async Task<IReadOnlyList<EmployeePayProfile>> ProfilesAsync(PayRun run, CancellationToken cancellationToken)
-    {
-        var profiles = await _profiles.ListByEmployersAsync([run.EmployerId], cancellationToken);
-
-        return run.StaffMemberIds.Count > 0
-            ? [.. profiles.Where(profile => run.StaffMemberIds.Contains(profile.StaffMemberId))]
-            : [.. profiles.Where(profile => profile.PayScheduleId == run.PayScheduleId && profile.Status == PayProfileStatus.Active
-                && (run.Type != PayRunType.Contractor || profile.WorkerType == PayWorkerType.Contractor))];
-    }
+        => PayRunPeople.Of(run, await _profiles.ListByEmployersAsync([run.EmployerId], cancellationToken));
 
     // Cancels the run's pending approval. Approvals commits the cancellation, so the run is read again: the caller goes
     // on with the run this returns.
@@ -1020,7 +1040,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
         // The gross-up pays the taxes; garnishments are taken from the pay as from any other.
         var garnished = context.Lines.Where(line => !string.IsNullOrEmpty(line.GarnishmentOrderId)).Sum(line => line.Amount);
 
-        grossed.GrossUp = new PayGrossUp { PayCodeId = net.PayCodeId, TargetNet = context.Round(context.Net + garnished) + net.Amount.Value, BeforeGarnishments = true };
+        grossed.GrossUp = new PayGrossUp { PayCodeId = net.PayCodeId, Hours = net.Hours, TargetNet = context.Round(context.Net + garnished) + net.Amount.Value, BeforeGarnishments = true };
         await _calculator.CalculateAsync(grossed, cancellationToken);
 
         foreach (var extra in nets.Skip(1))
@@ -1048,6 +1068,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
             SourceId = input.ItemId,
             StaffMemberId = input.StaffMemberId,
             PayCodeId = input.PayCodeId,
+            TaxAdjustment = input.TaxAdjustment,
             Date = input.Date,
             Hours = input.Hours,
             Rate = input.Rate,
@@ -1093,93 +1114,6 @@ public sealed partial class DefaultPayRunService : IPayRunService
 
         return totals;
     }
-}
-
-/// <summary>
-/// The Pay run approval type: the approvers of the run's employer decide every stage too, a decision about a run that
-/// changed since approval was asked is refused, and the outcome moves the run on.
-/// </summary>
-public sealed class PayRunApprovalTypeHandler : ApprovalTypeHandlerBase
-{
-    private readonly IServiceProvider _services;
-
-    internal readonly IStringLocalizer S;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="PayRunApprovalTypeHandler"/> class.
-    /// </summary>
-    /// <param name="services">The services, to reach the pay runs when a request or a decision comes.</param>
-    /// <param name="stringLocalizer">The string localizer.</param>
-    public PayRunApprovalTypeHandler(IServiceProvider services, IStringLocalizer<PayRunApprovalTypeHandler> stringLocalizer)
-    {
-        _services = services;
-        S = stringLocalizer;
-    }
-
-    /// <inheritdoc />
-    /// <remarks>
-    /// A request of Payroll's own pay run policy takes its separation of duties from
-    /// <see cref="PayrollSettings.AllowPreparerToApprove"/> as the settings are when the run is submitted, however the
-    /// setting was written: on its page, by a recipe or a deployment, or by code.
-    /// </remarks>
-    public override async Task RequestingAsync(ApprovalRequestingContext context, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        // The policy names who approves for every employer; the approvers of this employer only may decide too.
-        if (!string.IsNullOrEmpty(context.Request.AccessScope))
-        {
-            context.AddApprover(new ApproverRule
-            {
-                Kind = ApproverRuleKinds.Permission,
-                Value = PayrollPermissionTemplates.For(PayrollPermissions.ApprovePayRuns, context.Request.AccessScope).Name,
-            });
-        }
-
-        if (string.Equals(context.Submission?.Policy, PayrollConstants.PayRunApprovalPolicy, StringComparison.Ordinal))
-        {
-            var allow = _services.GetService<ISiteService>() is { } site
-                && (await site.GetSettingsAsync<PayrollSettings>())?.AllowPreparerToApprove == true;
-
-            context.Request.AllowRequesterToApprove = allow;
-            context.Request.AllowSubjectToDecide = allow;
-        }
-    }
-
-    /// <inheritdoc />
-    /// <remarks>A pay run policy can be limited to one employer.</remarks>
-    public override async Task<IReadOnlyList<ApprovalScope>> GetScopesAsync(CancellationToken cancellationToken = default)
-        => [.. (await _services.GetRequiredService<IEmployerManager>().GetAllAsync(cancellationToken))
-            .OrderBy(employer => employer.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(employer => new ApprovalScope(employer.ItemId, employer.Name))];
-
-    /// <inheritdoc />
-    public override async Task DecidingAsync(ApprovalDecidingContext context, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        if (context.Kind == ApprovalDecisionKind.Approve
-            && await _services.GetRequiredService<PayRunStore>().FindByIdAsync(context.Request.SubjectId, cancellationToken) is { } run
-            && !string.Equals(run.Version, context.Request.SubjectVersion, StringComparison.Ordinal))
-        {
-            context.Refuse(S["The pay run changed after approval was asked. Submit it again."]);
-        }
-    }
-
-    /// <inheritdoc />
-    public override Task ApprovedAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
-        => ClosedAsync(request, cancellationToken);
-
-    /// <inheritdoc />
-    public override Task RejectedAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
-        => ClosedAsync(request, cancellationToken);
-
-    /// <inheritdoc />
-    public override Task CanceledAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
-        => ClosedAsync(request, cancellationToken);
-
-    private Task ClosedAsync(ApprovalRequest request, CancellationToken cancellationToken)
-        => _services.GetRequiredService<DefaultPayRunService>().ApprovalClosedAsync(request, cancellationToken);
 }
 
 /// <summary>

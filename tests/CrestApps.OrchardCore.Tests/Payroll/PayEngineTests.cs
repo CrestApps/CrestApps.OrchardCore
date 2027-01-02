@@ -218,7 +218,7 @@ public sealed class PayEngineTests
     }
 
     [Fact]
-    public async Task TaxTable_UsedByAnIncomeTaxRule_IsKept_AndATableNotInEffectSkipsTheRuleWithAWarning()
+    public async Task TaxTable_UsedByAnIncomeTaxRule_IsKept_AndATableNotInEffectIsAProblem()
     {
         await using var harness = await CreateHarnessAsync();
 
@@ -257,7 +257,8 @@ public sealed class PayEngineTests
 
         Assert.Equal(["the income tax rule US-FIT"], uses);
         Assert.Empty(result.Lines);
-        Assert.Contains("not in effect", Assert.Single(result.Warnings), StringComparison.Ordinal);
+        Assert.Empty(result.Warnings);
+        Assert.Equal((IncomeTaxProblemCodes.TableNotInEffect, "US-FIT"), Assert.Single(result.Problems) is { } problem ? (problem.Code, problem.TaxCode) : default);
     }
 
     private static async Task<EmployeePayProfile> SetUpAsync(CalendarTestHarness harness, string staffMemberId, FixedInputs inputs)
@@ -390,8 +391,11 @@ public sealed class PayEngineTests
             {
                 await PayrollIndexSchema.CreateAsync(schemaBuilder);
                 await IncomeTaxRuleIndexSchema.CreateAsync(schemaBuilder);
+                await IncomeTaxCoverageIndexSchema.CreateAsync(schemaBuilder);
+                await IncomeTaxCertificateIndexSchema.CreateAsync(schemaBuilder);
+                await CrestApps.OrchardCore.Payroll.Core.Indexes.PayCodeStateRuleIndexSchema.CreateAsync(schemaBuilder);
             },
-            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider()]);
+            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider(), new IncomeTaxCertificateIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.PayCodeStateRuleIndexProvider()]);
 
     private sealed class FixedInputs : IPayInputService
     {

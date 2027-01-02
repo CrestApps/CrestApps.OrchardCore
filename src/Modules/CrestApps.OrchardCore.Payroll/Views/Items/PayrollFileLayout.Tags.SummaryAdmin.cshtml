@@ -1,0 +1,34 @@
+@model ShapeViewModel<PayrollFileLayout>
+
+@{
+    var layout = Model.Value;
+}
+
+<span class="badge ta-badge fw-normal">@layout.File</span>
+@switch (layout.Format)
+{
+    case PayrollFileLayoutFormat.StateW2:
+        <span class="badge ta-badge fw-normal">@T["W-2"]</span>
+        break;
+    case PayrollFileLayoutFormat.StateWages:
+        <span class="badge ta-badge fw-normal">@T["Wages"]</span>
+        break;
+    default:
+        <span class="badge ta-badge fw-normal">@T["1099-NEC"]</span>
+        break;
+}
+@if (layout.FirstYear is { } first && layout.LastYear == first)
+{
+    <span class="badge ta-badge fw-normal">@T["{0} only", first]</span>
+}
+else
+{
+    if (layout.FirstYear is { } from)
+    {
+        <span class="badge ta-badge fw-normal">@T["From {0}", from]</span>
+    }
+    if (layout.LastYear is { } last)
+    {
+        <span class="badge ta-badge fw-normal">@T["To {0}", last]</span>
+    }
+}

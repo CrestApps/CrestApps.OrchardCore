@@ -1,0 +1,8 @@
+[
+  {
+    "action": "vite",
+    "name": "pay-profile-elections.js",
+    "source": "Assets/js/pay-profile-elections.js",
+    "dest": "wwwroot/scripts/pay-profile-elections.js"
+  }
+]

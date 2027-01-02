@@ -1,0 +1,239 @@
+{
+  "name": "IncomeTaxUnitedStatesDelaware2027",
+  "displayName": "United States Payroll Taxes: Delaware for 2027",
+  "description": "Adds Delaware's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-DE. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "delaware"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4hxk03zw92dq434620vzw38rr9",
+          "Name": "Delaware income tax 2027-01-01 Brackets",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 2000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 2000,
+              "Maximum": 5000,
+              "Rate": 0.022,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 5000,
+              "Maximum": 10000,
+              "Rate": 0.039,
+              "FixedAmount": 0,
+              "BaseAmount": 66
+            },
+            {
+              "Minimum": 10000,
+              "Maximum": 20000,
+              "Rate": 0.048,
+              "FixedAmount": 0,
+              "BaseAmount": 261
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 25000,
+              "Rate": 0.052,
+              "FixedAmount": 0,
+              "BaseAmount": 741
+            },
+            {
+              "Minimum": 25000,
+              "Maximum": 60000,
+              "Rate": 0.0555,
+              "FixedAmount": 0,
+              "BaseAmount": 1001
+            },
+            {
+              "Minimum": 60000,
+              "Maximum": null,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 2943.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4vmtfam26xq84eapkce2t255jn",
+          "TaxCode": "US-DE-SIT",
+          "Name": "Delaware income tax",
+          "Jurisdiction": "US-DE",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalBasis": "Year",
+          "Tables": {
+            "Brackets": "4hxk03zw92dq434620vzw38rr9"
+          },
+          "Parameters": {
+            "StandardDeduction": 3250,
+            "StandardDeduction.Married": 6500,
+            "AllowanceCredit": 110
+          },
+          "SourceId": "us-de-employers-guide",
+          "SourcePage": "1",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4hwd5w5ba251620xxaek4awkdb",
+          "TaxCode": "US-DE-SUI",
+          "Name": "Delaware unemployment insurance",
+          "Jurisdiction": "US-DE",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "WageBase": 16500,
+          "SourceId": "us-de-hb433",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4dgh64ncqxg5tfp76xwgn3gp55",
+          "TaxCode": "US-DE-OPTECH",
+          "Name": "Delaware operations and technology tax",
+          "Jurisdiction": "US-DE",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.175,
+          "WageBase": 16500,
+          "SourceId": "us-de-hb433",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "46dc7b6vb9rxskwpyd4x7k954x",
+          "TaxCode": "US-DE-PFMLP-EE",
+          "Name": "Delaware Paid Leave: parental (employee)",
+          "Jurisdiction": "US-DE",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.16,
+          "PayerValue": "PaidShare",
+          "MinimumEmployees": 10,
+          "WageBase": 192300,
+          "Program": "US-DE-PFMLP",
+          "SourceId": "us-de-pfl-guide",
+          "SourcePage": "35",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "44s8s3gah03vvmjwajhpt85hy7",
+          "TaxCode": "US-DE-PFMLP-ER",
+          "Name": "Delaware Paid Leave: parental",
+          "Jurisdiction": "US-DE",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.16,
+          "MinimumEmployees": 10,
+          "WageBase": 192300,
+          "Program": "US-DE-PFMLP",
+          "SourceId": "us-de-pfl-guide",
+          "SourcePage": "35",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4jck422p1hy284gpwq15bs6tjj",
+          "TaxCode": "US-DE-PFMLM-EE",
+          "Name": "Delaware Paid Leave: medical and family caregiving (employee)",
+          "Jurisdiction": "US-DE",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.24,
+          "PayerValue": "PaidShare",
+          "MinimumEmployees": 25,
+          "WageBase": 192300,
+          "Program": "US-DE-PFMLM",
+          "SourceId": "us-de-pfl-guide",
+          "SourcePage": "35",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4ys1x5epgmfrny50epd91921d0",
+          "TaxCode": "US-DE-PFMLM-ER",
+          "Name": "Delaware Paid Leave: medical and family caregiving",
+          "Jurisdiction": "US-DE",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.24,
+          "MinimumEmployees": 25,
+          "WageBase": 192300,
+          "Program": "US-DE-PFMLM",
+          "SourceId": "us-de-pfl-guide",
+          "SourcePage": "35",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

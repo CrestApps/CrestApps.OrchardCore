@@ -115,7 +115,7 @@ public sealed class EmployersController : Controller
             Editor = await _displayManager.UpdateEditorAsync(employer, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 
-        if (await CatalogEntryValidation.ValidateAsync(_manager, employer, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
+        if (await CatalogEntryValidation.ValidateAsync(_manager, employer, _updateModelAccessor.ModelUpdater, nameof(Employer)) && ModelState.IsValid)
         {
             await _manager.CreateAsync(employer);
             await _notifier.SuccessAsync(H["The employer has been added."]);
@@ -171,7 +171,7 @@ public sealed class EmployersController : Controller
             Editor = await _displayManager.UpdateEditorAsync(employer, _updateModelAccessor.ModelUpdater, isNew: false),
         };
 
-        if (await CatalogEntryValidation.ValidateAsync(_manager, employer, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
+        if (await CatalogEntryValidation.ValidateAsync(_manager, employer, _updateModelAccessor.ModelUpdater, nameof(Employer)) && ModelState.IsValid)
         {
             await _manager.UpdateAsync(employer);
             await _notifier.SuccessAsync(H["The employer has been updated."]);

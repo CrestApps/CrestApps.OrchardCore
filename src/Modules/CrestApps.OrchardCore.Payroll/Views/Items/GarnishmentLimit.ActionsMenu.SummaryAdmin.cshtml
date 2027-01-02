@@ -1,0 +1,3 @@
+@model ShapeViewModel<GarnishmentLimit>
+
+<a asp-action="Delete" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the garnishment limit? An order of this kind can't be added without one. When a limit changes, give it a last day and add the new one instead."]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

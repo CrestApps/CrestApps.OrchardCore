@@ -85,9 +85,10 @@ public interface IPayProfileService
     /// Lists what keeps the profile from being paid, such as a missing tax id or election.
     /// </summary>
     /// <param name="profile">The profile.</param>
+    /// <param name="payDate">The day the pay is paid, for what is dated, such as a tax election; today without one.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The blockers.</returns>
-    Task<IReadOnlyList<PayBlocker>> GetBlockersAsync(EmployeePayProfile profile, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PayBlocker>> GetBlockersAsync(EmployeePayProfile profile, DateOnly? payDate = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Whether a user may change a staff member's pay through the admin pages: not their own, unless the settings
@@ -105,7 +106,16 @@ public interface IPayProfileService
 /// </summary>
 /// <param name="Code">A short code, such as NoTaxId.</param>
 /// <param name="Message">What is wrong and what to do.</param>
-public sealed record PayBlocker(string Code, string Message);
+/// <param name="TaxCode">The tax it is about, or <see langword="null"/>.</param>
+/// <param name="Jurisdiction">The tax jurisdiction it is about, or <see langword="null"/>.</param>
+public sealed record PayBlocker(string Code, string Message, string TaxCode = null, string Jurisdiction = null)
+{
+    /// <summary>
+    /// Gets a value indicating whether it is about a tax that wasn't calculated.
+    /// </summary>
+    public bool IsTax
+        => !string.IsNullOrEmpty(TaxCode) || !string.IsNullOrEmpty(Jurisdiction);
+}
 
 /// <summary>
 /// Adds blockers of pay profiles, such as an unverified bank account. Register with

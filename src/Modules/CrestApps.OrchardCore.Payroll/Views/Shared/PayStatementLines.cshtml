@@ -15,6 +15,7 @@
         PayLineType.Memo => T["Memo"].Value,
         _ => T["Tax"].Value,
     };
+    string TypeOf(PayStatementLine line) => TypeName(line.Type) + (line.Type == PayLineType.Tax && line.Payer == PayLinePayer.Employer ? " · " + T["employer"].Value : string.Empty);
 
     // A statement of salaried pay has no hours or rates: their columns are left out, so the amounts don't wrap.
     var showHours = statement.Lines.Any(line => line.Hours.HasValue || line.Rate.HasValue);
@@ -29,41 +30,53 @@
                 <thead>
                     <tr>
                         <th scope="col">@T["Line"]</th>
-                        <th scope="col">@T["Type"]</th>
+                        <th scope="col" class="d-none d-md-table-cell">@T["Type"]</th>
                         @if (showHours)
                         {
-                            <th scope="col" class="text-end">@T["Hours"]</th>
-                            <th scope="col" class="text-end">@T["Rate"]</th>
+                            <th scope="col" class="d-none d-md-table-cell text-end">@T["Hours"]</th>
+                            <th scope="col" class="d-none d-md-table-cell text-end">@T["Rate"]</th>
                         }
-                        <th scope="col" class="text-end">@T["Taxable wages"]</th>
+                        <th scope="col" class="d-none d-md-table-cell text-end">@T["Taxable wages"]</th>
                         <th scope="col" class="text-end">@T["Amount"]</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var line in statement.Lines)
+                    @foreach (var line in statement.Lines.Where(line => !line.IsRecordOnly))
                     {
                         <tr>
                             <td>
-                                <span class="font-monospace me-1">@(line.PayCodeId is { } codeId ? (Model.Codes.TryGetValue(codeId, out var codeText) ? codeText : codeId) : line.TaxCode)</span>@line.Description
+                                <span class="font-monospace text-nowrap me-1">@(line.PayCodeId is { } codeId ? (Model.Codes.TryGetValue(codeId, out var codeText) ? codeText : codeId) : line.TaxCode)</span>@line.Description
                                 @if (line.Cut > 0)
                                 {
                                     <span class="badge text-bg-warning fw-normal ms-1">@T["{0} cut", Money(line.Cut)]</span>
                                 }
+                                @* A phone has room for the line and its amount: the rest is under the line. *@
+                                <div class="d-md-none small text-body-secondary">
+                                    @TypeOf(line)
+                                    @if (line.Hours is { } hours)
+                                    {
+                                        <span>· @(line.Rate is { } rate ? T["{0} hours at {1}", hours.ToString("0.##", CultureInfo.CurrentCulture), rate.ToString("0.####", CultureInfo.CurrentCulture)] : T["{0} hours", hours.ToString("0.##", CultureInfo.CurrentCulture)])</span>
+                                    }
+                                    @if (line.TaxableWages is { } taxed)
+                                    {
+                                        <span>· @T["Taxable wages {0}", Money(taxed)]</span>
+                                    }
+                                </div>
                             </td>
-                            <td>@TypeName(line.Type)@(line.Type == PayLineType.Tax && line.Payer == PayLinePayer.Employer ? " · " + T["employer"].Value : string.Empty)</td>
+                            <td class="d-none d-md-table-cell">@TypeOf(line)</td>
                             @if (showHours)
                             {
-                                <td class="text-end">@line.Hours?.ToString("0.##", CultureInfo.CurrentCulture)</td>
-                                <td class="text-end">@line.Rate?.ToString("0.####", CultureInfo.CurrentCulture)</td>
+                                <td class="d-none d-md-table-cell text-end">@line.Hours?.ToString("0.##", CultureInfo.CurrentCulture)</td>
+                                <td class="d-none d-md-table-cell text-end">@line.Rate?.ToString("0.####", CultureInfo.CurrentCulture)</td>
                             }
-                            <td class="text-end text-nowrap">@(line.TaxableWages is { } wages ? Money(wages) : null)</td>
+                            <td class="d-none d-md-table-cell text-end text-nowrap">@(line.TaxableWages is { } wages ? Money(wages) : null)</td>
                             <td class="text-end text-nowrap">@Money(line.Amount)</td>
                         </tr>
                     }
                 </tbody>
                 <tfoot>
-                    <tr><th scope="row" colspan="@labelColumns" class="text-end">@T["Gross"]</th><td class="text-end text-nowrap">@Money(statement.Gross)</td></tr>
-                    <tr><th scope="row" colspan="@labelColumns" class="text-end">@T["Net pay"]</th><td class="text-end text-nowrap fw-bold">@Money(statement.Net)</td></tr>
+                    <tr><td colspan="@(labelColumns - 1)" class="d-none d-md-table-cell"></td><th scope="row" class="text-end">@T["Gross"]</th><td class="text-end text-nowrap">@Money(statement.Gross)</td></tr>
+                    <tr><td colspan="@(labelColumns - 1)" class="d-none d-md-table-cell"></td><th scope="row" class="text-end">@T["Net pay"]</th><td class="text-end text-nowrap fw-bold">@Money(statement.Net)</td></tr>
                 </tfoot>
             </table>
         </div>

@@ -1,7 +1,11 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Recipes.Core;
@@ -120,17 +124,9 @@ internal sealed class PayrollFilingsDeploymentSource : DeploymentSourceBase<Payr
 
         foreach (var filing in await _filings.ListByEmployersAsync(scope.All ? null : [.. scope.EmployerIds]))
         {
-            var node = JsonSerializer.SerializeToNode(filing, _options)!.AsObject();
 
-            node.Remove(nameof(PayrollFiling.Period));
-
-            // People's wage statements are personal data: only with Include sensitive data, by one who may see tax ids.
-            if (!step.IncludeSensitiveData || !await _scope.AuthorizeAsync(user, PayrollPermissions.ViewTaxIds, filing.EmployerId))
-            {
-                node.Remove(nameof(PayrollFiling.People));
-            }
-
-            filings.Add(node);
+            // What is about one person is personal data: only with Include sensitive data, by one who may see tax ids.
+            filings.Add(Export(filing, step.IncludeSensitiveData && await _scope.AuthorizeAsync(user, PayrollPermissions.ViewTaxIds, filing.EmployerId)));
         }
 
         result.Steps.Add(new JsonObject
@@ -143,6 +139,34 @@ internal sealed class PayrollFilingsDeploymentSource : DeploymentSourceBase<Payr
             ["name"] = PayrollConstants.FilingsRecipeStepName,
             [PayrollFilingsRecipeStep.EntriesName] = filings,
         });
+    }
+
+    // A filing as it is exported. The hash of a tax id never is: another site has another key.
+    private static JsonObject Export(PayrollFiling filing, bool withPeople)
+    {
+        var node = JsonSerializer.SerializeToNode(filing, _options)!.AsObject();
+
+        node.Remove(nameof(PayrollFiling.Period));
+
+        if (withPeople)
+        {
+            foreach (var person in node[nameof(PayrollFiling.People)]?.AsArray() ?? [])
+            {
+                person?.AsObject().Remove(nameof(PayrollFilingPerson.TaxIdHash));
+            }
+
+            return node;
+        }
+
+        // Corrected slips and typed amounts are people's too, and the notes name them. The filing says that it is partial, so
+        // importing it over the same one keeps what was left out.
+        node.Remove(nameof(PayrollFiling.People));
+        node.Remove(nameof(PayrollFiling.Notes));
+        node[nameof(PayrollFiling.Schedules)] = JsonSerializer.SerializeToNode((filing.Schedules ?? []).Where(schedule => !PayrollFilingHandler.IsOfOnePerson(schedule)), _options);
+        node[nameof(PayrollFiling.Corrections)] = JsonSerializer.SerializeToNode((filing.Corrections ?? []).Where(correction => !PayrollFilingHandler.IsOfOnePerson(correction)), _options);
+        node[PayrollFilingHandler.PartialMember] = true;
+
+        return node;
     }
 }
 
@@ -208,29 +232,119 @@ internal sealed class PayrollFilingsDeploymentStepSchema : DeploymentStepSchemaD
 }
 
 /// <summary>
-/// Imports tax deposits, matched by id.
+/// Imports tax deposits, matched by id. A deposit of an employer the site doesn't have is refused.
 /// </summary>
 internal sealed class TaxDepositsRecipeStep : CatalogRecipeStep<TaxDeposit>
 {
     public const string EntriesName = "Deposits";
 
-    public TaxDepositsRecipeStep(ITaxDepositManager manager)
+    private readonly IEmployerManager _employers;
+
+    internal readonly IStringLocalizer S;
+
+    public TaxDepositsRecipeStep(ITaxDepositManager manager, IEmployerManager employers, IStringLocalizer<TaxDepositsRecipeStep> stringLocalizer)
         : base(PayrollConstants.TaxDepositsRecipeStepName, EntriesName, manager)
     {
+        _employers = employers;
+        S = stringLocalizer;
+    }
+
+    protected override async ValueTask<ValidationResultDetails> ValidateAsync(TaxDeposit entry)
+    {
+        var result = await base.ValidateAsync(entry);
+
+        if (!string.IsNullOrEmpty(entry.EmployerId) && await _employers.FindByIdAsync(entry.EmployerId) is null)
+        {
+            result.Fail(new ValidationResult(S["The tax deposit {0} is of an employer this site doesn't have ({1}): import the employers first.", entry.ItemId, entry.EmployerId], [nameof(TaxDeposit.EmployerId)]));
+        }
+
+        return result;
     }
 }
 
 /// <summary>
-/// Imports filings, matched by id.
+/// Imports filings, matched by id, or by employer, form and period without one. A second filing of a form and period is
+/// refused, unless one of the two amends the other, and so is one of an employer the site doesn't have.
 /// </summary>
 internal sealed class PayrollFilingsRecipeStep : CatalogRecipeStep<PayrollFiling>
 {
     public const string EntriesName = "Filings";
 
-    public PayrollFilingsRecipeStep(IPayrollFilingManager manager)
+    private readonly IPayrollFilingManager _filings;
+    private readonly IEmployerManager _employers;
+
+    internal readonly IStringLocalizer S;
+
+    public PayrollFilingsRecipeStep(IPayrollFilingManager manager, IEmployerManager employers, IStringLocalizer<PayrollFilingsRecipeStep> stringLocalizer)
         : base(PayrollConstants.FilingsRecipeStepName, EntriesName, manager)
     {
+        _filings = manager;
+        _employers = employers;
+        S = stringLocalizer;
     }
+
+    protected override async ValueTask<PayrollFiling> FindExistingAsync(string id, JsonObject data)
+    {
+        if (!string.IsNullOrEmpty(id))
+        {
+            return await base.FindExistingAsync(id, data);
+        }
+
+        var described = data.Deserialize<PayrollFiling>(CatalogDeploymentSerializer.Options);
+
+        return described.Status != PayrollFilingStatus.Amended && await FindCurrentAsync(described) is { } current && string.Equals(current.AmendsId ?? string.Empty, described.AmendsId ?? string.Empty, StringComparison.Ordinal)
+            ? current
+            : null;
+    }
+
+    protected override async ValueTask<ValidationResultDetails> ValidateAsync(PayrollFiling entry)
+    {
+        var result = await base.ValidateAsync(entry);
+
+        if (!string.IsNullOrEmpty(entry.EmployerId) && await _employers.FindByIdAsync(entry.EmployerId) is null)
+        {
+            result.Fail(new ValidationResult(S["The filing {0} of {1} is of an employer this site doesn't have ({2}): import the employers first.", entry.Form, entry.Period, entry.EmployerId], [nameof(PayrollFiling.EmployerId)]));
+        }
+
+        if (await IsSecondAsync(entry))
+        {
+            result.Fail(new ValidationResult(S["The employer already has a filing {0} of {1} under another id.", entry.Form, entry.Period], [nameof(PayrollFiling.Form)]));
+        }
+
+        return result;
+    }
+
+    // Whether the import adds a filing to a period that has one, or moves one there. One the site already has where it is
+    // stays, and so do several amendments of one filing, which the site lets a user start.
+    private async ValueTask<bool> IsSecondAsync(PayrollFiling entry)
+    {
+        if (entry.Status == PayrollFilingStatus.Amended || string.IsNullOrEmpty(entry.EmployerId) || string.IsNullOrEmpty(entry.Form))
+        {
+            return false;
+        }
+
+        if (await _filings.FindByIdAsync(entry.ItemId) is { } stored
+            && stored.Status != PayrollFilingStatus.Amended
+            && PayrollFilingAmendments.MayAmend(entry, stored)
+            && string.Equals(stored.AmendsId ?? string.Empty, entry.AmendsId ?? string.Empty, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (await _filings.FindAmendedAsync(entry) is not null)
+        {
+            return false;
+        }
+
+        return (await _filings.ListByEmployersAsync([entry.EmployerId])).Any(other => other.Status != PayrollFilingStatus.Amended
+            && other.ItemId != entry.ItemId
+            && PayrollFilingAmendments.MayAmend(entry, other)
+            && other.AmendsId != entry.ItemId
+            && (string.IsNullOrEmpty(entry.AmendsId) || other.AmendsId != entry.AmendsId));
+    }
+
+    private async ValueTask<PayrollFiling> FindCurrentAsync(PayrollFiling filing)
+        => string.IsNullOrEmpty(filing.EmployerId) || string.IsNullOrEmpty(filing.Form) ? null : await _filings.FindCurrentAsync(filing.EmployerId, filing.Form, filing.Year, filing.Quarter);
 }
 
 /// <summary>
@@ -260,7 +374,8 @@ internal sealed class TaxDepositsRecipeStepSchema : IRecipeStep
                             ("ItemId", Text("The deposit's 26-character id.")),
                             ("EmployerId", Text("The employer.")),
                             ("Jurisdiction", Text("The jurisdiction deposited to, such as US.")),
-                            ("Group", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Withholding", "Unemployment", "NonPayrollWithholding")),
+                            ("Group", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Withholding", "FarmWithholding", "Unemployment", "NonPayrollWithholding")),
+                            ("Agency", Text("The code of the agency when its taxes are a liability of their own, such as US-CO-FAMLI.")),
                             ("PeriodStart", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.Date).Description("The first day of the period paid.")),
                             ("PeriodEnd", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.Date).Description("The last day of the period paid.")),
                             ("Amount", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The amount deposited.")),
@@ -302,7 +417,7 @@ internal sealed class PayrollFilingsRecipeStepSchema : IRecipeStep
                     .Items(new JsonSchemaBuilder()
                         .Type(SchemaValueType.Object)
                         .Properties(
-                            ("ItemId", Text("The filing's 26-character id.")),
+                            ("ItemId", Text("The filing's 26-character id. Without one, the employer's current filing of the form and period is updated.")),
                             ("EmployerId", Text("The employer.")),
                             ("Form", Text("The form, such as US-941 or US-W2.")),
                             ("Year", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("The year the filing is for.")),
@@ -319,14 +434,21 @@ internal sealed class PayrollFilingsRecipeStepSchema : IRecipeStep
                                 ("Boxes", boxes),
                                 ("JurisdictionAmounts", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The wages and income tax of each jurisdiction below the country on the statement, such as a W-2's state and local boxes (15 to 20).").Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
                                     ("Jurisdiction", Text("The jurisdiction, such as US-MI or US-MI-DETROIT.")),
+                                    ("LocalCode", Text("The code of the place within a jurisdiction that has many, such as 0203 for an Ohio school district.")),
                                     ("Name", Text("The jurisdiction's name as printed.")),
                                     ("AccountId", Text("The employer's account id with the jurisdiction.")),
                                     ("Wages", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The wages taxed by the jurisdiction.")),
-                                    ("Tax", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The income tax withheld for the jurisdiction.")))
+                                    ("Tax", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The income tax withheld for the jurisdiction.")),
+                                    ("Taxes", new JsonSchemaBuilder().Type(SchemaValueType.Array | SchemaValueType.Null).Description("Each tax the person paid the state, for a state's file that asks for more than the income tax.").Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
+                                        ("TaxCode", Text("The tax's code, such as US-OR-STT.")),
+                                        ("Wages", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The wages the tax is on.")),
+                                        ("Tax", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The tax.")))
+                                        .AdditionalProperties(true))))
                                     .AdditionalProperties(true)))))),
                             ("FiledOn", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The day it was filed.")),
                             ("Reference", Text("The agency's confirmation number.")),
-                            ("AmendsId", Text("The filing this one corrects.")))
+                            ("AmendsId", Text("The filing this one corrects.")),
+                            (PayrollFilingHandler.PartialMember, new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("True when what is about one person was left out of Schedules and Corrections: an update keeps those the filing has.")))
                         .Required("EmployerId", "Form", "Year")
                         .AdditionalProperties(true))))
             .Required("name", PayrollFilingsRecipeStep.EntriesName)

@@ -92,6 +92,10 @@ internal sealed class IncomeTaxRuleDisplayDriver : DisplayDriver<IncomeTaxRule>
         rule.IncomeKinds = [.. (model.IncomeKinds ?? []).Select(kind => Enum.TryParse<IncomeKind>(kind, out var parsed) ? (IncomeKind?)parsed : null).Where(kind => kind is not null).Select(kind => kind.Value)];
         rule.Payer = Enum.TryParse<IncomeTaxPayer>(model.Payer, out var payer) ? payer : IncomeTaxPayer.Employee;
         rule.EffectiveTo = model.EffectiveTo;
+        rule.EndsForGood = model.EndsForGood && model.EffectiveTo is not null;
+        rule.MinimumEmployees = model.MinimumEmployees;
+        rule.MaximumEmployees = model.MaximumEmployees;
+        rule.Program = string.IsNullOrWhiteSpace(model.Program) ? null : model.Program.Trim().ToUpperInvariant();
         rule.Enabled = model.Enabled;
 
         // An empty first day is the handler's to refuse, as for a recipe.
@@ -117,6 +121,10 @@ internal sealed class IncomeTaxRuleDisplayDriver : DisplayDriver<IncomeTaxRule>
         model.Payer = rule.Payer.ToString();
         model.EffectiveFrom = context.IsNew && rule.EffectiveFrom == default ? null : rule.EffectiveFrom;
         model.EffectiveTo = rule.EffectiveTo;
+        model.EndsForGood = rule.EndsForGood;
+        model.MinimumEmployees = rule.MinimumEmployees;
+        model.MaximumEmployees = rule.MaximumEmployees;
+        model.Program = rule.Program;
         model.Enabled = rule.Enabled;
 
         if (rule.Source is { } name && _sources.Sources.TryGetValue(name, out var source))

@@ -139,7 +139,7 @@ public sealed class PayItemsController : Controller
             Editor = await _displayManager.UpdateEditorAsync(item, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 
-        if (await CatalogEntryValidation.ValidateAsync(_manager, item, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
+        if (await CatalogEntryValidation.ValidateAsync(_manager, item, _updateModelAccessor.ModelUpdater, nameof(EmployeePayItem)) && ModelState.IsValid)
         {
             await _manager.CreateAsync(item);
             await _notifier.SuccessAsync(H["The pay item has been added."]);
@@ -191,7 +191,7 @@ public sealed class PayItemsController : Controller
             Editor = await _displayManager.UpdateEditorAsync(found.Item, _updateModelAccessor.ModelUpdater, isNew: false),
         };
 
-        if (await CatalogEntryValidation.ValidateAsync(_manager, found.Item, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
+        if (await CatalogEntryValidation.ValidateAsync(_manager, found.Item, _updateModelAccessor.ModelUpdater, nameof(EmployeePayItem)) && ModelState.IsValid)
         {
             await _manager.UpdateAsync(found.Item);
             await _notifier.SuccessAsync(H["The pay item has been updated."]);

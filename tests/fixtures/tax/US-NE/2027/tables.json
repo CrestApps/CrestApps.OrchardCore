@@ -1,0 +1,9 @@
+{
+  "source": "us-ne-ciren-2027",
+  "cells": 13860,
+  "wageInBracket": "middle",
+  "rounding": "Cents; no rule is stated",
+  "page": 14,
+  "notes": "Pages 14 to 31. A dash in the table is stored as 0; the smallest printed amount is 0.50, so computed amounts under 0.50 are printed as a dash (found by the check, not stated). \"from\" inclusive, \"to\" exclusive. below-minimum-cells.csv lists the grey (shaded) cells read from the drawing of the page: amounts that may be used only with documentation from the employee. For all cells the shading equals the rule: amount below 1.5% of the middle of the row AND below half of the printed amount for one allowance (single) or two allowances (married).",
+  "shadedCells": 4830
+}

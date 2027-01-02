@@ -1,0 +1,338 @@
+{
+  "name": "PayrollTaxFormsUSDC",
+  "displayName": "Payroll tax forms: District of Columbia",
+  "description": "Adds the payroll returns of District of Columbia to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-DC-FR900Q",
+          "DisplayName": "District of Columbia Form FR-900Q (quarter)",
+          "Description": "Employer/Payor Withholding Tax - Quarterly Return. Lines from: District of Columbia Office of Tax and Revenue, 2026 FR-900Q Employer/Payor Withholding Tax Reporting Instructions, REV 09/2025.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-DC",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: The last day of the month after the quarter: April 30, July 31, October 31, January 31. Electronic filing: Required for tax years from 2023.",
+          "FilingUrl": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2026_FR900Q_Instructions%20v1.0_Final.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 DC income tax withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-DC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Total payments",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-DC', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Balance due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [1] - [2])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Overpayment",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [2] - [1])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-DC",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null,
+              "DepositSchedules": [
+                "Monthly",
+                "SemiWeekly",
+                "Quarterly",
+                "QuarterlyMidMonth",
+                "TwiceMonthly",
+                "FourTimesMonthly",
+                "EighthMonthly",
+                "Weekly",
+                "EarlyMonthly",
+                "WithinThreeDays",
+                "WithinFiveDays",
+                "Federal"
+              ]
+            }
+          }
+        },
+        {
+          "Name": "US-DC-FR900A",
+          "DisplayName": "District of Columbia Form FR-900A (year)",
+          "Description": "Employer/Payor Withholding Tax - Annual Return. Lines from: DC Office of Tax and Revenue, 2026 FR-900A MyTax.DC.gov Instructions, v1.0.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-DC",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31 (January 31, 2027 for 2026); the deposit January 20.",
+          "FilingUrl": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2026_FR900A_Instructions%20v1.0_Final.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 DC income tax withheld this year on wages",
+              "Level": "Filing",
+              "Formula": "TAX('US-DC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Total payments",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-DC', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Balance due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [1] - [2])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Overpayment",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [2] - [1])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-DC",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null,
+              "DepositSchedules": [
+                "Annual"
+              ]
+            }
+          }
+        },
+        {
+          "Name": "US-DC-UC30",
+          "DisplayName": "District of Columbia Form DOES-UC30 (quarter)",
+          "Description": "Employer's Quarterly Contribution and Wage Report. Lines from: District of Columbia Department of Employment Services, Form UC30, Employer's Quarterly Contribution and Wage Report, undated form.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-DC",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: April 30, July 31, October 31 and January 31, also when that is not a business day. Electronic filing: From 250 employees on the form of 2019; from five employees in the handbook of January 2022 (p. 13). Type these lines when they apply, because the records can't tell them: 7, 8, 9.",
+          "FilingUrl": "https://does.dc.gov/sites/default/files/dc/sites/does/page_content/attachments/Form%20DOES%20-%20UC30_%20Employer%27s%20Quarterly%20Contribution%20and%20Wage%20Report%20%28Fillable%20PDF%29.pdf",
+          "Checks": [
+            {
+              "Condition": "NOT ISNULL(RATE('US-DC-SUI'))",
+              "Note": "The employer has no rate for US-DC-SUI on the last day of the period: add it on the employer before filing.",
+              "PerRecipient": false,
+              "Field": null
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "1.1",
+              "Label": "1.1 Covered workers in month 1 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(1, 'US-DC-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1.2",
+              "Label": "1.2 Covered workers in month 2 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(2, 'US-DC-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1.3",
+              "Label": "1.3 Covered workers in month 3 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(3, 'US-DC-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Total wages paid",
+              "Level": "Filing",
+              "Formula": "SUBJECT('US-DC-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Non-taxable wages",
+              "Level": "Filing",
+              "Formula": "[2] - [4]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Taxable wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-DC-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Contribution due",
+              "Level": "Filing",
+              "Formula": "ROUND([4] * COALESCE(RATE('US-DC-SUI'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6",
+              "Label": "6 Plus admin. assessment due",
+              "Level": "Filing",
+              "Formula": "ROUND([4] * COALESCE(RATE('US-DC-ADMIN'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7",
+              "Label": "7 Plus interest due",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "8",
+              "Label": "8 Plus penalty due",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "9",
+              "Label": "9 Minus approved credit",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "10",
+              "Label": "10 Equals total remittance amount",
+              "Level": "Filing",
+              "Formula": "[5] + [6] + [7] + [8] - [9]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-DC",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

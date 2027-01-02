@@ -18,11 +18,12 @@ using CrestApps.OrchardCore.Payroll.Navigation;
 using CrestApps.OrchardCore.Payroll.Recipes;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
-using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.SiteSettings;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Teams.Models;
+using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -167,9 +168,14 @@ public sealed class PayrollStartup : StartupBase
             .AddIndexProvider<PayStatementIndexProvider>()
             .AddIndexProvider<PayStatementLineIndexProvider>()
             .AddIndexProvider<PayRunIndexProvider>()
-            .AddIndexProvider<PayRunInputIndexProvider>();
+            .AddIndexProvider<PayRunInputIndexProvider>()
+            .AddIndexProvider<PayTaxReviewIndexProvider>();
 
         services.AddScoped<PayrollNames>();
+        services.AddScoped<PayrollEmployerPicker>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IIncomeTaxRuleObserver, IncomeTaxRuleChangeObserver>());
+        services.AddDisplayDriver<PayTaxCheck, PayTaxCheckDisplayDriver>();
+        services.AddDisplayDriver<NewHireRow, NewHireRowDisplayDriver>();
         services.AddScoped<PayStubService>();
         services.AddScoped<PayrollTaxFormDocuments>();
         services.AddDisplayDriver<TaxLiabilityPeriod, TaxLiabilityPeriodDisplayDriver>();
@@ -178,6 +184,7 @@ public sealed class PayrollStartup : StartupBase
         services.AddDisplayDriver<TaxForm, PayrollTaxFormSettingsDisplayDriver>();
         services.AddTaxFormUsage<PayrollTaxFormUsage>();
         services.AddScoped<PayrollReportReader>();
+        services.AddScoped<DepositScheduleNames>();
         CrestApps.OrchardCore.PersonalData.Core.PersonalDataServiceCollectionExtensions.AddPersonalDataContributor<PayrollPersonalDataContributor>(services);
         services.AddScoped<PayRunApprovalPolicySeeder>();
         services.AddScoped<PayProfileEditTracker>();
@@ -189,6 +196,7 @@ public sealed class PayrollStartup : StartupBase
         services.AddDisplayDriver<PayRun, PayRunDisplayDriver>();
         services.AddDisplayDriver<PayStatement, PayStatementDisplayDriver>();
 
+        services.AddScoped<EmployerTaxChoices>();
         services.AddDisplayDriver<Employer, EmployerDisplayDriver>();
         services.AddPermissionProvider<PayrollPermissionProvider>();
         services.AddNavigationProvider<PayrollAdminMenu>();
@@ -248,6 +256,8 @@ public sealed class PayrollAuditTrailStartup : StartupBase
         services.TryAddScoped<AuditTrailPayRunObserver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayRunObserver, AuditTrailPayRunObserver>(provider => provider.GetRequiredService<AuditTrailPayRunObserver>()));
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayStatementObserver, AuditTrailPayRunObserver>(provider => provider.GetRequiredService<AuditTrailPayRunObserver>()));
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayrollFilingObserver, AuditTrailPayrollRecordsObserver>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayrollActivityObserver, AuditTrailPayrollRecordsObserver>());
     }
 }
 

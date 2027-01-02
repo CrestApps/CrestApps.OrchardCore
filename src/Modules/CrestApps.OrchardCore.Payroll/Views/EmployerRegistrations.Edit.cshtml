@@ -15,6 +15,10 @@
 <div data-repeater>
     <p class="hint">@T["The employer's accounts with tax agencies. Rates an agency assigns, such as an unemployment insurance rate, go under 'Assigned rates'."]</p>
     <p class="hint">@T["With several accounts in one jurisdiction, such as a state's income tax withholding and its unemployment insurance, choose the tax each account covers. In Canada, add CA with the CRA payroll program account (such as 123456789RP0001), and CA-QC with the Revenu Québec number (such as 1234567890TQ0001) for employees in Quebec."]</p>
+    @if (Model.CombinedReturnOptions.Count > 0)
+    {
+        <p class="hint">@T["When a state has one return for sales tax and withholding, choose the sales tax registration it is filed under: the tax return then has the withholding of your pay."]</p>
+    }
     <span asp-validation-for="Registrations" class="text-danger"></span>
 
     <div class="table-responsive position-relative" data-repeater-table @(Model.Registrations.Count == 0 ? "hidden" : null)>
@@ -26,6 +30,10 @@
                     <th scope="col" style="min-width: 10rem">@T["Account ID"]</th>
                     <th scope="col" style="min-width: 9rem">@T["Deposits"]</th>
                     <th scope="col" style="min-width: 10rem">@T["Taxes"]</th>
+                    @if (Model.CombinedReturnOptions.Count > 0)
+                    {
+                        <th scope="col" style="min-width: 10rem">@T["Withholding return"]</th>
+                    }
                     <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
                 </tr>
             </thead>

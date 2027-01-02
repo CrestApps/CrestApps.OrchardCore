@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Addresses.Core.Editing;
+using CrestApps.OrchardCore.Payroll.Core.Canada;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -7,73 +8,6 @@ using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.Payroll.ViewModels;
-
-/// <summary>
-/// The employer editor's details and registrations.
-/// </summary>
-public class EmployerViewModel
-{
-    public string Name { get; set; }
-
-    public string LegalName { get; set; }
-
-    public string TaxId { get; set; }
-
-    public string CountryPack { get; set; }
-
-    public string Currency { get; set; }
-
-    public string LogoPath { get; set; }
-
-    public string SignatoryName { get; set; }
-
-    public string SignatoryTitle { get; set; }
-
-    public string ContactName { get; set; }
-
-    public string ContactEmail { get; set; }
-
-    public string ContactPhone { get; set; }
-
-    public bool Active { get; set; } = true;
-
-    [BindNever]
-    public bool ShowStatus { get; set; }
-
-    public IList<EmployerRegistrationRow> Registrations { get; set; } = [];
-
-    public string[] WorkJurisdictions { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the jurisdictions to choose from: the tax jurisdictions set up under Taxation, the ones the income
-    /// tax rules use and any the employer already has.
-    /// </summary>
-    [BindNever]
-    public IList<SelectListItem> JurisdictionOptions { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the deposit schedules to choose from.
-    /// </summary>
-    [BindNever]
-    public IList<SelectListItem> DepositOptions { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the tax categories a registration can cover.
-    /// </summary>
-    [BindNever]
-    public IList<SelectListItem> CategoryOptions { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the rows of the assigned rates: one dated value of one tax each.
-    /// </summary>
-    public IList<EmployerTaxValueRow> TaxValueRows { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the taxes the Assigned Rates card shows.
-    /// </summary>
-    [BindNever]
-    public IList<EmployerTaxValueEditor> TaxEditors { get; set; } = [];
-}
 
 /// <summary>
 /// A row of the registrations: one registration.
@@ -89,6 +23,8 @@ public class EmployerRegistrationRow
     public string DepositFrequency { get; set; }
 
     public string Categories { get; set; }
+
+    public string CombinedReturnRegistrationId { get; set; }
 }
 
 /// <summary>
@@ -112,8 +48,21 @@ public class EmployerTaxValueRow
 /// <param name="Kind">One of the payer value kinds, or <see langword="null"/> when no rule takes one.</param>
 /// <param name="Default">The rule's own rate or multiplier, used without the employer's.</param>
 /// <param name="Rows">The employer's values.</param>
-public sealed record EmployerTaxValueEditor(string TaxCode, string Name, string Kind, decimal? Default, IList<EmployerTaxValueRow> Rows)
+/// <param name="NewEmployer">What the agency gives a new employer, only shown, or <see langword="null"/>.</param>
+public sealed record EmployerTaxValueEditor(string TaxCode, string Name, string Kind, decimal? Default, IList<EmployerTaxValueRow> Rows, decimal? NewEmployer = null)
 {
+    /// <summary>
+    /// Gets whether the value is an amount for each hour worked.
+    /// </summary>
+    public bool IsHourly
+        => Kind == Taxation.Models.IncomeTaxPayerValueKinds.HourlyAmount;
+
+    /// <summary>
+    /// Gets whether the value is the percent of the employee's tax the employer pays.
+    /// </summary>
+    public bool IsPaidShare
+        => Kind == Taxation.Models.IncomeTaxPayerValueKinds.PaidShare;
+
     /// <summary>
     /// Gets whether the value is a multiplier rather than a percent.
     /// </summary>
@@ -173,6 +122,26 @@ public class EmployerFundingViewModel
 public class EmployerCanadaViewModel
 {
     public int? DentalBenefitsCode { get; set; }
+
+    public string PensionPlanNumber { get; set; }
+
+    public IList<CanadaLevyRow> Levies { get; set; } = [];
+
+    [BindNever]
+    public CanadaRemittanceRules Remittances { get; set; }
+
+    public bool MovesToWorkingDay { get; set; }
+
+    public string PublicHolidays { get; set; }
+
+    public string QuarterlyUpTo { get; set; }
+
+    public string MonthlyUpTo { get; set; }
+
+    public string TwiceMonthlyUpTo { get; set; }
+
+    [BindNever]
+    public IList<SelectListItem> LevyTaxes { get; set; } = [];
 }
 
 /// <summary>
@@ -244,77 +213,6 @@ public class PayProfileRow
 }
 
 /// <summary>
-/// The pay profile editor's main card.
-/// </summary>
-public class PayProfileViewModel
-{
-    public string StaffMemberId { get; set; }
-
-    public string EmployerId { get; set; }
-
-    public string PayScheduleId { get; set; }
-
-    public string WorkerType { get; set; }
-
-    public string OvertimeStatus { get; set; }
-
-    public bool Tipped { get; set; }
-
-    public bool BackupWithholding { get; set; }
-
-    public string Status { get; set; }
-
-    public string LegalName { get; set; }
-
-    public string WorkSiteTeamId { get; set; }
-
-    public DateOnly? RetroPayFrom { get; set; }
-
-    public string DepartmentTeamId { get; set; }
-
-    public string ActivityCode { get; set; }
-
-    public string Job { get; set; }
-
-    public string TaxId { get; set; }
-
-    public bool RemoveTaxId { get; set; }
-
-    [BindNever]
-    public bool IsNew { get; set; }
-
-    [BindNever]
-    public string StaffName { get; set; }
-
-    [BindNever]
-    public string TaxIdHint { get; set; }
-
-    [BindNever]
-    public bool CanRevealTaxId { get; set; }
-
-    [BindNever]
-    public string ProfileId { get; set; }
-
-    [BindNever]
-    public IList<string> SameTaxIdStaff { get; set; } = [];
-
-    [BindNever]
-    public IList<SelectListItem> StaffMembers { get; set; } = [];
-
-    [BindNever]
-    public IList<SelectListItem> Employers { get; set; } = [];
-
-    [BindNever]
-    public IList<SelectListItem> Schedules { get; set; } = [];
-
-    [BindNever]
-    public IList<SelectListItem> Teams { get; set; } = [];
-
-    [BindNever]
-    public IReadOnlyList<CrestApps.OrchardCore.Payroll.Services.PayBlocker> Blockers { get; set; } = [];
-}
-
-/// <summary>
 /// The pay profile's elections card: the history and a new election.
 /// </summary>
 public class PayProfileElectionsViewModel
@@ -326,7 +224,7 @@ public class PayProfileElectionsViewModel
     public Dictionary<string, string> NewValues { get; set; } = new(StringComparer.Ordinal);
 
     [BindNever]
-    public IList<TaxElection> History { get; set; } = [];
+    public IList<PayProfileElectionRow> History { get; set; } = [];
 
     [BindNever]
     public IList<string> Jurisdictions { get; set; } = [];
@@ -334,8 +232,20 @@ public class PayProfileElectionsViewModel
     [BindNever]
     public IList<CrestApps.OrchardCore.Taxation.Services.ElectionField> Fields { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets every certificate, for the page to show the fields of the jurisdiction chosen.
+    /// </summary>
     [BindNever]
-    public IDictionary<string, string> FieldLabels { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+    public IList<CrestApps.OrchardCore.Taxation.Services.ElectionFieldSet> FieldSets { get; set; } = [];
+
+    [BindNever]
+    public Dictionary<string, Dictionary<string, string>> KeptValues { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the claims to be exempt that ended, or end this year: the jurisdiction and the last day.
+    /// </summary>
+    [BindNever]
+    public IList<(string Jurisdiction, DateOnly LastDay, bool Ended)> EndingExemptions { get; set; } = [];
 }
 
 /// <summary>
@@ -369,6 +279,22 @@ public class NetPayRowViewModel
 public class PayProfileAddressViewModel
 {
     public AddressEditorViewModel Address { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets the first day at the address, when the person moved; empty to correct the address on file.
+    /// </summary>
+    public DateOnly? MovedOn { get; set; }
+
+    /// <summary>
+    /// Gets or sets the moves to forget, by their first day.
+    /// </summary>
+    public string[] RemovedResidences { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets where the person lived, the latest first.
+    /// </summary>
+    [BindNever]
+    public IList<PayrollResidence> Residences { get; set; } = [];
 
     [BindNever]
     public IShape AddressEditor { get; set; }
@@ -503,11 +429,19 @@ public class PayrollPayCodeViewModel
 
     public string[] FormBoxes { get; set; } = [];
 
+    public IList<PayCodeStateTreatmentViewModel> StateTreatments { get; set; } = [];
+
+    [BindNever]
+    public IReadOnlyList<PayCodeStateRule> ShippedStateTreatments { get; set; } = [];
+
     [BindNever]
     public string ClassDefault { get; set; }
 
     [BindNever]
     public IList<SelectListItem> Categories { get; set; } = [];
+
+    public string CategoryName(string category)
+        => Categories.FirstOrDefault(item => item.Value == category)?.Text ?? category;
 
     [BindNever]
     public IList<SelectListItem> BaseCodes { get; set; } = [];
@@ -533,6 +467,8 @@ public class PayPreviewViewModel
 {
     public string ProfileId { get; set; }
 
+    public string EmployerId { get; set; }
+
     public string StaffName { get; set; }
 
     public DateOnly PeriodStart { get; set; }
@@ -552,6 +488,11 @@ public class PayPreviewViewModel
     public IList<PayStatementPayment> Payments { get; set; } = [];
 
     public List<string> Warnings { get; set; } = [];
+
+    /// <summary>
+    /// Gets what would stop this pay in a pay run.
+    /// </summary>
+    public List<CrestApps.OrchardCore.Payroll.Services.PayBlocker> Blockers { get; } = [];
 
     public bool MissingSchedule { get; set; }
 }

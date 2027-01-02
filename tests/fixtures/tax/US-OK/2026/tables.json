@@ -1,0 +1,8 @@
+{
+  "source": "us-ok-ow2-2026",
+  "cells": 4829,
+  "wageInBracket": "middle",
+  "rounding": "Nearest whole dollar, 50 cents and over up [p. 6]. The packet says the tables are calculated with the percentage formula, with the results rounded; it does not name the wage used in each row.",
+  "page": 10,
+  "notes": "Pages 10 to 19. The middle of the row is a finding of our check, not a statement of the packet. The agency worked with row limits before rounding (annual limits divided by pay periods, rows $480 a year wide), then printed them to the dollar. The last column \"10 plus\" is stored as 10. Page 10 prints the row 573 to 582 twice with the same amounts; it is stored once. Above the last row the packet sends the reader to the percentage tables."
+}

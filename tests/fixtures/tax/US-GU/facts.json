@@ -1,0 +1,136 @@
+{
+  "jurisdiction": "US-GU",
+  "status": "partial",
+  "gaps": [
+    "The Department of Revenue and Taxation publishes no withholding tables of its own on its site: the method rests on the law, which puts the federal withholding rules in force in Guam. Have it confirmed.",
+    "The separate tax of up to 10% that Guam's legislature may add (48 U.S.C. 1421i(a)): none was found, so none is withheld.",
+    "Form W-1 and Form W-2GU aren't filled by the site."
+  ],
+  "sources": [
+    {
+      "id": "us-irs-p15-2026",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15 (Circular E), Employer's Tax Guide",
+      "edition": "2026",
+      "url": "https://www.irs.gov/pub/irs-prior/p15--2026.pdf",
+      "sha256": "b46c3622439d8521e3a0faca4cd5b5ece3451b526f65f06a5e38d5c9f804c88b",
+      "fetched": "2026-12-29",
+      "pages": 59,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-irs-p15-2027",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15 (Circular E), Employer's Tax Guide",
+      "edition": "2027",
+      "url": "https://www.irs.gov/pub/irs-pdf/p15.pdf",
+      "sha256": "e7c28836faf33d732b88f5467ac689d9a3dbf0a14f75c7470c6d96902e7c6ff8",
+      "fetched": "2026-12-29",
+      "pages": 60,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-irs-p570",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 570 Tax Guide for Individuals With Income From U.S. Territories",
+      "edition": "2025 returns",
+      "url": "https://www.irs.gov/pub/irs-pdf/p570.pdf",
+      "sha256": "062cf0a2fbe713396661a82dbbdc4c3a2933a8714d29eec39ee44c73c29f75bd",
+      "fetched": "2026-12-29",
+      "pages": 44,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-irs-iw2w3-2026",
+      "agency": "Internal Revenue Service",
+      "title": "General Instructions for Forms W-2 and W-3",
+      "edition": "2026",
+      "url": "https://www.irs.gov/pub/irs-pdf/iw2w3.pdf",
+      "sha256": "d16b9f506f039f5af24f01fad699b0b60d392ac7920fcff528c7d97740c792b6",
+      "fetched": "2026-12-29",
+      "pages": 36,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-usc-26-3401",
+      "agency": "Office of the Law Revision Counsel, U.S. House of Representatives",
+      "title": "26 U.S.C. 3401, definitions (wages)",
+      "edition": "Through Public Law 119-162 (December 17, 2026)",
+      "url": "https://uscode.house.gov/us/usc/t26/s3401/",
+      "sha256": "d05ebd05a0cac6f2f3e0292d8b70e5da4b5c1de8dbb1041995d3a5540a88866f",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-usc-48-1421i",
+      "agency": "Office of the Law Revision Counsel, U.S. House of Representatives",
+      "title": "48 U.S.C. 1421i, Guam Territorial income tax",
+      "edition": "Through Public Law 119-162 (December 17, 2026)",
+      "url": "https://uscode.house.gov/us/usc/t48/s1421i/",
+      "sha256": "9b27407e00fb247f96c49bcad9a8653b4c7079b854e0843ffb0a5b5962634dc7",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-usc-48-1421i",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "federalMethod": true,
+      "page": 1,
+      "steps": [
+        "The income-tax laws of the United States are in force in Guam, chapter 24 (collection of income tax at source on wages) included, with \"Guam\" read for \"United States\" [us-usc-48-1421i p. 1]",
+        "The tax is worked out as the federal income tax is, by the methods of Publication 15-T and the lines of a Form W-4 given to the employer there.",
+        "An employer withholds for the territory on the work done there, so the pay is no wage for the federal income tax (26 U.S.C. 3401(a)(8)) [us-usc-26-3401 p. 1]"
+      ],
+      "figures": {},
+      "brackets": {}
+    }
+  ],
+  "statements": [
+    {
+      "source": "us-irs-p15-2026",
+      "page": 7,
+      "text": "References to federal income tax withholding don’t apply to employers in American Samoa, Guam, the CNMI, the USVI, and Puerto Rico, unless you have employees who are subject to U.S. income tax withholding. Contact your local tax department for information about income tax withholding."
+    },
+    {
+      "source": "us-irs-p15-2027",
+      "page": 7,
+      "text": "References to federal income tax withholding don’t apply to employers in American Samoa, Guam, the CNMI, the USVI, and Puerto Rico, unless you have employees who are subject to U.S. income tax withholding. Contact your local tax department for information about income tax withholding."
+    },
+    {
+      "source": "us-irs-p570",
+      "page": 24,
+      "text": "Guam has its own tax system based on the same tax laws and tax rates that apply in the United States."
+    }
+  ],
+  "certificate": {
+    "form": "W-4",
+    "source": "us-usc-48-1421i",
+    "note": "The federal form, given to the employer in the territory."
+  },
+  "residency": null,
+  "pretax": null,
+  "returns": {
+    "forms": [
+      "Form W-1, Employer's Quarterly Guam Tax Return, filed electronically"
+    ],
+    "w2": "Form W-2GU, with Form W-3SS; Copy 1 goes to the local tax department [Publication 15 (2026) p. 11]. Copy A to the Social Security Administration by February 1, 2027 for 2026 [General Instructions for Forms W-2 and W-3 (2026) p. 2]. Electronic filing with 10 or more information returns [p. 4]."
+  },
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": []
+  }
+}

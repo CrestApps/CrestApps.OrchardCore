@@ -48,6 +48,10 @@ The chapters below show the company card, the registrations and the address with
 
 ## Assigned rates
 
+:::note New York
+Enter the normal rate plus the subsidiary rate of the notice, without the 0.075% of the re-employment service fund. That fund is a tax of its own (`US-NY-RSF`), so a total that includes it would take it twice.
+:::
+
 <YouTube video="payroll-company-setup" title="Video of the assigned rates" start={264} end={306} />
 
 Some taxes are charged at a rate the agency sets for each employer, such as a state unemployment insurance rate, Quebec's health services fund rate, or a reduced Employment Insurance rate for a company with a qualified wage-loss plan. The **Assigned rates** card lists those taxes for the jurisdictions your company is registered in. Until a registration is saved the card says so in a sentence instead of a list: save after adding a registration to see its taxes.
@@ -102,7 +106,7 @@ The chapter below ticks the permissions of one employer for a role.
 
 <YouTube video="payroll-multiple-employers" title="Video of the permissions of one employer" start={235} end={282} />
 
-Run **Payroll: sample roles** under **Tools** → **Recipes** to add three roles to start from: Payroll administrator, Payroll clerk (never approves) and Payroll approver. They cover every employer; copy one and pick the per-employer permissions instead for a clerk of one company.
+Run **Payroll: sample roles** under **Tools** → **Recipes** to add three roles to start from: Payroll administrator, Payroll clerk (never approves) and Payroll approver. The first two can also view staff, to open people's pay profiles and choose someone who left for a final pay. If you added the roles before, give them **View staff** yourself. They cover every employer; copy one and pick the per-employer permissions instead for a clerk of one company.
 
 To see a complete employer before you add your own, run the **Payroll sample** recipe: it adds Contoso with its registrations, funding account, check layout, pay schedule and four people to pay (see [Pay runs](./payroll-pay-runs.md#try-it-with-the-sample)).
 

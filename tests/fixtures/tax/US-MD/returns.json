@@ -1,0 +1,319 @@
+{
+  "jurisdiction": "US-MD",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-md-guide-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 Maryland Employer Withholding Guide",
+      "edition": "Revised December 2025, effective January 2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/withholding-guide.pdf",
+      "sha256": "ce61cef90c00bc41ad4f4a4913ea1f9f5be65db9c08b015d43c191d20883e0bf",
+      "fetched": "2026-12-29",
+      "pages": 42,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-w2-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 Maryland Employer Reporting of W2 Instructions and Specifications",
+      "edition": "Version 1.0, 09/27/2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2026/reporting-w2-instructions.pdf",
+      "sha256": "a328aa587d12339fc25b766826533ea22ad0b64ad6e81af0a0b39e901ab3eafb",
+      "fetched": "2026-12-30",
+      "pages": 57,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    }
+  ],
+  "returns": [
+    {
+      "form": "MW508",
+      "title": "Annual Employer Withholding Reconciliation",
+      "kind": "reconciliation",
+      "edition": null,
+      "period": "yearly",
+      "whoFiles": "Every employer",
+      "dueDate": {
+        "rule": "January 31; the next business day",
+        "dates": null
+      },
+      "electronic": "See w2-states.json",
+      "linesFrom": "The RV record of the W-2 file, which is the electronic form and names its lines",
+      "lines": [
+        {
+          "number": "RV 10-13",
+          "label": "Tax year",
+          "enter": "",
+          "calculation": null,
+          "page": 32
+        },
+        {
+          "number": "RV 14-22",
+          "label": "EIN under which tax was paid",
+          "enter": "No hyphens",
+          "calculation": null,
+          "page": 32
+        },
+        {
+          "number": "RV 23-30",
+          "label": "Central registration number",
+          "enter": "Eight digits",
+          "calculation": null,
+          "page": 32
+        },
+        {
+          "number": "RV 31-87",
+          "label": "Employer name",
+          "enter": "Left, blanks",
+          "calculation": null,
+          "page": 32
+        },
+        {
+          "number": "RV 88-109",
+          "label": "Street address",
+          "enter": "Left, blanks",
+          "calculation": null,
+          "page": 32
+        },
+        {
+          "number": "RV 110-131",
+          "label": "City",
+          "enter": "Left, blanks",
+          "calculation": null,
+          "page": 32
+        },
+        {
+          "number": "RV 132-133",
+          "label": "State",
+          "enter": "",
+          "calculation": null,
+          "page": 32
+        },
+        {
+          "number": "RV 134-138",
+          "label": "ZIP code",
+          "enter": "",
+          "calculation": null,
+          "page": 32
+        },
+        {
+          "number": "RV 139-142",
+          "label": "ZIP code extension",
+          "enter": "Blanks if none",
+          "calculation": null,
+          "page": 32
+        },
+        {
+          "number": "RV 143-148",
+          "label": "Number of W-2s (line 1a) or 1099s (line 1b)",
+          "enter": "Right, zeros",
+          "calculation": null,
+          "page": 32
+        },
+        {
+          "number": "RV 149-160",
+          "label": "Total tax reported on all MW506s (line 2)",
+          "enter": "Right, zeros",
+          "calculation": null,
+          "page": 33
+        },
+        {
+          "number": "RV 161-172",
+          "label": "Total state/local tax on W-2s (line 3a) or 1099s (line 3b)",
+          "enter": "Right, zeros",
+          "calculation": null,
+          "page": 33
+        },
+        {
+          "number": "RV 173-184",
+          "label": "Total withholding tax paid this year (line 3c)",
+          "enter": "Right, zeros",
+          "calculation": null,
+          "page": 33
+        },
+        {
+          "number": "RV 185-196",
+          "label": "Tax-exempt credits, Form MW508CR (line 3d)",
+          "enter": "Right, zeros",
+          "calculation": null,
+          "page": 33
+        },
+        {
+          "number": "RV 197-208",
+          "label": "Tax due (line 4)",
+          "enter": "Line 3 minus 3c and 3d, when zero or more",
+          "calculation": null,
+          "page": 33
+        },
+        {
+          "number": "RV 209-220",
+          "label": "Overpayment (line 5)",
+          "enter": "The difference as a positive number, when below zero",
+          "calculation": null,
+          "page": 33
+        },
+        {
+          "number": "RV 221-232",
+          "label": "Overpayment to apply as credit (line 6)",
+          "enter": "Right, zeros",
+          "calculation": null,
+          "page": 33
+        },
+        {
+          "number": "RV 233-244",
+          "label": "Overpayment to refund (line 7)",
+          "enter": "Right, zeros",
+          "calculation": null,
+          "page": 33
+        },
+        {
+          "number": "RV 245-256",
+          "label": "Gross Maryland payroll",
+          "enter": "Wages of all Maryland employees in the RS records",
+          "calculation": null,
+          "page": 34
+        },
+        {
+          "number": "RV 257-268",
+          "label": "State pickup amount",
+          "enter": "Maryland State Retirement System; right, zeros",
+          "calculation": null,
+          "page": 34
+        },
+        {
+          "number": "RV 269-296",
+          "label": "Representative name",
+          "enter": "Left, blanks",
+          "calculation": null,
+          "page": 34
+        },
+        {
+          "number": "RV 297-311",
+          "label": "Representative title",
+          "enter": "Left, blanks",
+          "calculation": null,
+          "page": 34
+        },
+        {
+          "number": "RV 312-319",
+          "label": "Representative date",
+          "enter": "YYYYMMDD",
+          "calculation": null,
+          "page": 34
+        },
+        {
+          "number": "RV 320-329",
+          "label": "Representative phone",
+          "enter": "",
+          "calculation": null,
+          "page": 34
+        },
+        {
+          "number": "RV 330-330",
+          "label": "Total file indicator",
+          "enter": "Y or N",
+          "calculation": null,
+          "page": 34
+        },
+        {
+          "number": "RV 331-331",
+          "label": "Partial file: more W-2s to come",
+          "enter": "Y or N",
+          "calculation": null,
+          "page": 34
+        },
+        {
+          "number": "RV 332-332",
+          "label": "Partial file: more 1099s to come",
+          "enter": "Y or N",
+          "calculation": null,
+          "page": 34
+        },
+        {
+          "number": "RV 333-338",
+          "label": "NAICS code",
+          "enter": "Right, zeros",
+          "calculation": null,
+          "page": 34
+        },
+        {
+          "number": "RV 497-504",
+          "label": "Date created",
+          "enter": "YYYYMMDD",
+          "calculation": null,
+          "page": 35
+        },
+        {
+          "number": "RV 505-512",
+          "label": "Time created",
+          "enter": "HHMMSSNN, NN hundredths of a second",
+          "calculation": null,
+          "page": 35
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-md-w2-2026",
+          "page": 4,
+          "what": "due date"
+        },
+        {
+          "source": "us-md-w2-2026",
+          "page": 32,
+          "what": "RV record"
+        },
+        {
+          "source": "us-md-w2-2026",
+          "page": 33,
+          "what": "RV record"
+        },
+        {
+          "source": "us-md-guide-2026",
+          "page": 7,
+          "what": "filing"
+        }
+      ]
+    },
+    {
+      "form": "MW506",
+      "title": "Employer's Return of Income Tax Withheld",
+      "kind": "withholding",
+      "edition": null,
+      "period": "monthly, quarterly, seasonally or yearly, by the tax",
+      "whoFiles": "Every employer",
+      "dueDate": {
+        "rule": "Monthly and quarterly: the 15th of the month after the period; the next business day",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "The yearly return is due \"the last day of January\" on p. 6 and \"January 15\" in the table on p. 7: ask the department",
+        "The lines are only in Maryland Tax Connect, https://mdtaxconnect.gov"
+      ],
+      "cites": [
+        {
+          "source": "us-md-guide-2026",
+          "page": 6,
+          "what": "frequencies"
+        },
+        {
+          "source": "us-md-guide-2026",
+          "page": 7,
+          "what": "table of due dates"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment contribution return was not searched",
+    "The paid leave return was not searched"
+  ]
+}

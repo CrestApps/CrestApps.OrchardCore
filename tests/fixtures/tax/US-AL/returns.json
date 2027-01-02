@@ -1,0 +1,341 @@
+{
+  "jurisdiction": "US-AL",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-al-a1",
+      "agency": "Alabama Department of Revenue",
+      "title": "Form A-1, Employer's Quarterly Return of Income Tax Withheld",
+      "edition": "Revised 04/13/23",
+      "url": "https://www.revenue.alabama.gov/wp-content/uploads/2026/03/A-1.pdf",
+      "sha256": "5da7e5ea22c13b949b3b41ea8ee19407d847d4398835d28a9720bb87eff9caf3",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-al-a3",
+      "agency": "Alabama Department of Revenue",
+      "title": "Form A-3, Annual Reconciliation of Alabama Income Tax Withheld",
+      "edition": null,
+      "url": "https://www.revenue.alabama.gov/wp-content/uploads/2026/03/A-3.pdf",
+      "sha256": "9b99309b4791df5595187a55711b5c83c62b54c9733eedc709ce187bba06f689",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-al-a6",
+      "agency": "Alabama Department of Revenue",
+      "title": "Form A-6, Employer's Monthly Return of Income Tax Withheld",
+      "edition": null,
+      "url": "https://www.revenue.alabama.gov/wp-content/uploads/2026/03/A-6.pdf",
+      "sha256": "07b61332d652acdddbb7410ed948edeea6426111348004a7f5f780f8d6bfc5c7",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-al-booklet-2026",
+      "agency": "Alabama Department of Revenue",
+      "title": "Withholding Tax Tables and Instructions for Employers and Withholding Agents",
+      "edition": "Revised January 2026",
+      "url": "https://www.revenue.alabama.gov/wp-content/uploads/2026/01/whbooklet_0126.pdf",
+      "sha256": "11aa9a42eb1ba920918bcb7ed9356d6b2aad5b446079ac14c170b46c7313f628",
+      "fetched": "2026-12-29",
+      "pages": 84,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "A-1",
+      "title": "Employer's Quarterly Return of Income Tax Withheld",
+      "kind": "withholding",
+      "edition": "Revised 04/13/23",
+      "period": "quarterly",
+      "whoFiles": "Employers of Alabama",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter; the next business day on a weekend or holiday",
+        "dates": null
+      },
+      "electronic": "Payments of $750 or more must be filed and paid electronically",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "No longer withholding, account to be cancelled",
+          "enter": "Mark",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Number of employees from whose wages Alabama tax was withheld",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Alabama income tax withheld this quarter (3 months)",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Less Alabama tax remitted first 2 months of quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Credit for overpayment of prior periods",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Delinquent penalty",
+          "enter": "Applicable to this return only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Interest",
+          "enter": "Applicable to this return only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Total amount due with this return",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Amount remitted with this return",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The form does not print the sum of line 8"
+      ],
+      "cites": [
+        {
+          "source": "us-al-a1",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-al-booklet-2026",
+          "page": 2,
+          "what": "due dates"
+        },
+        {
+          "source": "us-al-booklet-2026",
+          "page": 4,
+          "what": "who files"
+        },
+        {
+          "source": "us-al-booklet-2026",
+          "page": 6,
+          "what": "weekends"
+        }
+      ]
+    },
+    {
+      "form": "A-6",
+      "title": "Employer's Monthly Return of Income Tax Withheld",
+      "kind": "withholding",
+      "edition": null,
+      "period": "monthly, first two months of a quarter",
+      "whoFiles": "Employers withholding $1,000 or more a month; others may choose it",
+      "dueDate": {
+        "rule": "The 15th of the month after the month; the third month goes on Form A-1",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "No longer withholding, account to be cancelled",
+          "enter": "Mark",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Number of employees from whose wages Alabama tax was withheld",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Alabama income tax withheld this month",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Not applicable to Form A-6",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Credit for overpayment of prior periods",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Delinquent penalty",
+          "enter": "Applicable to this return only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Interest",
+          "enter": "Applicable to this return only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Total amount due with this return",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Amount remitted with this return",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-al-a6",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-al-booklet-2026",
+          "page": 2,
+          "what": "due dates"
+        },
+        {
+          "source": "us-al-booklet-2026",
+          "page": 5,
+          "what": "who files"
+        }
+      ]
+    },
+    {
+      "form": "A-3",
+      "title": "Annual Reconciliation of Alabama Income Tax Withheld",
+      "kind": "reconciliation",
+      "edition": null,
+      "period": "yearly",
+      "whoFiles": "Every employer that withheld tax, and every active account without withholding (a zero form)",
+      "dueDate": {
+        "rule": "The last day of January",
+        "dates": null
+      },
+      "electronic": "Required from 10 statements, or when the year was filed and paid electronically",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "Number",
+          "label": "Number of employee wage statements and/or information returns transmitted with this form",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "January to December",
+          "label": "Tax withheld (column 1) and tax remitted (column 2)",
+          "enter": "One line for each month",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "1",
+          "label": "Total tax remitted (column 2)",
+          "enter": "",
+          "calculation": "Sum of column 2",
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Total Alabama income tax withheld as shown on Forms W-2 and/or 1099",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Additional tax due, enclosed remittance; or overpayment, refund or credit",
+          "enter": "",
+          "calculation": "The difference of lines 1 and 2",
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Overpayments less than $100.00 will be issued a credit",
+          "enter": "Note",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-al-a3",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-al-booklet-2026",
+          "page": 2,
+          "what": "due date"
+        },
+        {
+          "source": "us-al-booklet-2026",
+          "page": 5,
+          "what": "reconciliation"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The labels come from the text inside the forms, which need Adobe Reader to show; a person can compare them at https://www.revenue.alabama.gov",
+    "The unemployment contribution return was not searched"
+  ]
+}

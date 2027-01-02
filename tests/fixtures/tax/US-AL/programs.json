@@ -1,0 +1,60 @@
+{
+  "jurisdiction": "US-AL",
+  "sources": [
+    {
+      "id": "us-al-employer-faq",
+      "agency": "Alabama Department of Workforce",
+      "title": "Employer FAQ",
+      "edition": "undated web page (site copyright 2026)",
+      "url": "https://workforce.alabama.gov/employers/faq/",
+      "sha256": "c4b675293094ca34d079cf8c852e102f2c3c6de69fde0ae40fb7b91dfe8f0374",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The FAQ is undated. The 2026 and 2027 rate schedules (A to D) and shared cost were not found.",
+    "Wage file layout: the wage reporting page only serves a browser verification to automated requests, which was not worked around."
+  ],
+  "unemployment": {
+    "agency": "Alabama Department of Workforce",
+    "years": {
+      "2026": {
+        "wageBase": 8000,
+        "source": "us-al-employer-faq",
+        "page": 1,
+        "newEmployerRate": 0.027,
+        "rateNote": "Undated page. Rate for newly liable employers. Experience rates run from 0.20% to 6.80%, the 0.06% assessment included, plus any shared cost."
+      },
+      "2027": {
+        "wageBase": 8000,
+        "source": "us-al-employer-faq",
+        "page": 1,
+        "newEmployerRate": 0.027,
+        "rateNote": "The agency's standing page, which names no year: no end date and no change for 2027 is announced on it (read 2027-01-02)."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Employment Security Enhancement Assessment",
+        "code": "ESA",
+        "rate": 0.0006,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-al-employer-faq",
+        "page": 1,
+        "includedInNewEmployerRate": null,
+        "note": "Part of an experience-rated employer's total rate, except at 5.40%. The page does not say if the 2.70% for new employers includes it."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "No wage file layout was found on the pages read.",
+    "source": ""
+  }
+}

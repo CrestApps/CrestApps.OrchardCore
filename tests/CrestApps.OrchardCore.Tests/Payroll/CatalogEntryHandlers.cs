@@ -34,6 +34,13 @@ internal static class CatalogEntryHandlers
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<CrestApps.OrchardCore.Taxation.Models.TaxForm>, CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<GarnishmentOrder>, GarnishmentOrderHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<GarnishmentLimit>, GarnishmentLimitHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<PayCodeStateRule>, PayCodeStateRuleHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TippedOccupation>, TippedOccupationHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<NewHireReportingRule>, NewHireReportingRuleHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<PayrollFileLayout>, PayrollFileLayoutHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TaxAgency>, TaxAgencyHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TaxHoliday>, TaxHolidayHandler>());
 
         return services;
     }

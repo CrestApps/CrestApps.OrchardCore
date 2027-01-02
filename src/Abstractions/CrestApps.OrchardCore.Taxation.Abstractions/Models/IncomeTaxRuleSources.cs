@@ -40,6 +40,14 @@ public static class IncomeTaxRuleSources
         nameof(IncomeTaxRule.YearlyExemption),
         nameof(IncomeTaxRule.YearlyMaximum),
         nameof(IncomeTaxRule.ExemptionAllowance),
+        nameof(IncomeTaxRule.NewPayerValue),
+        nameof(IncomeTaxRule.PaymentThreshold),
+        nameof(IncomeTaxRule.WeeklyMaximum),
+        nameof(IncomeTaxRule.ResidentCredit),
+        nameof(IncomeTaxRule.ResidentCreditMaximumShare),
+        nameof(IncomeTaxRule.ProratedByMonths),
+        nameof(IncomeTaxRule.MaximumSharedWith),
+        nameof(IncomeTaxRule.ThresholdIncomeOf),
     ];
 
     /// <summary>
@@ -51,6 +59,8 @@ public static class IncomeTaxRuleSources
         nameof(IncomeTaxRule.ShareMultiplier),
         nameof(IncomeTaxRule.PayerValue),
         nameof(IncomeTaxRule.YearlyMaximum),
+        nameof(IncomeTaxRule.ProratedByMonths),
+        nameof(IncomeTaxRule.MaximumSharedWith),
     ];
 
     /// <summary>
@@ -66,6 +76,9 @@ public static class IncomeTaxRuleSources
         nameof(IncomeTaxRule.SupplementalRate),
         nameof(IncomeTaxRule.SupplementalExcessRate),
         nameof(IncomeTaxRule.SupplementalExcessThreshold),
+        nameof(IncomeTaxRule.SupplementalRates),
+        nameof(IncomeTaxRule.SupplementalBasis),
+        nameof(IncomeTaxRule.ResidentCredit),
     ];
 
     /// <summary>
@@ -74,6 +87,14 @@ public static class IncomeTaxRuleSources
     public static readonly IReadOnlyList<string> FixedAmountFields =
     [
         nameof(IncomeTaxRule.FixedAmount),
+        nameof(IncomeTaxRule.HourlyAmount),
+        nameof(IncomeTaxRule.QuarterlyAmount),
+        nameof(IncomeTaxRule.WeeklyAmount),
+        nameof(IncomeTaxRule.MonthlyAmount),
+        nameof(IncomeTaxRule.MonthlyThreshold),
+        nameof(IncomeTaxRule.Parameters),
+        nameof(IncomeTaxRule.PayerValue),
+        nameof(IncomeTaxRule.NewPayerValue),
         nameof(IncomeTaxRule.YearlyMaximum),
     ];
 
@@ -89,6 +110,9 @@ public static class IncomeTaxRuleSources
         nameof(IncomeTaxRule.SupplementalRate),
         nameof(IncomeTaxRule.SupplementalExcessRate),
         nameof(IncomeTaxRule.SupplementalExcessThreshold),
+        nameof(IncomeTaxRule.SupplementalRates),
+        nameof(IncomeTaxRule.SupplementalBasis),
+        nameof(IncomeTaxRule.ResidentCredit),
     ];
 
     private static readonly string[] _tableMethods = [TaxCalculationMethodNames.TaxTable, TaxCalculationMethodNames.Progressive, TaxCalculationMethodNames.Threshold];
@@ -160,6 +184,7 @@ public static class IncomeTaxRuleSources
     {
         yield return (nameof(IncomeTaxRule.Rate), rule.Rate is not null, () => rule.Rate = null);
         yield return (nameof(IncomeTaxRule.PayerValue), !string.IsNullOrEmpty(rule.PayerValue), () => rule.PayerValue = null);
+        yield return (nameof(IncomeTaxRule.NewPayerValue), rule.NewPayerValue is not null, () => rule.NewPayerValue = null);
         yield return (nameof(IncomeTaxRule.FixedAmount), rule.FixedAmount is not null, () => rule.FixedAmount = null);
         yield return (nameof(IncomeTaxRule.TaxTableId), !string.IsNullOrEmpty(rule.TaxTableId), () => rule.TaxTableId = null);
         yield return (nameof(IncomeTaxRule.WageBase), rule.WageBase is not null, () => rule.WageBase = null);
@@ -173,9 +198,24 @@ public static class IncomeTaxRuleSources
         yield return (nameof(IncomeTaxRule.AllowanceAmount), rule.AllowanceAmount is not null, () => rule.AllowanceAmount = null);
         yield return (nameof(IncomeTaxRule.ExemptionAllowance), rule.ExemptionAllowance is not null, () => rule.ExemptionAllowance = null);
         yield return (nameof(IncomeTaxRule.DeductedTaxCodes), rule.DeductedTaxCodes is { Count: > 0 }, () => rule.DeductedTaxCodes = []);
+        yield return (nameof(IncomeTaxRule.CreditedTaxCodes), rule.CreditedTaxCodes is { Count: > 0 }, () => rule.CreditedTaxCodes = []);
         yield return (nameof(IncomeTaxRule.SupplementalRate), rule.SupplementalRate is not null, () => rule.SupplementalRate = null);
         yield return (nameof(IncomeTaxRule.SupplementalExcessRate), rule.SupplementalExcessRate is not null, () => rule.SupplementalExcessRate = null);
         yield return (nameof(IncomeTaxRule.SupplementalExcessThreshold), rule.SupplementalExcessThreshold is not null, () => rule.SupplementalExcessThreshold = null);
+        yield return (nameof(IncomeTaxRule.SupplementalRates), rule.SupplementalRates is { Count: > 0 }, () => rule.SupplementalRates = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase));
+        yield return (nameof(IncomeTaxRule.PaymentThreshold), rule.PaymentThreshold is not null, () => rule.PaymentThreshold = null);
+        yield return (nameof(IncomeTaxRule.ProratedByMonths), rule.ProratedByMonths, () => rule.ProratedByMonths = false);
+        yield return (nameof(IncomeTaxRule.MaximumSharedWith), rule.MaximumSharedWith is { Count: > 0 }, () => rule.MaximumSharedWith = []);
+        yield return (nameof(IncomeTaxRule.ThresholdIncomeOf), rule.ThresholdIncomeOf is { Count: > 0 }, () => rule.ThresholdIncomeOf = []);
+        yield return (nameof(IncomeTaxRule.WeeklyMaximum), rule.WeeklyMaximum is not null, () => rule.WeeklyMaximum = null);
+        yield return (nameof(IncomeTaxRule.HourlyAmount), rule.HourlyAmount is not null, () => rule.HourlyAmount = null);
+        yield return (nameof(IncomeTaxRule.QuarterlyAmount), rule.QuarterlyAmount is not null, () => rule.QuarterlyAmount = null);
+        yield return (nameof(IncomeTaxRule.WeeklyAmount), rule.WeeklyAmount is not null, () => rule.WeeklyAmount = null);
+        yield return (nameof(IncomeTaxRule.MonthlyAmount), rule.MonthlyAmount is not null, () => rule.MonthlyAmount = null);
+        yield return (nameof(IncomeTaxRule.MonthlyThreshold), rule.MonthlyThreshold is not null, () => rule.MonthlyThreshold = null);
+        yield return (nameof(IncomeTaxRule.SupplementalBasis), rule.SupplementalBasis != IncomeTaxSupplementalBasis.Period, () => rule.SupplementalBasis = IncomeTaxSupplementalBasis.Period);
+        yield return (nameof(IncomeTaxRule.ResidentCredit), rule.ResidentCredit != IncomeTaxResidentCredit.None, () => rule.ResidentCredit = IncomeTaxResidentCredit.None);
+        yield return (nameof(IncomeTaxRule.ResidentCreditMaximumShare), rule.ResidentCreditMaximumShare is not null, () => rule.ResidentCreditMaximumShare = null);
         yield return (nameof(IncomeTaxRule.Tables), rule.Tables is { Count: > 0 }, () => rule.Tables = new Dictionary<string, string>(StringComparer.Ordinal));
         yield return (nameof(IncomeTaxRule.Parameters), rule.Parameters is { Count: > 0 }, () => rule.Parameters = new Dictionary<string, decimal>(StringComparer.Ordinal));
     }

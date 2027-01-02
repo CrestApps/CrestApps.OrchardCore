@@ -1,0 +1,2714 @@
+{
+  "name": "IncomeTaxUnitedStatesCertificates",
+  "displayName": "United States payroll taxes: withholding certificates",
+  "description": "The federal Form W-4 and each state's withholding certificate, with the lines a person fills in. They are added when United States Income Tax is turned on; run the recipe to put them back.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxCertificates",
+      "Certificates": [
+        {
+          "ItemId": "4gq5ycydnprrb69wbbmr79n0jt",
+          "Jurisdiction": "US",
+          "Name": "Form W-4 (federal withholding)",
+          "ExemptionEndsMonth": 2,
+          "ExemptionEndsDay": 15,
+          "Fields": [
+            {
+              "Name": "FormYear",
+              "Label": "Form year",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "2020",
+                  "Label": "2020 or later"
+                },
+                {
+                  "Value": "2019",
+                  "Label": "2019 or earlier (allowances)"
+                }
+              ]
+            },
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status (Step 1c)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single or married filing separately"
+                },
+                {
+                  "Value": "MarriedFilingJointly",
+                  "Label": "Married filing jointly or qualifying surviving spouse"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "Head of household"
+                }
+              ]
+            },
+            {
+              "Name": "MultipleJobs",
+              "Label": "Multiple jobs or spouse works (Step 2c)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "Dependents",
+              "Label": "Dependents and other credits, a year (Step 3)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "OtherIncome",
+              "Label": "Other income, a year (Step 4a)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Deductions",
+              "Label": "Deductions, a year (Step 4b)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period (Step 4c)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances (form from 2019 or earlier)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "NonresidentAlien",
+              "Label": "Nonresident alien",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "40pa8cn3qdjs2z7aq927ztmyeh",
+          "Jurisdiction": "US-*",
+          "Name": "State withholding certificate",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions (personal and dependents)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "SpecialExemptions",
+              "Label": "Exemptions for age or blindness",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "HeadOfHousehold",
+              "Label": "Head of household",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances (states that count allowances)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "49m2za119ccmmtrj0y3m1nybak",
+          "Jurisdiction": "US-AL",
+          "Name": "Form A-4 (Alabama)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Exemption claimed",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "0",
+                  "Label": "0: no personal exemption"
+                },
+                {
+                  "Value": "S",
+                  "Label": "S: single"
+                },
+                {
+                  "Value": "MS",
+                  "Label": "MS: married filing separately"
+                },
+                {
+                  "Value": "M",
+                  "Label": "M: married, exemption for both"
+                },
+                {
+                  "Value": "H",
+                  "Label": "H: head of family"
+                }
+              ]
+            },
+            {
+              "Name": "Dependents",
+              "Label": "Dependents (other than the spouse)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4pw86nn0xwe5p4vfyz25dpn8j9",
+          "Jurisdiction": "US-AR",
+          "Name": "Form AR4EC (Arkansas)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Total exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "44v65rc1dgpsp7q9pa6m9vj1v6",
+          "Jurisdiction": "US-AZ",
+          "Name": "Form A-4 (Arizona)",
+          "Fields": [
+            {
+              "Name": "WithholdingRate",
+              "Label": "Percent withheld",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "0.5",
+                  "Label": "0.5%"
+                },
+                {
+                  "Value": "1.0",
+                  "Label": "1.0%"
+                },
+                {
+                  "Value": "1.5",
+                  "Label": "1.5%"
+                },
+                {
+                  "Value": "2.0",
+                  "Label": "2.0%"
+                },
+                {
+                  "Value": "2.5",
+                  "Label": "2.5%"
+                },
+                {
+                  "Value": "3.0",
+                  "Label": "3.0%"
+                },
+                {
+                  "Value": "3.5",
+                  "Label": "3.5%"
+                }
+              ]
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "41eehgk95m0r423drs36n40a6w",
+          "Jurisdiction": "US-CA",
+          "Name": "Form DE 4 (California)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single or married (with two or more incomes)"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married (one income)"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "Head of household"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Regular withholding allowances (line 1a)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "EstimatedDeductions",
+              "Label": "Allowances from estimated deductions (line 1b)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "45rar6hec31p1jmmeh7y4r7s0s",
+          "Jurisdiction": "US-CO",
+          "Name": "Form DR 0004 (Colorado; without it, the federal Form W-4 is read)",
+          "Fields": [
+            {
+              "Name": "DeductionAmount",
+              "Label": "Deduction allowance a year (line 2)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "CreditAmount",
+              "Label": "Tax credit allowance a year (line 3 of a form from 2027 or later)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4atsmbh57aqj8s1kp9cwcb0rpw",
+          "Jurisdiction": "US-CT",
+          "Name": "Form CT-W4 (Connecticut)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Withholding code (line 1)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "A",
+                  "Label": "A"
+                },
+                {
+                  "Value": "B",
+                  "Label": "B"
+                },
+                {
+                  "Value": "C",
+                  "Label": "C"
+                },
+                {
+                  "Value": "D",
+                  "Label": "D"
+                },
+                {
+                  "Value": "E",
+                  "Label": "E"
+                },
+                {
+                  "Value": "F",
+                  "Label": "F"
+                }
+              ]
+            },
+            {
+              "Name": "ReducedWithholding",
+              "Label": "Reduced withholding each pay period (line 3)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4xbx2a6e48bt966mspmh243q8t",
+          "Jurisdiction": "US-DC",
+          "Name": "Form D-4 (District of Columbia)",
+          "Fields": [
+            {
+              "Name": "Allowances",
+              "Label": "Total withholding allowances (line 2)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4kd8nnn7n4h1eqvenrc2t96nam",
+          "Jurisdiction": "US-DE",
+          "Name": "Form DE-W4 (Delaware)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married filing jointly"
+                },
+                {
+                  "Value": "MarriedSeparate",
+                  "Label": "Married filing separately"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "Married, but withhold at the higher single rate"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Personal exemptions (allowances)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4dyy3wxek3zser3yy20vrf6c92",
+          "Jurisdiction": "US-GA",
+          "Name": "Form G-4 (Georgia)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Marital status (line 3)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "A",
+                  "Label": "A: single"
+                },
+                {
+                  "Value": "B",
+                  "Label": "B: married filing separately, or jointly with both spouses working"
+                },
+                {
+                  "Value": "C",
+                  "Label": "C: married filing jointly, one spouse working"
+                },
+                {
+                  "Value": "D",
+                  "Label": "D: head of household"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Total allowances (line 7)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4hmca3b17gs562fbv8bzdzspqe",
+          "Jurisdiction": "US-GU",
+          "Name": "Form W-4 (Guam)",
+          "ExemptionEndsMonth": 2,
+          "ExemptionEndsDay": 15,
+          "Fields": [
+            {
+              "Name": "FormYear",
+              "Label": "Form year",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "2020",
+                  "Label": "2020 or later"
+                },
+                {
+                  "Value": "2019",
+                  "Label": "2019 or earlier (allowances)"
+                }
+              ]
+            },
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status (Step 1c)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single or married filing separately"
+                },
+                {
+                  "Value": "MarriedFilingJointly",
+                  "Label": "Married filing jointly or qualifying surviving spouse"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "Head of household"
+                }
+              ]
+            },
+            {
+              "Name": "MultipleJobs",
+              "Label": "Multiple jobs or spouse works (Step 2c)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "Dependents",
+              "Label": "Dependents and other credits, a year (Step 3)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "OtherIncome",
+              "Label": "Other income, a year (Step 4a)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Deductions",
+              "Label": "Deductions, a year (Step 4b)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period (Step 4c)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances (form from 2019 or earlier)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "NonresidentAlien",
+              "Label": "Nonresident alien",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "40d2rtkh25jpey52aa0b5z9fnt",
+          "Jurisdiction": "US-HI",
+          "Name": "Form HW-4 (Hawaii)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Marital status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "Married, but withhold at the higher single rate"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances (line 4)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4p32npj051nx8wfawjmk6qeeqe",
+          "Jurisdiction": "US-IA",
+          "Name": "Form IA W-4 (Iowa)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Other (including single)"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "Head of household"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married filing jointly"
+                },
+                {
+                  "Value": "SurvivingSpouse",
+                  "Label": "Qualifying surviving spouse"
+                }
+              ]
+            },
+            {
+              "Name": "CreditAmount",
+              "Label": "Total allowances in dollars (line 7)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances, on a form from 2023 or earlier",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4dzs1j94xrkmk0eaec8f9nrjhj",
+          "Jurisdiction": "US-ID",
+          "Name": "Form ID W-4 (Idaho)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Withholding status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "A: single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "B: married"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "C: married, but withhold at the single rate"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances (line 1)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4yx4err9en4v4ad8d5q49mxmrr",
+          "Jurisdiction": "US-IL",
+          "Name": "Form IL-W-4 (Illinois)",
+          "Fields": [
+            {
+              "Name": "Allowances",
+              "Label": "Basic allowances (line 1)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "AdditionalAllowances",
+              "Label": "Additional allowances (line 2)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4nee0q1yzpj9vmq5x6ytrrr7dg",
+          "Jurisdiction": "US-IN",
+          "Name": "Form WH-4 (Indiana)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Personal exemptions (line 5)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "AdditionalDependents",
+              "Label": "Additional exemptions for qualifying dependents (line 6)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "FirstTimeDependents",
+              "Label": "Dependents claimed for the first time (line 7)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "AdoptedChildren",
+              "Label": "Adopted qualifying dependents (line 8)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "LocalCode",
+              "Label": "County code: of residence on January 1, or of employment when the person lives outside Indiana (01 to 92)",
+              "Kind": "Text"
+            },
+            {
+              "Name": "ExtraWithholding:US-IN-COUNTY",
+              "Label": "Extra county withholding each pay period (line 10)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4pjvq3m06yvtc2gv6bfqp2h69r",
+          "Jurisdiction": "US-KS",
+          "Name": "Form K-4 (Kansas)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Allowance rate (line 3)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Joint"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Total allowances (line 4)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4f25vqqsknr8cdee116type6gb",
+          "Jurisdiction": "US-KY",
+          "Name": "Form K-4 (Kentucky)",
+          "Fields": [
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4f7jdn8ktxy4h1nh6ys9759x6j",
+          "Jurisdiction": "US-LA",
+          "Name": "Form L-4 (Louisiana)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Standard deduction (line 3)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "None",
+                  "Label": "No deduction"
+                },
+                {
+                  "Value": "SingleOrSeparate",
+                  "Label": "Single or married filing separately"
+                },
+                {
+                  "Value": "MarriedOrHeadOfHousehold",
+                  "Label": "Married filing jointly, qualifying surviving spouse or head of household"
+                }
+              ]
+            },
+            {
+              "Name": "ReducedWithholding",
+              "Label": "Reduced withholding each pay period (line 7, a decrease)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4c41q5jajznqsp0f0tfgdzrcdb",
+          "Jurisdiction": "US-MA",
+          "Name": "Form M-4 (Massachusetts)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Total exemptions (line 4)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "HeadOfHousehold",
+              "Label": "Head of household (box A)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "SpecialExemptions",
+              "Label": "Blind: 1 for the person or the spouse, 2 for both (boxes B and C)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "40zyxh31dbtnv5zs5sdtx0kkq8",
+          "Jurisdiction": "US-MD",
+          "Name": "Form MW507 (Maryland)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Rate",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married (surviving spouse or unmarried head of household) rate"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "Married, but withhold at the single rate"
+                },
+                {
+                  "Value": "NonreciprocalState",
+                  "Label": "Resident who works in Delaware or another state without an agreement"
+                }
+              ]
+            },
+            {
+              "Name": "Exemptions",
+              "Label": "Total exemptions (line 1)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "LocalCode",
+              "Label": "County of residence, or NONRESIDENT",
+              "Kind": "Text"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "459jmwr5n42kmejzfka815e2j3",
+          "Jurisdiction": "US-ME",
+          "Name": "Form W-4ME (Maine)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Status (box 3)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single or head of household"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "Married, but withhold at the higher single rate"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Number of allowances",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4mz93jp6k7wvb864yya45znwd8",
+          "Jurisdiction": "US-MI",
+          "Name": "Form MI-W4 (Michigan)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Personal and dependent exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4a38xa655mcd38emt20f1y8922",
+          "Jurisdiction": "US-MI-DETROIT",
+          "Name": "Form 5527 (Detroit)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4h9wvs846ghvj9pkp2pxrn188t",
+          "Jurisdiction": "US-MI-ALBION",
+          "Name": "Withholding certificate (Albion)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4q4ebp1h0m2215hny9qy6mfwpk",
+          "Jurisdiction": "US-MI-BATTLECREEK",
+          "Name": "Withholding certificate (Battle Creek)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4qgdfwqfy1ge225gj0psgckaz5",
+          "Jurisdiction": "US-MI-BENTONHARBOR",
+          "Name": "Withholding certificate (Benton Harbor)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "40jtfgkye0rkam6fe04ba7xqpk",
+          "Jurisdiction": "US-MI-EASTLANSING",
+          "Name": "Form EL-W-4 (East Lansing)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "44vtbp5bmretmmf80syx64fxqb",
+          "Jurisdiction": "US-MI-FLINT",
+          "Name": "Withholding certificate (Flint)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4gpfx73fe0whn20ctaw3bk147q",
+          "Jurisdiction": "US-MI-GRANDRAPIDS",
+          "Name": "Withholding certificate (Grand Rapids)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4wpq493mv3bz9jvhrhy2g76f75",
+          "Jurisdiction": "US-MI-HAMTRAMCK",
+          "Name": "Withholding certificate (Hamtramck)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4s2ktgzn3a6q7q4shq5m1kxtgn",
+          "Jurisdiction": "US-MI-HIGHLANDPARK",
+          "Name": "Withholding certificate (Highland Park)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "40dffrk20eceprxxehqz8215hn",
+          "Jurisdiction": "US-MI-IONIA",
+          "Name": "Form IW-4 (Ionia)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "49v1asgnwfdbdj099wr3h0vg1f",
+          "Jurisdiction": "US-MI-JACKSON",
+          "Name": "Form J-W4 (Jackson)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4kzyh77f9pg8n0sratdabq9vx4",
+          "Jurisdiction": "US-MI-LANSING",
+          "Name": "Form LW-4 (Lansing)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4bg90te8dkfajayeddnk429ha5",
+          "Jurisdiction": "US-MI-MUSKEGON",
+          "Name": "Form MW-4 (Muskegon)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4mapmw6qee2jxbjckjrapmdefn",
+          "Jurisdiction": "US-MI-PONTIAC",
+          "Name": "Withholding certificate (Pontiac)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "43d9p8j6yzkrb57d1xadx9fk9h",
+          "Jurisdiction": "US-MI-PORTHURON",
+          "Name": "Withholding certificate (Port Huron)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4c3nxd1khy7wh1ezgpr7c4x1nr",
+          "Jurisdiction": "US-MI-PORTLAND",
+          "Name": "Withholding certificate (Portland)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4ysrbg7gkkq8k0hd4q386bpm4t",
+          "Jurisdiction": "US-MI-SAGINAW",
+          "Name": "Form SW-4 (Saginaw)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4g2yjde4femma1bphk560trdcb",
+          "Jurisdiction": "US-MI-SPRINGFIELD",
+          "Name": "Withholding certificate (Springfield)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4tk5m4g8x1a0pq1qqew5cq6vtb",
+          "Jurisdiction": "US-MI-WALKER",
+          "Name": "Withholding certificate (Walker)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4h02amh7hx94jsvm22mqax6hmk",
+          "Jurisdiction": "US-MN",
+          "Name": "Form W-4MN (Minnesota)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Marital status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "Married, but withhold at the higher single rate"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Minnesota allowances (line 1)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4e5rc096mra8xyjz2360t4d6d4",
+          "Jurisdiction": "US-MO",
+          "Name": "Form MO W-4 (Missouri)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status (line 1)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single, married and the spouse works, or married filing separately"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married (the spouse does not work)"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "Head of household"
+                }
+              ]
+            },
+            {
+              "Name": "FixedWithholding",
+              "Label": "Reduced withholding: withheld instead of the calculation (line 3)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4jnyamstvb56hm4b8jjfyjje3f",
+          "Jurisdiction": "US-MP",
+          "Name": "Form W-4 (Northern Mariana Islands)",
+          "ExemptionEndsMonth": 2,
+          "ExemptionEndsDay": 15,
+          "Fields": [
+            {
+              "Name": "FormYear",
+              "Label": "Form year",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "2020",
+                  "Label": "2020 or later"
+                },
+                {
+                  "Value": "2019",
+                  "Label": "2019 or earlier (allowances)"
+                }
+              ]
+            },
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status (Step 1c)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single or married filing separately"
+                },
+                {
+                  "Value": "MarriedFilingJointly",
+                  "Label": "Married filing jointly or qualifying surviving spouse"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "Head of household"
+                }
+              ]
+            },
+            {
+              "Name": "MultipleJobs",
+              "Label": "Multiple jobs or spouse works (Step 2c)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "Dependents",
+              "Label": "Dependents and other credits, a year (Step 3)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "OtherIncome",
+              "Label": "Other income, a year (Step 4a)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Deductions",
+              "Label": "Deductions, a year (Step 4b)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period (Step 4c)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances (form from 2019 or earlier)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "NonresidentAlien",
+              "Label": "Nonresident alien",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "464njqgck5fd4m1vcfw8sqy41q",
+          "Jurisdiction": "US-MS",
+          "Name": "Form 89-350 (Mississippi)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Marital status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "1: single"
+                },
+                {
+                  "Value": "MarriedSpouseNotEmployed",
+                  "Label": "2(a): married, spouse not employed"
+                },
+                {
+                  "Value": "MarriedSpouseEmployed",
+                  "Label": "2(b): married, spouse employed"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "3: head of family"
+                }
+              ]
+            },
+            {
+              "Name": "DeductionAmount",
+              "Label": "Total exemption claimed in dollars (line 6)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4h2cejn4tkh6gdp9vp8zzgmf7p",
+          "Jurisdiction": "US-MT",
+          "Name": "Form MW-4 (Montana)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status (line 1)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single or married filing separately"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married filing jointly or qualifying surviving spouse"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "Head of household"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "Married filing jointly with both spouses working (line 2)"
+                }
+              ]
+            },
+            {
+              "Name": "FixedWithholding",
+              "Label": "Withheld instead of the calculation (line 4)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4sjkbsa9bj3k7dsf2qwphjd3kj",
+          "Jurisdiction": "US-NC",
+          "Name": "Form NC-4 (North Carolina)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single or married filing separately"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "Head of household"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married filing jointly or surviving spouse"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Total allowances (line 1)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "44jpfcp0xs7bddyhmj2txvcbm5",
+          "Jurisdiction": "US-ND",
+          "Name": "North Dakota (reads the federal Form W-4)",
+          "Fields": [
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4bg6yr2646ejvb447rg6x0agdg",
+          "Jurisdiction": "US-NE",
+          "Name": "Form W-4N (Nebraska)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Marital status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married filing jointly or qualifying widow or widower"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Total allowances (line 1)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "LowerAmountDocumented",
+              "Label": "Documents on file allow less than the least withholding",
+              "Kind": "Boolean",
+              "ByPayer": true
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4qz1gvwqn55ycwd1b44dd1nf6r",
+          "Jurisdiction": "US-NJ",
+          "Name": "Form NJ-W4 (New Jersey)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status (line 2)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married or civil union couple, joint"
+                },
+                {
+                  "Value": "MarriedSeparate",
+                  "Label": "Married or civil union partner, separate"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "Head of household"
+                },
+                {
+                  "Value": "SurvivingSpouse",
+                  "Label": "Qualifying widow or widower, or surviving civil union partner"
+                }
+              ]
+            },
+            {
+              "Name": "RateTable",
+              "Label": "Rate table letter (line 3)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "A",
+                  "Label": "A"
+                },
+                {
+                  "Value": "B",
+                  "Label": "B"
+                },
+                {
+                  "Value": "C",
+                  "Label": "C"
+                },
+                {
+                  "Value": "D",
+                  "Label": "D"
+                },
+                {
+                  "Value": "E",
+                  "Label": "E"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Total allowances (line 4)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4dccd951aef04npw37nw9x2jaj",
+          "Jurisdiction": "US-NM",
+          "Name": "New Mexico (reads the federal Form W-4)",
+          "Fields": [
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4vy64pv2vn4egbhw8sp88bbexm",
+          "Jurisdiction": "US-NY",
+          "Name": "Form IT-2104 (New York)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Marital status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single or head of household"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "Married, but withhold at the higher single rate"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances for New York State and Yonkers (line 1)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "Allowances:US-NY-NYC",
+              "Label": "Allowances for New York City (line 2)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding:US-NY-NYC",
+              "Label": "Extra New York City withholding each pay period (line 4)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ExtraWithholding:US-NY-YONKERS",
+              "Label": "Extra Yonkers withholding each pay period (line 5)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4v4xpn0dhc473scyg4z2hag3f3",
+          "Jurisdiction": "US-OH",
+          "Name": "Form IT 4 (Ohio)",
+          "Fields": [
+            {
+              "Name": "Allowances",
+              "Label": "Total exemptions (line 4)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "LocalCode",
+              "Label": "School district number (four digits)",
+              "Kind": "Text"
+            },
+            {
+              "Name": "WorkLocalCode",
+              "Label": "Municipality where the person works: its five-digit FIPS code or JEDD number; 00000 for a place outside any",
+              "Kind": "Text"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4mv8phs8cjamp32retrraef590",
+          "Jurisdiction": "US-OK",
+          "Name": "Form OK-W-4 (Oklahoma)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Marital status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "Married, but withhold at the higher single rate"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Total allowances (line 5)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "486w6400yw74k2ntm2q67py71p",
+          "Jurisdiction": "US-OR",
+          "Name": "Form OR-W-4 (Oregon)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Marital status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "Married, but withhold at the higher single rate"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "Exempt:US-OR-METRO",
+              "Label": "Metro tax: opted out, or an amount of their own (Metro and Multnomah OPT form)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding:US-OR-METRO",
+              "Label": "Metro tax: amount each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt:US-OR-MULTNOMAH",
+              "Label": "Multnomah County tax: opted out, or an amount of their own",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding:US-OR-MULTNOMAH",
+              "Label": "Multnomah County tax: amount each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4z3sph914cd615yk11qh5vgw3q",
+          "Jurisdiction": "US-PA",
+          "Name": "Residency Certification Form (Pennsylvania local taxes)",
+          "Fields": [
+            {
+              "Name": "LocalCode",
+              "Label": "Home political subdivision (PSD) code, six digits; 880000 for a person who lives outside Pennsylvania",
+              "Kind": "Text"
+            },
+            {
+              "Name": "WorkLocalCode",
+              "Label": "Work location political subdivision (PSD) code, six digits",
+              "Kind": "Text"
+            },
+            {
+              "Name": "Exempt:US-PA-LST",
+              "Label": "No local services tax: exemption certificate on file, or withheld by another employer",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "41fkj21e6850v5hj9hn8v9efa5",
+          "Jurisdiction": "US-PR",
+          "Name": "Form 499 R-4.1 (Puerto Rico)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Personal exemption (part A)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "IndividualComplete",
+                  "Label": "Individual, complete"
+                },
+                {
+                  "Value": "None",
+                  "Label": "None"
+                },
+                {
+                  "Value": "MarriedComplete",
+                  "Label": "Married, complete"
+                },
+                {
+                  "Value": "MarriedHalf",
+                  "Label": "Married, half, or optional computation"
+                }
+              ]
+            },
+            {
+              "Name": "Veteran",
+              "Label": "Additional veteran exemption (1 for yes)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "Dependents",
+              "Label": "Dependents, complete exemption",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "JointCustodyDependents",
+              "Label": "Dependents, joint custody",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances (line C.3)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4ctent8wxyyy69bjjq5bedkbeh",
+          "Jurisdiction": "US-RI",
+          "Name": "Form RI W-4 (Rhode Island)",
+          "Fields": [
+            {
+              "Name": "Allowances",
+              "Label": "Allowances (line 1)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4rgt5s26wtyt3ms5gz4sk0abww",
+          "Jurisdiction": "US-SC",
+          "Name": "Form SC W-4 (South Carolina)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Marital status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "Married, but withhold at the higher single rate"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Total allowances",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "413w3k688nxaran34prmvdd0rr",
+          "Jurisdiction": "US-UT",
+          "Name": "Utah (reads the federal Form W-4)",
+          "Fields": [
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4n180686cny3480ysmwbn8ntby",
+          "Jurisdiction": "US-VA",
+          "Name": "Form VA-4 (Virginia)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Personal and dependent exemptions (line 1a)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "SpecialExemptions",
+              "Label": "Exemptions for age and blindness (line 1b)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "42gx1gysy4c9m8zd8vpy624q77",
+          "Jurisdiction": "US-VI",
+          "Name": "Form W-4 (U.S. Virgin Islands)",
+          "ExemptionEndsMonth": 2,
+          "ExemptionEndsDay": 15,
+          "Fields": [
+            {
+              "Name": "FormYear",
+              "Label": "Form year",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "2020",
+                  "Label": "2020 or later"
+                },
+                {
+                  "Value": "2019",
+                  "Label": "2019 or earlier (allowances)"
+                }
+              ]
+            },
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status (Step 1c)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single or married filing separately"
+                },
+                {
+                  "Value": "MarriedFilingJointly",
+                  "Label": "Married filing jointly or qualifying surviving spouse"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "Head of household"
+                }
+              ]
+            },
+            {
+              "Name": "MultipleJobs",
+              "Label": "Multiple jobs or spouse works (Step 2c)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "Dependents",
+              "Label": "Dependents and other credits, a year (Step 3)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "OtherIncome",
+              "Label": "Other income, a year (Step 4a)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Deductions",
+              "Label": "Deductions, a year (Step 4b)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period (Step 4c)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances (form from 2019 or earlier)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "NonresidentAlien",
+              "Label": "Nonresident alien",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4zwkb77jxs205yz3vh4awmgb8z",
+          "Jurisdiction": "US-VT",
+          "Name": "Form W-4VT (Vermont)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married or in a civil union"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "Married, but withhold at the higher single rate"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Withholding allowances",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4pvwa6ayd57kcekvd7gcc4thkm",
+          "Jurisdiction": "US-WI",
+          "Name": "Form WT-4 (Wisconsin)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Marital status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "Married, but withhold at the higher single rate"
+                }
+              ]
+            },
+            {
+              "Name": "Exemptions",
+              "Label": "Total exemptions (line 1d)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4hekfshxj35ejqqzk8w9fajzaw",
+          "Jurisdiction": "US-WV",
+          "Name": "Form IT-104 (West Virginia)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Withholding rate",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Two earners, or two or more jobs"
+                },
+                {
+                  "Value": "OneEarner",
+                  "Label": "Lower rate: one earner with one job (line 5)"
+                }
+              ]
+            },
+            {
+              "Name": "Exemptions",
+              "Label": "Total exemptions (line 4)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

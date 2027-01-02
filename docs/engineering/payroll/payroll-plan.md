@@ -505,6 +505,8 @@ Note on decision 6 (2026-11-15): Banking, Checks and Disbursements, built as thr
 
 Note on decision 3 (2026-11-15): the tax rules, the provider seam and the country formulas moved from Payroll to Taxation's Income Tax feature, named for income tax because it covers any tax on income, not only payroll's ("Payroll Taxes" was the first name; Mike chose Income Tax). The decision itself stands: federal rules ship as dated recipes, states and localities come from a tax engine's provider behind `IIncomeTaxProvider` or hand-entered rules.
 
+Note on decision 3 (2026-12-29): the other option was chosen in [#1733](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1733). We maintain the state and local rules ourselves, as dated recipes built from official documents, and take on the yearly duty. The seam stays: another provider behind `IIncomeTaxProvider` still works, and an employer can record a tax as calculated elsewhere. How far each place is, and what is missing, is on the user manual's Payroll tax coverage page. See [`new-tax-year.md`](new-tax-year.md) for the yearly work.
+
 ## 13. Progress
 
 What is built, slice by slice, and where it differs from the plan above.
@@ -981,7 +983,7 @@ The planning session's detailed review of P2 to C8 listed 14 must-fix and 31 sho
 - S17: backup withholding is its own liability group (`NonPayrollWithholding`, by its tax category, not by a US code) and is filed on the new **Form 945** (box 2, deposits, balance or overpayment). It is never on Form 941. Deposits take the new group.
 - S19: the EFW2 file is refused, naming the staff members, when a row has no full social security number.
 - S23: the filings deployment writes each filing's people only with **Include people's wage statements**, for `ViewTaxIds` of the employer; the editor refuses the box without `ViewTaxIds`.
-- S25: RA position 500 is `L`. The retirement plan indicator follows box 12 codes D to H and S. **Differs from the review**: other box 12 codes (W, DD, AA, BB, C and the rest) and boxes 8 and 11 are not written. Their RW positions would have to be checked against the current SSA specification, so a file with any of them is refused with the people and codes named (the review allowed this).
+- S25: RA position 500 is `L`. The retirement plan indicator follows box 12 codes D, E, F, H, S, AA and BB (not G or EE, which are section 457(b) plans). **Differs from the review**: other box 12 codes (W, DD, AA, BB, C and the rest) and boxes 8 and 11 are not written. Their RW positions would have to be checked against the current SSA specification, so a file with any of them is refused with the people and codes named (the review allowed this).
 
 **Reports, webhooks, approvals, My Pay** (1997de3ad)
 - M14: all six payroll reports have `ExportPermission = ExportPayrollData`, and an export reads only the employers in both the `ViewPayRuns` and `ExportPayrollData` scopes. The run and statement data sets need `ViewPayrollReports` (implied by `ExportPayrollData`, per employer), not `ViewPayRuns`, so the sample clerk and approver roles can't take them away in a pipeline.

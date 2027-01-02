@@ -1,0 +1,71 @@
+{
+  "jurisdiction": "US-WI",
+  "sources": [
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wi-uct-1-e-2026",
+      "agency": "Wisconsin Department of Workforce Development",
+      "title": "2026 Wisconsin Employer Report (Form UCT-1-E)",
+      "edition": "R. 01/2026",
+      "url": "https://dwd.wi.gov/dwd/forms/ui/pdf/uct-1-e-2026.pdf",
+      "sha256": "2089d79d8eb17d8ffc3d84b79ca27f156517334172e6ee85c83b92701021a40a",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "note": "Read through a search engine's copy, twice, because the site refuses automated requests. The hash is of the words read: 2026 new employers with payroll under $500,000: construction 2.50%, all others 3.05%. Taxable wage base: the first $14,000 of each employee's wages in the calendar year."
+    },
+    {
+      "id": "us-wi-rates-2027",
+      "agency": "Wisconsin Department of Workforce Development",
+      "title": "2027 Tax Rate Schedule for Employers",
+      "edition": "2027",
+      "url": "https://dwd.wisconsin.gov/ui/employers/taxrates/",
+      "sha256": "0facd8e50a852a83eb22a663755bc289fea1abd34c4615c2f49cd8a941e878bc",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Schedule D is in effect for 2027. Taxable wage base $14,000. New employer total rate 3.05% with payroll under $500,000 (construction 2.50%) and 3.25% with $500,000 or more (construction 2.70%)."
+    }
+  ],
+  "gaps": [],
+  "unemployment": {
+    "agency": "Wisconsin Department of Workforce Development",
+    "years": {
+      "2026": {
+        "wageBase": 14000,
+        "source": "us-wi-uct-1-e-2026",
+        "page": 1,
+        "newEmployerRate": 0.0305,
+        "rateNote": "With payroll under $500,000. Construction 2.50%. The solvency rate is included."
+      },
+      "2027": {
+        "wageBase": 14000,
+        "source": "us-wi-rates-2027",
+        "page": 1,
+        "newEmployerRate": 0.0305,
+        "rateNote": "With payroll under $500,000; 3.25% from $500,000. Construction 2.50% and 2.70%. The solvency rate is included."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site refuses automated requests.",
+    "source": ""
+  }
+}

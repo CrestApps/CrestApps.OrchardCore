@@ -1,0 +1,59 @@
+@model PayProfileUnitedStatesViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="TippedOccupation" class="ocat-label">@T["Tipped occupation"]</label>
+    <div class="ocat-end">
+        <select asp-for="TippedOccupation" asp-items="Model.Occupations" class="form-select">
+            <option value="">@T["None"]</option>
+        </select>
+        <span class="hint">@T["The occupation the person receives tips in, from the Treasury's list: box 14b of the W-2, or box 1c of the 1099-NEC, reports its code with the tips."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="SecondTippedOccupation" class="ocat-label">@T["Second tipped occupation"]</label>
+    <div class="ocat-end">
+        <select asp-for="SecondTippedOccupation" asp-items="Model.Occupations" class="form-select">
+            <option value="">@T["None"]</option>
+        </select>
+        <span class="hint">@T["When tips came from more than one occupation. If any tips were in an occupation that is not on the list, one of the two is 000."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ExemptFromFederalOvertime" type="checkbox" class="form-check-input" />
+            <label asp-for="ExemptFromFederalOvertime" class="form-check-label">@T["Not covered by the federal overtime rule"]</label>
+            <span class="hint dashed">@T["For someone whose overtime is paid only because a state, a contract or the company asks for it: none of it is reported as qualified overtime (box 12, code TT of the W-2)."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="FarmWorker" type="checkbox" class="form-check-input" />
+            <label asp-for="FarmWorker" class="form-check-label">@T["Farm worker"]</label>
+            <span class="hint dashed">@T["For someone who does farm work: their federal taxes are deposited apart and filed on Form 943, not on Form 941. It applies to the whole year, so set it before the year's first filing."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="OccupationCode" class="ocat-label">@T["Occupation code"]</label>
+    <div class="ocat-end">
+        <input asp-for="OccupationCode" maxlength="7" placeholder="43-3031" class="form-control" />
+        <span class="hint">@T["The job's code in the Standard Occupational Classification. Alaska's quarterly wage report asks for it."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="WorkAreaCode" class="ocat-label">@T["Work area code"]</label>
+    <div class="ocat-end">
+        <input asp-for="WorkAreaCode" maxlength="10" class="form-control" />
+        <span class="hint">@T["The area the person works in, from the state's own list. Alaska's quarterly wage report asks for it."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Gender" class="ocat-label">@T["Gender"]</label>
+    <div class="ocat-end">
+        <select asp-for="Gender" asp-items="Model.Genders" class="form-select"></select>
+        <span class="hint">@T["Only for someone paid in Vermont, whose quarterly wage report asks for it."]</span>
+    </div>
+</div>

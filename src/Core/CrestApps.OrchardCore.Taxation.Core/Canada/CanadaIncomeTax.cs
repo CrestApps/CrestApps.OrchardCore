@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Taxation.Core.Services;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -89,6 +90,18 @@ public static class CanadaIncomeTax
 
         /// <summary>Exempt from withholding (income below the claim, or exempt on TP-1015.3).</summary>
         public const string Exempt = "Exempt";
+
+        /// <summary>A date in the first month CPP or QPP is owed; empty when it is owed from the start of the year.</summary>
+        public const string ContributionsFrom = ContributionMonths.FromField;
+
+        /// <summary>A date in the last month CPP or QPP is owed; empty when it doesn't stop.</summary>
+        public const string ContributionsTo = ContributionMonths.ToField;
+
+        /// <summary>The year's estimated total remuneration of a person paid commissions (TD1X).</summary>
+        public const string CommissionRemuneration = "CommissionRemuneration";
+
+        /// <summary>The year's estimated commission expenses (TD1X).</summary>
+        public const string CommissionExpenses = "CommissionExpenses";
     }
 
     /// <summary>The parameters a rule of the Canadian methods gives (amounts; rates as fractions).</summary>
@@ -183,10 +196,28 @@ public static class CanadaIncomeTax
 
         /// <summary>Quebec's lump sum rule: the flat rate (0.07).</summary>
         public const string LumpSumRate = "LumpSumRate";
+
+        /// <summary>The CPP or QPP basic exemption of a year.</summary>
+        public const string PensionExemption = "PensionExemption";
+
+        /// <summary>The CPP2 or QPP2 rate, as a fraction.</summary>
+        public const string SecondPensionRate = "SecondPensionRate";
+
+        /// <summary>The CPP2 or QPP2 maximum of a year.</summary>
+        public const string SecondPensionMaximum = "SecondPensionMaximum";
+
+        /// <summary>The EI rate outside Quebec, as a fraction.</summary>
+        public const string EiRate = "EiRate";
+
+        /// <summary>The EI rate in Quebec, as a fraction.</summary>
+        public const string EiQuebecRate = "EiQuebecRate";
+
+        /// <summary>The QPIP rate, as a fraction.</summary>
+        public const string QpipRate = "QpipRate";
     }
 
     /// <summary>
-    /// Registers the Canada pack: the TD1 and TP-1015.3 election fields and the three withholding methods.
+    /// Registers the Canada pack: the three withholding methods.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>
@@ -195,9 +226,7 @@ public static class CanadaIncomeTax
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddIncomeTaxCategory(Categories.InsurableEarnings, LocalizationSource.Create("Insurable earnings (EI, QPIP)", typeof(CanadaIncomeTax)));
-        services.AddElectionFieldSet(CanadaElectionFields.Federal());
-        services.AddElectionFieldSet(CanadaElectionFields.Provincial());
-        services.AddElectionFieldSet(CanadaElectionFields.Quebec());
+        services.AddIncomeTaxCountry(Jurisdiction);
         services.AddIncomeTaxWithholdingMethod<CanadaFederalWithholdingMethod>();
         services.AddIncomeTaxWithholdingMethod<CanadaProvincialWithholdingMethod>();
         services.AddIncomeTaxWithholdingMethod<QuebecWithholdingMethod>();
@@ -221,70 +250,5 @@ public static class CanadaIncomeTax
             position: 62);
 
         return services;
-    }
-}
-
-/// <summary>
-/// The election fields of the federal TD1, the provincial and territorial TD1 forms and Quebec's TP-1015.3.
-/// </summary>
-public static class CanadaElectionFields
-{
-    /// <summary>
-    /// The federal TD1, for CA.
-    /// </summary>
-    /// <returns>The field set.</returns>
-    public static ElectionFieldSet Federal()
-    {
-        var set = new ElectionFieldSet
-        {
-            Jurisdiction = CanadaIncomeTax.Jurisdiction,
-            DisplayName = LocalizationSource.Create("TD1 (federal personal tax credits)", typeof(CanadaElectionFields)),
-        };
-
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.ClaimAmount, LocalizationSource.Create("Total claim amount (TD1, line 13); empty for the basic personal amount", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.ExtraWithholding, LocalizationSource.Create("Additional tax to deduct each pay", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.PrescribedZone, LocalizationSource.Create("Deduction for living in a prescribed zone, a year (TD1, HD)", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.AnnualDeductions, LocalizationSource.Create("Other deductions a tax services office authorized, a year (F1)", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.Exempt, LocalizationSource.Create("Exempt: the year's income is below the claim amount", typeof(CanadaElectionFields)), ElectionFieldKind.Boolean));
-
-        return set;
-    }
-
-    /// <summary>
-    /// A provincial or territorial TD1 (TD1ON, TD1BC...), for any CA- jurisdiction but Quebec.
-    /// </summary>
-    /// <returns>The field set.</returns>
-    public static ElectionFieldSet Provincial()
-    {
-        var set = new ElectionFieldSet
-        {
-            Jurisdiction = CanadaIncomeTax.Jurisdiction + "-*",
-            DisplayName = LocalizationSource.Create("Provincial or territorial TD1", typeof(CanadaElectionFields)),
-        };
-
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.ClaimAmount, LocalizationSource.Create("Total claim amount (provincial TD1); empty for the basic personal amount", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.Dependants, LocalizationSource.Create("Dependants under 19 or disabled (Ontario tax reduction)", typeof(CanadaElectionFields)), ElectionFieldKind.Integer));
-
-        return set;
-    }
-
-    /// <summary>
-    /// Quebec's TP-1015.3, for CA-QC.
-    /// </summary>
-    /// <returns>The field set.</returns>
-    public static ElectionFieldSet Quebec()
-    {
-        var set = new ElectionFieldSet
-        {
-            Jurisdiction = CanadaIncomeTax.Quebec,
-            DisplayName = LocalizationSource.Create("TP-1015.3 (Quebec source deductions return)", typeof(CanadaElectionFields)),
-        };
-
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.ClaimAmount, LocalizationSource.Create("Total claim amount (TP-1015.3, lines 7 and 9); empty for the basic personal amount", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.AnnualDeductions, LocalizationSource.Create("Deductions, a year (TP-1015.3, line 19)", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.ExtraWithholding, LocalizationSource.Create("Additional tax to deduct each pay", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.Exempt, LocalizationSource.Create("Exempt from Quebec income tax withholding", typeof(CanadaElectionFields)), ElectionFieldKind.Boolean));
-
-        return set;
     }
 }

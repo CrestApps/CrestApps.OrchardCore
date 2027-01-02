@@ -1,0 +1,359 @@
+{
+  "jurisdiction": "US-DC",
+  "status": "partial",
+  "gaps": [
+    "No withholding guide of 2026 or 2027 exists. The rules follow OTR Tax Notice 2022-08 and the steps of the 2018 booklet, the last one: a payroll professional has to confirm that reading.",
+    "Last FR-230 found: 2018. The page listing the editions (/page/income-tax-withholding-instructions-and-tables) refused our request (403), so a later edition cannot be ruled out from that page.",
+    "The forms page says the D-4 and the D-4A are \"currently under review\" and links neither. The fields come from the 2017 D-4 still on the site; later editions may differ."
+  ],
+  "sources": [
+    {
+      "id": "us-dc-notice-2022-08",
+      "agency": "District of Columbia Office of Tax and Revenue",
+      "title": "OTR Tax Notice 2022-08, District of Columbia Withholding for Tax Year 2022",
+      "edition": "October 17, 2022",
+      "url": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/release_content/attachments/Important_Information_Regarding_the_District_of_Columbia_Withholding_for_Tax_Year_2022_updated_10_17_2022.pdf",
+      "sha256": "60b90d3020faf4170c26cc0f9810632f3157899ddb3ca7f36cc5e1df9a5bcbb0",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2022-10-17",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-dc-rates",
+      "agency": "District of Columbia Office of Tax and Revenue",
+      "title": "DC Individual and Fiduciary Income Tax Rates (web page)",
+      "edition": "Rates for tax years beginning after 12/31/2021",
+      "url": "https://otr.cfo.dc.gov/page/dc-individual-and-fiduciary-income-tax-rates",
+      "sha256": "454a5cbcb69b90c78b6b65fcb466d622a7d06dbdd2701654f7d5cbbf393c16ab",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2022-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-dc-forms",
+      "agency": "District of Columbia Office of Tax and Revenue",
+      "title": "Withholding Tax Forms (web page)",
+      "edition": "As shown on 2026-12-29",
+      "url": "https://otr.cfo.dc.gov/page/withholding-tax-forms",
+      "sha256": "9e70bc87fc2641c019f50a5c0d005397a8688729eb7e29068fcbd2a9cca04f79",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-dc-fr900q-2026",
+      "agency": "District of Columbia Office of Tax and Revenue",
+      "title": "2026 FR-900Q Employer/Payor Withholding Tax Reporting Instructions",
+      "edition": "REV 09/2025",
+      "url": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2026_FR900Q_Instructions%20v1.0_Final.pdf",
+      "sha256": "56b032964e2e805ae9147aac6cf8002a65c430bc1766aeceb383471d5fec97d3",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-dc-fr230-2018",
+      "agency": "District of Columbia Office of Tax and Revenue",
+      "title": "2018 FR-230, Income Tax Withholding Instructions and Tables (last edition found)",
+      "edition": "Rev. 11/17, 2018",
+      "url": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2018%20FR-230_12.13.17.pdf",
+      "sha256": "a3f017d25cb9b315c73f8599c64762e6d87728e9a7c33b51325d751126ee8cd0",
+      "fetched": "2026-12-29",
+      "pages": 36,
+      "effectiveFrom": "2018-01-01",
+      "effectiveTo": "2018-12-31"
+    },
+    {
+      "id": "us-dc-d4-2017",
+      "agency": "District of Columbia Office of Tax and Revenue",
+      "title": "D-4 DC Withholding Allowance Certificate",
+      "edition": "2017, revised 12/2016",
+      "url": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2017_D-4.pdf",
+      "sha256": "fdfafd74a4b6bfd6c785797e2efeee48a98464356a8f05738e464b98fd895af4",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2017-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-irs-p15t-2022",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15-T, Federal Income Tax Withholding Methods",
+      "edition": "2022",
+      "url": "https://www.irs.gov/pub/irs-prior/p15t--2022.pdf",
+      "sha256": "7b08bd6bff8d545b7d999f1e2fe67978c486ad095ff659ce6e63b3873d111562",
+      "fetched": "2027-01-02",
+      "pages": 68,
+      "effectiveFrom": "2022-01-01",
+      "effectiveTo": null,
+      "note": "Named by OTR Tax Notice 2022-08 for the amount of an allowance."
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-dc-notice-2022-08",
+      "alsoSource": "us-dc-rates",
+      "effectiveFrom": "2022-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "The notice tells employers to use the 2022 annual rate schedule and the federal allowance amount for 2022 [Notice 2022-08 p. 1]: $4,300 a year, $165 for two weeks [Publication 15-T (2022) p. 21].",
+        "The steps are the last ones published (2018 FR-230, PDF p. 13): the allowance of the period times the allowances, off the wages; then the rate schedule."
+      ],
+      "statuses": [
+        "all"
+      ],
+      "figures": {
+        "allowance": {
+          "weekly": {
+            "value": 83,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          },
+          "biweekly": {
+            "value": 165,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          },
+          "semimonthly": {
+            "value": 179,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          },
+          "monthly": {
+            "value": 358,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          },
+          "quarterly": {
+            "value": 1075,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          },
+          "semiannual": {
+            "value": 2150,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          },
+          "annual": {
+            "value": 4300,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          }
+        }
+      },
+      "brackets": {
+        "annual": [
+          {
+            "over": 0,
+            "rate": 0.04,
+            "base": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.06,
+            "base": 400
+          },
+          {
+            "over": 40000,
+            "rate": 0.065,
+            "base": 2200
+          },
+          {
+            "over": 60000,
+            "rate": 0.085,
+            "base": 3500
+          },
+          {
+            "over": 250000,
+            "rate": 0.0925,
+            "base": 19650
+          },
+          {
+            "over": 500000,
+            "rate": 0.0975,
+            "base": 42775
+          },
+          {
+            "over": 1000000,
+            "rate": 0.1075,
+            "base": 91525
+          }
+        ],
+        "_page": "rates page",
+        "_note": "The annual income tax schedule for every filing status; it is a tax return schedule on taxable income, not a published withholding table."
+      },
+      "noCertificate": "Withhold as if the resident employee had claimed no withholding allowances. [2018 FR-230, PDF p. 5]",
+      "supplemental": "No separate rule for bonuses found; bonuses are wages [2018 FR-230, PDF p. 6]. Lump-sum retirement distributions: highest DC rate, currently 10.75%, with three exceptions. [Notice 2022-08 p. 1]",
+      "rounding": "Not stated.",
+      "extraNotes": [
+        "The schedule for tax years after 12/31/2021 replaced the 2016-2021 schedule (8.5% up to 350,000, 8.75%, 8.95%)."
+      ]
+    },
+    {
+      "source": "us-dc-fr230-2018",
+      "historical": true,
+      "effectiveFrom": "2018-01-01",
+      "effectiveTo": "2018-12-31",
+      "steps": [
+        "Multiply the amount of one withholding allowance (Table 1) by the number of allowances claimed.",
+        "Subtract it from the wages.",
+        "Find the tax in the percentage table of the pay period. [PDF p. 13]"
+      ],
+      "statuses": [
+        "all"
+      ],
+      "figures": {
+        "allowance": {
+          "weekly": {
+            "value": 79.81,
+            "page": 13
+          },
+          "biweekly": {
+            "value": 159.62,
+            "page": 13
+          },
+          "semimonthly": {
+            "value": 172.92,
+            "page": 13
+          },
+          "monthly": {
+            "value": 345.83,
+            "page": 13
+          },
+          "quarterly": {
+            "value": 1037.5,
+            "page": 13
+          },
+          "semiannual": {
+            "value": 2075,
+            "page": 13
+          },
+          "annual": {
+            "value": 4150,
+            "page": 13
+          },
+          "daily": {
+            "value": 11.37,
+            "page": 13
+          }
+        }
+      },
+      "brackets": {
+        "annual": [
+          {
+            "over": 0,
+            "rate": 0.04,
+            "base": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.06,
+            "base": 400
+          },
+          {
+            "over": 40000,
+            "rate": 0.065,
+            "base": 2200
+          },
+          {
+            "over": 60000,
+            "rate": 0.085,
+            "base": 3500
+          },
+          {
+            "over": 350000,
+            "rate": 0.0875,
+            "base": 28150
+          },
+          {
+            "over": 1000000,
+            "rate": 0.0895,
+            "base": 85025
+          }
+        ],
+        "_page": 14,
+        "_note": "Period tables (PDF p. 14, 15) are these divided by the pay periods."
+      },
+      "noCertificate": "As above. [PDF p. 5]",
+      "supplemental": "Bonuses are wages. [PDF p. 6]",
+      "rounding": "The tables use ten cents; not stated.",
+      "extraNotes": [
+        "Head of household uses the percentage method only. [PDF p. 6]"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "D-4",
+    "edition": "2017 (revised 12/2016); form now \"under review\"",
+    "source": "us-dc-d4-2017",
+    "fields": [
+      {
+        "name": "FilingStatus",
+        "label": "Tax filing status (Fill in only one) (line 1)",
+        "kind": "choice",
+        "values": [
+          "Single",
+          "Married/domestic partners filing jointly/qualifying widow(er) with dependent child",
+          "Head of household",
+          "Married filing separately",
+          "Married/domestic partners filing separately on same return"
+        ]
+      },
+      {
+        "name": "Allowances",
+        "label": "Total number of withholding allowances (line 2, line n of the worksheet)",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional amount, if any, you want withheld from each paycheck (line 3)",
+        "kind": "amount"
+      },
+      {
+        "name": "Exempt",
+        "label": "Before claiming exemption from withholding, read below. If qualified, write \"EXEMPT\" in this box (line 4)",
+        "kind": "bool"
+      },
+      {
+        "name": "DomicileOtherState",
+        "label": "My domicile is a state other than the District of Columbia (line 5)",
+        "kind": "bool"
+      },
+      {
+        "name": "FullTimeStudent",
+        "label": "If claiming exemption from withholding, are you a full-time student?",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": "The employee owed no DC income tax last year with a full refund, expects the same this year, and is exempt on the federal W-4. No expiry is stated. [2017 D-4 p. 1]. Send the form to OTR with 10 or more allowances. [2017 D-4 p. 1]"
+  },
+  "residency": {
+    "nonresidents": "Only DC residents are withheld on: whoever lives or is domiciled in DC at the end of the pay period. A nonresident gives Form D-4A, which the employer keeps. [2018 FR-230, PDF p. 7]",
+    "reciprocity": [
+      {
+        "state": "any other state",
+        "certificate": "Form D-4A, Certificate of Nonresidence in the District of Columbia",
+        "page": "2018 FR-230, PDF p. 7"
+      }
+    ],
+    "residentCredit": "Not stated.",
+    "convenience": null
+  },
+  "pretax": "Not stated.",
+  "returns": {
+    "forms": [
+      "FR-900Q quarterly, electronic only: last day of the month after the quarter [2018 FR-230, PDF p. 6]; deposits by the 20th of the following month [2026 FR-900Q instructions, PDF p. 3]",
+      "FR-900A for annual filers (threshold under $200 a year): the 2026 return is due January 31, 2027, deposits by January 20, 2027 [forms page]",
+      "FR-900NP for non-wage withholding: January 31 [forms page]"
+    ],
+    "w2": "W-2 to the employee and to OTR by January 31. [2018 FR-230, PDF p. 6, 7]"
+  },
+  "check": {
+    "cells": 7436,
+    "matched": 7344,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": [
+      "Only the 2018 tables could be checked; there is nothing to check for 2026 or 2027.",
+      "51 cells above 40,000 a year (weekly, semimonthly, monthly): the tables use 7% where the percentage page prints 6.5%, up to 2.9333 off.",
+      "41 semimonthly cells differ by ten cents because the tables use 4,150 / 24 unrounded instead of the printed 172.92."
+    ]
+  }
+}

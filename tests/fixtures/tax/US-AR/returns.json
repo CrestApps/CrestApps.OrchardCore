@@ -1,0 +1,278 @@
+{
+  "jurisdiction": "US-AR",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ar-ark209b-2009",
+      "agency": "Arkansas Department of Workforce Services",
+      "title": "DWS-ARK-209B, Employer's Quarterly Contribution and Wage Report, with continuation sheet DWS-ARK-209C",
+      "edition": "Rev. 01-09",
+      "url": "https://dws.arkansas.gov/wp-content/uploads/DWS-ARK-209B-Interactive-1.pdf",
+      "sha256": "998849bda542e0279cc1f0f5c1f47909895375d471bc91252478541da09ce25a",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ar-instructions-2026-04",
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "Withholding Tax Instructions for Employers",
+      "edition": "Effective 01/01/2026, revised 4/27/26",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Withholding-Tax-Instructions-for-Employers.pdf",
+      "sha256": "daaa7ae3bbb683711c28ad5e74085b1ae52702694067ba9f8cc0b41f11543866",
+      "fetched": "2026-12-29",
+      "pages": 12,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "AR941M",
+      "title": "Employer's Monthly Payment voucher",
+      "kind": "withholding",
+      "edition": null,
+      "period": "monthly",
+      "whoFiles": "Every new account and every employer not made a yearly filer, even without tax",
+      "dueDate": {
+        "rule": "The 15th day after the month",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "Lines not found"
+      ],
+      "cites": [
+        {
+          "source": "us-ar-instructions-2026-04",
+          "page": 3,
+          "what": "who and when"
+        }
+      ]
+    },
+    {
+      "form": "AR941A",
+      "title": "Employer's Annual Withholding Report",
+      "kind": "withholding",
+      "edition": null,
+      "period": "yearly",
+      "whoFiles": "Employers with less than $1,000 of tax in a reported period, once the department has changed their status",
+      "dueDate": {
+        "rule": "January 31",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "Lines not found"
+      ],
+      "cites": [
+        {
+          "source": "us-ar-instructions-2026-04",
+          "page": 2,
+          "what": "calendar"
+        },
+        {
+          "source": "us-ar-instructions-2026-04",
+          "page": 3,
+          "what": "who and when"
+        }
+      ]
+    },
+    {
+      "form": "AR3MAR",
+      "title": "Employer's Annual Reconciliation of Income Tax Withheld",
+      "kind": "reconciliation",
+      "edition": null,
+      "period": "yearly",
+      "whoFiles": "Monthly filers",
+      "dueDate": {
+        "rule": "February 28, or 30 days after the business ends; the next business day",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "Lines not found"
+      ],
+      "cites": [
+        {
+          "source": "us-ar-instructions-2026-04",
+          "page": 2,
+          "what": "calendar"
+        },
+        {
+          "source": "us-ar-instructions-2026-04",
+          "page": 3,
+          "what": "who and when"
+        }
+      ]
+    },
+    {
+      "form": "ARW3",
+      "title": "Transmittal of Wage and Tax Statements",
+      "kind": "reconciliation",
+      "edition": null,
+      "period": "yearly",
+      "whoFiles": "Employers with paper W-2s",
+      "dueDate": {
+        "rule": "January 31, or 30 days after the business ends",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "Lines not found"
+      ],
+      "cites": [
+        {
+          "source": "us-ar-instructions-2026-04",
+          "page": 2,
+          "what": "calendar"
+        },
+        {
+          "source": "us-ar-instructions-2026-04",
+          "page": 3,
+          "what": "when"
+        }
+      ]
+    },
+    {
+      "form": "DWS-ARK-209B",
+      "title": "Employer's Quarterly Contribution and Wage Report",
+      "kind": "unemployment",
+      "edition": "Rev. 01-09, the edition the department offers",
+      "period": "quarterly",
+      "whoFiles": "Liable employers; a box to check when no wages were paid",
+      "dueDate": {
+        "rule": "A field of the form (\"Report due date\"), no printed rule",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Number of employees in the pay period including the 12th of",
+          "enter": "First, second and third month of the quarter",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Total of all wages paid for personal services, including bonuses/commissions",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Wages in excess of the taxable base",
+          "enter": "The base is a field of the form",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Out of state wages if employee(s) are paid in multiple states",
+          "enter": "See the instructions, which were not found",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Taxable wages",
+          "enter": "",
+          "calculation": "Item 2 - item 3 - item 4",
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Contribution rate for this reporting period",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Contribution due for this quarter",
+          "enter": "",
+          "calculation": "Item 5 x the rate",
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Amount of debit or credit from previous quarters",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Interest",
+          "enter": "1.5% per month on unpaid contributions",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Penalty",
+          "enter": "See the instructions",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "11",
+          "label": "Total amount due",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "12",
+          "label": "Amount of remittance",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Part B",
+          "label": "Social Security number, first name, middle initial and last name, total wages paid",
+          "enter": "Continuation sheet DWS-ARK-209C",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The instructions were not found; the wage file page leads to reemployment.arkansas.gov, which this session may not open"
+      ],
+      "cites": [
+        {
+          "source": "us-ar-ark209b-2009",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-ar-ark209b-2009",
+          "page": 2,
+          "what": "continuation sheet"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The forms are mailed or in the online service https://www.atap.arkansas.gov; no form was found to read"
+  ]
+}

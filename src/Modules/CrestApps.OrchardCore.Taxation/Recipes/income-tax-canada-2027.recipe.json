@@ -1,0 +1,1605 @@
+{
+  "name": "IncomeTaxCanada2027",
+  "displayName": "Canada Income Tax: 2027 rules",
+  "description": "Adds Canadian source deductions for pay dates in 2027, from the CRA payroll deductions formulas (T4127, 124th edition, effective January 1, 2027) and Revenu Québec's formulas (TP-1015.F, 2027-01): federal tax with TD1 claims and the K credits; provincial and territorial tax for every province and territory, with the Ontario surtax, Ontario Health Premium and Ontario tax reduction, the British Columbia tax reduction, Alberta's supplemental credit and the falling basic amounts of Manitoba and Yukon; Quebec tax and the federal abatement; CPP (5.75% over the 3,500 basic exemption, up to 4,209) and CPP2 (4% from 76,700 to 87,400, up to 428), each matched by the employer; EI (1.64%, up to 1,161.12; employer 1.4 times, or the employer's own reduced multiplier); and in Quebec QPP (6.30%, up to 4,611.60), QPP2, QPIP (0.43%, employer 0.602%) and EI at 1.29%; and the employer's contribution to the Quebec health services fund, at the employer's own rate for CA-QC-HSF (1.65% when it has none, the lowest rate, for a total payroll of 1 million dollars or less). Federal and provincial taxes apply to employers registered in CA, and the Quebec ones to employers registered in CA-QC. The results are compared with the CRA's online calculator and Revenu Québec's examples. Check the amounts against the CRA's and Revenu Québec's current publications before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "canada",
+    "td1",
+    "cpp",
+    "ei",
+    "quebec"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.Canada"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4rnsdg8hawecf6c729sbqa1r00",
+          "Name": "Canada federal tax 2027 (T4127)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 60044,
+              "Rate": 0.14,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 60044,
+              "Maximum": 120088,
+              "Rate": 0.205,
+              "FixedAmount": -0.14,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 120088,
+              "Maximum": 186157,
+              "Rate": 0.26,
+              "FixedAmount": -0.16,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 186157,
+              "Maximum": 265203,
+              "Rate": 0.29,
+              "FixedAmount": 0.71,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 265203,
+              "Maximum": null,
+              "Rate": 0.33,
+              "FixedAmount": -0.88,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "44dfxdncsv9jamted00f0j2d1w",
+          "Name": "Alberta tax 2027 (T4127)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 62424,
+              "Rate": 0.08,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 62424,
+              "Maximum": 157344,
+              "Rate": 0.1,
+              "FixedAmount": 0.48,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 157344,
+              "Maximum": 188813,
+              "Rate": 0.12,
+              "FixedAmount": -0.12,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 188813,
+              "Maximum": 251750,
+              "Rate": 0.13,
+              "FixedAmount": 0.13,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 251750,
+              "Maximum": 377625,
+              "Rate": 0.14,
+              "FixedAmount": -0.5,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 377625,
+              "Maximum": null,
+              "Rate": 0.15,
+              "FixedAmount": 0.25,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4cdxrhgscb75gcckaxm8mxpmm2",
+          "Name": "Manitoba tax 2027 (T4127)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 47000,
+              "Rate": 0.108,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 47000,
+              "Maximum": 100000,
+              "Rate": 0.1275,
+              "FixedAmount": -0.5,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 100000,
+              "Maximum": null,
+              "Rate": 0.174,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4enzaneakf20qerynwd1ks739p",
+          "Name": "New Brunswick tax 2027 (T4127)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 53693,
+              "Rate": 0.094,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 53693,
+              "Maximum": 107388,
+              "Rate": 0.14,
+              "FixedAmount": -0.122,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 107388,
+              "Maximum": 198902,
+              "Rate": 0.16,
+              "FixedAmount": -0.24,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 198902,
+              "Maximum": null,
+              "Rate": 0.195,
+              "FixedAmount": 0.57,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4bfk9hmaze88b1516mdz37qp9t",
+          "Name": "Newfoundland and Labrador tax 2027 (T4127)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 46152,
+              "Rate": 0.087,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 46152,
+              "Maximum": 92303,
+              "Rate": 0.145,
+              "FixedAmount": -0.184,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 92303,
+              "Maximum": 164792,
+              "Rate": 0.158,
+              "FixedAmount": -0.061,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 164792,
+              "Maximum": 230710,
+              "Rate": 0.178,
+              "FixedAmount": -0.16,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 230710,
+              "Maximum": 294734,
+              "Rate": 0.198,
+              "FixedAmount": 0.2,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 294734,
+              "Maximum": 589469,
+              "Rate": 0.208,
+              "FixedAmount": 0.34,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 589469,
+              "Maximum": 1178938,
+              "Rate": 0.213,
+              "FixedAmount": 0.345,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1178938,
+              "Maximum": null,
+              "Rate": 0.218,
+              "FixedAmount": -0.31,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4wv3ajk7h7tc49fdct5kh3g3jq",
+          "Name": "Nova Scotia tax 2027 (T4127)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 32080,
+              "Rate": 0.0879,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 32080,
+              "Maximum": 64160,
+              "Rate": 0.1495,
+              "FixedAmount": 0.128,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 64160,
+              "Maximum": 100827,
+              "Rate": 0.1667,
+              "FixedAmount": -0.448,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 100827,
+              "Maximum": 162624,
+              "Rate": 0.175,
+              "FixedAmount": -0.1359,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 162624,
+              "Maximum": null,
+              "Rate": 0.21,
+              "FixedAmount": 0.84,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4609hemhkw0jq2tste93bgc1hq",
+          "Name": "Northwest Territories tax 2027 (T4127)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 54381,
+              "Rate": 0.059,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 54381,
+              "Maximum": 108765,
+              "Rate": 0.086,
+              "FixedAmount": 0.287,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 108765,
+              "Maximum": 176827,
+              "Rate": 0.122,
+              "FixedAmount": -0.46,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 176827,
+              "Maximum": null,
+              "Rate": 0.1405,
+              "FixedAmount": 0.2995,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4n5mv053c9y93tayc0z94a9z63",
+          "Name": "Nunavut tax 2027 (T4127)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 57252,
+              "Rate": 0.04,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 57252,
+              "Maximum": 114503,
+              "Rate": 0.07,
+              "FixedAmount": -0.44,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 114503,
+              "Maximum": 186156,
+              "Rate": 0.09,
+              "FixedAmount": 0.06,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 186156,
+              "Maximum": null,
+              "Rate": 0.115,
+              "FixedAmount": -0.1,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4wtyhasa1kvcj8da84q4k8zq40",
+          "Name": "Ontario tax 2027 (T4127)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 55023,
+              "Rate": 0.0505,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 55023,
+              "Maximum": 110049,
+              "Rate": 0.0915,
+              "FixedAmount": -0.057,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 110049,
+              "Maximum": 150000,
+              "Rate": 0.1116,
+              "FixedAmount": -0.0151,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 150000,
+              "Maximum": 220000,
+              "Rate": 0.1216,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 220000,
+              "Maximum": null,
+              "Rate": 0.1316,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4mtphs44zfkwc6rcwkf2km9p4w",
+          "Name": "Saskatchewan tax 2027 (T4127)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 55950,
+              "Rate": 0.105,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 55950,
+              "Maximum": 159856,
+              "Rate": 0.125,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 159856,
+              "Maximum": null,
+              "Rate": 0.145,
+              "FixedAmount": 0.12,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "42rh695sb3bp8y57m3qagk6zbz",
+          "Name": "Yukon tax 2027 (T4127)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 60044,
+              "Rate": 0.064,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 60044,
+              "Maximum": 120088,
+              "Rate": 0.09,
+              "FixedAmount": 0.144,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 120088,
+              "Maximum": 186157,
+              "Rate": 0.109,
+              "FixedAmount": -0.328,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 186157,
+              "Maximum": 500000,
+              "Rate": 0.128,
+              "FixedAmount": -0.017,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": null,
+              "Rate": 0.15,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4g87jd8w2vrws22caxf4zhpd4g",
+          "Name": "British Columbia tax 2027 (T4127)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 50363,
+              "Rate": 0.056,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 50363,
+              "Maximum": 100728,
+              "Rate": 0.077,
+              "FixedAmount": -0.377,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 100728,
+              "Maximum": 115648,
+              "Rate": 0.105,
+              "FixedAmount": 0.384,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 115648,
+              "Maximum": 140430,
+              "Rate": 0.1229,
+              "FixedAmount": 0.0992,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 140430,
+              "Maximum": 190405,
+              "Rate": 0.147,
+              "FixedAmount": 0.363,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 190405,
+              "Maximum": 265545,
+              "Rate": 0.168,
+              "FixedAmount": -0.495,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 265545,
+              "Maximum": null,
+              "Rate": 0.205,
+              "FixedAmount": 0.165,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4thdv3j4jjy6xepgx34yjpd607",
+          "Name": "Prince Edward Island tax 2027 (T4127)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 33928,
+              "Rate": 0.095,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 33928,
+              "Maximum": 65820,
+              "Rate": 0.1347,
+              "FixedAmount": -0.0584,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 65820,
+              "Maximum": 106890,
+              "Rate": 0.166,
+              "FixedAmount": 0.166,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 106890,
+              "Maximum": 142520,
+              "Rate": 0.1762,
+              "FixedAmount": 0.278,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 142520,
+              "Maximum": 200000,
+              "Rate": 0.19,
+              "FixedAmount": -0.224,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 200000,
+              "Maximum": null,
+              "Rate": 0.2,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4ft4ff57zve4rb3f747ym1f3hm",
+          "Name": "Ontario Health Premium 2027 (T4127, V2)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 25000,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 25000,
+              "Maximum": 36000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 36000,
+              "Maximum": 38500,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 38500,
+              "Maximum": 48000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 48000,
+              "Maximum": 48600,
+              "Rate": 0.25,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 48600,
+              "Maximum": 72000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 72000,
+              "Maximum": 72600,
+              "Rate": 0.25,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 72600,
+              "Maximum": 200000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 200000,
+              "Maximum": 200600,
+              "Rate": 0.25,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 200600,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4wd6c37nasef0ybv777tk5gh6y",
+          "Name": "Quebec tax 2027 (TP-1015.F)",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 56055,
+              "Rate": 0.14,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 56055,
+              "Maximum": 112105,
+              "Rate": 0.19,
+              "FixedAmount": 0.75,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 112105,
+              "Maximum": 136410,
+              "Rate": 0.24,
+              "FixedAmount": -0.75,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 136410,
+              "Maximum": null,
+              "Rate": 0.2575,
+              "FixedAmount": 0.175,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4qfcv5mr9c4g8bna8q2qhamjpm",
+          "TaxCode": "CA-FIT",
+          "Name": "Federal income tax",
+          "Jurisdiction": "CA",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "CanadaFederal",
+          "Method": "CanadaFederal",
+          "ByPlaceOfWork": true,
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4rnsdg8hawecf6c729sbqa1r00"
+          },
+          "Parameters": {
+            "BasicAmount": 16879,
+            "BasicAmountMinimum": 15214,
+            "BasicAmountReductionStart": 186157,
+            "BasicAmountReductionEnd": 265203,
+            "CanadaEmploymentAmount": 1540,
+            "CppRate": 0.0575,
+            "CppBaseRate": 0.0475,
+            "CppBaseMaximum": 3477,
+            "EiMaximum": 1161.12,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "QppBaseMaximum": 3879.6,
+            "EiQuebecMaximum": 913.32,
+            "QpipMaximum": 455.8,
+            "QuebecAbatement": 0.165,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.1,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 428,
+            "EiRate": 0.0164,
+            "EiQuebecRate": 0.0129,
+            "QpipRate": 0.0043
+          },
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4qkm0mq9bgd2hkhvfvwbhvmd47",
+          "TaxCode": "CA-CPP",
+          "Name": "Canada Pension Plan",
+          "Jurisdiction": "CA",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "ExceptJurisdictions": [
+            "CA-QC"
+          ],
+          "Rate": 5.75,
+          "YearlyExemption": 3500,
+          "YearlyMaximum": 4209,
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-QC-QPP"
+          ],
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "42jk4a7yzgj9yxdgxad6yav2q0",
+          "TaxCode": "CA-CPP-ER",
+          "Name": "Canada Pension Plan (employer)",
+          "Jurisdiction": "CA",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "ShareOfTax",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "ExceptJurisdictions": [
+            "CA-QC"
+          ],
+          "ShareOfTaxCode": "CA-CPP",
+          "ShareMultiplier": 1,
+          "YearlyMaximum": 4209,
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-QC-QPP-ER"
+          ],
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4b02a320nazn7z6ej5aah8gpdb",
+          "TaxCode": "CA-CPP2",
+          "Name": "Second Canada Pension Plan contribution (CPP2)",
+          "Jurisdiction": "CA",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "ExceptJurisdictions": [
+            "CA-QC"
+          ],
+          "Rate": 4,
+          "WageThreshold": 76700,
+          "YearlyMaximum": 428,
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-QC-QPP2"
+          ],
+          "ThresholdIncomeOf": [
+            "CA-CPP",
+            "CA-QC-QPP"
+          ],
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "43es70hv5j816fxhhaj0mv1h00",
+          "TaxCode": "CA-CPP2-ER",
+          "Name": "Second Canada Pension Plan contribution (employer)",
+          "Jurisdiction": "CA",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "ShareOfTax",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "ExceptJurisdictions": [
+            "CA-QC"
+          ],
+          "ShareOfTaxCode": "CA-CPP2",
+          "ShareMultiplier": 1,
+          "YearlyMaximum": 428,
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-QC-QPP2-ER"
+          ],
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4zgg2tamgddwcqy65h4b0r358g",
+          "TaxCode": "CA-EI",
+          "Name": "Employment Insurance",
+          "Jurisdiction": "CA",
+          "Category": "InsurableEarnings",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "ExceptJurisdictions": [
+            "CA-QC"
+          ],
+          "Rate": 1.64,
+          "YearlyMaximum": 1161.12,
+          "MaximumSharedWith": [
+            "CA-EI-QC"
+          ],
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4pk7x417djpphx00853cvn69cb",
+          "TaxCode": "CA-EI-ER",
+          "Name": "Employment Insurance (employer)",
+          "Jurisdiction": "CA",
+          "Category": "InsurableEarnings",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "ShareOfTax",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "ExceptJurisdictions": [
+            "CA-QC"
+          ],
+          "ShareOfTaxCode": "CA-EI",
+          "ShareMultiplier": 1.4,
+          "PayerValue": "Multiplier",
+          "YearlyMaximum": 1625.57,
+          "MaximumSharedWith": [
+            "CA-EI-QC-ER"
+          ],
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4fkqnve6ra7sdt4sms9ekqxn2n",
+          "TaxCode": "CA-EI-QC",
+          "Name": "Employment Insurance (Quebec rate)",
+          "Jurisdiction": "CA-QC",
+          "Category": "InsurableEarnings",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "Rate": 1.29,
+          "YearlyMaximum": 913.32,
+          "MaximumSharedWith": [
+            "CA-EI"
+          ],
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4cn3zebj1w12hkss424zqq0tkv",
+          "TaxCode": "CA-EI-QC-ER",
+          "Name": "Employment Insurance (Quebec rate, employer)",
+          "Jurisdiction": "CA-QC",
+          "Category": "InsurableEarnings",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "ShareOfTax",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "ShareOfTaxCode": "CA-EI-QC",
+          "ShareMultiplier": 1.4,
+          "PayerValue": "Multiplier",
+          "YearlyMaximum": 1278.65,
+          "MaximumSharedWith": [
+            "CA-EI-ER"
+          ],
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4jb7y9a6y5j6r7vkd08c9pq855",
+          "TaxCode": "CA-QC-QPP",
+          "Name": "Quebec Pension Plan",
+          "Jurisdiction": "CA-QC",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "Rate": 6.3,
+          "YearlyExemption": 3500,
+          "YearlyMaximum": 4611.6,
+          "ElectionsFrom": "CA",
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-CPP"
+          ],
+          "SourceId": "ca-tp1015f-2027-01",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4pkens8sxze41xsp1pq12q8rjh",
+          "TaxCode": "CA-QC-QPP-ER",
+          "Name": "Quebec Pension Plan (employer)",
+          "Jurisdiction": "CA-QC",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "ShareOfTax",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "ShareOfTaxCode": "CA-QC-QPP",
+          "ShareMultiplier": 1,
+          "YearlyMaximum": 4611.6,
+          "ElectionsFrom": "CA",
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-CPP-ER"
+          ],
+          "SourceId": "ca-tp1015f-2027-01",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4mfepy2syj18y6crk5zbzcv0ff",
+          "TaxCode": "CA-QC-QPP2",
+          "Name": "Additional Quebec Pension Plan contribution (QPP2)",
+          "Jurisdiction": "CA-QC",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "Rate": 4,
+          "WageThreshold": 76700,
+          "YearlyMaximum": 428,
+          "ElectionsFrom": "CA",
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-CPP2"
+          ],
+          "ThresholdIncomeOf": [
+            "CA-CPP",
+            "CA-QC-QPP"
+          ],
+          "SourceId": "ca-tp1015f-2027-01",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4ka5chw4346y7nj9aqgbyxgev9",
+          "TaxCode": "CA-QC-QPP2-ER",
+          "Name": "Additional Quebec Pension Plan contribution (employer)",
+          "Jurisdiction": "CA-QC",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "ShareOfTax",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "ShareOfTaxCode": "CA-QC-QPP2",
+          "ShareMultiplier": 1,
+          "YearlyMaximum": 428,
+          "ElectionsFrom": "CA",
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-CPP2-ER"
+          ],
+          "SourceId": "ca-tp1015f-2027-01",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "485yhsccpnd0pqgan18x91c67r",
+          "TaxCode": "CA-QC-QPIP",
+          "Name": "Quebec Parental Insurance Plan",
+          "Jurisdiction": "CA-QC",
+          "Category": "InsurableEarnings",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "Rate": 0.43,
+          "YearlyMaximum": 455.8,
+          "SourceId": "ca-tp1015f-2027-01",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "48mx24bmxe3yg6zxmdrv2dzpx9",
+          "TaxCode": "CA-QC-QPIP-ER",
+          "Name": "Quebec Parental Insurance Plan (employer)",
+          "Jurisdiction": "CA-QC",
+          "Category": "InsurableEarnings",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "ShareOfTax",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "ShareOfTaxCode": "CA-QC-QPIP",
+          "ShareMultiplier": 1.4,
+          "YearlyMaximum": 638.12,
+          "SourceId": "ca-tp1015f-2027-01",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "48e8t9cg6mb0rw538z0wpdpy7e",
+          "TaxCode": "CA-QC-HSF",
+          "Name": "Quebec health services fund (employer)",
+          "Jurisdiction": "CA-QC",
+          "Category": "IncomeTax",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "ByPlaceOfWork": true,
+          "Rate": 1.65,
+          "PayerValue": "Rate",
+          "SourceId": "ca-tp1015f-2027-01",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4q6tvh5g5q3jr2ec4211tcv7n1",
+          "TaxCode": "CA-QC-PIT",
+          "Name": "Quebec income tax",
+          "Jurisdiction": "CA-QC",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "QuebecTP1015",
+          "Method": "QuebecTP1015",
+          "ByPlaceOfWork": true,
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4wd6c37nasef0ybv777tk5gh6y"
+          },
+          "Parameters": {
+            "BasicAmount": 19549,
+            "WorkerDeductionRate": 0.06,
+            "WorkerDeductionMaximum": 1495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "LumpSumThreshold": 19549,
+            "LumpSumRate": 0.07
+          },
+          "SourceId": "ca-tp1015f-2027-01",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4sctm83s16fh8hpwvyf0b6d2qm",
+          "TaxCode": "CA-AB-PIT",
+          "Name": "Alberta income tax",
+          "Jurisdiction": "CA-AB",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "CanadaProvincial",
+          "Method": "CanadaProvincial",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "44dfxdncsv9jamted00f0j2d1w"
+          },
+          "Parameters": {
+            "BasicAmount": 23225,
+            "SupplementalCreditThreshold": 4993.92,
+            "SupplementalCreditRate": 0.25,
+            "CppRate": 0.0575,
+            "CppBaseRate": 0.0475,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "CppBaseMaximum": 3477,
+            "EiMaximum": 1161.12,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 428,
+            "EiRate": 0.0164
+          },
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "41r8d591m8p0xg59pf3td9039h",
+          "TaxCode": "CA-BC-PIT",
+          "Name": "British Columbia income tax",
+          "Jurisdiction": "CA-BC",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "CanadaProvincial",
+          "Method": "CanadaProvincial",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4g87jd8w2vrws22caxf4zhpd4g"
+          },
+          "Parameters": {
+            "BasicAmount": 13216,
+            "IncomeTaxReductionAmount": 690,
+            "IncomeTaxReductionThreshold": 25570,
+            "IncomeTaxReductionRate": 0.0356,
+            "CppRate": 0.0575,
+            "CppBaseRate": 0.0475,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "CppBaseMaximum": 3477,
+            "EiMaximum": 1161.12,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 428,
+            "EiRate": 0.0164
+          },
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4jgfzcgp2r9p8vtzcpqk25fqxs",
+          "TaxCode": "CA-MB-PIT",
+          "Name": "Manitoba income tax",
+          "Jurisdiction": "CA-MB",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "CanadaProvincial",
+          "Method": "CanadaProvincial",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4cdxrhgscb75gcckaxm8mxpmm2"
+          },
+          "Parameters": {
+            "BasicAmount": 15780,
+            "BasicAmountMinimum": 0,
+            "BasicAmountReductionStart": 200000,
+            "BasicAmountReductionEnd": 400000,
+            "CppRate": 0.0575,
+            "CppBaseRate": 0.0475,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "CppBaseMaximum": 3477,
+            "EiMaximum": 1161.12,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 428,
+            "EiRate": 0.0164
+          },
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4kcwt4zm0pxn7xx71wry0kkeb4",
+          "TaxCode": "CA-NB-PIT",
+          "Name": "New Brunswick income tax",
+          "Jurisdiction": "CA-NB",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "CanadaProvincial",
+          "Method": "CanadaProvincial",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4enzaneakf20qerynwd1ks739p"
+          },
+          "Parameters": {
+            "BasicAmount": 14019,
+            "CppRate": 0.0575,
+            "CppBaseRate": 0.0475,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "CppBaseMaximum": 3477,
+            "EiMaximum": 1161.12,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 428,
+            "EiRate": 0.0164
+          },
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4r4tm8e1j792t3nhmb5gzaak47",
+          "TaxCode": "CA-NL-PIT",
+          "Name": "Newfoundland and Labrador income tax",
+          "Jurisdiction": "CA-NL",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "CanadaProvincial",
+          "Method": "CanadaProvincial",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4bfk9hmaze88b1516mdz37qp9t"
+          },
+          "Parameters": {
+            "BasicAmount": 15495,
+            "CppRate": 0.0575,
+            "CppBaseRate": 0.0475,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "CppBaseMaximum": 3477,
+            "EiMaximum": 1161.12,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 428,
+            "EiRate": 0.0164
+          },
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "49c85tyxdbj46mqt31kgf2qhh3",
+          "TaxCode": "CA-NS-PIT",
+          "Name": "Nova Scotia income tax",
+          "Jurisdiction": "CA-NS",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "CanadaProvincial",
+          "Method": "CanadaProvincial",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4wv3ajk7h7tc49fdct5kh3g3jq"
+          },
+          "Parameters": {
+            "BasicAmount": 12350,
+            "CppRate": 0.0575,
+            "CppBaseRate": 0.0475,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "CppBaseMaximum": 3477,
+            "EiMaximum": 1161.12,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 428,
+            "EiRate": 0.0164
+          },
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4g2bbh0qchkgt2eaanza9csekm",
+          "TaxCode": "CA-NT-PIT",
+          "Name": "Northwest Territories income tax",
+          "Jurisdiction": "CA-NT",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "CanadaProvincial",
+          "Method": "CanadaProvincial",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4609hemhkw0jq2tste93bgc1hq"
+          },
+          "Parameters": {
+            "BasicAmount": 18672,
+            "CppRate": 0.0575,
+            "CppBaseRate": 0.0475,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "CppBaseMaximum": 3477,
+            "EiMaximum": 1161.12,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 428,
+            "EiRate": 0.0164
+          },
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "49zv3px562e19r9esejfbk8xz7",
+          "TaxCode": "CA-NU-PIT",
+          "Name": "Nunavut income tax",
+          "Jurisdiction": "CA-NU",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "CanadaProvincial",
+          "Method": "CanadaProvincial",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4n5mv053c9y93tayc0z94a9z63"
+          },
+          "Parameters": {
+            "BasicAmount": 20170,
+            "CppRate": 0.0575,
+            "CppBaseRate": 0.0475,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "CppBaseMaximum": 3477,
+            "EiMaximum": 1161.12,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 428,
+            "EiRate": 0.0164
+          },
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4wjjg225yt9adc3fbmm452agpj",
+          "TaxCode": "CA-ON-PIT",
+          "Name": "Ontario income tax",
+          "Jurisdiction": "CA-ON",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "CanadaProvincial",
+          "Method": "CanadaProvincial",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4wtyhasa1kvcj8da84q4k8zq40",
+            "HealthPremium": "4ft4ff57zve4rb3f747ym1f3hm"
+          },
+          "Parameters": {
+            "BasicAmount": 13261,
+            "SurtaxThreshold1": 5940,
+            "SurtaxRate1": 0.2,
+            "SurtaxThreshold2": 7603,
+            "SurtaxRate2": 0.36,
+            "DependantTaxReductionBase": 306,
+            "DependantTaxReductionPerDependant": 566,
+            "CppRate": 0.0575,
+            "CppBaseRate": 0.0475,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "CppBaseMaximum": 3477,
+            "EiMaximum": 1161.12,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 428,
+            "EiRate": 0.0164
+          },
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4cgx6bspetdrhgjxtf8fvgmaj1",
+          "TaxCode": "CA-PE-PIT",
+          "Name": "Prince Edward Island income tax",
+          "Jurisdiction": "CA-PE",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "CanadaProvincial",
+          "Method": "CanadaProvincial",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4thdv3j4jjy6xepgx34yjpd607"
+          },
+          "Parameters": {
+            "BasicAmount": 15000,
+            "CppRate": 0.0575,
+            "CppBaseRate": 0.0475,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "CppBaseMaximum": 3477,
+            "EiMaximum": 1161.12,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 428,
+            "EiRate": 0.0164
+          },
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "42qtjxbbffyyjpb0rh1qrxpghn",
+          "TaxCode": "CA-SK-PIT",
+          "Name": "Saskatchewan income tax",
+          "Jurisdiction": "CA-SK",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "CanadaProvincial",
+          "Method": "CanadaProvincial",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4mtphs44zfkwc6rcwkf2km9p4w"
+          },
+          "Parameters": {
+            "BasicAmount": 21411,
+            "CppRate": 0.0575,
+            "CppBaseRate": 0.0475,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "CppBaseMaximum": 3477,
+            "EiMaximum": 1161.12,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 428,
+            "EiRate": 0.0164
+          },
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4w4esk2vtv0gfz4k4bvk4j0n7j",
+          "TaxCode": "CA-YT-PIT",
+          "Name": "Yukon income tax",
+          "Jurisdiction": "CA-YT",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "CanadaProvincial",
+          "Method": "CanadaProvincial",
+          "ByPlaceOfWork": true,
+          "CollectedBy": "CA",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "42rh695sb3bp8y57m3qagk6zbz"
+          },
+          "Parameters": {
+            "BasicAmount": 16879,
+            "BasicAmountMinimum": 15214,
+            "BasicAmountReductionStart": 186157,
+            "BasicAmountReductionEnd": 265203,
+            "CanadaEmploymentAmount": 1540,
+            "CppRate": 0.0575,
+            "CppBaseRate": 0.0475,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
+            "CppBaseMaximum": 3477,
+            "EiMaximum": 1161.12,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 428,
+            "EiRate": 0.0164
+          },
+          "SourceId": "ca-t4127-124",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

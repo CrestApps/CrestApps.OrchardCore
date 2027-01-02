@@ -1,0 +1,44 @@
+{
+  "sources": [
+    {
+      "id": "ca-t4127-122",
+      "agency": "Canada Revenue Agency",
+      "title": "T4127 Payroll Deductions Formulas",
+      "edition": "122nd edition, effective January 1, 2026",
+      "url": "https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/t4127-payroll-deductions-formulas/t4127-jan/t4127-jan-payroll-deductions-formulas-computer-programs.html",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "note": "The figures were entered from this document before the register existed. It hasn't been downloaded for the register: the site closed the connection on 2026-12-30."
+    },
+    {
+      "id": "ca-t4127-123",
+      "agency": "Canada Revenue Agency",
+      "title": "T4127 Payroll Deductions Formulas",
+      "edition": "123rd edition, effective July 1, 2026",
+      "url": "https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/payroll-deductions-t4127-payroll-deductions-formulas/t4127-jul-123rd-edition-effective-july-1-2026/t4127-jul-payroll-deductions-formulas.html",
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": "2026-12-31",
+      "note": "The figures were entered from this document before the register existed. It hasn't been downloaded for the register: the site closed the connection on 2026-12-30."
+    },
+    {
+      "id": "ca-tp1015f-2026-01",
+      "agency": "Revenu Québec",
+      "title": "TP-1015.F-V Formulas to Calculate Source Deductions and Contributions",
+      "edition": "2026-01",
+      "url": "https://www.revenuquebec.ca/en/online-services/forms-and-publications/current-details/tp-1015.f-v/",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "note": "The figures were entered from this document before the register existed. It hasn't been downloaded for the register: the site can't be reached by the build."
+    },
+    {
+      "id": "ca-pdoc-2026-12-03",
+      "agency": "Canada Revenue Agency",
+      "title": "Payroll Deductions Online Calculator (PDOC)",
+      "edition": "Version 2026-12-03",
+      "url": "https://apps.cra-arc.gc.ca/ebci/rhpd/",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "note": "Its results for each case of pdoc.json were read through its pages on 2026-12-30, and are what the tests compare with. It works out no Quebec income tax and no QPIP."
+    }
+  ]
+}

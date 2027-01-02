@@ -1,0 +1,76 @@
+@model TaxAgencyViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="DefaultSchedule">
+    <label asp-for="DefaultSchedule" class="ocat-label">@T["Usual schedule"]</label>
+    <div class="ocat-limited">
+        <select asp-for="DefaultSchedule" asp-items="Model.ScheduleNames" class="form-select">
+            <option value="">@T["Monthly"]</option>
+        </select>
+        <span asp-validation-for="DefaultSchedule" class="text-danger"></span>
+        <span class="hint">@T["For an employer whose registration has no schedule."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Holidays">
+    <label asp-for="Holidays" class="ocat-label">@T["Days off"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Holidays" asp-items="Model.Calendars" class="form-select"></select>
+        <span asp-validation-for="Holidays" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="MovesToWorkingDay" type="checkbox" class="form-check-input" />
+            <label asp-for="MovesToWorkingDay" class="form-check-label">@T["A deposit due on a day off is due the next working day"]</label>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="CutAtQuarterEnd" type="checkbox" class="form-check-input" />
+            <label asp-for="CutAtQuarterEnd" class="form-check-label">@T["A period with pay dates of two quarters is two deposits"]</label>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="NextDayFrom">
+    <label asp-for="NextDayFrom" class="ocat-label">@T["Due the next working day from"]</label>
+    <div class="ocat-limited">
+        <input asp-for="NextDayFrom" class="form-control" type="number" min="0" step="0.01" />
+        <span asp-validation-for="NextDayFrom" class="text-danger"></span>
+        <span class="hint">@T["The taxes of one deposit period, such as 100,000 for the Internal Revenue Service. Leave it empty for no such rule."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ScheduleAfterNextDay">
+    <label asp-for="ScheduleAfterNextDay" class="ocat-label">@T["A monthly depositor then follows"]</label>
+    <div class="ocat-limited">
+        <select asp-for="ScheduleAfterNextDay" asp-items="Model.ScheduleNames" class="form-select">
+            <option value="">@T["The same schedule"]</option>
+        </select>
+        <span asp-validation-for="ScheduleAfterNextDay" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="WithReturnBelow">
+    <label asp-for="WithReturnBelow" class="ocat-label">@T["Paid with the return below"]</label>
+    <div class="ocat-limited">
+        <input asp-for="WithReturnBelow" class="form-control" type="number" min="0" step="0.01" />
+        <span asp-validation-for="WithReturnBelow" class="text-danger"></span>
+        <span class="hint">@T["The taxes of a return period, such as 2,500."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="YearlyReturn" type="checkbox" class="form-check-input" />
+            <label asp-for="YearlyReturn" class="form-check-label">@T["The return is for a year, not a quarter"]</label>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="CarriedUpTo">
+    <label asp-for="CarriedUpTo" class="ocat-label">@T["Carried to the next quarter up to"]</label>
+    <div class="ocat-limited">
+        <input asp-for="CarriedUpTo" class="form-control" type="number" min="0" step="0.01" />
+        <span asp-validation-for="CarriedUpTo" class="text-danger"></span>
+        <span class="hint">@T["Such as 500 for the federal unemployment tax."]</span>
+    </div>
+</div>

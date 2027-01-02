@@ -1,0 +1,34 @@
+@model ShapeViewModel<TaxAgency>
+
+@{
+    var agency = Model.Value;
+}
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Jurisdiction"]"><i class="fa-solid fa-location-dot text-secondary me-1" aria-hidden="true"></i>@agency.Jurisdiction</span>
+@if (agency.Code is not null)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Its taxes are a liability of their own"]">@agency.Code</span>
+}
+else
+{
+    switch (agency.Group)
+    {
+        case TaxLiabilityGroups.Unemployment:
+            <span class="badge ta-badge fw-normal">@T["Unemployment"]</span>
+            break;
+        case TaxLiabilityGroups.FarmWithholding:
+            <span class="badge ta-badge fw-normal">@T["Farm workers"]</span>
+            break;
+        case TaxLiabilityGroups.NonPayrollWithholding:
+            <span class="badge ta-badge fw-normal">@T["Contractors"]</span>
+            break;
+    }
+}
+@if (agency.EmployerLevy)
+{
+    <span class="badge ta-badge fw-normal">@T["Employer levy"]</span>
+}
+@if (agency.NoDueDate)
+{
+    <span class="badge ta-badge fw-normal">@T["No due date"]</span>
+}

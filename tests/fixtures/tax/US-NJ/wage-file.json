@@ -1,0 +1,360 @@
+{
+  "jurisdiction": "US-NJ",
+  "status": "partial",
+  "gaps": [
+    "The layout is dated 9/16. A person can ask AxwayAdmin@treas.nj.gov, the address in the document, whether it still holds.",
+    "No sample record in the document.",
+    "The total length of 160 follows from the M record; no sentence states it."
+  ],
+  "pageNumbers": "PDF page numbers, not the numbers printed on the pages",
+  "sources": [
+    {
+      "id": "us-nj-wr30",
+      "agency": "New Jersey Division of Revenue and Enterprise Services",
+      "title": "WR-30 electronic filing specifications",
+      "edition": "Revised 9/16",
+      "url": "https://www.nj.gov/treasury/revenue/pdf/webemail.pdf",
+      "sha256": "e68920087237c96b0ca9aed013675fbd7c5bb552589fe8b8a2d816409f8d8179",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nj-njwt-2025",
+      "agency": "New Jersey Division of Taxation",
+      "title": "NJ-WT, New Jersey Income Tax Withholding Instructions",
+      "edition": "September 2025",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/njwt.pdf",
+      "sha256": "0fbd45b2c7e9f5d8858ed4008c1436739e7a3ba655a823516ca4be8041cf01e9",
+      "fetched": "2026-12-29",
+      "pages": 28,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "dueDates": {
+    "rule": "April 30, July 30, October 30 and January 30, or the next business day. The source says so for the NJ-927; the WR-30 layout itself has no due date",
+    "source": "us-nj-njwt-2025",
+    "page": 12
+  },
+  "wages": {
+    "total": "B 41-52; M 129-142 [p. 2]",
+    "excess": "Not in the file; on the NJ-927",
+    "taxable": "Not in the file; on the NJ-927",
+    "note": null
+  },
+  "personWithoutWages": {
+    "leftOut": null,
+    "text": "Wages \"must be zero or positive\" [p. 4], so a person with zero wages may be in the file; the document does not say whether they have to be."
+  },
+  "additions": {
+    "hours": false,
+    "weeks": "Base weeks B 53-54, 00 to 14 and not more than the quarter has [p. 2, 4]",
+    "occupationCode": false,
+    "county": false,
+    "plant": false,
+    "other": []
+  },
+  "formats": [
+    {
+      "code": "WR30",
+      "name": "WR-30 text file (SFTP)",
+      "kind": "fixedWidth",
+      "source": "us-nj-wr30",
+      "recordLength": 160,
+      "lineEnding": "CR+LF after every record, none before the first [p. 3]",
+      "encoding": "ASCII, upper case [p. 3]",
+      "fileName": "WR30xxxx.txt, xxxx = the authorization number [p. 3]",
+      "recordOrder": "M (employer), then its B (employee) records; several employers in one file",
+      "rules": [
+        "An SSN is numeric, has at most two leading zeros, not all the same or consecutive digits [p. 3, 4]",
+        "Penalties of 5 to 25 dollars per employee record in error [p. 3]"
+      ],
+      "records": [
+        {
+          "code": "M",
+          "name": "Employer",
+          "required": true,
+          "repeat": "one per employer",
+          "length": 160,
+          "fields": [
+            {
+              "name": "Record ID",
+              "start": 1,
+              "end": 1,
+              "length": 1,
+              "type": "AN",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": "M",
+              "text": "Always \"M\"",
+              "page": 2
+            },
+            {
+              "name": "FEIN (TPID)",
+              "start": 2,
+              "end": 13,
+              "length": 12,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "The 9-digit FEIN with a 3-digit suffix assigned by New Jersey, usually 000",
+              "page": 2
+            },
+            {
+              "name": "Filler",
+              "start": 14,
+              "end": 15,
+              "length": 2,
+              "type": "AN",
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Spaces",
+              "page": 2
+            },
+            {
+              "name": "Employer name",
+              "start": 16,
+              "end": 51,
+              "length": 36,
+              "type": "AN",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": null,
+              "text": "From the authorization letter",
+              "page": 2
+            },
+            {
+              "name": "Street address",
+              "start": 52,
+              "end": 86,
+              "length": 35,
+              "type": "AN",
+              "justify": "left",
+              "fill": "blank",
+              "use": null,
+              "value": null,
+              "text": "",
+              "page": 2
+            },
+            {
+              "name": "City",
+              "start": 87,
+              "end": 106,
+              "length": 20,
+              "type": "AN",
+              "justify": "left",
+              "fill": "blank",
+              "use": null,
+              "value": null,
+              "text": "",
+              "page": 2
+            },
+            {
+              "name": "State",
+              "start": 107,
+              "end": 111,
+              "length": 5,
+              "type": "AN",
+              "justify": "left",
+              "fill": "blank",
+              "use": null,
+              "value": null,
+              "text": "",
+              "page": 2
+            },
+            {
+              "name": "ZIP code",
+              "start": 112,
+              "end": 120,
+              "length": 9,
+              "type": "AN",
+              "justify": "left",
+              "fill": "blank",
+              "use": null,
+              "value": null,
+              "text": "Left justified, spaces",
+              "page": 2
+            },
+            {
+              "name": "Quarter and year of report",
+              "start": 121,
+              "end": 122,
+              "length": 2,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Quarter 1, 2, 3 or 4 and the last digit of the year",
+              "page": 2
+            },
+            {
+              "name": "Number of employees reported",
+              "start": 123,
+              "end": 128,
+              "length": 6,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Right justified, zero filled; must equal the number of employee \"B\" records of this employer",
+              "page": 2
+            },
+            {
+              "name": "Total wages paid this quarter",
+              "start": 129,
+              "end": 142,
+              "length": 14,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Dollars and cents, right justified, zero filled, no decimal",
+              "page": 2
+            },
+            {
+              "name": "FEIN",
+              "start": 143,
+              "end": 151,
+              "length": 9,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Federal employer identification number",
+              "page": 2
+            },
+            {
+              "name": "Authorization number",
+              "start": 152,
+              "end": 155,
+              "length": 4,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "From the authorization letter",
+              "page": 2
+            },
+            {
+              "name": "Filler",
+              "start": 156,
+              "end": 160,
+              "length": 5,
+              "type": "AN",
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Spaces",
+              "page": 2
+            }
+          ]
+        },
+        {
+          "code": "B",
+          "name": "Employee",
+          "required": true,
+          "repeat": "one per employee",
+          "length": 160,
+          "fields": [
+            {
+              "name": "Record ID",
+              "start": 1,
+              "end": 1,
+              "length": 1,
+              "type": "AN",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": "B",
+              "text": "Always \"B\"",
+              "page": 2
+            },
+            {
+              "name": "Employee SSN",
+              "start": 2,
+              "end": 10,
+              "length": 9,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 2
+            },
+            {
+              "name": "Employee name",
+              "start": 11,
+              "end": 40,
+              "length": 30,
+              "type": "AN",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": null,
+              "text": "Last name, first, middle initial; no punctuation",
+              "page": 2
+            },
+            {
+              "name": "Employee wages paid this quarter",
+              "start": 41,
+              "end": 52,
+              "length": 12,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Dollars and cents, right justified, zero filled, no decimal",
+              "page": 2
+            },
+            {
+              "name": "Employee base weeks",
+              "start": 53,
+              "end": 54,
+              "length": 2,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Range 00-14, right justified, zero filled",
+              "page": 2
+            },
+            {
+              "name": "Filler",
+              "start": 55,
+              "end": 160,
+              "length": 106,
+              "type": "AN",
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Spaces",
+              "page": 2
+            }
+          ],
+          "positionNotes": [
+            "The table prints the filler as 055-060 with length 106; 55-160 is what gives that length and the 160 of the M record [p. 2]"
+          ]
+        }
+      ],
+      "samples": []
+    }
+  ]
+}

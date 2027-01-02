@@ -89,6 +89,23 @@ public sealed class Employer : CatalogItem, INameAwareModel, IModifiedUtcAwareMo
     public IList<EmployerTaxValue> TaxValues { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets how many people the employer has in a jurisdiction, each from a day on, for contributions that go by the
+    /// employer's size, such as paid leave.
+    /// </summary>
+    public IList<EmployerHeadcount> Headcounts { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the employer's approved private plans, which replace a state's program, such as US-CT-PFML.
+    /// </summary>
+    public IList<EmployerPrivatePlan> PrivatePlans { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the taxes the employer has calculated outside this site, each until a last day: a pay run that misses
+    /// one says so and goes on instead of stopping.
+    /// </summary>
+    public IList<EmployerTaxException> TaxExceptions { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the tax jurisdictions where the employer's people work when their pay profile names no work site
     /// team, or the team has no Payroll jurisdictions, such as US-MI and US-MI-DETROIT: a business with one location
     /// says where people work without the Teams feature. A work site team's jurisdictions come first.
@@ -121,6 +138,16 @@ public sealed class Employer : CatalogItem, INameAwareModel, IModifiedUtcAwareMo
     /// </summary>
     public string PrintedName
         => string.IsNullOrWhiteSpace(LegalName) ? Name : LegalName;
+
+    /// <summary>
+    /// Gets the exception that covers a tax paid on a day, or <see langword="null"/>.
+    /// </summary>
+    /// <param name="jurisdiction">The tax's jurisdiction.</param>
+    /// <param name="taxCode">The tax code, or <see langword="null"/> for a jurisdiction's taxes together.</param>
+    /// <param name="payDate">The pay date.</param>
+    /// <returns>The exception.</returns>
+    public EmployerTaxException TaxExceptionOn(string jurisdiction, string taxCode, DateOnly payDate)
+        => TaxExceptions?.FirstOrDefault(exception => exception is not null && exception.Covers(jurisdiction, taxCode, payDate));
 }
 
 /// <summary>
@@ -170,6 +197,13 @@ public sealed class EmployerTaxRegistration
     /// insurance account); empty for any.
     /// </summary>
     public IList<string> Categories { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the id of the sales tax registration (<c>MerchantTaxRegistration</c>) whose return also reports the
+    /// income tax withheld in the jurisdiction, such as Michigan's combined sales, use and withholding return, or
+    /// <see langword="null"/> when the withholding has a return of its own.
+    /// </summary>
+    public string CombinedReturnRegistrationId { get; set; }
 
     /// <summary>
     /// Gets or sets the rates a registration carried before rates moved to <see cref="Employer.TaxValues"/>, by tax code.

@@ -1,0 +1,345 @@
+{
+  "name": "PayrollTaxFormsUSNY",
+  "displayName": "Payroll tax forms: New York",
+  "description": "Adds the payroll returns of New York to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-NY-NYS45",
+          "DisplayName": "New York Form NYS-45 (quarter)",
+          "Description": "Quarterly Combined Withholding, Wage Reporting, and Unemployment Insurance Return. Lines from: New York State Department of Taxation and Finance / Department of Labor, NYS-45, Quarterly Combined Withholding, Wage Reporting, and Unemployment Insurance Return, 1/26.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-NY",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: The last day of the month after the quarter: April 30, July 31, October 31, January 31; the next business day on a weekend or holiday. Electronic filing: Required. The employer's rate on file is the normal rate plus the subsidiary rate, without the re-employment service fund, which line 5 adds. Type these lines when they apply, because the records can't tell them: 7, 9, 14.",
+          "FilingUrl": "https://www.tax.ny.gov/pdf/current_forms/wt/nys45_fill_in.pdf",
+          "Checks": [
+            {
+              "Condition": "NOT ISNULL(RATE('US-NY-SUI'))",
+              "Note": "The employer has no rate for US-NY-SUI on the last day of the period: add it on the employer before filing.",
+              "PerRecipient": false,
+              "Field": null
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "a",
+              "Label": "a Number of employees, month 1",
+              "Level": "Filing",
+              "Formula": "WORKERS(1, 'US-NY-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "b",
+              "Label": "b Number of employees, month 2",
+              "Level": "Filing",
+              "Formula": "WORKERS(2, 'US-NY-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "c",
+              "Label": "c Number of employees, month 3",
+              "Level": "Filing",
+              "Formula": "WORKERS(3, 'US-NY-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1",
+              "Label": "1 Total remuneration paid this quarter",
+              "Level": "Filing",
+              "Formula": "SUBJECT('US-NY-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Remuneration paid this quarter in excess of the UI wage base since January 1",
+              "Level": "Filing",
+              "Formula": "[1] - [3]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Wages subject to contribution",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-NY-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 UI contributions due",
+              "Level": "Filing",
+              "Formula": "ROUND([3] * COALESCE(RATE('US-NY-SUI'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Re-employment service fund",
+              "Level": "Filing",
+              "Formula": "ROUND([3] * COALESCE(RULE('US-NY-RSF', 'Rate'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6",
+              "Label": "6 Subtotal",
+              "Level": "Filing",
+              "Formula": "[4] + [5]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7",
+              "Label": "7 UI previously underpaid with interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "8",
+              "Label": "8 Total of lines 6 and 7",
+              "Level": "Filing",
+              "Formula": "[6] + [7]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "9",
+              "Label": "9 UI previously overpaid",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "10",
+              "Label": "10 Total UI amounts due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [8] - [9])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "11",
+              "Label": "11 Total UI overpaid",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [9] - [8])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "13",
+              "Label": "13 Total tax withheld (from part C, line 24)",
+              "Level": "Filing",
+              "Formula": "[24]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "14",
+              "Label": "14 WT credit from previous quarter's return",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "15",
+              "Label": "15 Form NYS-1 payments made for quarter",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-NY', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "17",
+              "Label": "17 Total payments",
+              "Level": "Filing",
+              "Formula": "[14] + [15]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "19",
+              "Label": "19 Subtract line 18 from line 17",
+              "Level": "Filing",
+              "Formula": "[17]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "20",
+              "Label": "20 Total WT amount due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [13] - [19])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "21",
+              "Label": "21 Total WT overpaid",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [19] - [13])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "22",
+              "Label": "22 Total payment due",
+              "Level": "Filing",
+              "Formula": "[10] + [20]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "23f",
+              "Label": "23f Total UI remuneration paid this quarter",
+              "Level": "Filing",
+              "Formula": "[1]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "23g",
+              "Label": "23g Gross federal wages or distribution",
+              "Level": "Filing",
+              "Formula": "WAGES('IncomeTax')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "23h",
+              "Label": "23h Total NYS tax withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-NY-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "23i",
+              "Label": "23i Total NYC tax withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-NY-NYC-*')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "23j",
+              "Label": "23j Total Yonkers tax withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-NY-YON-*')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "24",
+              "Label": "24 Total of all New York State, New York City and Yonkers tax withheld",
+              "Level": "Filing",
+              "Formula": "[23h] + [23i] + [23j]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-NY",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

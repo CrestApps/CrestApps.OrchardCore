@@ -1,0 +1,177 @@
+{
+  "jurisdiction": "US-CO",
+  "sources": [
+    {
+      "id": "us-co-famli-employers",
+      "agency": "Colorado FAMLI Division",
+      "title": "FAMLI: employers",
+      "edition": "2026",
+      "url": "https://famli.colorado.gov/employers",
+      "sha256": "5035c933b045f66c689e0883f36e034f3d724a5b1e5c0260e8e125a7fe3f8556",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-co-introductory-rates-2026",
+      "agency": "Colorado Department of Labor and Employment",
+      "title": "Introductory rates",
+      "edition": "2026",
+      "url": "https://cdle.colorado.gov/ui/employers/requirements/premiums/introductory-rates",
+      "sha256": "5911345de8553c36fe351c16a1d4ee37c8da38d309175b25ddeb727d0abe9fe2",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: 2026 introductory rates: non-construction, general construction and trades: beginning rate 0.0153, support rate 0.0017, surcharge 0.0135, combined rate 0.0305. Heavy construction: 0.0428, 0.0048, 0.01525, combined 0.062850."
+    },
+    {
+      "id": "us-co-famli-calculator",
+      "agency": "Colorado FAMLI Division",
+      "title": "Premium and benefits calculator",
+      "edition": "2027",
+      "url": "https://famli.colorado.gov/individuals-and-families/how-famli-works/premium-and-benefits-calculator",
+      "sha256": "9553af7e74994d1ae0d16d19f2787a8211e04d7be27200708c745910f1ad84ee",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-co-famli-private",
+      "agency": "Colorado FAMLI Division",
+      "title": "Private plans",
+      "edition": "undated web page",
+      "url": "https://famli.colorado.gov/employers/private-plans",
+      "sha256": "9bfc162e0a131844fdac094c208739a27588041778e4c9a28c696bc194f8e536",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-co-famli-wages",
+      "agency": "Colorado FAMLI Division",
+      "title": "My FAMLI+ Employer user guide: wages",
+      "edition": "undated web page",
+      "url": "https://famli.colorado.gov/employers/my-famli-employer/my-famli-employer-user-guide/my-famli-employer-user-guide-wages",
+      "sha256": "1cf51b28b2e475092af5337224f5886629471e5e912bd4bca8b5b9ab529ed1ba",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-co-irs-p15-2026",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15, Employer's Tax Guide (social security wage base)",
+      "edition": "2026",
+      "url": "https://www.irs.gov/pub/irs-prior/p15--2026.pdf",
+      "sha256": "b46c3622439d8521e3a0faca4cd5b5ece3451b526f65f06a5e38d5c9f804c88b",
+      "fetched": "2026-12-29",
+      "pages": 59,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-co-premium-rates-2027",
+      "agency": "Colorado Department of Labor and Employment",
+      "title": "Unemployment premium rates and introductory rates",
+      "edition": "2027",
+      "url": "https://cdle.colorado.gov/ui/employers/requirements/premiums/premium-rates",
+      "sha256": "addac073730fc286f2495af5a9c8c160152deb6f4f37e9e209203b88c4a15607",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: 2027 chargeable wage base increased to $32,100.00, from $30,600, in 2026. Introductory rate: beginning rate 0.0153, support rate 0.0017, surcharge 0, combined rate 0.0170; heavy construction combined 0.0406. The Solvency Surcharge is not in effect for the 2027 calendar year."
+    }
+  ],
+  "gaps": [
+    "cdle.colorado.gov refuses automated requests (403), so the state agency's own pages were not read. The refusal was not worked around.",
+    "The support rate of 0.17% that new employers pay beside the 1.53% of 2026 was read for 2027 only."
+  ],
+  "unemployment": {
+    "agency": "Colorado Department of Labor and Employment, Division of Unemployment Insurance",
+    "years": {
+      "2026": {
+        "wageBase": 30600,
+        "source": "us-co-introductory-rates-2026",
+        "page": 1,
+        "newEmployerRate": 0.0305,
+        "rateNote": "Combined introductory rate: 1.53% base, 0.17% support and 1.35% solvency surcharge. Heavy construction 6.285%."
+      },
+      "2027": {
+        "wageBase": 32100,
+        "source": "us-co-premium-rates-2027",
+        "page": 1,
+        "newEmployerRate": 0.017,
+        "rateNote": "Combined introductory rate: 1.53% base and 0.17% support. Heavy construction 4.06%. No solvency surcharge in 2027."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [
+    {
+      "code": "FAMLI",
+      "name": "Paid Family and Medical Leave Insurance",
+      "kind": "leave",
+      "years": {
+        "2026": {
+          "employeeRate": 0.0044,
+          "employerRate": 0.0044,
+          "wageBase": 184500,
+          "yearlyMaximumEmployee": 811.8,
+          "yearlyMaximumEmployer": 811.8,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-co-famli-employers",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.0088,
+          "wageBaseSource": "us-co-irs-p15-2026",
+          "wageBasePage": 2
+        },
+        "2027": {
+          "employeeRate": 0.0043,
+          "employerRate": 0.0043,
+          "wageBase": 192300,
+          "yearlyMaximumEmployee": 826.89,
+          "yearlyMaximumEmployer": 826.89,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-co-famli-calculator",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.0086
+        }
+      },
+      "sizeRules": "\"Businesses with nine or fewer employees should submit wage reports and send in 0.44% of their employees wages each quarter.\" Businesses \"having ten or more employees who worked during 20 or more weeks during the previous full calendar year\" send the full premium. All employees count, not only those in Colorado. (2026 wording)",
+      "splitRules": "Split 50/50; employees never pay more than half. The employer may choose to pay the full amount.",
+      "privatePlan": "A private plan needs the Division's approval.",
+      "exemptions": "Self-employed individuals without employees need not register. Local governments may decline.",
+      "taxableWages": "Gross wages up to the federal social security wage cap."
+    }
+  ],
+  "wageFile": {
+    "format": "CSV",
+    "note": "FAMLI wage reports: CSV or XML. The unemployment wage file was not read.",
+    "source": "us-co-famli-wages"
+  }
+}

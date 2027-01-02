@@ -1,0 +1,454 @@
+{
+  "name": "PayrollTaxFormsUSVT",
+  "displayName": "Payroll tax forms: Vermont",
+  "description": "Adds the payroll returns of Vermont to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-VT-WHT434",
+          "DisplayName": "Vermont Form WHT-434 (year)",
+          "Description": "Annual Withholding Reconciliation. Lines from: Vermont Department of Taxes, Form WHT-434, Annual Withholding Reconciliation, Rev. 12/20.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-VT",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: The last day of January. Type these lines when they apply, because the records can't tell them: B, C, 4, 5, 6.",
+          "FilingUrl": "https://tax.vermont.gov/sites/tax/files/documents/WHT-434.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "B",
+              "Label": "B Third-party sick pay",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "C",
+              "Label": "C Aggregate cost of employer-sponsored health coverage",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "1",
+              "Label": "1 Number of W-2s",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-VT-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Vermont wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-VT-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Vermont tax withheld on the W-2s",
+              "Level": "Filing",
+              "Formula": "TAX('US-VT-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Number of 1099s",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true,
+              "IsCount": true
+            },
+            {
+              "Number": "5",
+              "Label": "5 Nonwage payments",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "6",
+              "Label": "6 Vermont tax withheld on the 1099s",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "7",
+              "Label": "7 Total Vermont tax withheld",
+              "Level": "Filing",
+              "Formula": "[3] + [6]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-VT",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "US-VT-WHT436",
+          "DisplayName": "Vermont Form WHT-436 (quarter)",
+          "Description": "Quarterly Withholding Reconciliation and Required Contributions. Lines from: Vermont Department of Taxes, WHT-436, Quarterly Withholding Reconciliation, Rev. 10/25.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-VT",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: April 25, July 25, October 25 and January 25; the next business day on a weekend or holiday. Electronic filing: myVTax; required for semi-weekly payers. Line A counts the people paid in the quarter: the form asks for those employed on its last day. Work out line 12 on Form HC-1 and type it. Type these lines when they apply, because the records can't tell them: A, 3, 4, 11, 12.",
+          "FilingUrl": "https://tax.vermont.gov/sites/tax/files/documents/WHT-436-2025.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "A",
+              "Label": "A Number of employees as of the last day of this quarter",
+              "Level": "Filing",
+              "Formula": "RECIPIENTS()",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "1",
+              "Label": "1 Total Vermont wages paid this quarter",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-VT-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Total Vermont tax withheld from wages this quarter",
+              "Level": "Filing",
+              "Formula": "TAX('US-VT-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Total nonwage payments subject to withholding this quarter",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "4",
+              "Label": "4 Total Vermont tax withheld from nonwage payments this quarter",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "5",
+              "Label": "5 Total Vermont tax withheld this quarter",
+              "Level": "Filing",
+              "Formula": "[2] + [4]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7",
+              "Label": "7 Total wages subject to Child Care Contribution",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-VT-CCC-ER')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8",
+              "Label": "8 Child Care Contributions due",
+              "Level": "Filing",
+              "Formula": "ROUND([7] * (COALESCE(RULE('US-VT-CCC-EE', 'Rate'), 0) + COALESCE(RULE('US-VT-CCC-ER', 'Rate'), 0)) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "9",
+              "Label": "9 Amount of Child Care Contributions contributed by employees",
+              "Level": "Filing",
+              "Formula": "TAX('US-VT-CCC-EE')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "11",
+              "Label": "11 Adjusted Uncovered FTE",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "12",
+              "Label": "12 Total Health Care Contributions Due",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "13",
+              "Label": "13 Total due",
+              "Level": "Filing",
+              "Formula": "[5] + [8] + [12]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "14",
+              "Label": "14 Vermont withholding tax and contributions already paid this quarter",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-VT', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "15",
+              "Label": "15 Refund",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [14] - [13])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "16",
+              "Label": "16 TOTAL Withholding Tax, Child Care Contributions, and Health Care Contributions Due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [13] - [14])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-VT",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null,
+              "DueMonths": 1,
+              "DueDay": 25
+            }
+          }
+        },
+        {
+          "Name": "US-VT-C101",
+          "DisplayName": "Vermont Form C-101 (quarter)",
+          "Description": "Employer's Quarterly Wage and Contribution Report. Lines from: Vermont Department of Labor, C-101, Employer's Quarterly Wage and Contribution Report, with instructions, C-101 (10/17).",
+          "Source": "Payroll",
+          "Jurisdiction": "US-VT",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: A field of the form; the next business day on a weekend or legal holiday. Electronic filing: Mandatory for all employers. Type these lines when they apply, because the records can't tell them: 14.",
+          "FilingUrl": "https://labor.vermont.gov/sites/labor/files/doc_library/C-101-Form-and-Instructions_0.pdf",
+          "Checks": [
+            {
+              "Condition": "NOT ISNULL(RATE('US-VT-SUI'))",
+              "Note": "The employer has no rate for US-VT-SUI on the last day of the period: add it on the employer before filing.",
+              "PerRecipient": false,
+              "Field": null
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "8.1",
+              "Label": "8.1 Workers in month 1 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(1, 'US-VT-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8.2",
+              "Label": "8.2 Workers in month 2 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(2, 'US-VT-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8.3",
+              "Label": "8.3 Workers in month 3 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(3, 'US-VT-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "10",
+              "Label": "10 Total gross wages paid to all employees",
+              "Level": "Filing",
+              "Formula": "SUBJECT('US-VT-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "11",
+              "Label": "11 Total excess wages paid this quarter",
+              "Level": "Filing",
+              "Formula": "[10] - [12]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "12",
+              "Label": "12 Taxable wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-VT-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "13",
+              "Label": "13 Contribution due",
+              "Level": "Filing",
+              "Formula": "ROUND([12] * COALESCE(RATE('US-VT-SUI'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "14",
+              "Label": "14 Credit amount",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "15",
+              "Label": "15 Total due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [13] - [14])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-VT",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

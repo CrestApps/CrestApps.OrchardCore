@@ -29,6 +29,21 @@ public static class IncomeTaxServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Says that a country's pack is on, so a payer registered there isn't paid from when the site has no list of the
+    /// country's taxes to expect. The pack adds the list from its recipe.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="country">The country, such as US.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddIncomeTaxCountry(this IServiceCollection services, string country)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrEmpty(country);
+
+        return services.Configure<IncomeTaxCoverageOptions>(options => options.Countries.Add(country));
+    }
+
+    /// <summary>
     /// Adds the fields of a tax election for jurisdictions, such as a country pack's withholding form. A set for the same
     /// jurisdictions replaces the earlier one.
     /// </summary>

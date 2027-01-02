@@ -5,9 +5,11 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Core.Indexes;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
@@ -147,11 +149,21 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
     }
 
     /// <inheritdoc />
+    public override Task CreatingAsync(CreatingContext<Employer> context, CancellationToken cancellationToken = default)
+    {
+        Normalize(context.Model);
+        StampExceptions(context.Model);
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
     public override async Task UpdatingAsync(UpdatingContext<Employer> context, CancellationToken cancellationToken = default)
     {
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
         await MoveLegacyRatesAsync(context.Model);
         Normalize(context.Model);
+        StampExceptions(context.Model);
         context.Model.ModifiedUtc = _clock.UtcNow;
     }
 
@@ -169,6 +181,18 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
     // Taxation's income tax rules, every version, for the kind of value each tax code takes.
     private async Task<IReadOnlyList<IncomeTaxRule>> RulesAsync()
         => _rules ??= _services.GetService<IIncomeTaxRuleManager>() is { } manager ? [.. await manager.ListAsync()] : [];
+
+    // Who recorded a tax exception and when, once: a deployment plan carries both.
+    private void StampExceptions(Employer employer)
+    {
+        foreach (var exception in employer.TaxExceptions.Where(exception => exception.RecordedUtc is null))
+        {
+            exception.RecordedUtc = _clock.UtcNow;
+
+            // Whoever saves it records it: a name handed in without its time is nobody's word.
+            exception.RecordedBy = _services.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()?.HttpContext?.User?.Identity?.Name;
+        }
+    }
 
     // Trims and upper-cases what a page, a recipe or a deployment plan typed.
     private static void Normalize(Employer item)
@@ -195,6 +219,30 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
         {
             value.TaxCode = value.TaxCode?.Trim().ToUpperInvariant();
             value.Rates = [.. (value.Rates ?? []).Where(rate => rate is not null).OrderBy(rate => rate.EffectiveFrom)];
+        }
+
+        item.TaxExceptions = [.. (item.TaxExceptions ?? []).Where(exception => exception is not null)];
+
+        foreach (var exception in item.TaxExceptions)
+        {
+            exception.Jurisdiction = string.IsNullOrWhiteSpace(exception.Jurisdiction) ? null : exception.Jurisdiction.Trim().ToUpperInvariant();
+            exception.TaxCode = string.IsNullOrWhiteSpace(exception.TaxCode) ? null : exception.TaxCode.Trim().ToUpperInvariant();
+            exception.Reason = string.IsNullOrWhiteSpace(exception.Reason) ? null : exception.Reason.Trim();
+        }
+
+        item.Headcounts = [.. (item.Headcounts ?? []).Where(count => count is not null).OrderBy(count => count.Jurisdiction, StringComparer.OrdinalIgnoreCase).ThenBy(count => count.EffectiveFrom)];
+
+        foreach (var count in item.Headcounts)
+        {
+            count.Jurisdiction = string.IsNullOrWhiteSpace(count.Jurisdiction) ? null : count.Jurisdiction.Trim().ToUpperInvariant();
+        }
+
+        item.PrivatePlans = [.. (item.PrivatePlans ?? []).Where(plan => plan is not null)];
+
+        foreach (var plan in item.PrivatePlans)
+        {
+            plan.Program = string.IsNullOrWhiteSpace(plan.Program) ? null : plan.Program.Trim().ToUpperInvariant();
+            plan.Approval = string.IsNullOrWhiteSpace(plan.Approval) ? null : plan.Approval.Trim();
         }
     }
 
@@ -230,12 +278,165 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
 
         }
 
+        await EmployerCombinedReturns.ValidateAsync(_services, context, item, HelperLocalizer.Of(_services, typeof(EmployerCombinedReturns), S), cancellationToken);
         await ValidateTaxValuesAsync(context, item);
+        ValidateTaxExceptions(context, item);
+        ValidateSizeAndPlans(context, item);
+
+        if (item.GetUnitedStatesSettings().Form944Years.Any(year => year is < 2006 or > 2999))
+        {
+            context.Result.Fail(new ValidationResult(S["A year of Form 944 has four digits, from 2006 on."], [nameof(UnitedStatesEmployerSettings.Form944Years)]));
+        }
+
+        var unitedStates = item.GetUnitedStatesSettings();
+
+        if (!string.IsNullOrEmpty(unitedStates.IndustryCode) && !(unitedStates.IndustryCode.Length == 6 && unitedStates.IndustryCode.All(char.IsAsciiDigit)))
+        {
+            context.Result.Fail(new ValidationResult(S["The industry code has six digits."], [nameof(UnitedStatesEmployerSettings.IndustryCode)]));
+        }
+
+        if (!string.IsNullOrEmpty(unitedStates.TexasCountyCode) && !(unitedStates.TexasCountyCode.Length == 3 && unitedStates.TexasCountyCode.All(char.IsAsciiDigit)))
+        {
+            context.Result.Fail(new ValidationResult(S["A Texas county code has three digits, such as 201 for Harris."], [nameof(UnitedStatesEmployerSettings.TexasCountyCode)]));
+        }
+
+        // A PIN kept as a secret, or protected by another site's keys, is checked when the file is written.
+        if (!string.IsNullOrEmpty(unitedStates.SsaSignaturePin) && string.IsNullOrEmpty(unitedStates.SsaSignaturePinSecretName)
+            && await _services.ReadSecretAsync(UnitedStatesEmployerSettings.SsaSignaturePinPurpose, new StoredSecret(unitedStates.SsaSignaturePin, null), logger: null) is { } pin
+            && !UnitedStatesEfw2.IsSignaturePin(pin))
+        {
+            context.Result.Fail(new ValidationResult(S["This isn't an employer signature PIN. Enter it as the Social Security Administration shows it: a capital S, six digits and a check digit, with hyphens."], [nameof(UnitedStatesEmployerSettings.SsaSignaturePin)]));
+        }
+
+        if (unitedStates.TexasEmployeesOutsideCounty < 0)
+        {
+            context.Result.Fail(new ValidationResult(S["The number of employees outside the county can't be below zero."], [nameof(UnitedStatesEmployerSettings.TexasEmployeesOutsideCounty)]));
+        }
 
         // The T4's box 45 takes one of the CRA's five dental benefits codes.
         if (item.GetCanadaSettings().DentalBenefitsCode is { } dental && !CanadaEmployerSettings.IsDentalBenefitsCode(dental))
         {
             context.Result.Fail(new ValidationResult(S["Choose one of the five dental benefits codes."], [nameof(CanadaEmployerSettings.DentalBenefitsCode)]));
+        }
+
+        if (item.GetCanadaSettings().PensionPlanNumber is { Length: > 0 } plan && !CanadaEmployerSettings.IsPensionPlanNumber(plan))
+        {
+            context.Result.Fail(new ValidationResult(S["A pension plan's registration number has seven digits."], [nameof(CanadaEmployerSettings.PensionPlanNumber)]));
+        }
+
+        await ValidateCanadaLeviesAsync(context, item, cancellationToken);
+        ValidateCanadaRemittances(context, item);
+    }
+
+    // The amounts the remitter types start at go up from quarterly to twice a month.
+    private void ValidateCanadaRemittances(ValidatingContext<Employer> context, Employer item)
+    {
+        if (item.GetCanadaSettings().Remittances is not { } rules)
+        {
+            return;
+        }
+
+        var amounts = new[] { rules.QuarterlyUpTo, rules.MonthlyUpTo, rules.TwiceMonthlyUpTo }.Where(amount => amount is not null).Select(amount => amount.Value).ToList();
+
+        if (rules.MonthlyUpTo is null != rules.TwiceMonthlyUpTo is null || (rules.QuarterlyUpTo is not null && rules.MonthlyUpTo is null))
+        {
+            context.Result.Fail(new ValidationResult(S["Enter the average monthly amounts of the monthly and the twice-monthly remitter types together, or neither."], [nameof(CanadaEmployerSettings.Remittances)]));
+        }
+        else if (amounts.Any(amount => amount < 0) || amounts.Zip(amounts.Skip(1)).Any(pair => pair.First >= pair.Second))
+        {
+            context.Result.Fail(new ValidationResult(S["The average monthly amounts of the remitter types go up: quarterly, then monthly, then twice a month."], [nameof(CanadaEmployerSettings.Remittances)]));
+        }
+    }
+
+    // One set of figures for each levy and year, with the payroll estimate an exemption or a credit is spread over.
+    private async Task ValidateCanadaLeviesAsync(ValidatingContext<Employer> context, Employer item, CancellationToken cancellationToken)
+    {
+        var levies = item.GetCanadaSettings().Levies ?? [];
+
+        if (levies.Count == 0)
+        {
+            return;
+        }
+
+        var codes = _services.GetService<ITaxAgencyManager>() is { } agencies ? CanadaLevies.TaxCodes(await agencies.ListLeviesAsync(cancellationToken)) : new HashSet<string>();
+
+        foreach (var levy in levies)
+        {
+            if (!codes.Contains(levy.TaxCode ?? string.Empty))
+            {
+                context.Result.Fail(new ValidationResult(S["Choose the tax of each employer levy."], [nameof(CanadaEmployerSettings.Levies)]));
+            }
+            else if (levy.Year is < 2000 or > 2100)
+            {
+                context.Result.Fail(new ValidationResult(S["Enter the year the figures of {0} are for.", levy.TaxCode], [nameof(CanadaEmployerSettings.Levies)]));
+            }
+            else if (levy.Rate is < 0 or > 100 || levy.Exemption < 0 || levy.Credit < 0 || levy.EstimatedPayroll < 0)
+            {
+                context.Result.Fail(new ValidationResult(S["The figures of {0} for {1} can't be below zero, and its rate is a percent up to 100.", levy.TaxCode, levy.Year], [nameof(CanadaEmployerSettings.Levies)]));
+            }
+            else if ((levy.Exemption > 0 || levy.Credit > 0) && levy.EstimatedPayroll is null or 0)
+            {
+                context.Result.Fail(new ValidationResult(S["Enter the estimated payroll of {0} for {1}: the exemption and the credit are spread over the year's pays with it.", levy.TaxCode, levy.Year], [nameof(CanadaEmployerSettings.Levies)]));
+            }
+        }
+
+        foreach (var repeated in levies.GroupBy(levy => (levy.TaxCode?.ToUpperInvariant(), levy.Year)).Where(group => group.Key.Item1 is not null && group.Count() > 1))
+        {
+            context.Result.Fail(new ValidationResult(S["{0} has figures for {1} more than once. Keep one.", repeated.Key.Item1, repeated.Key.Year], [nameof(CanadaEmployerSettings.Levies)]));
+        }
+    }
+
+    // An exception names where, why and until when: it lets a run go on without a tax that may be owed.
+    private void ValidateTaxExceptions(ValidatingContext<Employer> context, Employer item)
+    {
+        foreach (var exception in item.TaxExceptions)
+        {
+            if (exception.Jurisdiction is null)
+            {
+                context.Result.Fail(new ValidationResult(S["Each tax calculated elsewhere needs a jurisdiction, such as US or US-CA."], [nameof(Employer.TaxExceptions)]));
+
+                continue;
+            }
+
+            if (exception.Reason is null)
+            {
+                context.Result.Fail(new ValidationResult(S["Say who calculates the taxes of {0} and why they aren't calculated here.", exception.TaxCode ?? exception.Jurisdiction], [nameof(Employer.TaxExceptions)]));
+            }
+
+            if (exception.LastDay == default)
+            {
+                context.Result.Fail(new ValidationResult(S["Enter the last pay date the taxes of {0} are calculated elsewhere.", exception.TaxCode ?? exception.Jurisdiction], [nameof(Employer.TaxExceptions)]));
+            }
+        }
+    }
+
+    // A size names where, how many and from when; a private plan names its program, its approval and its days. Both change
+    // what is taken from people's pay, so neither is guessed.
+    private void ValidateSizeAndPlans(ValidatingContext<Employer> context, Employer item)
+    {
+        foreach (var count in item.Headcounts)
+        {
+            if (count.Jurisdiction is null || count.EffectiveFrom == default || count.Employees < 0)
+            {
+                context.Result.Fail(new ValidationResult(S["Each employer size needs a jurisdiction, a number of employees and the first pay date it applies to."], [nameof(Employer.Headcounts)]));
+            }
+        }
+
+        if (item.Headcounts.GroupBy(count => (count.Jurisdiction, count.EffectiveFrom)).FirstOrDefault(group => group.Count() > 1) is { } twice)
+        {
+            context.Result.Fail(new ValidationResult(S["{0} has two employer sizes that start the same day.", twice.Key.Jurisdiction ?? string.Empty], [nameof(Employer.Headcounts)]));
+        }
+
+        foreach (var plan in item.PrivatePlans)
+        {
+            if (plan.Program is null || plan.Approval is null || plan.EffectiveFrom == default)
+            {
+                context.Result.Fail(new ValidationResult(S["Each private plan needs the program it replaces, its approval and the first pay date it covers."], [nameof(Employer.PrivatePlans)]));
+            }
+            else if (plan.EffectiveTo < plan.EffectiveFrom)
+            {
+                context.Result.Fail(new ValidationResult(S["The private plan of {0} ends before it starts.", plan.Program], [nameof(Employer.PrivatePlans)]));
+            }
         }
     }
 
@@ -277,6 +478,13 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
                 if (value.Rates.Any(rate => rate.Rate is <= 0))
                 {
                     context.Result.Fail(new ValidationResult(S["The multiplier of {0} is more than zero.", value.TaxCode], [nameof(Employer.TaxValues)]));
+                }
+            }
+            else if (kind == IncomeTaxPayerValueKinds.HourlyAmount)
+            {
+                if (value.Rates.Any(rate => rate.Rate is < 0))
+                {
+                    context.Result.Fail(new ValidationResult(S["The amount of {0} for each hour is zero or more.", value.TaxCode], [nameof(Employer.TaxValues)]));
                 }
             }
             else if (value.Rates.Any(rate => rate.Rate is < 0 or > 100))

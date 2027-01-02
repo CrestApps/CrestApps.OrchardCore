@@ -12,6 +12,11 @@
     {
         endpoint += $"&excludeId={Uri.EscapeDataString(Model.ExcludeId)}";
     }
+
+    if (Model.IncludeInactive)
+    {
+        endpoint += "&includeInactive=true";
+    }
 }
 
 @await Component.InvokeAsync("ItemSelector", new

@@ -1,0 +1,418 @@
+{
+  "name": "PayrollTaxFormsUSPA",
+  "displayName": "Payroll tax forms: Pennsylvania",
+  "description": "Adds the payroll returns of Pennsylvania to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-PA-W3",
+          "DisplayName": "Pennsylvania Form PA W-3 (quarter)",
+          "Description": "Employer Quarterly Return of Withholding Tax. Lines from: Pennsylvania Department of Revenue, REV-415, Employer Withholding Information Guide, (SU) 01-23.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-PA",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: The last day of April, July, October and January. Electronic filing: myPATH or TeleFile; third-party preparers with 11 or more returns must use myPATH.",
+          "FilingUrl": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/employerwithholding/documents/rev-415.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "Compensation",
+              "Label": "Compensation Total compensation subject to PA tax",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-PA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "WithholdingTax",
+              "Label": "WithholdingTax Total of all period withholdings reported",
+              "Level": "Filing",
+              "Formula": "TAX('US-PA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Deposits",
+              "Label": "Deposits Total of all payments remitted for the period end date of the return",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-PA', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payment",
+              "Label": "Payment Amount due when deposits are less than the withholding tax for the quarter",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [WithholdingTax] - [Deposits])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-PA",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "US-PA-REV1667",
+          "DisplayName": "Pennsylvania Form REV-1667 (year)",
+          "Description": "Annual Withholding Reconciliation Statement. Lines from: Pennsylvania Department of Revenue, REV-1667, Annual Withholding Reconciliation Statement, (SU) MOD 03-22.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-PA",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31 following the year. Electronic filing: Required from 10 W-2s. Type these lines when they apply, because the records can't tell them: 1b.",
+          "FilingUrl": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/employerwithholding/documents/rev-1667.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1a",
+              "Label": "1a Number of W-2 forms attached",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-PA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1b",
+              "Label": "1b Number of 1099 forms with PA withholding",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true,
+              "IsCount": true
+            },
+            {
+              "Number": "2",
+              "Label": "2 Total compensation/distribution subject to PA withholding",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-PA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 PA personal income tax withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-PA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q1.wages",
+              "Label": "Q1.wages Wages paid subject to PA withholding, quarter 1",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(1, 'US-PA-SIT') + MONTHTAXABLE(2, 'US-PA-SIT') + MONTHTAXABLE(3, 'US-PA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q2.wages",
+              "Label": "Q2.wages Wages paid subject to PA withholding, quarter 2",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(4, 'US-PA-SIT') + MONTHTAXABLE(5, 'US-PA-SIT') + MONTHTAXABLE(6, 'US-PA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q3.wages",
+              "Label": "Q3.wages Wages paid subject to PA withholding, quarter 3",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(7, 'US-PA-SIT') + MONTHTAXABLE(8, 'US-PA-SIT') + MONTHTAXABLE(9, 'US-PA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q4.wages",
+              "Label": "Q4.wages Wages paid subject to PA withholding, quarter 4",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(10, 'US-PA-SIT') + MONTHTAXABLE(11, 'US-PA-SIT') + MONTHTAXABLE(12, 'US-PA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q1.tax",
+              "Label": "Q1.tax PA tax withheld, quarter 1",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(1, 'US-PA-SIT') + MONTHTAX(2, 'US-PA-SIT') + MONTHTAX(3, 'US-PA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q2.tax",
+              "Label": "Q2.tax PA tax withheld, quarter 2",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(4, 'US-PA-SIT') + MONTHTAX(5, 'US-PA-SIT') + MONTHTAX(6, 'US-PA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q3.tax",
+              "Label": "Q3.tax PA tax withheld, quarter 3",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(7, 'US-PA-SIT') + MONTHTAX(8, 'US-PA-SIT') + MONTHTAX(9, 'US-PA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q4.tax",
+              "Label": "Q4.tax PA tax withheld, quarter 4",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(10, 'US-PA-SIT') + MONTHTAX(11, 'US-PA-SIT') + MONTHTAX(12, 'US-PA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Total.wages",
+              "Label": "Total.wages Total wages",
+              "Level": "Filing",
+              "Formula": "[Q1.wages] + [Q2.wages] + [Q3.wages] + [Q4.wages]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Total.tax",
+              "Label": "Total.tax Total PA tax withheld",
+              "Level": "Filing",
+              "Formula": "[Q1.tax] + [Q2.tax] + [Q3.tax] + [Q4.tax]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-PA",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "US-PA-UC2",
+          "DisplayName": "Pennsylvania Form UC-2 (quarter)",
+          "Description": "Employer's Report for Unemployment Compensation. Lines from: Pennsylvania Department of Labor and Industry, Instructions for Completing PA UC Quarterly Tax Forms (UC-2, UC-2A, UC-2B), UC-2INS REV 09-23.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-PA",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [
+            {
+              "Name": "CreditWeekWages",
+              "Year": 2026,
+              "Amount": 116
+            }
+          ],
+          "FilingInstructions": "Due: April 30, July 31, October 31 and January 31; the next business day. Electronic filing: Required; payment too once $5,000 or more is due for a period. Type these lines when they apply, because the records can't tell them: 7, 8.",
+          "FilingUrl": "https://www.pa.gov/content/dam/copapwp-pagov/en/dli/documents/uc/uc-forms/uc-2ins.pdf",
+          "Checks": [
+            {
+              "Condition": "NOT ISNULL(RATE('US-PA-SUI'))",
+              "Note": "The employer has no rate for US-PA-SUI on the last day of the period: add it on the employer before filing.",
+              "PerRecipient": false,
+              "Field": null
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "1.1",
+              "Label": "1.1 Number of workers, month 1",
+              "Level": "Filing",
+              "Formula": "WORKERS(1, 'US-PA-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1.2",
+              "Label": "1.2 Number of workers, month 2",
+              "Level": "Filing",
+              "Formula": "WORKERS(2, 'US-PA-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1.3",
+              "Label": "1.3 Number of workers, month 3",
+              "Level": "Filing",
+              "Formula": "WORKERS(3, 'US-PA-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Gross wages",
+              "Level": "Filing",
+              "Formula": "SUBJECT('US-PA-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Employee contributions",
+              "Level": "Filing",
+              "Formula": "ROUND([2] * COALESCE(RATE('US-PA-SUI-EE'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Taxable wages for employer contributions",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-PA-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Employer contributions",
+              "Level": "Filing",
+              "Formula": "ROUND([4] * COALESCE(RATE('US-PA-SUI'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6",
+              "Label": "6 Total contributions",
+              "Level": "Filing",
+              "Formula": "[3] + [5]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7",
+              "Label": "7 Interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "8",
+              "Label": "8 Penalty",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "9",
+              "Label": "9 Total remittance",
+              "Level": "Filing",
+              "Formula": "[6] + [7] + [8]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-PA",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

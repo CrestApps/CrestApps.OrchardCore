@@ -107,6 +107,26 @@ public static class TaxationConstants
     public const string IncomeTaxRulesRecipeStepName = "IncomeTaxRules";
 
     /// <summary>
+    /// The recipe and deployment step of the agreements between states not to tax each other's residents.
+    /// </summary>
+    public const string IncomeTaxReciprocityRecipeStepName = "IncomeTaxReciprocity";
+
+    /// <summary>
+    /// The recipe and deployment step of the taxes a site is expected to have rules for.
+    /// </summary>
+    public const string IncomeTaxCoverageRecipeStepName = "IncomeTaxCoverage";
+
+    /// <summary>
+    /// The recipe and deployment step of the withholding certificates.
+    /// </summary>
+    public const string IncomeTaxCertificateRecipeStepName = "IncomeTaxCertificates";
+
+    /// <summary>
+    /// The notification type that tells who manages the income tax rules that some of them end soon.
+    /// </summary>
+    public const string TaxRulesEndingNotificationType = "TaxRulesEnding";
+
+    /// <summary>
     /// Contains the content part names used by the taxation framework.
     /// </summary>
     public static class Parts

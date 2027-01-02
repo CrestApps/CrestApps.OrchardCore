@@ -1,0 +1,23 @@
+@model ShapeViewModel<NewHireRow>
+@using System.Globalization
+
+@{
+    var hire = Model.Value.Hire;
+}
+
+@if (!string.IsNullOrEmpty(hire.Jurisdiction))
+{
+    <span class="badge ta-badge fw-normal">@hire.Jurisdiction</span>
+}
+@if (hire.Report is { } report)
+{
+    <span class="badge text-bg-success fw-normal">@T["Reported {0}", report.ReportedOn.ToString("d", CultureInfo.CurrentCulture)]</span>
+}
+else if (hire.DueDate is { } due)
+{
+    <span class="badge @(Model.Value.Overdue ? "text-bg-danger" : "text-bg-warning") fw-normal">@(Model.Value.Overdue ? T["Late: report by {0}", due.ToString("d", CultureInfo.CurrentCulture)] : T["Report by {0}", due.ToString("d", CultureInfo.CurrentCulture)])</span>
+}
+else
+{
+    <span class="badge text-bg-warning fw-normal">@T["Ask the state for the date"]</span>
+}

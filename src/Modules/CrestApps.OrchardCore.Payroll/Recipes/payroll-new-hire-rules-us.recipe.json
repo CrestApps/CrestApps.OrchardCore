@@ -1,0 +1,119 @@
+{
+  "name": "PayrollUnitedStatesNewHireRules",
+  "displayName": "United States payroll: the days to report a new hire",
+  "description": "How many days the states give to report a new hire, each from an official document of the state, and the days away that make a person a new hire again. They are added when Payroll is turned on; run the recipe to put them back.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "united states",
+    "payroll",
+    "new hires"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Payroll"
+      ]
+    },
+    {
+      "name": "PayrollNewHireRules",
+      "Rules": [
+        {
+          "ItemId": "4tkync379pe6gm2awtwfm15efb",
+          "Jurisdiction": "US",
+          "DaysAway": 60,
+          "Source": "p15-2027",
+          "SourcePage": "New hire reporting"
+        },
+        {
+          "ItemId": "4r0tjz0cb2hgwmpp458ncg321b",
+          "Jurisdiction": "US-CA",
+          "Days": 20,
+          "Source": "us-ca-de44-2027",
+          "SourcePage": "p. 2"
+        },
+        {
+          "ItemId": "4xh3e5ymgw9y06646mqy1td4dw",
+          "Jurisdiction": "US-CT",
+          "Days": 14,
+          "Source": "us-ct-w4-2027",
+          "SourcePage": "p. 2"
+        },
+        {
+          "ItemId": "434xpxkndyrerjw9jdafwexm34",
+          "Jurisdiction": "US-GA",
+          "Days": 10,
+          "Source": "us-ga-handbook",
+          "SourcePage": "p. 24"
+        },
+        {
+          "ItemId": "4qekfkaygjxjd3egz1b99whvhm",
+          "Jurisdiction": "US-IA",
+          "Days": 15,
+          "Source": "us-ia-w4-2027",
+          "SourcePage": "p. 4"
+        },
+        {
+          "ItemId": "44h5tegpe35k2fn8bhf05j8y6m",
+          "Jurisdiction": "US-IN",
+          "Days": 20,
+          "Source": "us-in-handbook-2026",
+          "SourcePage": "p. 23"
+        },
+        {
+          "ItemId": "4hvps4ym3xk939c46tpc88fw8b",
+          "Jurisdiction": "US-MD",
+          "Days": 20,
+          "Source": "us-md-ui-guide"
+        },
+        {
+          "ItemId": "4aycr7yxj8cq29w16qfn6nwebv",
+          "Jurisdiction": "US-ME",
+          "Days": 7,
+          "Source": "us-me-uc1-instructions-2026",
+          "SourcePage": "p. 4"
+        },
+        {
+          "ItemId": "4d4zs0kbfsvsyvynxxvsyw9tk8",
+          "Jurisdiction": "US-NY",
+          "Days": 20,
+          "Source": "us-ny-nys50",
+          "SourcePage": "New hire reporting"
+        },
+        {
+          "ItemId": "4hz42v4w2bz32g7jynb013s6ey",
+          "Jurisdiction": "US-OR",
+          "Days": 20,
+          "Source": "us-or-combined-2026",
+          "SourcePage": "p. 4"
+        },
+        {
+          "ItemId": "46jfb8fgg6d20zy70he4b2dyqj",
+          "Jurisdiction": "US-SC",
+          "Days": 20,
+          "Source": "us-sc-w4-2027",
+          "SourcePage": "p. 2"
+        },
+        {
+          "ItemId": "46v2p1haxv2390msvdjm5svvyg",
+          "Jurisdiction": "US-UT",
+          "Days": 20,
+          "Source": "us-ut-advisor-2026"
+        },
+        {
+          "ItemId": "4h8gkx059gsk8fa8qd4krx6j5w",
+          "Jurisdiction": "US-WI",
+          "Days": 20,
+          "Source": "us-wi-w166-2026",
+          "SourcePage": "p. 9"
+        }
+      ]
+    }
+  ]
+}

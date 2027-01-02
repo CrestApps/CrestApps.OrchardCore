@@ -1,0 +1,98 @@
+{
+  "name": "PayrollTaxFormsUSND",
+  "displayName": "Payroll tax forms: North Dakota",
+  "description": "Adds the payroll returns of North Dakota to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-ND-306",
+          "DisplayName": "North Dakota Form 306 (quarter)",
+          "Description": "Income Tax Withholding Return. Lines from: North Dakota Office of State Tax Commissioner, Form 306, Income Tax Withholding Return, SFN 28229 (8-2022).",
+          "Source": "Payroll",
+          "Jurisdiction": "US-ND",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: April 30, July 31, October 31 and January 31; yearly filers January 31. Electronic filing: Required when $1,000 or more was withheld in the previous calendar year. Type these lines when they apply, because the records can't tell them: 3.",
+          "FilingUrl": "https://www.tax.nd.gov/sites/www/files/documents/forms/business/it-withholding/form-306-web.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 Total North Dakota income tax withheld this period",
+              "Level": "Filing",
+              "Formula": "TAX('US-ND-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Total tax due or (refund)",
+              "Level": "Filing",
+              "Formula": "[1]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Penalty and interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "4",
+              "Label": "4 Total due with return",
+              "Level": "Filing",
+              "Formula": "[2] + [3]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-ND",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

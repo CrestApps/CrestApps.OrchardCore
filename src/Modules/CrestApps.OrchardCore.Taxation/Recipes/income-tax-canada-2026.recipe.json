@@ -847,8 +847,18 @@
             "QppBaseMaximum": 3768.3,
             "EiQuebecMaximum": 895.7,
             "QpipMaximum": 442.9,
-            "QuebecAbatement": 0.165
-          }
+            "QuebecAbatement": 0.165,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.1,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163,
+            "EiQuebecRate": 0.013,
+            "QpipRate": 0.0043
+          },
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "415207gnp5f4gyg2sfe5gj16jy",
@@ -868,7 +878,13 @@
           ],
           "Rate": 5.95,
           "YearlyExemption": 3500,
-          "YearlyMaximum": 4230.45
+          "YearlyMaximum": 4230.45,
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-QC-QPP"
+          ],
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "422nrgsemaccnkmn6waxhyvxaf",
@@ -888,7 +904,13 @@
           ],
           "ShareOfTaxCode": "CA-CPP",
           "ShareMultiplier": 1,
-          "YearlyMaximum": 4230.45
+          "YearlyMaximum": 4230.45,
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-QC-QPP-ER"
+          ],
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4x173b793py2svnmpk1htsmyr0",
@@ -908,7 +930,17 @@
           ],
           "Rate": 4,
           "WageThreshold": 74600,
-          "YearlyMaximum": 416
+          "YearlyMaximum": 416,
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-QC-QPP2"
+          ],
+          "ThresholdIncomeOf": [
+            "CA-CPP",
+            "CA-QC-QPP"
+          ],
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "42bnkx5cx2an1xzhss6a5fy873",
@@ -928,7 +960,13 @@
           ],
           "ShareOfTaxCode": "CA-CPP2",
           "ShareMultiplier": 1,
-          "YearlyMaximum": 416
+          "YearlyMaximum": 416,
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-QC-QPP2-ER"
+          ],
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4zxqe59qzn0c0rva6c5jtbd58c",
@@ -947,7 +985,12 @@
             "CA-QC"
           ],
           "Rate": 1.63,
-          "YearlyMaximum": 1123.07
+          "YearlyMaximum": 1123.07,
+          "MaximumSharedWith": [
+            "CA-EI-QC"
+          ],
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4mcx2d0xnev2mcj0bws72a9n7w",
@@ -968,7 +1011,12 @@
           "ShareOfTaxCode": "CA-EI",
           "ShareMultiplier": 1.4,
           "PayerValue": "Multiplier",
-          "YearlyMaximum": 1572.3
+          "YearlyMaximum": 1572.3,
+          "MaximumSharedWith": [
+            "CA-EI-QC-ER"
+          ],
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4s7zkgvyxr97mb0cyp8769w55j",
@@ -985,7 +1033,12 @@
           "ByPlaceOfWork": true,
           "CollectedBy": "CA",
           "Rate": 1.3,
-          "YearlyMaximum": 895.7
+          "YearlyMaximum": 895.7,
+          "MaximumSharedWith": [
+            "CA-EI"
+          ],
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "45wvfag95b54w8z1cnpejzxv90",
@@ -1004,7 +1057,12 @@
           "ShareOfTaxCode": "CA-EI-QC",
           "ShareMultiplier": 1.4,
           "PayerValue": "Multiplier",
-          "YearlyMaximum": 1253.98
+          "YearlyMaximum": 1253.98,
+          "MaximumSharedWith": [
+            "CA-EI-ER"
+          ],
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4ee1fyqzenrjvbhmrh5048d9qr",
@@ -1021,7 +1079,14 @@
           "ByPlaceOfWork": true,
           "Rate": 6.3,
           "YearlyExemption": 3500,
-          "YearlyMaximum": 4479.3
+          "YearlyMaximum": 4479.3,
+          "ElectionsFrom": "CA",
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-CPP"
+          ],
+          "SourceId": "ca-tp1015f-2026-01",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4fn67babyc2dpgcrp55xas68a0",
@@ -1038,7 +1103,14 @@
           "ByPlaceOfWork": true,
           "ShareOfTaxCode": "CA-QC-QPP",
           "ShareMultiplier": 1,
-          "YearlyMaximum": 4479.3
+          "YearlyMaximum": 4479.3,
+          "ElectionsFrom": "CA",
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-CPP-ER"
+          ],
+          "SourceId": "ca-tp1015f-2026-01",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "48kkbtnmqsrx05k1gmt0krebhg",
@@ -1055,7 +1127,18 @@
           "ByPlaceOfWork": true,
           "Rate": 4,
           "WageThreshold": 74600,
-          "YearlyMaximum": 416
+          "YearlyMaximum": 416,
+          "ElectionsFrom": "CA",
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-CPP2"
+          ],
+          "ThresholdIncomeOf": [
+            "CA-CPP",
+            "CA-QC-QPP"
+          ],
+          "SourceId": "ca-tp1015f-2026-01",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "42hnje9dcgs0gq1bkmzwzctnax",
@@ -1072,7 +1155,14 @@
           "ByPlaceOfWork": true,
           "ShareOfTaxCode": "CA-QC-QPP2",
           "ShareMultiplier": 1,
-          "YearlyMaximum": 416
+          "YearlyMaximum": 416,
+          "ElectionsFrom": "CA",
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-CPP2-ER"
+          ],
+          "SourceId": "ca-tp1015f-2026-01",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "45tkg51jp221h5r0xhs1ev3kmq",
@@ -1088,7 +1178,9 @@
           "Method": "Percentage",
           "ByPlaceOfWork": true,
           "Rate": 0.43,
-          "YearlyMaximum": 442.9
+          "YearlyMaximum": 442.9,
+          "SourceId": "ca-tp1015f-2026-01",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4jxw67wd7g2he49ssmc4faykbr",
@@ -1105,7 +1197,9 @@
           "ByPlaceOfWork": true,
           "ShareOfTaxCode": "CA-QC-QPIP",
           "ShareMultiplier": 1.4,
-          "YearlyMaximum": 620.06
+          "YearlyMaximum": 620.06,
+          "SourceId": "ca-tp1015f-2026-01",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4zf442netc4sn8dk2jde86fnd3",
@@ -1121,7 +1215,9 @@
           "Method": "Percentage",
           "ByPlaceOfWork": true,
           "Rate": 1.65,
-          "PayerValue": "Rate"
+          "PayerValue": "Rate",
+          "SourceId": "ca-tp1015f-2026-01",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4j6re50cd15r43w8tcd6caqxxw",
@@ -1148,7 +1244,9 @@
             "QppBaseRate": 0.053,
             "LumpSumThreshold": 18952,
             "LumpSumRate": 0.07
-          }
+          },
+          "SourceId": "ca-tp1015f-2026-01",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4whrm89fcnc65gwdcka41pxgtp",
@@ -1174,9 +1272,19 @@
             "SupplementalCreditRate": 0.25,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4btfmw2fhvtmb80k2wd0x03tyz",
@@ -1203,9 +1311,19 @@
             "IncomeTaxReductionRate": 0.0356,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4evk3th91w936cwyzme3csq432",
@@ -1232,9 +1350,19 @@
             "IncomeTaxReductionRate": 0.0356,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-123",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4cgxe6fx1anqgf6p2257mk2f7b",
@@ -1261,9 +1389,19 @@
             "BasicAmountReductionEnd": 400000,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4vam66rzdkstvhar1sfx7c7f5h",
@@ -1287,9 +1425,19 @@
             "BasicAmount": 13664,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4reqz0sdqhk1zn1kn6p5cz4tjs",
@@ -1313,9 +1461,19 @@
             "BasicAmount": 11188,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "42hgpak628w98mt3ybpa6hdnv0",
@@ -1339,9 +1497,19 @@
             "BasicAmount": 15000,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-123",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4bhnkd1psj6k61wbc8v9kzartg",
@@ -1365,9 +1533,19 @@
             "BasicAmount": 11932,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4fd4drpq9d9a9vcktdb5v9f8st",
@@ -1391,9 +1569,19 @@
             "BasicAmount": 18198,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4edg0055nx2tvxys7dwzvgpkw4",
@@ -1417,9 +1605,19 @@
             "BasicAmount": 19659,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4fejpqfjcj0z0f7vgjc7fp03ha",
@@ -1450,9 +1648,19 @@
             "DependantTaxReductionPerDependant": 554,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4n0r1wnr965kstk0c4zy3r2pna",
@@ -1476,9 +1684,19 @@
             "BasicAmount": 15000,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4t84q0hqxmjasfv88djk9wa5tz",
@@ -1502,9 +1720,19 @@
             "BasicAmount": 15000,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-123",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4sc3eepkd457nd6mbecgp13v6w",
@@ -1528,9 +1756,19 @@
             "BasicAmount": 20381,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4skc6n36gvwjpwezgj5v78fj9k",
@@ -1558,9 +1796,19 @@
             "CanadaEmploymentAmount": 1501,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
-          }
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
+          },
+          "SourceId": "ca-t4127-122",
+          "Evidence": "Entered"
         }
       ]
     }

@@ -111,8 +111,10 @@ internal sealed class TaxFormsRecipeStepSchema : IRecipeStep
                             ("StatementPerJurisdiction", Boolean("Whether a recipient gets a statement for each jurisdiction under the form's, such as a T4 slip per province.")),
                             ("RecipientCondition", Text("A formula over the recipient fields that says whether a recipient is reported; empty reports a recipient with any field not zero.")),
                             ("MissingTaxIdNote", Text("The note added for a reported recipient with no tax id on file, {0} being their name; empty adds none.")),
+                            ("FilingInstructions", Text("How the form is filed, shown with each filing of it.")),
+                            ("FilingUrl", Text("The agency's page the form is filed on or explained at.")),
                             ("Enabled", Boolean("Whether filers can prepare the form.")),
-                            ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("Settings a source keeps on the form, such as PayrollTaxFormSettings (Workers: Employees, Contractors or Everyone; PeopleJurisdiction; ListJurisdictionAmounts; PayCodeFieldPrefix) and, for a SalesTax form, SalesTaxFormSettings (AmountDueField: the field that holds the amount due, a field of the form; empty reads AmountDue).")),
+                            ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("Settings a source keeps on the form, such as PayrollTaxFormSettings (Workers: Employees, Contractors or Everyone; PeopleJurisdiction; ListJurisdictionAmounts; PayCodeFieldPrefix; DueMonths, 0 to 12 after the period; DueDay; DepositSchedules, those of the employers that file it; Quarters, those it is filed for) and, for a SalesTax form, SalesTaxFormSettings (AmountDueField: the field that holds the amount due, a field of the form; empty reads AmountDue).")),
                             ("Fields", new JsonSchemaBuilder()
                                 .Type(SchemaValueType.Array)
                                 .Items(new JsonSchemaBuilder()
@@ -124,7 +126,10 @@ internal sealed class TaxFormsRecipeStepSchema : IRecipeStep
                                         ("Formula", Text("The formula, such as GREATEST(0, TAXABLE('US-SS-EE') - [5b]); empty is zero plus what pay codes report.")),
                                         ("AddToFiling", Boolean("Whether a recipient field is also added up on the filing, under the same number.")),
                                         ("AcceptsReportedAmounts", Boolean("Whether the source's records can report amounts to the field, such as pay codes for Payroll.")),
-                                        ("Print", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Never", "Always", "WhenNotZero").Description("When a recipient field is printed on the recipient's statement.")))
+                                        ("Print", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Never", "Always", "WhenNotZero").Description("When a recipient field is printed on the recipient's statement.")),
+                                        ("IsText", Boolean("Whether a recipient field holds a text instead of an amount, such as the occupation codes of a W-2's box 14b.")),
+                                        ("CanBeCorrected", Boolean("Whether a person can type the amount on a draft filing in place of what the formula gives.")),
+                                        ("IsCount", Boolean("Whether the field counts people or statements instead of holding an amount of money.")))
                                     .Required("Number", "Level")
                                     .AdditionalProperties(false))
                                 .Description("The fields (the form's boxes and lines), in the order they are shown.")),
@@ -135,7 +140,8 @@ internal sealed class TaxFormsRecipeStepSchema : IRecipeStep
                                     .Properties(
                                         ("Name", Text("The name formulas read it by with VALUE('Name').")),
                                         ("Year", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("The first year it applies to.")),
-                                        ("Amount", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The value.")))
+                                        ("Amount", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The value.")),
+                                        ("Yearly", Boolean("Whether the agency sets it anew each year, so a filing that uses an older one is noted.")))
                                     .Required("Name", "Year", "Amount")
                                     .AdditionalProperties(false))
                                 .Description("Yearly values: the latest year at or before the filing's applies.")),
@@ -144,8 +150,10 @@ internal sealed class TaxFormsRecipeStepSchema : IRecipeStep
                                 .Items(new JsonSchemaBuilder()
                                     .Type(SchemaValueType.Object)
                                     .Properties(
-                                        ("Condition", Text("A formula over the filing fields that must be true.")),
-                                        ("Note", Text("The note added to the filing when it is not.")))
+                                        ("Condition", Text("A formula over the filing fields, or over the recipient fields for a check of each recipient, that must be true.")),
+                                        ("Note", Text("The note added to the filing when it is not; {0} is the recipient's name in a check of each recipient.")),
+                                        ("PerRecipient", Boolean("Whether each reported recipient is checked, rather than the filing once.")),
+                                        ("Field", Text("The recipient field a person should look at when a check of each recipient fails.")))
                                     .Required("Condition", "Note")
                                     .AdditionalProperties(false))
                                 .Description("Checks that add a note to a filing when they fail.")),

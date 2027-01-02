@@ -1,7 +1,10 @@
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
+using CrestApps.OrchardCore.Taxation.ViewModels;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Admin;
@@ -82,6 +85,7 @@ public sealed class EFilingController : Controller
         if (!ModelState.IsValid)
         {
             await _notifier.ErrorAsync(H["{0}", string.Join(" ", ModelState.Values.SelectMany(value => value.Errors).Select(error => error.ErrorMessage))]);
+            EFilingChoices.Keep(TempData, request);
 
             return BackTo(target);
         }
@@ -91,6 +95,7 @@ public sealed class EFilingController : Controller
         if (!result.Succeeded)
         {
             await _notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]);
+            EFilingChoices.Keep(TempData, request);
         }
         else if (result.Submission.IsTest)
         {
@@ -121,6 +126,22 @@ public sealed class EFilingController : Controller
         if (!await CanFileAsync(target))
         {
             return Forbid();
+        }
+
+        // The document's page asks for the password, and its address is no way around it.
+        if (target.IsPrivate)
+        {
+            if (HttpContext.RequestServices.GetService<IPasswordConfirmation>() is not { } confirmation)
+            {
+                return Forbid();
+            }
+
+            if (!await confirmation.IsConfirmedAsync(User, HttpContext.RequestAborted))
+            {
+                return Redirect(confirmation.GetConfirmationUrl(Request.PathBase + Request.Path) ?? "/");
+            }
+
+            Response.Headers.CacheControl = "no-store";
         }
 
         return File(Convert.FromBase64String(submission.Content), submission.ContentType ?? "application/octet-stream", submission.FileName ?? "submission");
@@ -211,9 +232,11 @@ public sealed class EFilingController : Controller
         => _targets.FirstOrDefault(provider => provider.TargetType == target.Type) is { } provider
             && await provider.CanFileAsync(User, target);
 
-    // A tax return goes back to its page; another kind of document to the tax returns.
-    private RedirectToActionResult BackTo(EFileTarget target)
-        => target.Type == TaxationConstants.TaxReturnEFileTargetType
-            ? RedirectToAction(nameof(TaxReturnsController.Details), "TaxReturns", new { id = target.Id })
-            : RedirectToAction(nameof(TaxReturnsController.Index), "TaxReturns");
+    // The document's own page: its provider says which, and a tax return has the one of this module.
+    private ActionResult BackTo(EFileTarget target)
+        => !string.IsNullOrEmpty(target.Url)
+            ? LocalRedirect(Url.Content(target.Url))
+            : target.Type == TaxationConstants.TaxReturnEFileTargetType
+                ? RedirectToAction(nameof(TaxReturnsController.Details), "TaxReturns", new { id = target.Id })
+                : RedirectToAction(nameof(TaxReturnsController.Index), "TaxReturns");
 }

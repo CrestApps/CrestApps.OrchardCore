@@ -1,10 +1,14 @@
 @model PayrollTaxFormSettingsViewModel
 
+@inject CrestApps.OrchardCore.Payroll.Services.DepositScheduleNames ScheduleNames
+
 <div class="ocat-limited-wrapper">
     <label asp-for="Workers" class="ocat-label">@T["Pay of"]</label>
     <div class="ocat-limited">
         <select asp-for="Workers" class="form-select">
             <option value="Employees">@T["Employees"]</option>
+            <option value="NonfarmEmployees">@T["Employees other than farm workers"]</option>
+            <option value="FarmEmployees">@T["Farm workers"]</option>
             <option value="Contractors">@T["Contractors"]</option>
             <option value="Everyone">@T["Employees and contractors"]</option>
         </select>
@@ -22,7 +26,7 @@
         <div class="form-check">
             <input type="checkbox" class="form-check-input" asp-for="ListJurisdictionAmounts" />
             <label class="form-check-label" asp-for="ListJurisdictionAmounts">@T["List the income taxes below the country"]</label>
-            <span class="hint dashed">@T["Such as a W-2's boxes 15 to 20: the wages and income tax of each state and locality a person paid, with the employer's account there, printed as rows."]</span>
+            <span class="hint dashed">@T["Such as a W-2's boxes 15 to 20: the wages and income tax of each state and locality a person paid, with the employer's account there, printed as rows. On a form of contractors, such as Form 1099-NEC's boxes 5 to 7, it is what was paid for the state of their work site, or of their home."]</span>
         </div>
     </div>
 </div>
@@ -31,5 +35,38 @@
     <div class="ocat-limited">
         <input asp-for="PayCodeFieldPrefix" class="form-control" maxlength="20" />
         <span class="hint">@T["The start of the name a pay code keeps for a field that pay codes report to, such as W2: for W2:12D. Leave it empty to use the form's name and a colon."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="DueMonths" class="ocat-label">@T["Due, months after the period"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DueMonths" type="number" min="0" max="12" class="form-control" />
+        <span class="hint">@T["1 for the month after the quarter or the year. It puts the form on the payroll calendar until it is filed. Left empty, a United States form is due the month after, and another form has no date."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="DueDay" class="ocat-label">@T["Due, day of that month"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DueDay" type="number" min="1" max="31" class="form-control" />
+        <span class="hint">@T["Leave it empty for the month's last day."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="DepositSchedules" class="ocat-label">@T["Filed by employers who deposit"]</label>
+    <div class="ocat-limited">
+        <select asp-for="DepositSchedules" asp-items="ScheduleNames.Options()" class="form-select" size="6" multiple></select>
+        <span class="hint">@T["For an agency with a form for each frequency, such as one for employers who deposit once a year: the payroll calendar shows the form only to the employers whose registration has one of these. Choose none for every employer."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Quarters" class="ocat-label">@T["Filed for quarters"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Quarters" class="form-select" size="4" multiple>
+            <option value="1">@T["Quarter {0}", 1]</option>
+            <option value="2">@T["Quarter {0}", 2]</option>
+            <option value="3">@T["Quarter {0}", 3]</option>
+            <option value="4">@T["Quarter {0}", 4]</option>
+        </select>
+        <span class="hint">@T["For a quarterly form that isn't filed for every quarter. Choose none for all four."]</span>
     </div>
 </div>

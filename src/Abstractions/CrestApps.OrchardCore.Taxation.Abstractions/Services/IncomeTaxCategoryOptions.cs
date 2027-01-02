@@ -46,6 +46,20 @@ public sealed class ElectionFieldSet
     public IList<ElectionField> Fields { get; } = [];
 
     /// <summary>
+    /// Gets or sets the last month and day, in the year after, on which a claim to be exempt still holds (February 15 for
+    /// Form W-4), or <see langword="null"/> when a claim holds until it is replaced.
+    /// </summary>
+    public (int Month, int Day)? ExemptionEnds { get; set; }
+
+    /// <summary>
+    /// Gets the last day a claim to be exempt holds.
+    /// </summary>
+    /// <param name="claimed">The day the claim applies from.</param>
+    /// <returns>The day, or <see langword="null"/> when it doesn't end by itself.</returns>
+    public DateOnly? ExemptionEndsOn(DateOnly claimed)
+        => ExemptionEnds is { } end ? new DateOnly(claimed.Year + 1, end.Month, end.Day) : null;
+
+    /// <summary>
     /// Whether the set is for a jurisdiction.
     /// </summary>
     /// <param name="jurisdiction">The jurisdiction.</param>
@@ -68,6 +82,12 @@ public sealed record ElectionField(string Name, [property: JsonIgnore] Localizat
     /// Gets the choices of a choice field, by stored value.
     /// </summary>
     public IReadOnlyList<(string Value, LocalizationSource Label)> Choices { get; init; } = [];
+
+    /// <summary>
+    /// Gets a value indicating whether the payer enters it, from documents it keeps: the person doesn't see it on their own
+    /// page, and a certificate they enter there keeps the value on file.
+    /// </summary>
+    public bool ByPayer { get; init; }
 }
 
 /// <summary>
@@ -99,6 +119,11 @@ public enum ElectionFieldKind
     /// One of the choices.
     /// </summary>
     Choice,
+
+    /// <summary>
+    /// A date, kept as <c>yyyy-MM-dd</c>.
+    /// </summary>
+    Date,
 }
 
 /// <summary>

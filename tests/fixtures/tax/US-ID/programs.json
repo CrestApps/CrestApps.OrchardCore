@@ -1,0 +1,106 @@
+{
+  "jurisdiction": "US-ID",
+  "sources": [
+    {
+      "id": "us-id-rates",
+      "agency": "Idaho Department of Labor",
+      "title": "Unemployment tax rates",
+      "edition": "2027",
+      "url": "https://www.labor.idaho.gov/businesses/unemployment-tax-rates/",
+      "sha256": "ae9b54ecbabcb828959f5d8ea0a14e5419f5f1521213d440a56608d2df3131d9",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-id-array-2026",
+      "agency": "Idaho Department of Labor",
+      "title": "Rate class array",
+      "edition": "effective 01/01/2026",
+      "url": "https://www.labor.idaho.gov/wp-content/uploads/2026/12/Tax-array_2026.pdf",
+      "sha256": "4356d176404af0f26b4ba72e164a1b79bd2acba06100f64733bface5fbb979bd",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-id-array-2027",
+      "agency": "Idaho Department of Labor",
+      "title": "Rate class array",
+      "edition": "effective 01/01/2027",
+      "url": "https://www.labor.idaho.gov/wp-content/uploads/2026/12/Tax-array_2027.pdf",
+      "sha256": "6a4a95c1ae6f63155415d33e3a23d5918335d7d1525b98e6e520f9b32751376c",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    }
+  ],
+  "gaps": [
+    "The wage file layout was not looked up."
+  ],
+  "unemployment": {
+    "agency": "Idaho Department of Labor",
+    "years": {
+      "2026": {
+        "wageBase": 58300,
+        "source": "us-id-rates",
+        "page": 1,
+        "newEmployerRate": 0.01,
+        "rateNote": "Standard rate for new employers, for at least six calendar quarters. It includes the parts listed under surcharges.",
+        "rateSource": "us-id-array-2026",
+        "ratePage": 1
+      },
+      "2027": {
+        "wageBase": 61500,
+        "source": "us-id-rates",
+        "page": 1,
+        "newEmployerRate": 0.01,
+        "rateNote": "Standard rate for new employers, for at least six calendar quarters. It includes the parts listed under surcharges.",
+        "rateSource": "us-id-array-2027",
+        "ratePage": 1
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Administrative rate",
+        "code": "ADMIN",
+        "rate": 0.0017,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-id-array-2027",
+        "page": 1,
+        "includedInNewEmployerRate": true,
+        "years": {
+          "2026": 0,
+          "2027": 0.0017
+        },
+        "note": "Part of the 1.000% standard rate. Other classes have their own amount."
+      },
+      {
+        "name": "Workforce development rate",
+        "code": "WDTF",
+        "rate": 0.0003,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-id-array-2027",
+        "page": 1,
+        "includedInNewEmployerRate": true,
+        "years": {
+          "2026": 0.0003,
+          "2027": 0.0003
+        },
+        "note": "Part of the 1.000% standard rate. Other classes have their own amount. The 2026 value is in us-id-array-2026."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "No wage file layout was found on the pages read.",
+    "source": ""
+  }
+}

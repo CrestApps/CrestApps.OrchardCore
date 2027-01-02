@@ -95,7 +95,7 @@ public sealed class PayrollSampleRecipeTests
         {
             services.AddGarnishmentsCore();
             services.AddScoped<IncomeTaxRuleTableUsage>();
-            services.AddElectionFieldSet(UnitedStatesElectionFields.Create());
+            services.AddElectionFieldSet(CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Certificate("US"));
             services.AddIncomeTaxWithholdingMethod<UnitedStatesFormW4WithholdingMethod>();
             services.AddSingleton<IBankAccountManager>(banking.Manager);
             services.AddSingleton<IBankAccountService>(banking.Service);
@@ -201,7 +201,7 @@ public sealed class PayrollSampleRecipeTests
 
             foreach (var profile in profiles)
             {
-                blockers.AddRange((await service.GetBlockersAsync(profile, cancellationToken)).Select(blocker => $"{profile.ItemId}: {blocker.Message}"));
+                blockers.AddRange((await service.GetBlockersAsync(profile, cancellationToken: cancellationToken)).Select(blocker => $"{profile.ItemId}: {blocker.Message}"));
             }
 
             var items = (await services.GetRequiredService<IPayItemManager>().GetAllAsync(cancellationToken)).ToList();

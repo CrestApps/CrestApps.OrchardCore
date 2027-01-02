@@ -18,6 +18,15 @@
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
         <div class="form-check">
+            <input asp-for="EndsForGood" type="checkbox" class="form-check-input" />
+            <label asp-for="EndsForGood" class="form-check-label">@T["Ends for good"]</label>
+        </div>
+        <span class="hint">@T["The tax was repealed or replaced, so nothing follows this version. Otherwise a pay run after the last day stops until a new version is added."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
             <input asp-for="Enabled" type="checkbox" class="form-check-input" />
             <label asp-for="Enabled" class="form-check-label">@T["In use"]</label>
         </div>

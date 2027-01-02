@@ -1,4 +1,10 @@
 @model EmployerCanadaViewModel
+@using System.Globalization
+
+@{
+    var prefix = Html.NameFor(m => m.Levies).ToString();
+    var templateRow = new CanadaLevyRowEditor(prefix, "__KEY__", new CanadaLevyRow(), Model.LevyTaxes);
+}
 
 <div class="ocat-wrapper" asp-validation-class-for="DentalBenefitsCode">
     <label asp-for="DentalBenefitsCode" class="ocat-label">@T["Dental benefits (T4 box 45)"]</label>
@@ -15,3 +21,83 @@
         <span class="hint">@T["The dental care the employer offered that the employees could have had on December 31. Every T4 slip reports it, and the T4 XML file is refused without it."]</span>
     </div>
 </div>
+
+<div class="ocat-wrapper" asp-validation-class-for="PensionPlanNumber">
+    <label asp-for="PensionPlanNumber" class="ocat-label">@T["Pension plan registration number (T4 box 50)"]</label>
+    <div class="ocat-end">
+        <input asp-for="PensionPlanNumber" class="form-control" inputmode="numeric" maxlength="7" autocomplete="off" />
+        <span asp-validation-for="PensionPlanNumber" class="text-danger"></span>
+        <span class="hint">@T["The seven digits the CRA gave the registered pension plan or deferred profit sharing plan. A T4 slip with a pension adjustment (box 52) needs it. Leave it empty when there is no plan."]</span>
+    </div>
+</div>
+
+<h2 class="h6">@T["Remittances to the CRA and Revenu Québec"]</h2>
+<p class="hint">@T["The due dates follow the deposit frequency of the 'CA' and 'CA-QC' registrations. Enter here what the agencies' guides say of public holidays and of the amounts each remitter type starts at."]</p>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="MovesToWorkingDay" class="form-check-input" />
+            <label asp-for="MovesToWorkingDay" class="form-check-label">@T["Move due dates off weekends and public holidays"]</label>
+            <span class="hint dashed">@T["A remittance due on a Saturday, a Sunday or a day listed below is shown as due the next working day. Off, the date stays."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="PublicHolidays">
+    <label asp-for="PublicHolidays" class="ocat-label">@T["Public holidays"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="PublicHolidays" rows="4" class="form-control" placeholder="2026-07-01"></textarea>
+        <span asp-validation-for="PublicHolidays" class="text-danger"></span>
+        <span class="hint">@T["The public holidays the agencies recognize, one date per line as year-month-day. They also don't count as working days of the four-times-a-month schedule."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-label">@T["Average monthly amount of each remitter type"]</div>
+    <div class="ocat-end">
+        <div class="row g-2">
+            <div class="col-sm-4">
+                <label asp-for="QuarterlyUpTo" class="form-label">@T["Quarterly, up to"]</label>
+                <input asp-for="QuarterlyUpTo" class="form-control" inputmode="decimal" />
+                <span asp-validation-for="QuarterlyUpTo" class="text-danger"></span>
+            </div>
+            <div class="col-sm-4">
+                <label asp-for="MonthlyUpTo" class="form-label">@T["Monthly, up to"]</label>
+                <input asp-for="MonthlyUpTo" class="form-control" inputmode="decimal" />
+                <span asp-validation-for="MonthlyUpTo" class="text-danger"></span>
+            </div>
+            <div class="col-sm-4">
+                <label asp-for="TwiceMonthlyUpTo" class="form-label">@T["Twice a month, up to"]</label>
+                <input asp-for="TwiceMonthlyUpTo" class="form-control" inputmode="decimal" />
+                <span asp-validation-for="TwiceMonthlyUpTo" class="text-danger"></span>
+            </div>
+        </div>
+        <span asp-validation-for="Remittances" class="text-danger"></span>
+        <span class="hint">@T["Above the last amount an employer remits four times a month. With these amounts, the 'Liabilities' page suggests the remitter type from the average month of two years before. The agency decides the type. Leave the quarterly amount empty when it has not made you a quarterly remitter."]</span>
+    </div>
+</div>
+
+<h2 class="h6">@T["Employer levies of the provinces"]</h2>
+<p class="hint">@T["The health taxes of Ontario, British Columbia, Manitoba and Newfoundland and Labrador, and Quebec's contributions for labour standards and workforce skills. Enter each year's figures from the province's notice or guide. Pay runs need them for each levy whose rule is on."]</p>
+<span asp-validation-for="Levies" class="text-danger"></span>
+
+<div data-repeater data-canada-levies>
+    <table class="table table-sm mb-2" data-repeater-table @(Model.Levies.Count == 0 ? "hidden" : null)>
+        <caption class="visually-hidden">@T["Employer levies of the provinces"]</caption>
+        <tbody data-repeater-rows>
+            @for (var i = 0; i < Model.Levies.Count; i++)
+            {
+                <partial name="_CanadaLevyRow" model="new CanadaLevyRowEditor(prefix, i.ToString(CultureInfo.InvariantCulture), Model.Levies[i], Model.LevyTaxes)" />
+            }
+        </tbody>
+    </table>
+
+    <template data-repeater-template>
+        <partial name="_CanadaLevyRow" model="templateRow" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add levy"]</button>
+</div>
+
+<partial name="_PayrollRowRepeater" />

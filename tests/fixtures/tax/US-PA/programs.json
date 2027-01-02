@@ -1,0 +1,94 @@
+{
+  "jurisdiction": "US-PA",
+  "sources": [
+    {
+      "id": "us-pa-highlights",
+      "agency": "Pennsylvania Department of Labor and Industry, Office of Unemployment Compensation Tax Services",
+      "title": "Yearly tax highlights (2026 and 2027)",
+      "edition": "2026 and 2027",
+      "url": "https://www.pa.gov/agencies/dli/resources/for-employers-and-educators/how-to-file/uc-tax/yearly-tax-highlights",
+      "sha256": "c592c01b6feaa2b13a3b99f48f7b3f1b88b7863cdc47c5b970596a7ec570b1b2",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-pa-uc2010",
+      "agency": "Pennsylvania Department of Labor and Industry, Office of Unemployment Compensation Tax Services",
+      "title": "UC-2010, wage file specifications",
+      "edition": "REV 11-25",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dli/documents/uc/uc-forms/uc-2010.pdf",
+      "sha256": "2e47b686f89d0190e687bd8cdf82957c33facc38e76ef81e9c95f76287937404",
+      "fetched": "2026-12-29",
+      "pages": 40,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [],
+  "unemployment": {
+    "agency": "Pennsylvania Department of Labor and Industry, Office of Unemployment Compensation Tax Services",
+    "years": {
+      "2026": {
+        "wageBase": 10000,
+        "source": "us-pa-highlights",
+        "page": 1,
+        "newEmployerRate": 0.03822,
+        "rateNote": "Newly liable non-construction employer, including the 9.2% surcharge. Newly liable construction employer: 0.105924. Experience rates run from 0.014190 to 0.103734."
+      },
+      "2027": {
+        "wageBase": 10000,
+        "source": "us-pa-highlights",
+        "page": 1,
+        "newEmployerRate": 0.03822,
+        "rateNote": "Newly liable non-construction employer, including the 9.2% surcharge. Newly liable construction employer: 0.105924. Experience rates run from 0.014190 to 0.103734."
+      }
+    },
+    "employeeShare": {
+      "rate": 0.0007,
+      "wageBase": null,
+      "source": "us-pa-highlights",
+      "page": 1,
+      "years": {
+        "2026": {
+          "rate": 0.0007,
+          "wageBase": null
+        },
+        "2027": {
+          "rate": 0.0007,
+          "wageBase": null
+        }
+      },
+      "note": "0.07 percent of gross wages with no cap. Applies to all employees, including those of reimbursable employers."
+    },
+    "surcharges": [
+      {
+        "name": "Surcharge adjustment",
+        "code": "SURCHARGE",
+        "rate": 0.092,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-pa-highlights",
+        "includedInNewEmployerRate": true,
+        "basis": "percent of the basic contribution rate, not of wages"
+      },
+      {
+        "name": "Additional Contributions",
+        "code": "ADDL",
+        "rate": 0.006,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-pa-highlights",
+        "includedInNewEmployerRate": false,
+        "note": "All employers except newly liable ones. Included in the total rate on the notice."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "ICESA",
+    "note": "ICESA (.ICS) or CSV.",
+    "source": "us-pa-uc2010"
+  }
+}

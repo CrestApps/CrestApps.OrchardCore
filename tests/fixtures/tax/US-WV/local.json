@@ -1,0 +1,512 @@
+{
+  "jurisdiction": "US-WV",
+  "status": "partial",
+  "gaps": [],
+  "sources": [
+    {
+      "id": "us-wv-huntington-fee",
+      "agency": "City of Huntington",
+      "title": "City Service Fee (web page)",
+      "edition": "as fetched 2026-12-31",
+      "url": "https://www.cityofhuntington.com/business/taxes-and-fees/city-service-fee/",
+      "sha256": "c795b5f2d5e4fd0507f7559ca7845b0073b97da0cc6123e79b5daeb763d094e8",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-morgantown-letter",
+      "agency": "City of Morgantown, Finance Department",
+      "title": "Municipal Service Fee letter for new businesses",
+      "edition": "as fetched 2026-12-31",
+      "url": "https://morgantownwv.gov/DocumentCenter/View/5347/MSF-Letter-for-New-Business",
+      "sha256": "43583b27de3dca4fdcb1829075cc57f20de1479b93d354b6614b8f05b0eee6d5",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2016-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-charleston-regulations",
+      "agency": "City of Charleston, City Collector",
+      "title": "City Service Fee Administrative Regulations",
+      "edition": "December 2022",
+      "url": "https://www.charlestonwv.gov/sites/default/files/documents/2022-12/CSF%20ADMINISTRATIVE%20REGULATIONS%2012.22.pdf",
+      "sha256": "b7751a80fca6d5d94bde2594db06546e7dd12a222cb5c81ca8f28dd39c7870bd",
+      "fetched": "2026-12-31",
+      "pages": 4,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-charleston-fee",
+      "agency": "City of Charleston",
+      "title": "Start a business in Charleston, and City Service Fee overview",
+      "edition": "As shown in January 2027",
+      "url": "https://www.charlestonwv.gov/government/business-startup",
+      "sha256": "b3a602ece71e030b4b306b923b27dd227c219bb9e9799a2b09af9d87d9a112e7",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: A $3.00 weekly fee: employers must withhold it from pay and remit it quarterly. It applies to full-time and part-time employees who work in the City."
+    },
+    {
+      "id": "us-wv-parkersburg-fee",
+      "agency": "City of Parkersburg",
+      "title": "Understanding City Fees",
+      "edition": "As shown in January 2027",
+      "url": "https://www.parkersburgwv.gov/departments/finance/fees.php",
+      "sha256": "6615a81da72e608b47d0c65151cc2da05690209ccadaee7b7c7dca3494253ea5",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: A flat $2.50 weekly charge for people who work inside city limits, withheld by the employer and sent to the City each quarter."
+    },
+    {
+      "id": "us-wv-wheeling-fee",
+      "agency": "City of Wheeling",
+      "title": "City Service Fee overview",
+      "edition": "2020",
+      "url": "https://www.wheelingwv.gov/media/Finance/City%20Service%20Fee/City%20Service%20Fee%20-%20Overview.pdf",
+      "sha256": "2c1342b6cacac4fc75c9a482077e2658c0009fcc2db01eb984eaffd8b44b7b39",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2020-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: $2.00 per week, withheld by employers from each employee's pay. No individual shall pay the fee more than once for the same week of employment regardless of multiple employment."
+    },
+    {
+      "id": "us-wv-weirton-regulations",
+      "agency": "City of Weirton",
+      "title": "Municipal Service Fee Ordinance, Administrative Regulations",
+      "edition": "2026",
+      "url": "https://www.cityofweirton.com/DocumentCenter/View/68/Municipal-Service-Fee-Administrative-Regulations-PDF",
+      "sha256": "0a1ca12b4ad15ac03240796d13442a3c84d6c09f04d980136b302786eb80e08c",
+      "fetched": "2027-01-02",
+      "pages": 2,
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-weirton-2272",
+      "agency": "City of Weirton",
+      "title": "Ordinance No. 2272",
+      "edition": "April 13, 2026",
+      "url": "https://www.cityofweirton.com/DocumentCenter/View/3819/Municipal-Service-Fee-Ordinance-No-2272-PDF",
+      "sha256": "b82dd4025e798a7ead7c01ff7b7b8e9e98b8bab029f6a7512ec82433ae2738e6",
+      "fetched": "2027-01-02",
+      "pages": 2,
+      "effectiveFrom": "2026-05-13",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-weirton-1417",
+      "agency": "City of Weirton",
+      "title": "Ordinance No. 1417",
+      "edition": "March 8, 2004",
+      "url": "https://www.cityofweirton.com/DocumentCenter/View/69/Municipal-Service-Fee-Ordinance-No-1417-PDF",
+      "sha256": "568ae425ca50cb1eb7202b4bad25818f76550a191d5b6988050acfc3ab945de8",
+      "fetched": "2027-01-02",
+      "pages": 7,
+      "effectiveFrom": "2004-07-01",
+      "effectiveTo": "2026-05-16"
+    },
+    {
+      "id": "us-wv-weirton-return",
+      "agency": "City of Weirton",
+      "title": "Report of Municipal Service Fee Withheld",
+      "edition": "2026",
+      "url": "https://www.cityofweirton.com/DocumentCenter/View/67/Municipal-Service-Fee-Quarterly-Return---Blank-PDF",
+      "sha256": "68c4061f7207ced43bb9d8a4f400ff84a37cd43442b9307298e8e37fdad14b86",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-05-17",
+      "effectiveTo": null
+    }
+  ],
+  "taxes": [
+    {
+      "code": "CHAS",
+      "place": "Charleston",
+      "jurisdiction": "US-WV-CHARLESTON",
+      "level": "City",
+      "name": "Charleston city service fee",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 3,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-charleston-fee",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 3,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-charleston-fee",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "None: the amount is for each week worked, whatever the pay.",
+      "rules": [
+        "For each calendar week (Sunday to Saturday) in which any work is done in the city, never prorated; with a cycle other than weekly or biweekly, an amount worked out for the cycle may be withheld [us-wv-charleston-regulations p. 1]",
+        "Paid once, with the Prior Payment Form (CSF-1) [us-wv-charleston-regulations p. 1]"
+      ],
+      "returns": {
+        "forms": "Form CSF-2 within a month after the quarter [us-wv-charleston-regulations p. 2]"
+      },
+      "w2": null
+    },
+    {
+      "code": "HTGN",
+      "place": "Huntington",
+      "jurisdiction": "US-WV-HUNTINGTON",
+      "level": "City",
+      "name": "Huntington city service fee",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 5,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": 260,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-huntington-fee",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 5,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": 260,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-huntington-fee",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2026-12-31)."
+          }
+        ]
+      },
+      "wages": "None: the amount is for each week worked, whatever the pay.",
+      "rules": [
+        "5.00 for each week worked in the city, on site or from home, regardless of the hours [us-wv-huntington-fee p. 1]",
+        "More than 52 weeks withheld in a year is an overpayment [us-wv-huntington-fee p. 1]",
+        "Several employers: one may withhold it, with the Employer Exemption Form [us-wv-huntington-fee p. 1]"
+      ],
+      "returns": {
+        "forms": "Monthly, quarterly or annually, with a yearly reconciliation (Employer Worksheet) [us-wv-huntington-fee p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "PKB",
+      "place": "Parkersburg",
+      "jurisdiction": "US-WV-PARKERSBURG",
+      "level": "City",
+      "name": "Parkersburg city service fee",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2.5,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-parkersburg-fee",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2.5,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-parkersburg-fee",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "None: the amount is for each week worked, whatever the pay.",
+      "rules": [
+        "For each week in which work is done in the city, paid once whatever the number of employers [us-wv-parkersburg-fee p. 1]"
+      ],
+      "returns": {
+        "forms": "Each quarter [us-wv-parkersburg-fee p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "WTN",
+      "place": "Weirton",
+      "jurisdiction": "US-WV-WEIRTON",
+      "level": "City",
+      "name": "Weirton municipal service fee",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-05-16",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-weirton-regulations",
+            "page": 1
+          },
+          {
+            "effectiveFrom": "2026-05-17",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 5,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-weirton-regulations",
+            "page": 1,
+            "fixedAmountPerPeriod": {
+              "24": 10.83,
+              "12": 21.66
+            }
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 5,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-weirton-regulations",
+            "page": 1,
+            "fixedAmountPerPeriod": {
+              "24": 10.83,
+              "12": 21.66
+            },
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "None: the amount is for each week worked, whatever the pay.",
+      "rules": [
+        "5.00 for each calendar week from May 17, 2026, and 2.00 until May 16, 2026 [us-wv-weirton-regulations p. 1]",
+        "10.83 when paid twice a month and 21.66 when paid monthly [us-wv-weirton-regulations p. 1; us-wv-weirton-return p. 1]",
+        "For people who work in the city at least 30 days a year [us-wv-weirton-regulations p. 1]",
+        "With several jobs, one employer withholds it, and the pay stub is the proof for the others [us-wv-weirton-regulations p. 2]"
+      ],
+      "returns": {
+        "forms": "Report of Municipal Service Fee Withheld, within 30 days of the end of the quarter [us-wv-weirton-regulations p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "WHL",
+      "place": "Wheeling",
+      "jurisdiction": "US-WV-WHEELING",
+      "level": "City",
+      "name": "Wheeling city service fee",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-wheeling-fee",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-wheeling-fee",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "None: the amount is for each week worked, whatever the pay.",
+      "rules": [
+        "For each week in which work is done in the city, paid once whatever the number of employers [us-wv-wheeling-fee p. 1]"
+      ],
+      "returns": {
+        "forms": "Each quarter [us-wv-wheeling-fee p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "MGTN",
+      "place": "Morgantown",
+      "jurisdiction": "US-WV-MORGANTOWN",
+      "level": "City",
+      "name": "Morgantown municipal service fee",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 3,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-morgantown-letter",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 3,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-morgantown-letter",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2026-12-31)."
+          }
+        ]
+      },
+      "wages": "None: the amount is for each week worked, whatever the pay.",
+      "rules": [
+        "3.00 for each calendar week, full time or part time, on site or from home in the city [us-wv-morgantown-letter p. 1]",
+        "Several jobs in the city: paid once, with the Prior Payment Form (MSF-3) [us-wv-morgantown-letter p. 1]"
+      ],
+      "returns": {
+        "forms": "Form MSF-1 each quarter, within 30 days after its end [us-wv-morgantown-letter p. 1]"
+      },
+      "w2": null
+    }
+  ]
+}

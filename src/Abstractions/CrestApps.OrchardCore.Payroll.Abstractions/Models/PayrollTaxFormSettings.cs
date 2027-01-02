@@ -21,6 +21,7 @@ public sealed class PayrollTaxFormSettings
     /// <summary>
     /// Gets or sets whether each person's statement lists the wages and income tax of every jurisdiction below the
     /// country they paid income tax in, with the employer's account there, such as a W-2's state and local boxes 15 to 20.
+    /// A contractor pays none, so their statement lists what was paid for the state of their work site, else of their home.
     /// </summary>
     public bool ListJurisdictionAmounts { get; set; }
 
@@ -29,6 +30,28 @@ public sealed class PayrollTaxFormSettings
     /// name and a colon.
     /// </summary>
     public string PayCodeFieldPrefix { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many months after its quarter or year the form is due, or <see langword="null"/> when it isn't
+    /// said: a United States form is then due by the end of the next month, and another form has no date.
+    /// </summary>
+    public int? DueMonths { get; set; }
+
+    /// <summary>
+    /// Gets or sets the day of that month the form is due, or <see langword="null"/> for its last day.
+    /// </summary>
+    public int? DueDay { get; set; }
+
+    /// <summary>
+    /// Gets or sets the schedules (<see cref="CrestApps.OrchardCore.Payroll.Models.DepositSchedules"/>) of the employers that file the form, when the agency
+    /// has another form for the others. Empty is every employer.
+    /// </summary>
+    public IList<string> DepositSchedules { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the quarters a quarterly form is filed for, 1 to 4. Empty is every quarter.
+    /// </summary>
+    public IList<int> Quarters { get; set; } = [];
 }
 
 /// <summary>
@@ -44,6 +67,12 @@ public enum PayrollTaxFormWorkers
 
     /// <summary>Employees and contractors.</summary>
     Everyone,
+
+    /// <summary>Employees who don't do farm work.</summary>
+    NonfarmEmployees,
+
+    /// <summary>Employees who do farm work.</summary>
+    FarmEmployees,
 }
 
 /// <summary>

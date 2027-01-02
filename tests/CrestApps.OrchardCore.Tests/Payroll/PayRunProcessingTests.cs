@@ -226,7 +226,7 @@ public sealed class PayRunProcessingTests
         var context = new DisbursementsTestContext();
         var origin = await context.OriginAsync();
 
-        // Neither Direct Deposit nor Paychecks: the statement is final and numbered, its payment waits.
+        // Neither Direct Deposit nor Checks: the statement is final and numbered, its payment waits.
         await using (var bare = await PayRunTests.CreateHarnessAsync())
         {
             var setup = await PayRunTests.SetUpAsync(bare, employerSetup: employer => employer.FundingBankAccountId = origin.ItemId);
@@ -245,10 +245,13 @@ public sealed class PayRunProcessingTests
             Assert.Equal(PayRunStatus.PartiallyPaid, run.Status);
             Assert.Equal(PayStatementStatus.Final, statement.Status);
             Assert.False(string.IsNullOrEmpty(statement.Number));
-            Assert.Equal("Turn on 'Paychecks' to pay by check.", statement.Payments[0].Problem);
+            Assert.Equal("Turn on the 'Checks' feature to pay by check.", statement.Payments[0].Problem);
+
+            // It was said when the run was calculated too, before anyone processed it.
+            Assert.Contains(run.Issues, issue => !issue.IsBlocker && issue.StaffMemberId == statement.StaffMemberId && issue.Message == statement.Payments[0].Problem);
         }
 
-        // Paychecks only: a deposit row is paid by check.
+        // Checks only: a deposit row is paid by check.
         await using var harness = await PayRunTests.CreateHarnessAsync(services => AddPayments(services, context, deposits: false, checks: true));
         var second = await PayRunTests.SetUpAsync(
             harness,

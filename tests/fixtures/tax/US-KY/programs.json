@@ -1,0 +1,87 @@
+{
+  "jurisdiction": "US-KY",
+  "sources": [
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-wage-base",
+      "agency": "Kentucky Office of Unemployment Insurance",
+      "title": "Taxable wage base and surcharge (web page)",
+      "edition": "November 19, 2026",
+      "url": "https://ui.ky.gov/Redesign/ResourcePages/TaxableWageBase.aspx",
+      "sha256": "e5559935d391665c9eef6e2950a23ce9b357e079f33f08ac404597049e63163e",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-scuf",
+      "agency": "Kentucky Office of Unemployment Insurance",
+      "title": "Service Capacity Upgrade Fund (web page)",
+      "edition": "August 3, 2026",
+      "url": "https://ui.ky.gov/Redesign/ResourcePages/ScufInformation.aspx",
+      "sha256": "b13d4782d097ec4513dcbd0113088f33a54bc01632121548c2952409a3a316ab",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-employer-guide-2026",
+      "agency": "Kentucky Office of Unemployment Insurance",
+      "title": "Employer Guide",
+      "edition": "2026",
+      "url": "https://ui.ky.gov/Documents/KY-OUI_Employer%20Guide_2026.pdf",
+      "sha256": "948364e5b02f266a13b46598059f5d2bf1849084059862cd37fac2c137480cb1",
+      "fetched": "2026-12-31",
+      "pages": 50,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The split of the 2027 rate between contributions and the Service Capacity Upgrade Fund isn't kept apart: the employer pays the same in total."
+  ],
+  "unemployment": {
+    "agency": "Kentucky Office of Unemployment Insurance",
+    "years": {
+      "2026": {
+        "wageBase": 12000,
+        "source": "us-ky-wage-base",
+        "page": 1,
+        "newEmployerRate": 0.027,
+        "rateSource": "us-ky-employer-guide-2026",
+        "ratePage": 26,
+        "rateNote": "New employers pay at least 2.7% for about three years; new construction employers the highest rate of the schedule in effect (A in 2026 and 2027). No surcharge."
+      },
+      "2027": {
+        "wageBase": 12000,
+        "source": "us-ky-wage-base",
+        "page": 1,
+        "newEmployerRate": 0.027,
+        "rateSource": "us-ky-employer-guide-2026",
+        "ratePage": 26,
+        "rateNote": "New employers pay at least 2.7% for about three years; new construction employers the highest rate of the schedule in effect (A in 2026 and 2027). No surcharge. The Service Capacity Upgrade Fund's 0.0115% is a part of the rate, not on top of it (us-ky-scuf)."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site redirects to a host that is not allowed.",
+    "source": ""
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "name": "IncomeTaxUnitedStatesSouthDakota2027",
+  "displayName": "United States Payroll Taxes: South Dakota for 2027",
+  "description": "Adds South Dakota's taxes on wages for pay dates in 2027: unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-SD. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "south dakota"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4q6jshnstc450hc1zwmfx4nya3",
+          "TaxCode": "US-SD-SUI",
+          "Name": "South Dakota unemployment insurance",
+          "Jurisdiction": "US-SD",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1.2,
+          "WageBase": 15000,
+          "SourceId": "us-sd-ra-faq",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4cca9gjqbqp9wxkmg4cehymzc5",
+          "TaxCode": "US-SD-INVFEE",
+          "Name": "South Dakota investment fee",
+          "Jurisdiction": "US-SD",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 0.55,
+          "WageBase": 15000,
+          "SourceId": "us-sd-ra-faq",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4xmnrctttzrq1jbvmc68y4ktse",
+          "TaxCode": "US-SD-ADMFEE",
+          "Name": "South Dakota administrative fee",
+          "Jurisdiction": "US-SD",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 0,
+          "WageBase": 15000,
+          "SourceId": "us-sd-ra-faq",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

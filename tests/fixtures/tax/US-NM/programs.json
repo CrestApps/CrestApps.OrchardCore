@@ -1,0 +1,139 @@
+{
+  "jurisdiction": "US-NM",
+  "sources": [
+    {
+      "id": "us-nm-wc-fee",
+      "agency": "New Mexico Taxation and Revenue Department",
+      "title": "Withholding tax and workers' compensation fee",
+      "edition": "web page with dated amounts",
+      "url": "https://www.tax.newmexico.gov/businesses/withholding-tax-and-workers-compensation/",
+      "sha256": "8f9e59c8f1cf5b13b05c6cf8c4ab1a60bd5a94e550538797297dbcecee392ea4",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": "2028-06-30"
+    },
+    {
+      "id": "us-nm-wc-fee-rule",
+      "agency": "New Mexico Taxation and Revenue Department",
+      "title": "Workers' compensation fee (who counts; its amounts are older)",
+      "edition": "October 21, 2020",
+      "url": "https://www.tax.newmexico.gov/governments/2020/10/21/workers-compensation-fee/",
+      "sha256": "3180894c699d47c0dc28960ee6fd76c6f17cc87e2c7ff88c785a80e78e2b4695",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nm-wc-change-2026",
+      "agency": "New Mexico Taxation and Revenue Department",
+      "title": "Workers' compensation fee payment update",
+      "edition": "January 2026",
+      "url": "https://www.tax.newmexico.gov/individuals/wp-content/uploads/sites/5/2026/01/WKC-Fee-Payment-Other-Update-.pdf",
+      "sha256": "3c7bb317c905d1206fdacd9dc10a97da88689d049ac2a7325e6ba104bf98d124",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nm-ui-tax-2027",
+      "agency": "New Mexico Department of Workforce Solutions",
+      "title": "Unemployment Insurance Tax Information",
+      "edition": "2027",
+      "url": "https://www.dws.nm.gov/UI-Tax-Information",
+      "sha256": "96d0313136eb83a381d9d90f4eb5071b3d4479f6d2e8f5b3f6388442f298c6f3",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The taxable wage base for wages paid during calendar year 2027 is $36,000.00. The reserve factor for calendar year 2027 is 3.6769."
+    }
+  ],
+  "gaps": [
+    "The 2026 unemployment wage base comes from the U.S. Department of Labor; the state's own surcharges and assessments for 2026 and 2027 were not read."
+  ],
+  "unemployment": {
+    "agency": "New Mexico Department of Workforce Solutions",
+    "years": {
+      "2026": {
+        "wageBase": 34800,
+        "source": "us-dol-sigpros-2026-07",
+        "page": 4,
+        "newEmployerRate": null,
+        "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. New employers pay the average rate of their industry. It does not show surcharges or assessments collected with the tax."
+      },
+      "2027": {
+        "wageBase": 36000,
+        "source": "us-nm-ui-tax-2027",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "New employers pay the average rate of their industry, and at least 1%: it is on the notice of the employer. The reserve factor of 2027 is 3.6769."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [
+    {
+      "code": "WCFEE",
+      "name": "Workers' compensation fee",
+      "kind": "other",
+      "years": {
+        "2026": {
+          "employeeRate": null,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-nm-wc-fee",
+          "page": 1,
+          "perQuarterEmployee": 2.25,
+          "perQuarterEmployer": 2.55,
+          "note": "From July 1, 2025 and before July 1, 2028. Then $2.38 and $2.68 until July 1, 2033, then $2.50 and $2.80."
+        },
+        "2027": {
+          "employeeRate": null,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-nm-wc-fee",
+          "page": 1,
+          "perQuarterEmployee": 2.25,
+          "perQuarterEmployer": 2.55,
+          "note": "From July 1, 2025 and before July 1, 2028. Then $2.38 and $2.68 until July 1, 2033, then $2.50 and $2.80."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "$2.55 from the employer and $2.25 from the employee each quarter.",
+      "privatePlan": "",
+      "exemptions": "Employers not covered by the Workers' Compensation Act.",
+      "taxableWages": "A flat amount per covered employee working on the last day of the quarter. Reported on Form TRD-41431."
+    }
+  ],
+  "wageFile": {
+    "format": "unknown",
+    "note": "The unemployment wage file was not read.",
+    "source": ""
+  }
+}

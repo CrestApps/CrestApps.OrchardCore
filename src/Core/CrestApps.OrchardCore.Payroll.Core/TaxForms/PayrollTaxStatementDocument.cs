@@ -28,12 +28,12 @@ public sealed class PayrollTaxStatementTexts
     /// <summary>Gets or sets the employer's number printed.</summary>
     public string EmployerTaxId { get; set; }
 
-    /// <summary>Gets or sets the boxes printed, in order: their label and amount.</summary>
-    public IList<(string Label, decimal Amount)> Boxes { get; set; } = [];
+    /// <summary>Gets or sets the boxes printed, in order.</summary>
+    public IList<PayrollTaxStatementBox> Boxes { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the column labels of the state and local rows, boxes 15 to 20 in order: the state, the employer's
-    /// state id, the state wages, the state income tax, the local wages, the local income tax and the locality name.
+    /// state id, the state wages, the state income tax, the local wages, the local income tax and the locality name. A form without local boxes has the first four.
     /// </summary>
     public IList<string> StateColumns { get; set; } =
     [
@@ -54,6 +54,10 @@ public sealed class PayrollTaxStatementTexts
 public static class PayrollTaxStatementDocument
 {
     private const double Margin = 48;
+
+    // "The state and local information boxes can be used to report wages and taxes for two states and two localities"
+    // (General Instructions for Forms W-2 and W-3, 2026, boxes 15 through 20).
+    private const int StateRowsPerStatement = 2;
 
     /// <summary>
     /// Gets the texts of a person's statement from the form: its printed texts, and the boxes it prints for the person.
@@ -83,15 +87,64 @@ public static class PayrollTaxStatementDocument
 
         foreach (var box in form.Fields.Where(box => box.Level == TaxFormFieldLevel.Recipient))
         {
+            if (box.IsText)
+            {
+                var text = (person.Codes ?? []).GetValueOrDefault(box.Number);
+
+                if (box.Print == TaxFormFieldPrint.Always || (box.Print == TaxFormFieldPrint.WhenNotZero && !string.IsNullOrEmpty(text)))
+                {
+                    texts.Boxes.Add(new PayrollTaxStatementBox(box.Label ?? box.Number, 0m, text ?? string.Empty));
+                }
+
+                continue;
+            }
+
             var amount = person.Boxes.GetValueOrDefault(box.Number);
 
             if (box.Print == TaxFormFieldPrint.Always || (box.Print == TaxFormFieldPrint.WhenNotZero && amount != 0))
             {
-                texts.Boxes.Add((box.Label ?? box.Number, amount));
+                texts.Boxes.Add(new PayrollTaxStatementBox(box.Label ?? box.Number, amount));
             }
         }
 
         return texts;
+    }
+
+    /// <summary>
+    /// Gets the table that corrects a person's statement, when their filing amends another and changes it.
+    /// </summary>
+    /// <param name="filing">The filing.</param>
+    /// <param name="person">The person's statement.</param>
+    /// <returns>The table, or <see langword="null"/>.</returns>
+    public static PayrollFilingSchedule CorrectionFor(PayrollFiling filing, PayrollFilingPerson person)
+    {
+        ArgumentNullException.ThrowIfNull(filing);
+        ArgumentNullException.ThrowIfNull(person);
+
+        return string.IsNullOrEmpty(person.StaffMemberId)
+            ? null
+            : filing.Schedules.FirstOrDefault(schedule => schedule.StaffMemberId == person.StaffMemberId
+                && schedule.ProfileId == person.ProfileId
+                && (string.IsNullOrEmpty(schedule.Jurisdiction) || string.Equals(schedule.Jurisdiction, person.Jurisdiction, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>
+    /// Turns a statement's texts into those of its correction: each row's amounts side by side, under the correction's
+    /// title, with no state rows of their own.
+    /// </summary>
+    /// <param name="texts">The statement's texts.</param>
+    /// <param name="correction">The table that corrects it.</param>
+    public static void Correct(PayrollTaxStatementTexts texts, PayrollFilingSchedule correction)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+        ArgumentNullException.ThrowIfNull(correction);
+
+        texts.Title = correction.Title;
+        texts.StateColumns = [];
+        texts.Boxes =
+        [
+            .. correction.Rows.SelectMany(row => row.Amounts.Select((amount, index) => new PayrollTaxStatementBox($"{row.Label} ({correction.Columns.ElementAtOrDefault(index)})", 0m, amount))),
+        ];
     }
 
     /// <summary>
@@ -172,44 +225,51 @@ public static class PayrollTaxStatementDocument
         void TextRight(string text, PdfFontFace font, double size, double at, double top)
             => page.DrawTextRight(font.Prepare(PdfText.Clean(text ?? string.Empty)), font, size, at, top, PdfColor.Black);
 
-        Text(texts.Title ?? filing.Form, bold, 14, Margin, y);
-        TextRight(filing.Year.ToString(CultureInfo.InvariantCulture), bold, 14, right, y);
-        y += 18;
-
-        if (!string.IsNullOrWhiteSpace(texts.Copy))
+        // Who the statement is from and for: at the top of each statement, so also of a second one for more states.
+        void Heading()
         {
-            Text(texts.Copy, regular, 7, Margin, y);
+            y = Margin;
+            Text(texts.Title ?? filing.Form, bold, 14, Margin, y);
+            TextRight(filing.Year.ToString(CultureInfo.InvariantCulture), bold, 14, right, y);
+            y += 18;
+
+            if (!string.IsNullOrWhiteSpace(texts.Copy))
+            {
+                Text(texts.Copy, regular, 7, Margin, y);
+            }
+
+            y += 20;
+
+            Text(employer?.PrintedName, bold, 10, Margin, y);
+            TextRight($"{texts.EmployerTaxIdLabel}: {texts.EmployerTaxId}", regular, 8, right, y);
+            y += 13;
+
+            foreach (var line in employerAddress ?? [])
+            {
+                Text(line, regular, 9, Margin, y);
+                y += 12;
+            }
+
+            y += 10;
+            Text(person.Name, bold, 10, Margin, y);
+
+            var taxId = string.IsNullOrEmpty(person.TaxIdHint) ? "-" : string.Format(CultureInfo.InvariantCulture, texts.TaxIdFormat ?? "{0}", person.TaxIdHint);
+
+            TextRight($"{texts.TaxIdLabel}: {taxId}", regular, 8, right, y);
+            y += 13;
+
+            foreach (var line in person.Address)
+            {
+                Text(line, regular, 9, Margin, y);
+                y += 12;
+            }
+
+            y += 14;
+            page.DrawLine(Margin, y, right, y, PdfColor.Black, 0.5);
+            y += 8;
         }
 
-        y += 20;
-
-        Text(employer?.PrintedName, bold, 10, Margin, y);
-        TextRight($"{texts.EmployerTaxIdLabel}: {texts.EmployerTaxId}", regular, 8, right, y);
-        y += 13;
-
-        foreach (var line in employerAddress ?? [])
-        {
-            Text(line, regular, 9, Margin, y);
-            y += 12;
-        }
-
-        y += 10;
-        Text(person.Name, bold, 10, Margin, y);
-
-        var taxId = string.IsNullOrEmpty(person.TaxIdHint) ? "-" : string.Format(CultureInfo.InvariantCulture, texts.TaxIdFormat ?? "{0}", person.TaxIdHint);
-
-        TextRight($"{texts.TaxIdLabel}: {taxId}", regular, 8, right, y);
-        y += 13;
-
-        foreach (var line in person.Address)
-        {
-            Text(line, regular, 9, Margin, y);
-            y += 12;
-        }
-
-        y += 14;
-        page.DrawLine(Margin, y, right, y, PdfColor.Black, 0.5);
-        y += 8;
+        Heading();
 
         var half = (right - Margin) / 2;
 
@@ -224,22 +284,34 @@ public static class PayrollTaxStatementDocument
 
             for (var column = 0; column < 2 && i + column < texts.Boxes.Count; column++)
             {
-                var (label, amount) = texts.Boxes[i + column];
+                var (label, amount, text) = texts.Boxes[i + column];
                 var x = Margin + (column * half);
 
                 page.DrawRectangle(x, y, half - 6, 30, PdfColor.Black, 0.5);
                 Text(label, regular, 7, x + 4, y + 3);
-                TextRight(amount.ToString("N2", CultureInfo.InvariantCulture), bold, 10, x + half - 10, y + 15);
+                TextRight(text ?? amount.ToString("N2", CultureInfo.InvariantCulture), bold, 10, x + half - 10, y + 15);
             }
 
             y += 36;
         }
 
-        // Boxes 15 to 20: a row for each state, with its first local jurisdiction, and a row for each further one.
+        // Boxes 15 to 20: a row for each state, with its first local jurisdiction, and a row for each further one. A
+        // statement holds two rows, so more go on a second one, which repeats who it is from and for and nothing else.
         var rows = StateRows(person.JurisdictionAmounts ?? []);
 
-        if (rows.Count > 0 && texts.StateColumns is { Count: 7 } columns)
+        for (var first = 0; first < rows.Count && texts.StateColumns is { Count: 4 or 7 } columns; first += StateRowsPerStatement)
         {
+            if (first > 0)
+            {
+                page = writer.AddPage(PdfPageSize.Letter);
+                Heading();
+            }
+            else if (y + 60 > PdfPageSize.Letter.Height - Margin)
+            {
+                page = writer.AddPage(PdfPageSize.Letter);
+                y = Margin;
+            }
+
             y += 10;
 
             var widths = new[] { 0.08, 0.20, 0.14, 0.14, 0.14, 0.14, 0.16 };
@@ -260,7 +332,7 @@ public static class PayrollTaxStatementDocument
             page.DrawLine(Margin, y, right, y, PdfColor.Black, 0.5);
             y += 4;
 
-            foreach (var (state, local) in rows)
+            foreach (var (state, local) in rows.Skip(first).Take(StateRowsPerStatement))
             {
                 string Amount(decimal? value)
                     => value?.ToString("N2", CultureInfo.InvariantCulture) ?? string.Empty;
@@ -271,7 +343,7 @@ public static class PayrollTaxStatementDocument
                 TextRight(Amount(state?.Tax), regular, 9, lefts[4] - 4, y);
                 TextRight(Amount(local?.Wages), regular, 9, lefts[5] - 4, y);
                 TextRight(Amount(local?.Tax), regular, 9, lefts[6] - 4, y);
-                Text(local?.Name, regular, 8, lefts[6] + 2, y);
+                Text(local?.Name, regular, local?.Name?.Length > 16 ? 6 : 8, lefts[6] + 2, y);
                 y += 13;
             }
         }

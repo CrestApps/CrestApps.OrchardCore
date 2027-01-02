@@ -1,0 +1,732 @@
+{
+  "jurisdiction": "US-MO",
+  "status": "complete",
+  "gaps": [
+    "The amounts for the Kansas City and St. Louis earnings taxes are not in these documents.",
+    "MO W-4 shows no edition date in its text."
+  ],
+  "sources": [
+    {
+      "id": "us-mo-formula-2026",
+      "agency": "Missouri Department of Revenue",
+      "title": "2026 Missouri Withholding Tax Formula",
+      "edition": "2026",
+      "url": "https://dor.mo.gov/forms/Withholding%20Formula_2026.pdf",
+      "sha256": "943ce02894aefe7bdc2bf4cf08fe6428266607ee95a5f1816a1fbffa103b0777",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mo-tables-2026",
+      "agency": "Missouri Department of Revenue",
+      "title": "2026 Missouri Income Tax Withholding Table - ALL",
+      "edition": "Updated 11/01/2025",
+      "url": "https://dor.mo.gov/forms/Withholding%20Table%20-%20ALL_2026.pdf",
+      "sha256": "25bdc58feaf9149c7825fc7366895936514e2b0e7ffcc7b25c956eaa7361a18a",
+      "fetched": "2026-12-29",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mo-4282-2026",
+      "agency": "Missouri Department of Revenue",
+      "title": "Form 4282, Employer's Tax Guide",
+      "edition": "Revised 03-2026",
+      "url": "https://dor.mo.gov/forms/4282_2026.pdf",
+      "sha256": "ef0ef0f3be8ca48a75781a356ea5e19da483018fa16fa274b9e1ee4bb885d639",
+      "fetched": "2026-12-29",
+      "pages": 26,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mo-formula-2027",
+      "agency": "Missouri Department of Revenue",
+      "title": "2027 Missouri Withholding Tax Formula",
+      "edition": "2027",
+      "url": "https://dor.mo.gov/forms/Withholding%20Formula_2027.pdf",
+      "sha256": "a38a78ac5d4b95a5c97c37ee23872edeeee121996861ccbe9d454b50b1efd97f",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mo-tables-2027",
+      "agency": "Missouri Department of Revenue",
+      "title": "2027 Missouri Income Tax Withholding Table - ALL",
+      "edition": "Updated 11/17/2026",
+      "url": "https://dor.mo.gov/forms/Withholding%20Table%20-%20ALL_2027.pdf",
+      "sha256": "9b3a0b751c34fb2bbb8f308198c6cb5d57099178805908ae1b328db4f91dee42",
+      "fetched": "2026-12-29",
+      "pages": 10,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mo-4282-2027",
+      "agency": "Missouri Department of Revenue",
+      "title": "Form 4282, Employer's Tax Guide",
+      "edition": "Revised 12-2026",
+      "url": "https://dor.mo.gov/forms/4282_2027.pdf",
+      "sha256": "d0dbec6a0ed22073e9da9a9ce76a5f65cdc21697bd89e5c7cb3de9a3c739c058",
+      "fetched": "2026-12-29",
+      "pages": 26,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mo-mow4",
+      "agency": "Missouri Department of Revenue",
+      "title": "Form MO W-4, Employee's Withholding Certificate",
+      "edition": "no edition date found in the text",
+      "url": "https://dor.mo.gov/forms/MO%20W-4.pdf",
+      "sha256": "ad28f8db0632bb5b2db75687937c0f08b94a280627db4b9fa3402de1e9c36499",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-mo-formula-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Annual wage = wages of the payroll period x number of payroll periods. [p. 1]",
+        "Missouri taxable income = annual wage - annual standard deduction of the filing status. [p. 1]",
+        "Annual tax: begin at the lowest rate and add the tax of each bracket. In the worked example each filled bracket is rounded to a whole dollar before adding, and the top part is kept to the cent. [p. 1, 2]",
+        "Divide by the number of payroll periods. [p. 1]",
+        "Round to the nearest whole dollar. [p. 1]",
+        "Add line 2 of MO W-4. If line 3 has an amount, withhold only that amount instead of the calculation (unless it is more than the pay available). [p. 2; MO W-4 lines 2, 3; Form 4282 p. 6]"
+      ],
+      "statuses": [
+        "single",
+        "marriedSpouseWorks",
+        "marriedFilingSeparate",
+        "marriedSpouseDoesNotWork",
+        "headOfHousehold"
+      ],
+      "figures": {
+        "standardDeduction": {
+          "single": {
+            "value": 16100,
+            "page": 1
+          },
+          "marriedSpouseWorks": {
+            "value": 16100,
+            "page": 1
+          },
+          "marriedFilingSeparate": {
+            "value": 16100,
+            "page": 1
+          },
+          "marriedSpouseDoesNotWork": {
+            "value": 32200,
+            "page": 1
+          },
+          "headOfHousehold": {
+            "value": 24150,
+            "page": 1
+          }
+        },
+        "payPeriods": {
+          "daily": 260,
+          "weekly": 52,
+          "biweekly": 26,
+          "semimonthly": 24,
+          "monthly": 12,
+          "_page": 1
+        },
+        "supplementalRate": {
+          "value": 0.047,
+          "page": 1
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0,
+            "wholeBracketTax": 0
+          },
+          {
+            "over": 1348,
+            "rate": 0.02,
+            "wholeBracketTax": 27
+          },
+          {
+            "over": 2696,
+            "rate": 0.025,
+            "wholeBracketTax": 34
+          },
+          {
+            "over": 4044,
+            "rate": 0.03,
+            "wholeBracketTax": 40
+          },
+          {
+            "over": 5392,
+            "rate": 0.035,
+            "wholeBracketTax": 47
+          },
+          {
+            "over": 6740,
+            "rate": 0.04,
+            "wholeBracketTax": 54
+          },
+          {
+            "over": 8088,
+            "rate": 0.045,
+            "wholeBracketTax": 61
+          },
+          {
+            "over": 9436,
+            "rate": 0.047
+          }
+        ],
+        "_page": 2,
+        "_note": "Annual taxable income, one table for every status. \"wholeBracketTax\" is the bracket tax rounded to a dollar, as printed in the example on page 2.",
+        "perPeriod": {
+          "daily": [
+            {
+              "over": 0,
+              "rate": 0
+            },
+            {
+              "over": 5,
+              "rate": 0.02
+            },
+            {
+              "over": 10,
+              "rate": 0.025
+            },
+            {
+              "over": 16,
+              "rate": 0.03
+            },
+            {
+              "over": 21,
+              "rate": 0.035
+            },
+            {
+              "over": 26,
+              "rate": 0.04
+            },
+            {
+              "over": 31,
+              "rate": 0.045
+            },
+            {
+              "over": 36,
+              "rate": 0.047
+            }
+          ],
+          "weekly": [
+            {
+              "over": 0,
+              "rate": 0
+            },
+            {
+              "over": 26,
+              "rate": 0.02
+            },
+            {
+              "over": 52,
+              "rate": 0.025
+            },
+            {
+              "over": 78,
+              "rate": 0.03
+            },
+            {
+              "over": 104,
+              "rate": 0.035
+            },
+            {
+              "over": 130,
+              "rate": 0.04
+            },
+            {
+              "over": 156,
+              "rate": 0.045
+            },
+            {
+              "over": 181,
+              "rate": 0.047
+            }
+          ],
+          "biweekly": [
+            {
+              "over": 0,
+              "rate": 0
+            },
+            {
+              "over": 52,
+              "rate": 0.02
+            },
+            {
+              "over": 104,
+              "rate": 0.025
+            },
+            {
+              "over": 156,
+              "rate": 0.03
+            },
+            {
+              "over": 207,
+              "rate": 0.035
+            },
+            {
+              "over": 259,
+              "rate": 0.04
+            },
+            {
+              "over": 311,
+              "rate": 0.045
+            },
+            {
+              "over": 363,
+              "rate": 0.047
+            }
+          ],
+          "semimonthly": [
+            {
+              "over": 0,
+              "rate": 0
+            },
+            {
+              "over": 56,
+              "rate": 0.02
+            },
+            {
+              "over": 112,
+              "rate": 0.025
+            },
+            {
+              "over": 169,
+              "rate": 0.03
+            },
+            {
+              "over": 225,
+              "rate": 0.035
+            },
+            {
+              "over": 281,
+              "rate": 0.04
+            },
+            {
+              "over": 337,
+              "rate": 0.045
+            },
+            {
+              "over": 393,
+              "rate": 0.047
+            }
+          ],
+          "monthly": [
+            {
+              "over": 0,
+              "rate": 0
+            },
+            {
+              "over": 112,
+              "rate": 0.02
+            },
+            {
+              "over": 225,
+              "rate": 0.025
+            },
+            {
+              "over": 337,
+              "rate": 0.03
+            },
+            {
+              "over": 449,
+              "rate": 0.035
+            },
+            {
+              "over": 562,
+              "rate": 0.04
+            },
+            {
+              "over": 674,
+              "rate": 0.045
+            },
+            {
+              "over": 786,
+              "rate": 0.047
+            }
+          ]
+        }
+      },
+      "noCertificate": "Withhold \"at a single tax rate\". [Form 4282 p. 5]",
+      "supplemental": "Paid with regular wages: formula on the total. Paid separately: 4.7% flat, or add to the regular wages, apply the formula to the total and subtract the tax already withheld. [p. 1] When no tax was withheld from the regular wages only the second method may be used. [Form 4282 p. 5]",
+      "rounding": "Withheld amounts must be rounded to the nearest whole dollar ($32.49 down). [p. 1; Form 4282 p. 3]",
+      "extraNotes": [
+        "Any variation from the formula must be approved in writing by the Director of Revenue. [Form 4282 p. 6]",
+        "The period tables printed on page 2 are rounded; the withholding tables follow the annual one."
+      ]
+    },
+    {
+      "source": "us-mo-formula-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Annual wage = wages of the payroll period x number of payroll periods. [p. 1]",
+        "Missouri taxable income = annual wage - annual standard deduction of the filing status. [p. 1]",
+        "Annual tax: begin at the lowest rate and add the tax of each bracket. In the worked example each filled bracket is rounded to a whole dollar before adding, and the top part is kept to the cent. [p. 1, 2]",
+        "Divide by the number of payroll periods. [p. 1]",
+        "Round to the nearest whole dollar. [p. 1]",
+        "Add line 2 of MO W-4. If line 3 has an amount, withhold only that amount instead of the calculation (unless it is more than the pay available). [p. 2; MO W-4 lines 2, 3; Form 4282 p. 6]"
+      ],
+      "statuses": [
+        "single",
+        "marriedSpouseWorks",
+        "marriedFilingSeparate",
+        "marriedSpouseDoesNotWork",
+        "headOfHousehold"
+      ],
+      "figures": {
+        "standardDeduction": {
+          "single": {
+            "value": 16600,
+            "page": 1
+          },
+          "marriedSpouseWorks": {
+            "value": 16600,
+            "page": 1
+          },
+          "marriedFilingSeparate": {
+            "value": 16600,
+            "page": 1
+          },
+          "marriedSpouseDoesNotWork": {
+            "value": 33200,
+            "page": 1
+          },
+          "headOfHousehold": {
+            "value": 24925,
+            "page": 1
+          }
+        },
+        "payPeriods": {
+          "daily": 260,
+          "weekly": 52,
+          "biweekly": 26,
+          "semimonthly": 24,
+          "monthly": 12,
+          "_page": 1
+        },
+        "supplementalRate": {
+          "value": 0.047,
+          "page": 1
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0,
+            "wholeBracketTax": 0
+          },
+          {
+            "over": 1392,
+            "rate": 0.02,
+            "wholeBracketTax": 28
+          },
+          {
+            "over": 2784,
+            "rate": 0.025,
+            "wholeBracketTax": 35
+          },
+          {
+            "over": 4176,
+            "rate": 0.03,
+            "wholeBracketTax": 42
+          },
+          {
+            "over": 5568,
+            "rate": 0.035,
+            "wholeBracketTax": 49
+          },
+          {
+            "over": 6960,
+            "rate": 0.04,
+            "wholeBracketTax": 56
+          },
+          {
+            "over": 8352,
+            "rate": 0.045,
+            "wholeBracketTax": 63
+          },
+          {
+            "over": 9744,
+            "rate": 0.047
+          }
+        ],
+        "_page": 2,
+        "_note": "Annual taxable income, one table for every status. \"wholeBracketTax\" is the bracket tax rounded to a dollar, as printed in the example on page 2.",
+        "perPeriod": {
+          "daily": [
+            {
+              "over": 0,
+              "rate": 0
+            },
+            {
+              "over": 5,
+              "rate": 0.02
+            },
+            {
+              "over": 11,
+              "rate": 0.025
+            },
+            {
+              "over": 16,
+              "rate": 0.03
+            },
+            {
+              "over": 21,
+              "rate": 0.035
+            },
+            {
+              "over": 27,
+              "rate": 0.04
+            },
+            {
+              "over": 32,
+              "rate": 0.045
+            },
+            {
+              "over": 37,
+              "rate": 0.047
+            }
+          ],
+          "weekly": [
+            {
+              "over": 0,
+              "rate": 0
+            },
+            {
+              "over": 27,
+              "rate": 0.02
+            },
+            {
+              "over": 54,
+              "rate": 0.025
+            },
+            {
+              "over": 80,
+              "rate": 0.03
+            },
+            {
+              "over": 107,
+              "rate": 0.035
+            },
+            {
+              "over": 134,
+              "rate": 0.04
+            },
+            {
+              "over": 161,
+              "rate": 0.045
+            },
+            {
+              "over": 187,
+              "rate": 0.047
+            }
+          ],
+          "biweekly": [
+            {
+              "over": 0,
+              "rate": 0
+            },
+            {
+              "over": 54,
+              "rate": 0.02
+            },
+            {
+              "over": 107,
+              "rate": 0.025
+            },
+            {
+              "over": 161,
+              "rate": 0.03
+            },
+            {
+              "over": 214,
+              "rate": 0.035
+            },
+            {
+              "over": 268,
+              "rate": 0.04
+            },
+            {
+              "over": 321,
+              "rate": 0.045
+            },
+            {
+              "over": 375,
+              "rate": 0.047
+            }
+          ],
+          "semimonthly": [
+            {
+              "over": 0,
+              "rate": 0
+            },
+            {
+              "over": 58,
+              "rate": 0.02
+            },
+            {
+              "over": 116,
+              "rate": 0.025
+            },
+            {
+              "over": 174,
+              "rate": 0.03
+            },
+            {
+              "over": 232,
+              "rate": 0.035
+            },
+            {
+              "over": 290,
+              "rate": 0.04
+            },
+            {
+              "over": 348,
+              "rate": 0.045
+            },
+            {
+              "over": 406,
+              "rate": 0.047
+            }
+          ],
+          "monthly": [
+            {
+              "over": 0,
+              "rate": 0
+            },
+            {
+              "over": 116,
+              "rate": 0.02
+            },
+            {
+              "over": 232,
+              "rate": 0.025
+            },
+            {
+              "over": 348,
+              "rate": 0.03
+            },
+            {
+              "over": 464,
+              "rate": 0.035
+            },
+            {
+              "over": 580,
+              "rate": 0.04
+            },
+            {
+              "over": 696,
+              "rate": 0.045
+            },
+            {
+              "over": 812,
+              "rate": 0.047
+            }
+          ]
+        }
+      },
+      "noCertificate": "Withhold \"at a single tax rate\". [Form 4282 p. 5]",
+      "supplemental": "Paid with regular wages: formula on the total. Paid separately: 4.7% flat, or add to the regular wages, apply the formula to the total and subtract the tax already withheld. [p. 1] When no tax was withheld from the regular wages only the second method may be used. [Form 4282 p. 5]",
+      "rounding": "Withheld amounts must be rounded to the nearest whole dollar ($32.49 down). [p. 1; Form 4282 p. 3]",
+      "extraNotes": [
+        "Any variation from the formula must be approved in writing by the Director of Revenue. [Form 4282 p. 6]",
+        "The period tables printed on page 2 are rounded; the withholding tables follow the annual one."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "MO W-4",
+    "edition": null,
+    "source": "us-mo-mow4",
+    "fields": [
+      {
+        "name": "FilingStatus",
+        "label": "Filing Status: Check the appropriate filling status below (line 1)",
+        "kind": "choice",
+        "values": [
+          "Single or Married Spouse Works or Married Filing Separate",
+          "Married (Spouse does not work)",
+          "Head of Household"
+        ]
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional withholding: amount to be withheld each pay period (line 2)",
+        "kind": "amount"
+      },
+      {
+        "name": "ReducedWithholding",
+        "label": "Reduced withholding: amount to be withheld instead of the standard calculation (line 3)",
+        "kind": "amount"
+      },
+      {
+        "name": "ExemptReason",
+        "label": "Exempt Status: select the reason and indicate EXEMPT on line 4",
+        "kind": "choice",
+        "values": [
+          "Refund of all Missouri tax last year and no liability expected this year",
+          "Military Spouses Residency Relief Act",
+          "Active duty military income"
+        ]
+      }
+    ],
+    "exemptRule": "A new MO W-4 must be completed annually to continue the \"no liability\" exemption; no month or day is given. [MO W-4 line 4]",
+    "notes": "A copy of the form must be sent to the department within 20 days of hiring. [MO W-4, Notice to Employer]"
+  },
+  "residency": {
+    "nonresidents": "All services in Missouri: withhold like a resident. Partly in Missouri: compute the tax on all wages and multiply by Missouri wages / total federal wages, with Form MO W-4A from the employee. All services outside Missouri: none. [Form 4282 p. 4]",
+    "reciprocity": [],
+    "residentCredit": "Resident working in a state with a lower rate: withhold for Missouri the difference between the two states' withholding, unless the employee files Form MO W-4C (then only the Missouri share of the wages). [Form 4282 p. 4]",
+    "convenience": "None stated in the guide. Missouri has no reciprocity agreement with any state. [Form 4282 p. 4]"
+  },
+  "pretax": "\"Wages\" has the same meaning as for federal withholding. No list of deductions. [Form 4282 p. 4]",
+  "returns": {
+    "forms": [
+      "Form MO-941: monthly (when $500 or more a month in at least two of the last 12 months), quarterly ($100 or more in a quarter), or annually. One return per tax period, also with no tax. [Form 4282 p. 6]",
+      "Due the 15th of the next month, except the third month of a quarter: last day of the next month. Quarterly: April 30, July 31, October 31, January 31. Annual: January 31. Dates on weekends move on. [Form 4282 p. 6]",
+      "Quarter-monthly payers pay within three banking days of the 7th, 15th, 22nd and last day of the month. [Form 4282 p. 6]",
+      "Form MO W-3 with the W-2 forms. [Form 4282 p. 2]"
+    ],
+    "w2": "Electronic in the SSA EFW2 layout with 250 or more employees, by January 31 (February 1, 2027 for 2026). Paper filers by the last day of February. [Form 4282 p. 2, 9]"
+  },
+  "check": {
+    "cells": 3534,
+    "matched": 3534,
+    "examples": 6,
+    "matchedExamples": 6,
+    "percentRowBases": 30,
+    "percentRowBasesMatched": 30,
+    "differences": [
+      "None when each filled bracket is rounded to a whole dollar as in the worked example. Without that rounding 70 cells differ by $1.",
+      "without rounding each bracket: 2026 p.4 weekly single 1070-1080: table 33, formula 32.4994",
+      "without rounding each bracket: 2026 p.6 biweekly marriedSpouseDoesNotWork 1900-1915: table 25, formula 24.4974",
+      "without rounding each bracket: 2026 p.7 semimonthly single 1600-1615: table 37, formula 36.4970",
+      "without rounding each bracket: 2026 p.9 monthly single 2700-2730: table 50, formula 49.4940",
+      "without rounding each bracket: 2026 p.9 monthly marriedSpouseDoesNotWork 3120-3150: table 8, formula 8.5067",
+      "without rounding each bracket: 2026 p.10 monthly headOfHousehold 3690-3720: table 65, formula 64.4948",
+      "without rounding each bracket: 2026 p.10 monthly marriedSpouseDoesNotWork 4680-4710: table 80, formula 79.4957",
+      "without rounding each bracket: 2027 p.2 daily headOfHousehold 333-336: table 11, formula 10.4984",
+      "without rounding each bracket: 2027 p.3 weekly single 550-560: table 8, formula 7.4941",
+      "without rounding each bracket: 2027 p.3 weekly headOfHousehold 710-720: table 8, formula 7.4896"
+    ]
+  }
+}

@@ -1,14 +1,18 @@
 @model PayProfileElectionsViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizerFactory LocalizerFactory
 @using OrchardCore.Localization
 @using Microsoft.Extensions.Localization
-@inject Microsoft.Extensions.Localization.IStringLocalizerFactory LocalizerFactory
+
+@{
+    var prefix = Html.NameFor(m => m.NewValues).ToString();
+}
 
 <p class="hint">@T["An election applies from its day on; earlier ones are kept as history."]</p>
 <div class="ocat-wrapper" asp-validation-class-for="NewEffectiveFrom">
     <label asp-for="NewJurisdiction" class="ocat-label">@T["Jurisdiction and day"]</label>
     <div class="ocat-end">
         <div class="d-flex flex-wrap gap-2">
-            <input asp-for="NewJurisdiction" class="form-control text-uppercase w-auto" list="election-jurisdictions" placeholder="US" />
+            <input asp-for="NewJurisdiction" data-election-jurisdiction autocomplete="off" class="form-control text-uppercase w-auto" list="election-jurisdictions" placeholder="US" />
             <datalist id="election-jurisdictions">
                 @foreach (var jurisdiction in Model.Jurisdictions)
                 {
@@ -21,36 +25,16 @@
         <span asp-validation-for="NewValues" class="text-danger"></span>
     </div>
 </div>
-@foreach (var field in Model.Fields)
+@* The fields of the jurisdiction typed; the script replaces them when it changes. *@
+<div data-election-fields>
+    <partial name="_PayProfileElectionFields" model="new PayProfileElectionFieldsEditor(prefix, Model.Fields, Model.NewValues)" />
+</div>
+@foreach (var set in Model.FieldSets)
 {
-    var name = Html.NameFor(m => m.NewValues) + "[" + field.Name + "]";
-    var value = Model.NewValues.GetValueOrDefault(field.Name);
-    var label = LocalizerFactory.Localize(field.Label).Value;
-    var isCheckbox = field.Kind == CrestApps.OrchardCore.Taxation.Services.ElectionFieldKind.Boolean;
-
-    <div class="@(isCheckbox ? "ocat-wrapper" : "ocat-limited-wrapper")">
-        <label class="ocat-label" for="election-@field.Name">@label</label>
-        <div class="@(isCheckbox ? "ocat-end" : "ocat-limited")">
-            @switch (field.Kind)
-            {
-                case CrestApps.OrchardCore.Taxation.Services.ElectionFieldKind.Boolean:
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="election-@field.Name" name="@name" value="true" checked="@(value == "true")" />
-                    </div>
-                    break;
-                case CrestApps.OrchardCore.Taxation.Services.ElectionFieldKind.Choice:
-                    <select class="form-select" id="election-@field.Name" name="@name">
-                        <option value="">@T["Choose…"]</option>
-                        @foreach (var choice in field.Choices)
-                        {
-                            <option value="@choice.Value" selected="@(choice.Value == value)">@LocalizerFactory.Localize(choice.Label).Value</option>
-                        }
-                    </select>
-                    break;
-                default:
-                    <input class="form-control" id="election-@field.Name" name="@name" value="@value" inputmode="@(field.Kind == CrestApps.OrchardCore.Taxation.Services.ElectionFieldKind.Text ? "text" : "decimal")" />
-                    break;
-            }
-        </div>
-    </div>
+    <template data-election-set="@set.Jurisdiction">
+        <h2 class="h6">@(set.DisplayName is null ? set.Jurisdiction : LocalizerFactory.Localize(set.DisplayName).Value)</h2>
+        <partial name="_PayProfileElectionFields" model="new PayProfileElectionFieldsEditor(prefix, set.Fields, Model.KeptValues.GetValueOrDefault(set.Jurisdiction) ?? [])" />
+    </template>
 }
+
+<script asp-src="~/CrestApps.OrchardCore.Payroll/scripts/pay-profile-elections.min.js" debug-src="~/CrestApps.OrchardCore.Payroll/scripts/pay-profile-elections.js" at="Foot"></script>

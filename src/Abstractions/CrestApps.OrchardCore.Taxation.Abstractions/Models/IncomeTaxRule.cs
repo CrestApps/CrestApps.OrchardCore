@@ -45,7 +45,9 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
 
     /// <summary>
     /// Gets or sets the jurisdictions whose people the rule doesn't apply to, such as CA-QC for the Canada Pension Plan
-    /// (Quebec has its own plan).
+    /// (Quebec has its own plan). For a country's tax that isn't by place of work, these are places with a tax of their
+    /// own in its stead: the pay for the work done there isn't taxed once the payer is registered there, such as US-PR
+    /// for the federal income tax.
     /// </summary>
     public List<string> ExceptJurisdictions { get; set; } = [];
 
@@ -121,6 +123,12 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     public string PayerValue { get; set; }
 
     /// <summary>
+    /// Gets or sets the value the agency gives a new payer, such as a new employer's unemployment insurance rate, or
+    /// <see langword="null"/>. It is only shown where payers' values are entered; nothing is ever worked out with it.
+    /// </summary>
+    public decimal? NewPayerValue { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the payer's own rate replaces <see cref="Rate"/>. Kept so rules saved, exported or written in
     /// recipes before <see cref="PayerValue"/> still read: <see langword="true"/> sets <see cref="PayerValue"/> to
     /// <see cref="IncomeTaxPayerValueKinds.Rate"/>. It always reads <see langword="false"/> and is never written.
@@ -172,6 +180,29 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     /// <see langword="null"/> for no limit.
     /// </summary>
     public decimal? YearlyMaximum { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the tax is owed only for some months of a year (a pension plan a person joins
+    /// at 18 and may stop paying): <see cref="YearlyMaximum"/> and <see cref="WageThreshold"/> are then that part of the
+    /// year's, and nothing is taken outside those months. The months come from the <c>ContributionsFrom</c> and
+    /// <c>ContributionsTo</c> dates of the election of <see cref="ElectionsFrom"/> (or of the rule's own jurisdiction); all
+    /// twelve without them.
+    /// </summary>
+    public bool ProratedByMonths { get; set; }
+
+    /// <summary>
+    /// Gets or sets the codes of taxes that count toward <see cref="YearlyMaximum"/> too, each at this rule's rate, because
+    /// the same earnings can't be taxed twice (Quebec's pension plan and the Canada Pension Plan, for a person who moves
+    /// between Quebec and another province in the year).
+    /// </summary>
+    public List<string> MaximumSharedWith { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the codes of the taxes whose income to date is the year's income a <see cref="WageThreshold"/> counts
+    /// for a person who owes the tax for only some months (<see cref="ProratedByMonths"/>): pay from before those months
+    /// isn't part of it.
+    /// </summary>
+    public List<string> ThresholdIncomeOf { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the code of another tax of the same pay this rule is a share of, such as the employer's share of a
@@ -229,6 +260,12 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     public List<string> DeductedTaxCodes { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the codes of other taxes of the same payment, paid by the earner, that a withholding method takes off
+    /// its own tax, such as the wage and salary tax of the Northern Mariana Islands off their income tax.
+    /// </summary>
+    public List<string> CreditedTaxCodes { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the flat rate, as a percent, of supplemental income withheld with the flat method, or
     /// <see langword="null"/> to withhold it with regular income.
     /// </summary>
@@ -247,6 +284,106 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     public decimal? SupplementalExcessThreshold { get; set; }
 
     /// <summary>
+    /// Gets or sets the flat rates, as percents, of kinds of supplemental income that have their own (such as 10.23 for
+    /// California's bonuses and stock options), by the kind of the pay code; other kinds take <see cref="SupplementalRate"/>.
+    /// </summary>
+    public Dictionary<string, decimal> SupplementalRates { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets or sets how supplemental income paid apart from regular pay is withheld on when no flat rate is used.
+    /// </summary>
+    public IncomeTaxSupplementalBasis SupplementalBasis { get; set; }
+
+    /// <summary>
+    /// Gets or sets the income of a calendar year from which a payment is taxed, or <see langword="null"/>: nothing is
+    /// taken while the year's income, this payment included, is under it, and the whole payment that reaches it is taxed
+    /// (backup withholding). Unlike <see cref="WageThreshold"/>, not only the part over it.
+    /// </summary>
+    public decimal? PaymentThreshold { get; set; }
+
+    /// <summary>
+    /// Gets or sets the most tax taken for a week, as New York's and Hawaii's disability contributions limit it, or
+    /// <see langword="null"/>. A pay takes as many weeks as its period has.
+    /// </summary>
+    public decimal? WeeklyMaximum { get; set; }
+
+    /// <summary>
+    /// Gets or sets the amount for each hour worked, for a tax on hours (Oregon's workers' benefit fund, Washington's
+    /// workers' compensation), or <see langword="null"/>.
+    /// </summary>
+    public decimal? HourlyAmount { get; set; }
+
+    /// <summary>
+    /// Gets or sets an amount taken once a calendar quarter, on the last pay of the quarter (New Mexico's workers'
+    /// compensation fee), or <see langword="null"/>.
+    /// </summary>
+    public decimal? QuarterlyAmount { get; set; }
+
+    /// <summary>
+    /// Gets or sets an amount for each week of work, such as a city's service fee, or <see langword="null"/>. A pay takes
+    /// as many weeks as its period has, once however many payments the period has.
+    /// </summary>
+    public decimal? WeeklyAmount { get; set; }
+
+    /// <summary>
+    /// Gets or sets an amount taken once a calendar month, such as a city's occupational tax, on the first pay of the
+    /// month that brings the month's pay to <see cref="MonthlyThreshold"/>.
+    /// </summary>
+    public decimal? MonthlyAmount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the pay of a calendar month from which <see cref="MonthlyAmount"/> is owed, or <see langword="null"/>
+    /// when any pay owes it.
+    /// </summary>
+    public decimal? MonthlyThreshold { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the state a person lives in does when the state they work in withholds from the same wages. On a
+    /// city's rule, it is about the other cities of the same state.
+    /// </summary>
+    public IncomeTaxResidentCredit ResidentCredit { get; set; }
+
+    /// <summary>
+    /// Gets or sets the most of this tax, as a percent of it, that <see cref="IncomeTaxResidentCredit.Difference"/> takes
+    /// off for the tax of the place of work, or <see langword="null"/> for all of it. A Michigan city gives its residents
+    /// credit for another city's tax up to its own rate for nonresidents, which is half of the residents' rate (50).
+    /// </summary>
+    public decimal? ResidentCreditMaximumShare { get; set; }
+
+    /// <summary>
+    /// Gets or sets the fewest people the payer employs for the rule to apply, or <see langword="null"/> for any number.
+    /// </summary>
+    public int? MinimumEmployees { get; set; }
+
+    /// <summary>
+    /// Gets or sets the most people the payer employs for the rule to apply, or <see langword="null"/> for any number.
+    /// </summary>
+    public int? MaximumEmployees { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the program an approved private plan of the payer replaces (such as <c>US-CO-FAMLI</c>):
+    /// the rule doesn't apply while the payer has one. <see langword="null"/> when no plan replaces it.
+    /// </summary>
+    public string Program { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the official document the figures come from, in the source register that ships with the
+    /// rules, or <see langword="null"/>.
+    /// </summary>
+    public string SourceId { get; set; }
+
+    /// <summary>
+    /// Gets or sets where in the document the figures are, such as <c>p. 6</c>.
+    /// </summary>
+    public string SourcePage { get; set; }
+
+    /// <summary>
+    /// Gets or sets how far the shipped figures were compared with official publications. A change made on the site takes
+    /// it back to <see cref="IncomeTaxEvidence.None"/>.
+    /// </summary>
+    public IncomeTaxEvidence Evidence { get; set; }
+
+    /// <summary>
     /// Gets or sets the first day the rule applies (by pay date).
     /// </summary>
     public DateOnly EffectiveFrom { get; set; }
@@ -255,6 +392,13 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     /// Gets or sets the last day the rule applies, or <see langword="null"/>.
     /// </summary>
     public DateOnly? EffectiveTo { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the tax itself ends with the rule: it was repealed, or a tax with another
+    /// code replaces it. Otherwise a rule that ended with no later version is a tax that may still be owed, and a payment
+    /// after it has an <c>IncomeTaxProblem</c>.
+    /// </summary>
+    public bool EndsForGood { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the rule is in use.
@@ -308,7 +452,8 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
 
     /// <summary>
     /// Gets a copy of the rule with the payer's own value in place of the amount <see cref="PayerValue"/> names, for one
-    /// calculation: the rate of a rate rule or the multiplier of a share of another tax.
+    /// calculation: the rate of a rate rule, the amount for an hour or the multiplier of a share of another tax. The part
+    /// of an employee's tax the payer pays itself changes no amount of the rule.
     /// </summary>
     /// <param name="value">The payer's value.</param>
     /// <returns>The copy, or the rule itself when it takes no payer value.</returns>
@@ -316,7 +461,7 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     {
         var kind = IncomeTaxPayerValueKinds.Find(PayerValue);
 
-        if (kind is null)
+        if (kind is null or IncomeTaxPayerValueKinds.PaidShare)
         {
             return this;
         }
@@ -326,6 +471,10 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
         if (kind == IncomeTaxPayerValueKinds.Rate)
         {
             copy.Rate = value;
+        }
+        else if (kind == IncomeTaxPayerValueKinds.HourlyAmount)
+        {
+            copy.HourlyAmount = value;
         }
         else
         {

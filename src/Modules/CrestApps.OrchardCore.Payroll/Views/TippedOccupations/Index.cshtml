@@ -1,0 +1,41 @@
+@model ListCatalogEntryViewModel<CatalogEntryViewModel<TippedOccupation>>
+
+<zone Name="Title">
+    <breadcrumb name="TippedOccupations" title="@T["Tipped occupations"]" />
+</zone>
+
+<p class="text-muted">@T["The Treasury's list of occupations that receive tips. The pay profile offers them, and Forms W-2 and 1099-NEC report the code with a person's tips."]</p>
+
+@* The form is necessary to generate an antiforgery token for delete actions. *@
+<form asp-action="Index" method="post" class="no-multisubmit" data-list-management data-client-side-search="true">
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-12 col-sm">
+                    <div class="input-group">
+                        <input id="search-box" aria-label="@T["Search"]" class="form-control" placeholder="@T["Search"]" type="search" autofocus autocomplete="off" />
+                        <button type="button" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-auto">
+                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add tipped occupation"]</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <admin-list name="TippedOccupations" context="Model.List"
+                show-select-all="false"
+                empty-message="@T["<strong>Nothing here!</strong> No tipped occupation has been added yet. Run the recipe 'United States payroll: the tipped occupations' to put them back."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["Occupation"]" />
+            <admin-list-column name="Details" position="30" title="@T["Details"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+
+    <div id="list-alert" class="alert alert-info my-3 d-none text-center" role="alert">@T["Your search returned no results."]</div>
+</form>
+
+<script asp-name="list-management-ui" at="Foot"></script>

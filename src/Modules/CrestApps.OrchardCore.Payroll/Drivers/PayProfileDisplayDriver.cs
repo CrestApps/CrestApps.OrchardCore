@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Teams.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -38,6 +39,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
     private static readonly LocalizationSource _taxIDSource = LocalizationSource.Create<PayProfileDisplayDriver>("Tax ID");
     private static readonly LocalizationSource _whereTheCostGoesSource = LocalizationSource.Create<PayProfileDisplayDriver>("Where the cost goes");
     private static readonly LocalizationSource _homeAddressSource = LocalizationSource.Create<PayProfileDisplayDriver>("Home address");
+    private static readonly LocalizationSource _stateTaxesSource = LocalizationSource.Create<PayProfileDisplayDriver>("State insurance and programs");
     private static readonly LocalizationSource _taxElectionsSource = LocalizationSource.Create<PayProfileDisplayDriver>("Tax elections");
     private static readonly LocalizationSource _newTaxElectionSource = LocalizationSource.Create<PayProfileDisplayDriver>("New tax election");
     private static readonly LocalizationSource _netPaySource = LocalizationSource.Create<PayProfileDisplayDriver>("Net pay");
@@ -53,7 +55,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
     private readonly IShapeFactory _shapeFactory;
     private readonly IServiceProvider _services;
     private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IncomeTaxElectionOptions _elections;
+    private readonly IncomeTaxElectionOptions _registeredElections;
     private readonly IStringLocalizerFactory _localizerFactory;
     private readonly PayProfileEditTracker _tracker;
     private readonly IClock _clock;
@@ -85,7 +87,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         _shapeFactory = shapeFactory;
         _services = services;
         _httpContextAccessor = httpContextAccessor;
-        _elections = elections.Value;
+        _registeredElections = elections.Value;
         _localizerFactory = localizerFactory;
         _tracker = tracker;
         _clock = clock;
@@ -127,7 +129,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
 
         return Combine(
             await MainAsync(profile, context.IsNew),
-            await AddressAsync(await _addressEditor.BuildAsync(profile.HomeAddress, AddressOptions(profile.HomeAddress?.Country))),
+            await AddressAsync(profile, await _addressEditor.BuildAsync(profile.HomeAddress, AddressOptions(profile.HomeAddress?.Country)), null),
             await ElectionsAsync(profile, new PayProfileElectionsViewModel()),
             await DistributionAsync(profile, null));
     }
@@ -136,7 +138,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
     {
         if (context.GroupId == PayrollConstants.MyPayEditorGroup)
         {
-            var (typedElections, typedRows) = await UpdateElectionsAndDistributionAsync(profile, context);
+            var (typedElections, typedRows) = await UpdateElectionsAndDistributionAsync(profile, context, isOwn: true);
 
             return Combine(
                 await ElectionsAsync(profile, typedElections, PayrollConstants.MyPayEditorGroup),
@@ -157,6 +159,9 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         profile.OvertimeStatus = Enum.TryParse<OvertimeStatus>(model.OvertimeStatus, out var overtime) ? overtime : OvertimeStatus.NonExempt;
         profile.Tipped = model.Tipped;
         profile.BackupWithholding = model.BackupWithholding;
+        profile.WithholdFromFirstPayment = model.WithholdFromFirstPayment;
+        profile.UnemploymentJurisdiction = string.IsNullOrWhiteSpace(model.UnemploymentJurisdiction) ? null : model.UnemploymentJurisdiction;
+        profile.ExemptPrograms = [.. (model.ExemptPrograms ?? []).Where(program => !string.IsNullOrWhiteSpace(program))];
         profile.Status = Enum.TryParse<PayProfileStatus>(model.Status, out var status) ? status : PayProfileStatus.Active;
         profile.LegalName = model.LegalName;
         profile.WorkSiteTeamId = string.IsNullOrEmpty(model.WorkSiteTeamId) ? null : model.WorkSiteTeamId;
@@ -191,9 +196,18 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
 
         address.Address ??= new AddressEditorViewModel();
 
+        foreach (var removed in address.RemovedResidences ?? [])
+        {
+            if (DateOnly.TryParseExact(removed, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+            {
+                profile.Residences = [.. (profile.Residences ?? []).Where(residence => residence.FirstDay != day)];
+            }
+        }
+
         if (!address.Address.HasAnyValue())
         {
             profile.HomeAddress = null;
+            profile.Residences = [];
         }
         else
         {
@@ -201,23 +215,24 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
 
             if (result.IsValid)
             {
-                profile.HomeAddress = result.Address;
+                profile.MoveTo(result.Address, address.MovedOn);
+                address.MovedOn = null;
             }
         }
 
         await _addressEditor.PopulateAsync(address.Address, AddressOptions(address.Address.Country));
 
-        var (elections, typedDistribution) = await UpdateElectionsAndDistributionAsync(profile, context);
+        var (elections, typedDistribution) = await UpdateElectionsAndDistributionAsync(profile, context, isOwn: false);
 
         return Combine(
             await MainAsync(profile, context.IsNew),
-            await AddressAsync(address.Address),
+            await AddressAsync(profile, address.Address, address.MovedOn),
             await ElectionsAsync(profile, elections),
             await DistributionAsync(profile, typedDistribution));
     }
 
     // Reads a new election and the net pay split, shared by the profile page and My Pay. Returns what to show again.
-    private async Task<(PayProfileElectionsViewModel Elections, IList<NetPayRowViewModel> Rows)> UpdateElectionsAndDistributionAsync(EmployeePayProfile profile, UpdateEditorContext context)
+    private async Task<(PayProfileElectionsViewModel Elections, IList<NetPayRowViewModel> Rows)> UpdateElectionsAndDistributionAsync(EmployeePayProfile profile, UpdateEditorContext context, bool isOwn)
     {
         var elections = new PayProfileElectionsViewModel();
 
@@ -228,9 +243,18 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             if (elections.NewEffectiveFrom is { } from)
             {
                 var jurisdiction = elections.NewJurisdiction.Trim().ToUpperInvariant();
-                var fields = _elections.For(jurisdiction)?.Fields ?? [];
+                var fields = (await CertificatesAsync()).For(jurisdiction)?.Fields ?? [];
                 var errors = context.Updater.ModelState.ErrorCount;
-                var values = ReadElectionValues(fields, elections.NewValues, context);
+                var values = ReadElectionValues(fields.Where(field => !isOwn || !field.ByPayer), elections.NewValues, context);
+
+                // What the employer keeps on a certificate isn't the person's to change: their new one has it too.
+                if (isOwn)
+                {
+                    foreach (var (name, value) in ValuesByPayer(profile, jurisdiction, fields))
+                    {
+                        values[name] = value;
+                    }
+                }
 
                 // A value that can't be read keeps the election out, and the typed values on the form.
                 if (context.Updater.ModelState.ErrorCount == errors)
@@ -269,6 +293,53 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         return (elections, distribution.Rows);
     }
 
+    // The values the employer entered on the latest certificate of a jurisdiction.
+    private static Dictionary<string, string> ValuesByPayer(EmployeePayProfile profile, string jurisdiction, IEnumerable<ElectionField> fields)
+    {
+        var latest = profile.ElectionOn(jurisdiction, DateOnly.MaxValue)?.Values;
+
+        return latest is null
+            ? []
+            : fields.Where(field => field.ByPayer && latest.ContainsKey(field.Name)).ToDictionary(field => field.Name, field => latest[field.Name], StringComparer.Ordinal);
+    }
+
+    // The certificates used today, with the fields of jurisdictions that have none.
+    private async Task<IncomeTaxElectionOptions> CertificatesAsync()
+        => _services.GetService<IIncomeTaxCertificateManager>() is { } manager ? await manager.GetElectionsAsync(await TodayAsync()) : _registeredElections;
+
+    // The certificates as the person sees them: without what the employer enters.
+    private static ElectionFieldSet ForThePerson(ElectionFieldSet set)
+        => Only(set, field => !field.ByPayer);
+
+    private static ElectionFieldSet Only(ElectionFieldSet set, Func<ElectionField, bool> keep)
+    {
+        var own = new ElectionFieldSet { Jurisdiction = set.Jurisdiction, DisplayName = set.DisplayName, ExemptionEnds = set.ExemptionEnds };
+
+        foreach (var field in set.Fields.Where(keep))
+        {
+            own.Fields.Add(field);
+        }
+
+        return own;
+    }
+
+    // The certificates of states without an agreement on the site don't ask for a certificate of nonresidence. The one of any
+    // state (US-*) does, since an agreement can be added for it.
+    private async Task<IList<ElectionFieldSet>> WithAgreementsAsync(IList<ElectionFieldSet> sets)
+    {
+        if (_services.GetService<IIncomeTaxReciprocityManager>() is not { } manager || !sets.Any(set => set.Fields.Any(IsCertificate)))
+        {
+            return sets;
+        }
+
+        var states = await manager.GetStatesOfWorkAsync();
+
+        return [.. sets.Select(set => set.Jurisdiction.EndsWith('*') || states.Contains(set.Jurisdiction) ? set : Only(set, field => !IsCertificate(field)))];
+
+        static bool IsCertificate(ElectionField field)
+            => field.Name == IncomeTaxReciprocity.CertificateFieldName;
+    }
+
     // Today in the site's or the user's time zone: the default first day of an election typed in My Pay.
     private async Task<DateOnly> TodayAsync()
         => _services.GetService<ILocalClock>() is { } localClock
@@ -298,6 +369,9 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
                 case ElectionFieldKind.Integer when !string.IsNullOrEmpty(value) && !int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _):
                 case ElectionFieldKind.Amount when !string.IsNullOrEmpty(value) && !decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out _):
                     context?.Updater.ModelState.AddModelError(Prefix + "Elections", nameof(PayProfileElectionsViewModel.NewValues), S["{0} needs a number, with a dot for decimals.", _localizerFactory.Localize(field.Label).Value]);
+                    continue;
+                case ElectionFieldKind.Date when !string.IsNullOrEmpty(value) && !DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _):
+                    context?.Updater.ModelState.AddModelError(Prefix + "Elections", nameof(PayProfileElectionsViewModel.NewValues), S["{0} needs a date.", _localizerFactory.Localize(field.Label).Value]);
                     continue;
                 case ElectionFieldKind.Choice when !string.IsNullOrEmpty(value) && field.Choices.All(choice => choice.Value != value):
                     context?.Updater.ModelState.AddModelError(Prefix + "Elections", nameof(PayProfileElectionsViewModel.NewValues), S["Choose one of the choices of {0}.", _localizerFactory.Localize(field.Label).Value]);
@@ -382,6 +456,8 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             staffOptions = [.. (await _staff.SearchAsync(null, take: 500)).OrderBy(staff => staff.DisplayName, StringComparer.CurrentCultureIgnoreCase).Select(staff => new SelectListItem(staff.DisplayName, staff.ItemId))];
         }
 
+        var (states, programs) = await StateTaxChoicesAsync(profile);
+
         void Populate(PayProfileViewModel model)
         {
             model.IsNew = isNew;
@@ -394,6 +470,11 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             model.OvertimeStatus = profile.OvertimeStatus.ToString();
             model.Tipped = profile.Tipped;
             model.BackupWithholding = profile.BackupWithholding;
+            model.WithholdFromFirstPayment = profile.WithholdFromFirstPayment;
+            model.UnemploymentJurisdiction = profile.UnemploymentJurisdiction;
+            model.ExemptPrograms = [.. profile.ExemptPrograms ?? []];
+            model.UnemploymentStates = states;
+            model.Programs = programs;
             model.Status = profile.Status.ToString();
             model.LegalName = profile.LegalName;
             model.WorkSiteTeamId = profile.WorkSiteTeamId;
@@ -415,7 +496,35 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             Initialize<PayProfileViewModel>("PayProfileTaxId_Edit", Populate)
                 .Location(l => l.Zone("Content", "1").Card(_taxIDSource, "20")),
             Initialize<PayProfileViewModel>("PayProfileAllocation_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(_whereTheCostGoesSource, "30")));
+                .Location(l => l.Zone("Content", "1").Card(_whereTheCostGoesSource, "30")),
+            // Left out by a condition, not by null: combined results can't hold one, and the cards after it would be lost.
+            Initialize<PayProfileViewModel>("PayProfileStateTaxes_Edit", Populate)
+                .RenderWhen(() => Task.FromResult(states.Count > 0 || programs.Count > 0))
+                .Location(l => l.Zone("Content", "4").Card(_stateTaxesSource, "45")));
+    }
+
+    // The states the employer is registered in, for unemployment insurance, and the programs of their rules a person can be
+    // exempt from; with what the profile already has.
+    private async Task<(IList<SelectListItem> States, IList<SelectListItem> Programs)> StateTaxChoicesAsync(EmployeePayProfile profile)
+    {
+        var employer = string.IsNullOrEmpty(profile.EmployerId) ? null : await _employers.FindByIdAsync(profile.EmployerId);
+        var states = (employer?.Registrations ?? [])
+            .Select(registration => registration.Jurisdiction)
+            .Append(profile.UnemploymentJurisdiction)
+            .Where(jurisdiction => jurisdiction?.StartsWith("US-", StringComparison.OrdinalIgnoreCase) == true && jurisdiction.Split('-').Length == 2)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        var names = await StateTaxPrograms.NamesAsync(_services.GetService<IIncomeTaxRuleManager>(), states);
+
+        foreach (var program in profile.ExemptPrograms ?? [])
+        {
+            names.TryAdd(program, program);
+        }
+
+        return (
+            [.. states.Select(state => new SelectListItem(state, state))],
+            [.. names.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => new SelectListItem(pair.Key == pair.Value ? pair.Key : $"{pair.Value} ({pair.Key})", pair.Key))]);
     }
 
     /// <summary>
@@ -453,7 +562,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         return labels;
     }
 
-    private async Task<ShapeResult> AddressAsync(AddressEditorViewModel address)
+    private async Task<ShapeResult> AddressAsync(EmployeePayProfile profile, AddressEditorViewModel address, DateOnly? movedOn)
     {
         var editor = await _shapeFactory.CreateAddressEditorAsync(address, $"{Prefix}Address.{nameof(PayProfileAddressViewModel.Address)}");
 
@@ -461,6 +570,8 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         {
             model.Address = address;
             model.AddressEditor = editor;
+            model.MovedOn = movedOn;
+            model.Residences = [.. (profile.Residences ?? []).OrderByDescending(residence => residence.FirstDay)];
         }).Location(l => l.Zone("Content", "3").Card(_homeAddressSource, "40"));
     }
 
@@ -485,20 +596,47 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        var fieldSet = _elections.For(typed.NewJurisdiction ?? jurisdictions.FirstOrDefault() ?? "*");
-        var labels = _elections.FieldSets.SelectMany(set => set.Fields)
-            .GroupBy(field => field.Name, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => _localizerFactory.Localize(group.First().Label).Value, StringComparer.Ordinal);
+        var isOwn = group is not null;
+        var shown = typed.NewJurisdiction ?? jurisdictions.FirstOrDefault() ?? "*";
+        var certificates = await CertificatesAsync();
+        var fieldSet = certificates.For(shown);
+
+        // What the employer entered stays on a new certificate until they change it there.
+        var kept = isOwn
+            ? []
+            : certificates.FieldSets
+                .Select(set => (set.Jurisdiction, Values: ValuesByPayer(profile, set.Jurisdiction, set.Fields)))
+                .Where(set => set.Values.Count > 0)
+                .GroupBy(set => set.Jurisdiction, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(set => set.Key, set => set.First().Values, StringComparer.OrdinalIgnoreCase);
+
+        if (fieldSet is not null && isOwn)
+        {
+            fieldSet = ForThePerson(fieldSet);
+        }
+
+        var fieldSets = await WithAgreementsAsync(isOwn ? [.. certificates.FieldSets.Select(ForThePerson)] : certificates.FieldSets);
+
+        fieldSet = fieldSet is null ? null : (await WithAgreementsAsync([fieldSet]))[0];
+
+        var today = await TodayAsync();
+        var ending = EndingExemptions(profile, certificates, today);
 
         void Populate(PayProfileElectionsViewModel model)
         {
             model.NewJurisdiction = typed.NewJurisdiction;
             model.NewEffectiveFrom = typed.NewEffectiveFrom;
-            model.NewValues = typed.NewValues ?? new(StringComparer.Ordinal);
-            model.History = [.. profile.Elections.OrderBy(election => election.Jurisdiction).ThenByDescending(election => election.EffectiveFrom).ThenByDescending(election => election.EnteredUtc)];
+            model.NewValues = typed.NewValues is { Count: > 0 } values ? values : kept.GetValueOrDefault(shown) ?? new(StringComparer.Ordinal);
+            model.KeptValues = kept;
+            model.History = [.. profile.Elections
+                .OrderBy(election => election.Jurisdiction)
+                .ThenByDescending(election => election.EffectiveFrom)
+                .ThenByDescending(election => election.EnteredUtc)
+                .Select(election => new PayProfileElectionRow(election, ElectionText(election, certificates)))];
             model.Jurisdictions = jurisdictions;
             model.Fields = fieldSet?.Fields ?? [];
-            model.FieldLabels = labels;
+            model.FieldSets = fieldSets;
+            model.EndingExemptions = ending;
         }
 
         var history = Initialize<PayProfileElectionsViewModel>("PayProfileElections_Edit", Populate)
@@ -510,6 +648,46 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
 
         return group is null ? Combine(history, added) : Combine(history.OnGroup(group), added.OnGroup(group));
     }
+
+    // What an election says, in the words of its own jurisdiction's certificate: states name the same field differently.
+    private string ElectionText(TaxElection election, IncomeTaxElectionOptions certificates)
+    {
+        var fields = certificates.For(election.Jurisdiction)?.Fields ?? [];
+
+        return string.Join(" · ", election.Values.Select(value =>
+        {
+            var field = fields.FirstOrDefault(field => string.Equals(field.Name, value.Key, StringComparison.Ordinal));
+            var choice = field?.Choices.FirstOrDefault(choice => string.Equals(choice.Value, value.Value, StringComparison.Ordinal)).Label;
+            var text = value.Value switch
+            {
+                "true" => S["Yes"].Value,
+                "false" => S["No"].Value,
+                _ => choice is null ? value.Value : _localizerFactory.Localize(choice).Value,
+            };
+
+            return $"{(field is null ? value.Key : _localizerFactory.Localize(field.Label).Value)}: {text}";
+        }));
+    }
+
+    /// <summary>
+    /// Finds the claims to be exempt that lapse: the election in effect claims it, and its last day is this year or past.
+    /// From January 1 there are about six weeks to ask the person for a new form.
+    /// </summary>
+    /// <param name="profile">The profile.</param>
+    /// <param name="elections">The certificates, for the day a claim ends.</param>
+    /// <param name="today">Today.</param>
+    /// <returns>The claims, by jurisdiction.</returns>
+    internal static IList<(string Jurisdiction, DateOnly LastDay, bool Ended)> EndingExemptions(EmployeePayProfile profile, IncomeTaxElectionOptions elections, DateOnly today)
+        => [.. (profile.Elections ?? [])
+            .Select(election => election.Jurisdiction)
+            .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.Ordinal)
+            .Select(jurisdiction => (Jurisdiction: jurisdiction, Election: profile.ElectionOn(jurisdiction, today)))
+            .Where(item => item.Election?.Values?.GetValueOrDefault("Exempt") == "true")
+            .Select(item => (item.Jurisdiction, LastDay: elections.For(item.Jurisdiction)?.ExemptionEndsOn(item.Election.EffectiveFrom)))
+            .Where(item => item.LastDay is { } last && last.Year <= today.Year)
+            .Select(item => (item.Jurisdiction, item.LastDay.Value, item.LastDay < today))];
 
     private async Task<ShapeResult> DistributionAsync(EmployeePayProfile profile, IList<NetPayRowViewModel> typed)
     {

@@ -1,0 +1,168 @@
+{
+  "jurisdiction": "US-MI",
+  "status": "partial",
+  "gaps": [
+    "Michigan doesn't publish the 446 guide for 2027. The 2027 rule takes the year's rate and exemption from Treasury's page 'Withholding Tax Information by Calendar Year', and the method from the 2026 guide.",
+    "The 446 guide prints no tables and no worked example, so the rule is compared with nothing but its own text.",
+    "Form MI-W4 itself was not read; its lines are known from the guide.",
+    "The guide has no list of pretax deductions; fringe benefits follow the federal guidelines."
+  ],
+  "sources": [
+    {
+      "id": "us-mi-446-2026",
+      "agency": "Michigan Department of Treasury",
+      "title": "2026 Michigan Income Tax Withholding Guide",
+      "edition": "446 (Rev. 02-26)",
+      "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/SUW/TY2026/446_Withholding-Guide_2026.pdf",
+      "sha256": "5cfe50e6842338649de7f97027f39659d830bb87e64e0c5834cf8e61b3a91b04",
+      "fetched": "2027-01-01",
+      "pages": 5,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mi-calendar-year-2027",
+      "agency": "Michigan Department of Treasury",
+      "title": "Withholding Tax Information by Calendar Year",
+      "edition": "2027",
+      "url": "https://www.michigan.gov/taxes/business-taxes/withholding/calendar-year-tax-information",
+      "sha256": "b48846f279028a6cbd248403c963e50e453f20cd523125046bf7e0bc71527d96",
+      "fetched": "2027-01-01",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read from a screenshot of the page, whose hash this is, because the page refuses automated requests (HTTP 403)."
+    }
+  ],
+  "addressesNotRead": [
+    "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/All-Years/MIW4.pdf"
+  ],
+  "confirmedByOtherStates": [
+    "Reciprocity between Michigan and Illinois: US-IL/facts.json (Publication 130 p. 6)",
+    "Reciprocity between Michigan and Indiana: US-IN/facts.json (Bulletin #33 p. 1)"
+  ],
+  "incomeTax": [
+    {
+      "source": "us-mi-446-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "The personal exemption x the exemptions on Form MI-W4 [p. 4]",
+        "Compensation less that amount, over the pay periods [p. 2]",
+        "x 4.25% [p. 2]"
+      ],
+      "statuses": [],
+      "figures": {
+        "rate": {
+          "value": 0.0425,
+          "page": 1
+        },
+        "exemption": {
+          "value": 5900,
+          "page": 1
+        }
+      },
+      "brackets": null,
+      "noCertificate": "Zero exemptions. The federal Form W-4 can't be used in its place [p. 4]",
+      "supplemental": "4.25% of a bonus or other payment made separately from regular pay, without any exemption [p. 2]",
+      "rounding": "None stated"
+    },
+    {
+      "source": "us-mi-calendar-year-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "steps": [
+        "The personal exemption x the exemptions on Form MI-W4 [2026 guide, p. 4]",
+        "Compensation less that amount, over the pay periods [2026 guide, p. 2]",
+        "x 4.25% [2026 guide, p. 2]"
+      ],
+      "statuses": [],
+      "figures": {
+        "rate": {
+          "value": 0.0425,
+          "page": 1
+        },
+        "exemption": {
+          "value": 6100,
+          "page": 1
+        }
+      },
+      "brackets": null,
+      "noCertificate": "Zero exemptions. The federal Form W-4 can't be used in its place [2026 guide, p. 4]",
+      "supplemental": "4.25% of a bonus or other payment made separately from regular pay, without any exemption [2026 guide, p. 2]",
+      "rounding": "None stated"
+    }
+  ],
+  "certificate": {
+    "form": "MI-W4",
+    "edition": null,
+    "source": "us-mi-446-2026",
+    "fields": [
+      {
+        "name": "Exemptions",
+        "label": "Number of personal and dependent exemptions",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional amount withheld from each pay",
+        "kind": "amount"
+      },
+      {
+        "name": "Exempt",
+        "label": "Exempt from withholding, for a reason the form names",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": "The employer sends Treasury a copy of a form that claims ten or more exemptions, or exempt compensation [p. 4]"
+  },
+  "residency": {
+    "nonresidents": "Withhold on all compensation for work done in Michigan, unless a reciprocal agreement covers it [p. 4]",
+    "reciprocity": [
+      {
+        "state": "US-IL",
+        "certificate": "The employer's own form or a letter with the employee's legal address, signed and dated",
+        "page": 4
+      },
+      {
+        "state": "US-IN",
+        "certificate": "The employer's own form or a letter with the employee's legal address, signed and dated",
+        "page": 4
+      },
+      {
+        "state": "US-KY",
+        "certificate": "The employer's own form or a letter with the employee's legal address, signed and dated",
+        "page": 4
+      },
+      {
+        "state": "US-MN",
+        "certificate": "The employer's own form or a letter with the employee's legal address, signed and dated",
+        "page": 4
+      },
+      {
+        "state": "US-OH",
+        "certificate": "The employer's own form or a letter with the employee's legal address, signed and dated",
+        "page": 4
+      },
+      {
+        "state": "US-WI",
+        "certificate": "The employer's own form or a letter with the employee's legal address, signed and dated",
+        "page": 4
+      }
+    ],
+    "residentCredit": "An employer in Michigan withholds Michigan income tax for a resident's temporary work in another state; no credit is described [p. 1]",
+    "convenience": null
+  },
+  "pretax": "Fringe benefits follow the federal guidelines of Publication 15 [p. 2]",
+  "returns": {
+    "annual": "Form 5081; for an employer that stops, by February 28 of the next year [p. 5]",
+    "w2": "By January 31, direct to Treasury, electronically in the federal EFW2 layout for 10 or more forms [pp. 3-4]"
+  },
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": []
+  }
+}

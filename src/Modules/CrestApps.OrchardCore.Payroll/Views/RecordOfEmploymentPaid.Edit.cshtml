@@ -1,0 +1,34 @@
+@model RecordOfEmploymentViewModel
+@using CrestApps.OrchardCore.Payroll.Core.Canada
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="VacationPay">
+    <label asp-for="VacationPay" class="ocat-label">@T["Vacation pay"]</label>
+    <div class="ocat-limited">
+        <input asp-for="VacationPay" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="VacationPay" class="text-danger"></span>
+        <span class="hint">@T["Paid out because the person left. It is also in the earnings of the final pay period."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="OtherMoney">
+    <label asp-for="OtherMoney" class="ocat-label">@T["Other money"]</label>
+    <div class="ocat-limited">
+        <input asp-for="OtherMoney" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="OtherMoney" class="text-danger"></span>
+        <span class="hint">@T["Such as severance pay or pay in lieu of notice."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Comments" class="ocat-label">@T["Comments"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Comments" class="form-control" rows="2" maxlength="160"></textarea>
+        <span class="hint">@T["Only for what the rest of the record can't say."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="French" type="checkbox" class="form-check-input" />
+            <label asp-for="French" class="form-check-label">@T["Issue in French"]</label>
+        </div>
+    </div>
+</div>

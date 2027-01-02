@@ -89,7 +89,17 @@ internal sealed class PayProfilesRecipeStep : NamedRecipeStepHandler
             profile.WorkerType = incoming.WorkerType;
             profile.OvertimeStatus = incoming.OvertimeStatus;
             profile.Tipped = incoming.Tipped;
+            profile.TippedOccupationCodes = incoming.TippedOccupationCodes ?? [];
+            profile.ExemptFromFederalOvertime = incoming.ExemptFromFederalOvertime;
+            profile.FarmWorker = incoming.FarmWorker;
+            profile.OccupationCode = incoming.OccupationCode;
+            profile.WorkAreaCode = incoming.WorkAreaCode;
+            profile.Gender = incoming.Gender;
             profile.BackupWithholding = incoming.BackupWithholding;
+            profile.WithholdFromFirstPayment = incoming.WithholdFromFirstPayment;
+            profile.Residences = incoming.Residences ?? [];
+            profile.UnemploymentJurisdiction = incoming.UnemploymentJurisdiction;
+            profile.ExemptPrograms = incoming.ExemptPrograms ?? [];
             profile.Status = incoming.Status;
             profile.LegalName = incoming.LegalName;
             profile.HomeAddress = incoming.HomeAddress;
@@ -105,6 +115,11 @@ internal sealed class PayProfilesRecipeStep : NamedRecipeStepHandler
             profile.Distribution = incoming.Distribution ?? [];
             profile.DefaultAllocation = incoming.DefaultAllocation ?? new PayInputAllocation();
             profile.RetroPayFrom = incoming.RetroPayFrom;
+
+            // What was marked here stays: the file only adds the hires this site knows nothing of.
+            var marked = (profile.NewHireReports ?? []).Select(report => report.HiredOn).ToHashSet();
+
+            profile.NewHireReports = [.. profile.NewHireReports ?? [], .. (incoming.NewHireReports ?? []).Where(report => !marked.Contains(report.HiredOn))];
 
             if (taxId is not null)
             {

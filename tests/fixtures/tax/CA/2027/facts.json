@@ -1,0 +1,1035 @@
+{
+  "taxYear": 2027,
+  "checked": "2026-12-31",
+  "status": "complete",
+  "note": "Read twice: T4127 as a page and as the CSV files of its tables, TP-1015.F with the parameters of the Ministère des Finances and Retraite Québec's key data. Each constant is within a dollar of the exact one its thresholds and rates give, as the agencies round them.",
+  "sources": [
+    {
+      "id": "ca-t4127-124",
+      "agency": "Canada Revenue Agency",
+      "title": "T4127 Payroll Deductions Formulas",
+      "edition": "124th edition, effective January 1, 2027, as republished on 2026-11-30",
+      "url": "https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/t4127-payroll-deductions-formulas/t4127-jan/t4127-jan-payroll-deductions-formulas-computer-programs.html",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "fetched": "2026-12-31",
+      "note": "The site closes the connection of a plain download, so there is no SHA-256: the page and the CSV files of its tables 8.1 to 8.8 were read separately with a web reader and gave the same figures. The claim code files gave the same basic amounts for the federal tax, Ontario and Nova Scotia."
+    },
+    {
+      "id": "ca-tp1015f-2027-01",
+      "agency": "Revenu Québec",
+      "title": "TP-1015.F-V Formulas to Calculate Source Deductions and Contributions",
+      "edition": "2027-01",
+      "url": "https://www.revenuquebec.ca/documents/en/formulaires/tp/TP-1015.F-V%282027-01%29.pdf",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "fetched": "2026-12-31",
+      "pages": 53,
+      "sha256": "8f60a0236bcc9c7dce356537177a2101aaa25df76636b86bb25b7f9708d85a1f"
+    },
+    {
+      "id": "ca-pdoc-2027",
+      "agency": "Canada Revenue Agency",
+      "title": "Payroll Deductions Online Calculator (PDOC)",
+      "edition": "January 1, 2027 edition, version 2026-12-03",
+      "url": "https://apps.cra-arc.gc.ca/ebci/rhpd/",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "fetched": "2026-12-31",
+      "note": "Its results for each case of pdoc.json are what the tests compare with. It works out no Quebec income tax and no QPIP."
+    },
+    {
+      "id": "qc-finances-2027",
+      "agency": "Ministère des Finances du Québec",
+      "title": "Parameters of the Personal Income Tax System for 2027 (Ministère des Finances du Québec)",
+      "edition": "December 2026",
+      "url": "https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/parametres/AUTEN_IncomeTax2027.pdf",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "pages": 18,
+      "sha256": "fd0f61e32f4dc4861857b6c9fb4e38443047cf45d018a1f131cca022640fb6df",
+      "fetched": "2026-12-30",
+      "note": "States the indexing rate, bracket limits, personal amounts, credit thresholds and the income limits of the 1% individual contribution. Does not state the tax rates of the brackets, the credit rate, or withholding formulas."
+    },
+    {
+      "id": "retraite-quebec-2027",
+      "agency": "Retraite Québec",
+      "title": "Communiqué-retraite, volume 50, numéro 1: QPP rates and maximums for 2027 (Retraite Québec)",
+      "edition": "Volume 50, number 1, December 2026 (French)",
+      "url": "https://www.retraitequebec.gouv.qc.ca/sites/default/files/221c5749/communique-retraite-taux-2027.pdf",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "pages": 5,
+      "sha256": "709c4705b029fcf1ad4813e338ec54d3e9858043a8c83ffcaa43b14ff4fc1869",
+      "fetched": "2026-12-30",
+      "note": "States the maximum pensionable earnings, the exemption and the employee rate (5.3% and 1.0%). Does not state the second additional limit or maximum contributions. The rest is about public sector pension plans."
+    },
+    {
+      "id": "retraite-quebec-key-data-2027",
+      "agency": "Retraite Québec",
+      "title": "2027 Benefit Amounts and Key Data",
+      "edition": "2027 web page",
+      "url": "https://www.retraitequebec.gouv.qc.ca/en/benefits-amounts-key-data",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "pages": 1,
+      "sha256": "d65cfc68a0303817455596564eedac160a2efc95faa4bf8c3589aad4ef5441b7",
+      "fetched": "2026-12-30",
+      "note": "The exemption, both earnings limits, the total rates of the three parts and the maximum contributions of workers, employers and self-employed persons."
+    }
+  ],
+  "brackets": {
+    "Canada federal": {
+      "source": "ca-t4127-124",
+      "where": "table 8.1",
+      "thresholds": [
+        0,
+        60044,
+        120088,
+        186157,
+        265203
+      ],
+      "rates": [
+        0.14,
+        0.205,
+        0.26,
+        0.29,
+        0.33
+      ],
+      "constants": [
+        0,
+        3903,
+        10508,
+        16092,
+        26701
+      ]
+    },
+    "Alberta": {
+      "source": "ca-t4127-124",
+      "where": "table 8.1",
+      "thresholds": [
+        0,
+        62424,
+        157344,
+        188813,
+        251750,
+        377625
+      ],
+      "rates": [
+        0.08,
+        0.1,
+        0.12,
+        0.13,
+        0.14,
+        0.15
+      ],
+      "constants": [
+        0,
+        1248,
+        4395,
+        6283,
+        8801,
+        12577
+      ]
+    },
+    "British Columbia": {
+      "source": "ca-t4127-124",
+      "where": "table 8.1",
+      "thresholds": [
+        0,
+        50363,
+        100728,
+        115648,
+        140430,
+        190405,
+        265545
+      ],
+      "rates": [
+        0.056,
+        0.077,
+        0.105,
+        0.1229,
+        0.147,
+        0.168,
+        0.205
+      ],
+      "constants": [
+        0,
+        1058,
+        3878,
+        5948,
+        9332,
+        13331,
+        23156
+      ]
+    },
+    "Manitoba": {
+      "source": "ca-t4127-124",
+      "where": "table 8.1",
+      "thresholds": [
+        0,
+        47000,
+        100000
+      ],
+      "rates": [
+        0.108,
+        0.1275,
+        0.174
+      ],
+      "constants": [
+        0,
+        917,
+        5567
+      ]
+    },
+    "New Brunswick": {
+      "source": "ca-t4127-124",
+      "where": "table 8.1",
+      "thresholds": [
+        0,
+        53693,
+        107388,
+        198902
+      ],
+      "rates": [
+        0.094,
+        0.14,
+        0.16,
+        0.195
+      ],
+      "constants": [
+        0,
+        2470,
+        4618,
+        11579
+      ]
+    },
+    "Newfoundland": {
+      "source": "ca-t4127-124",
+      "where": "table 8.1",
+      "thresholds": [
+        0,
+        46152,
+        92303,
+        164792,
+        230710,
+        294734,
+        589469,
+        1178938
+      ],
+      "rates": [
+        0.087,
+        0.145,
+        0.158,
+        0.178,
+        0.198,
+        0.208,
+        0.213,
+        0.218
+      ],
+      "constants": [
+        0,
+        2677,
+        3877,
+        7173,
+        11787,
+        14734,
+        17681,
+        23576
+      ]
+    },
+    "Nova Scotia": {
+      "source": "ca-t4127-124",
+      "where": "table 8.1",
+      "thresholds": [
+        0,
+        32080,
+        64160,
+        100827,
+        162624
+      ],
+      "rates": [
+        0.0879,
+        0.1495,
+        0.1667,
+        0.175,
+        0.21
+      ],
+      "constants": [
+        0,
+        1976,
+        3080,
+        3917,
+        9608
+      ]
+    },
+    "Northwest": {
+      "source": "ca-t4127-124",
+      "where": "table 8.1",
+      "thresholds": [
+        0,
+        54381,
+        108765,
+        176827
+      ],
+      "rates": [
+        0.059,
+        0.086,
+        0.122,
+        0.1405
+      ],
+      "constants": [
+        0,
+        1468,
+        5384,
+        8655
+      ]
+    },
+    "Nunavut": {
+      "source": "ca-t4127-124",
+      "where": "table 8.1",
+      "thresholds": [
+        0,
+        57252,
+        114503,
+        186156
+      ],
+      "rates": [
+        0.04,
+        0.07,
+        0.09,
+        0.115
+      ],
+      "constants": [
+        0,
+        1718,
+        4008,
+        8662
+      ]
+    },
+    "Ontario": {
+      "source": "ca-t4127-124",
+      "where": "table 8.1",
+      "thresholds": [
+        0,
+        55023,
+        110049,
+        150000,
+        220000
+      ],
+      "rates": [
+        0.0505,
+        0.0915,
+        0.1116,
+        0.1216,
+        0.1316
+      ],
+      "constants": [
+        0,
+        2256,
+        4468,
+        5968,
+        8168
+      ]
+    },
+    "Prince Edward": {
+      "source": "ca-t4127-124",
+      "where": "table 8.1",
+      "thresholds": [
+        0,
+        33928,
+        65820,
+        106890,
+        142520,
+        200000
+      ],
+      "rates": [
+        0.095,
+        0.1347,
+        0.166,
+        0.1762,
+        0.19,
+        0.2
+      ],
+      "constants": [
+        0,
+        1347,
+        3407,
+        4497,
+        6464,
+        8464
+      ]
+    },
+    "Saskatchewan": {
+      "source": "ca-t4127-124",
+      "where": "table 8.1",
+      "thresholds": [
+        0,
+        55950,
+        159856
+      ],
+      "rates": [
+        0.105,
+        0.125,
+        0.145
+      ],
+      "constants": [
+        0,
+        1119,
+        4316
+      ]
+    },
+    "Yukon": {
+      "source": "ca-t4127-124",
+      "where": "table 8.1",
+      "thresholds": [
+        0,
+        60044,
+        120088,
+        186157,
+        500000
+      ],
+      "rates": [
+        0.064,
+        0.09,
+        0.109,
+        0.128,
+        0.15
+      ],
+      "constants": [
+        0,
+        1561,
+        3843,
+        7380,
+        18380
+      ]
+    },
+    "Quebec": {
+      "source": "ca-tp1015f-2027-01",
+      "where": "page 5",
+      "thresholds": [
+        0,
+        56055,
+        112105,
+        136410
+      ],
+      "rates": [
+        0.14,
+        0.19,
+        0.24,
+        0.2575
+      ],
+      "constants": [
+        0,
+        2802,
+        8408,
+        10795
+      ]
+    }
+  },
+  "contributions": {
+    "CA-CPP": {
+      "Rate": 5.75,
+      "YearlyExemption": 3500,
+      "YearlyMaximum": 4209
+    },
+    "CA-CPP-ER": {
+      "ShareMultiplier": 1,
+      "YearlyMaximum": 4209
+    },
+    "CA-CPP2": {
+      "Rate": 4,
+      "WageThreshold": 76700,
+      "YearlyMaximum": 428
+    },
+    "CA-CPP2-ER": {
+      "ShareMultiplier": 1,
+      "YearlyMaximum": 428
+    },
+    "CA-EI": {
+      "Rate": 1.64,
+      "YearlyMaximum": 1161.12
+    },
+    "CA-EI-ER": {
+      "ShareMultiplier": 1.4,
+      "YearlyMaximum": 1625.57
+    },
+    "CA-EI-QC": {
+      "Rate": 1.29,
+      "YearlyMaximum": 913.32
+    },
+    "CA-EI-QC-ER": {
+      "ShareMultiplier": 1.4,
+      "YearlyMaximum": 1278.65
+    },
+    "CA-QC-QPP": {
+      "Rate": 6.3,
+      "YearlyExemption": 3500,
+      "YearlyMaximum": 4611.6
+    },
+    "CA-QC-QPP-ER": {
+      "ShareMultiplier": 1,
+      "YearlyMaximum": 4611.6
+    },
+    "CA-QC-QPP2": {
+      "Rate": 4,
+      "WageThreshold": 76700,
+      "YearlyMaximum": 428
+    },
+    "CA-QC-QPP2-ER": {
+      "ShareMultiplier": 1,
+      "YearlyMaximum": 428
+    },
+    "CA-QC-QPIP": {
+      "Rate": 0.43,
+      "YearlyMaximum": 455.8
+    },
+    "CA-QC-QPIP-ER": {
+      "ShareMultiplier": 1.4,
+      "YearlyMaximum": 638.12
+    },
+    "CA-QC-HSF": {
+      "Rate": 1.65
+    }
+  },
+  "parameters": {
+    "CA-FIT": {
+      "CppRate": 0.0575,
+      "CppBaseRate": 0.0475,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "CppBaseMaximum": 3477,
+      "EiMaximum": 1161.12,
+      "LumpSumThreshold": 5000,
+      "PensionExemption": 3500,
+      "SecondPensionRate": 0.04,
+      "SecondPensionMaximum": 428,
+      "EiRate": 0.0164,
+      "BasicAmount": 16879,
+      "BasicAmountMinimum": 15214,
+      "BasicAmountReductionStart": 186157,
+      "BasicAmountReductionEnd": 265203,
+      "CanadaEmploymentAmount": 1540,
+      "QppBaseMaximum": 3879.6,
+      "EiQuebecMaximum": 913.32,
+      "QpipMaximum": 455.8,
+      "QuebecAbatement": 0.165,
+      "LumpSumRate": 0.1,
+      "EiQuebecRate": 0.0129,
+      "QpipRate": 0.0043
+    },
+    "CA-QC-PIT": {
+      "BasicAmount": 19549,
+      "WorkerDeductionRate": 0.06,
+      "WorkerDeductionMaximum": 1495,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "LumpSumThreshold": 19549,
+      "LumpSumRate": 0.07
+    },
+    "CA-AB-PIT": {
+      "CppRate": 0.0575,
+      "CppBaseRate": 0.0475,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "CppBaseMaximum": 3477,
+      "EiMaximum": 1161.12,
+      "LumpSumThreshold": 5000,
+      "PensionExemption": 3500,
+      "SecondPensionRate": 0.04,
+      "SecondPensionMaximum": 428,
+      "EiRate": 0.0164,
+      "BasicAmount": 23225,
+      "LumpSumRate": 0.05,
+      "SupplementalCreditThreshold": 4993.92,
+      "SupplementalCreditRate": 0.25
+    },
+    "CA-BC-PIT": {
+      "CppRate": 0.0575,
+      "CppBaseRate": 0.0475,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "CppBaseMaximum": 3477,
+      "EiMaximum": 1161.12,
+      "LumpSumThreshold": 5000,
+      "PensionExemption": 3500,
+      "SecondPensionRate": 0.04,
+      "SecondPensionMaximum": 428,
+      "EiRate": 0.0164,
+      "BasicAmount": 13216,
+      "LumpSumRate": 0.05,
+      "IncomeTaxReductionAmount": 690,
+      "IncomeTaxReductionThreshold": 25570,
+      "IncomeTaxReductionRate": 0.0356
+    },
+    "CA-NB-PIT": {
+      "CppRate": 0.0575,
+      "CppBaseRate": 0.0475,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "CppBaseMaximum": 3477,
+      "EiMaximum": 1161.12,
+      "LumpSumThreshold": 5000,
+      "PensionExemption": 3500,
+      "SecondPensionRate": 0.04,
+      "SecondPensionMaximum": 428,
+      "EiRate": 0.0164,
+      "BasicAmount": 14019,
+      "LumpSumRate": 0.05
+    },
+    "CA-NL-PIT": {
+      "CppRate": 0.0575,
+      "CppBaseRate": 0.0475,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "CppBaseMaximum": 3477,
+      "EiMaximum": 1161.12,
+      "LumpSumThreshold": 5000,
+      "PensionExemption": 3500,
+      "SecondPensionRate": 0.04,
+      "SecondPensionMaximum": 428,
+      "EiRate": 0.0164,
+      "BasicAmount": 15495,
+      "LumpSumRate": 0.05
+    },
+    "CA-NS-PIT": {
+      "CppRate": 0.0575,
+      "CppBaseRate": 0.0475,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "CppBaseMaximum": 3477,
+      "EiMaximum": 1161.12,
+      "LumpSumThreshold": 5000,
+      "PensionExemption": 3500,
+      "SecondPensionRate": 0.04,
+      "SecondPensionMaximum": 428,
+      "EiRate": 0.0164,
+      "BasicAmount": 12350,
+      "LumpSumRate": 0.05
+    },
+    "CA-NT-PIT": {
+      "CppRate": 0.0575,
+      "CppBaseRate": 0.0475,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "CppBaseMaximum": 3477,
+      "EiMaximum": 1161.12,
+      "LumpSumThreshold": 5000,
+      "PensionExemption": 3500,
+      "SecondPensionRate": 0.04,
+      "SecondPensionMaximum": 428,
+      "EiRate": 0.0164,
+      "BasicAmount": 18672,
+      "LumpSumRate": 0.05
+    },
+    "CA-NU-PIT": {
+      "CppRate": 0.0575,
+      "CppBaseRate": 0.0475,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "CppBaseMaximum": 3477,
+      "EiMaximum": 1161.12,
+      "LumpSumThreshold": 5000,
+      "PensionExemption": 3500,
+      "SecondPensionRate": 0.04,
+      "SecondPensionMaximum": 428,
+      "EiRate": 0.0164,
+      "BasicAmount": 20170,
+      "LumpSumRate": 0.05
+    },
+    "CA-ON-PIT": {
+      "CppRate": 0.0575,
+      "CppBaseRate": 0.0475,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "CppBaseMaximum": 3477,
+      "EiMaximum": 1161.12,
+      "LumpSumThreshold": 5000,
+      "PensionExemption": 3500,
+      "SecondPensionRate": 0.04,
+      "SecondPensionMaximum": 428,
+      "EiRate": 0.0164,
+      "BasicAmount": 13261,
+      "LumpSumRate": 0.05,
+      "SurtaxThreshold1": 5940,
+      "SurtaxRate1": 0.2,
+      "SurtaxThreshold2": 7603,
+      "SurtaxRate2": 0.36,
+      "DependantTaxReductionBase": 306,
+      "DependantTaxReductionPerDependant": 566
+    },
+    "CA-PE-PIT": {
+      "CppRate": 0.0575,
+      "CppBaseRate": 0.0475,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "CppBaseMaximum": 3477,
+      "EiMaximum": 1161.12,
+      "LumpSumThreshold": 5000,
+      "PensionExemption": 3500,
+      "SecondPensionRate": 0.04,
+      "SecondPensionMaximum": 428,
+      "EiRate": 0.0164,
+      "BasicAmount": 15000,
+      "LumpSumRate": 0.05
+    },
+    "CA-SK-PIT": {
+      "CppRate": 0.0575,
+      "CppBaseRate": 0.0475,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "CppBaseMaximum": 3477,
+      "EiMaximum": 1161.12,
+      "LumpSumThreshold": 5000,
+      "PensionExemption": 3500,
+      "SecondPensionRate": 0.04,
+      "SecondPensionMaximum": 428,
+      "EiRate": 0.0164,
+      "BasicAmount": 21411,
+      "LumpSumRate": 0.05
+    },
+    "CA-MB-PIT": {
+      "CppRate": 0.0575,
+      "CppBaseRate": 0.0475,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "CppBaseMaximum": 3477,
+      "EiMaximum": 1161.12,
+      "LumpSumThreshold": 5000,
+      "PensionExemption": 3500,
+      "SecondPensionRate": 0.04,
+      "SecondPensionMaximum": 428,
+      "EiRate": 0.0164,
+      "LumpSumRate": 0.05,
+      "BasicAmount": 15780,
+      "BasicAmountMinimum": 0,
+      "BasicAmountReductionStart": 200000,
+      "BasicAmountReductionEnd": 400000
+    },
+    "CA-YT-PIT": {
+      "CppRate": 0.0575,
+      "CppBaseRate": 0.0475,
+      "QppRate": 0.063,
+      "QppBaseRate": 0.053,
+      "CppBaseMaximum": 3477,
+      "EiMaximum": 1161.12,
+      "LumpSumThreshold": 5000,
+      "PensionExemption": 3500,
+      "SecondPensionRate": 0.04,
+      "SecondPensionMaximum": 428,
+      "EiRate": 0.0164,
+      "LumpSumRate": 0.05,
+      "BasicAmount": 16879,
+      "BasicAmountMinimum": 15214,
+      "BasicAmountReductionStart": 186157,
+      "BasicAmountReductionEnd": 265203,
+      "CanadaEmploymentAmount": 1540
+    }
+  },
+  "quebecCrossCheck": [
+    {
+      "name": "qc.indexingRate",
+      "value": 0.0315,
+      "unit": "rate",
+      "source": "qc-finances-2027",
+      "page": 1,
+      "value2026": 0.0205
+    },
+    {
+      "name": "qc.incomeTax.bracket1.upTo",
+      "value": 56055,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 54345
+    },
+    {
+      "name": "qc.incomeTax.bracket2.upTo",
+      "value": 112105,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 108680
+    },
+    {
+      "name": "qc.incomeTax.bracket3.upTo",
+      "value": 136410,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 132245
+    },
+    {
+      "name": "qc.basicPersonalAmount",
+      "value": 19549,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 18952
+    },
+    {
+      "name": "qc.livingAlone",
+      "value": 2240,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 2172
+    },
+    {
+      "name": "qc.singleParentSupplement",
+      "value": 2765,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 2681
+    },
+    {
+      "name": "qc.ageAmount",
+      "value": 4112,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 3986
+    },
+    {
+      "name": "qc.retirementIncomeAmount",
+      "value": 3653,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 3541
+    },
+    {
+      "name": "qc.parentalContributionTransferMaximum",
+      "value": 14377,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 13938
+    },
+    {
+      "name": "qc.parentalContributionReductionOneTerm",
+      "value": 4024,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 3901
+    },
+    {
+      "name": "qc.minorChildInStudiesPerTerm",
+      "value": 4024,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 3901
+    },
+    {
+      "name": "qc.otherDependents",
+      "value": 5863,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 5684
+    },
+    {
+      "name": "qc.severeImpairment",
+      "value": 4341,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 4208
+    },
+    {
+      "name": "qc.deductionForWorkersMaximum",
+      "value": 1495,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 1450
+    },
+    {
+      "name": "qc.emergencyVolunteerExemptionMaximum",
+      "value": 1495,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 1450
+    },
+    {
+      "name": "qc.volunteerFirefighterAmount",
+      "value": 5689,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 5515
+    },
+    {
+      "name": "qc.searchAndRescueVolunteerAmount",
+      "value": 5689,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 5515
+    },
+    {
+      "name": "qc.reductionThresholdLivingAloneAgeRetirement",
+      "value": 44310,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 10,
+      "value2026": 42955
+    },
+    {
+      "name": "qc.careerExtension.excludedIncome",
+      "value": 7895,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 10,
+      "value2026": 7655
+    },
+    {
+      "name": "qc.careerExtension.maximumIncome",
+      "value": 13155,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 10,
+      "value2026": 12755
+    },
+    {
+      "name": "qc.careerExtension.reductionThreshold",
+      "value": 59475,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 10,
+      "value2026": 57660
+    },
+    {
+      "name": "qc.healthServicesFundIndividual.bracket1.upTo",
+      "value": 19085,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 10,
+      "value2026": 18500
+    },
+    {
+      "name": "qc.healthServicesFundIndividual.bracket2.upTo",
+      "value": 66380,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 10,
+      "value2026": 64355
+    },
+    {
+      "name": "qpp.basicExemption",
+      "value": 3500,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1,
+      "source2": "retraite-quebec-2027",
+      "page2": 1
+    },
+    {
+      "name": "qpp.maximumPensionableEarnings",
+      "value": 76700,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1,
+      "source2": "retraite-quebec-2027",
+      "page2": 1
+    },
+    {
+      "name": "qpp.additionalMaximumPensionableEarnings",
+      "value": 87400,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1
+    },
+    {
+      "name": "qpp.base.employeeRate",
+      "value": 0.053,
+      "unit": "rate",
+      "source": "retraite-quebec-2027",
+      "page": 1,
+      "note": "Total rate of 10.60% on the key data page, shared equally with the employer."
+    },
+    {
+      "name": "qpp.firstAdditional.employeeRate",
+      "value": 0.01,
+      "unit": "rate",
+      "source": "retraite-quebec-2027",
+      "page": 1,
+      "note": "Total rate of 2.00% on the key data page, shared equally with the employer."
+    },
+    {
+      "name": "qpp.secondAdditional.employeeRate",
+      "value": 0.04,
+      "unit": "rate",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1,
+      "note": "On earnings from 76,700 to 87,400. Total rate 8.00%."
+    },
+    {
+      "name": "qpp.base.maximumEmployee",
+      "value": 3879.6,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1,
+      "note": "The same amount for the employer."
+    },
+    {
+      "name": "qpp.firstAdditional.maximumEmployee",
+      "value": 732.0,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1,
+      "note": "The same amount for the employer."
+    },
+    {
+      "name": "qpp.secondAdditional.maximumEmployee",
+      "value": 428.0,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1,
+      "note": "The same amount for the employer."
+    },
+    {
+      "name": "qpp.base.maximumSelfEmployed",
+      "value": 7759.2,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1
+    },
+    {
+      "name": "qpp.firstAdditional.maximumSelfEmployed",
+      "value": 1464.0,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1
+    },
+    {
+      "name": "qpp.secondAdditional.maximumSelfEmployed",
+      "value": 856.0,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1
+    }
+  ],
+  "pageNote": "For qc-finances-2027 page = the printed page; page of the PDF = printed page + 4.",
+  "checks": [
+    {
+      "name": "Bracket limits, basic amount and deduction for workers of TP-1015.F = the Ministère des Finances' parameters",
+      "cells": 5,
+      "matched": 5
+    },
+    {
+      "name": "QPP ceilings and maximums of TP-1015.F = Retraite Québec's key data",
+      "cells": 4,
+      "matched": 4
+    }
+  ],
+  "gaps": [
+    "Labour standards and training contributions, and the health taxes of Ontario, British Columbia, Manitoba and Newfoundland and Labrador: the employer enters them.",
+    "TP-1015.TI-V, Revenu Québec's printed tables for 2027, wasn't read: its site refused the page. Quebec income tax is compared with the examples of TP-1015.F only.",
+    "The tax credits for labour-sponsored funds (TP-1015.F, Q and Q1) aren't worked out."
+  ]
+}

@@ -162,6 +162,9 @@ public sealed class MyPayController : Controller
             return NotFound();
         }
 
+        // The document is one person's: no browser or proxy keeps it.
+        Response.Headers.CacheControl = "no-store";
+
         return File(await stubs.WriteAsync(statement, HttpContext.RequestAborted), "application/pdf", PayStubService.FileName(statement));
     }
 
@@ -194,6 +197,9 @@ public sealed class MyPayController : Controller
         {
             return NotFound();
         }
+
+        // The document is one person's: no browser or proxy keeps it.
+        Response.Headers.CacheControl = "no-store";
 
         return File(await documents.WriteAsync(filing, person), "application/pdf", await documents.FileNameAsync(filing));
     }
@@ -236,7 +242,7 @@ public sealed class MyPayController : Controller
 
         var editor = await _displayManager.UpdateEditorAsync(profile, _updateModelAccessor.ModelUpdater, isNew: false, PayrollConstants.MyPayEditorGroup);
 
-        if (await CatalogEntryValidation.ValidateAsync(_profiles, profile, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
+        if (await CatalogEntryValidation.ValidateAsync(_profiles, profile, _updateModelAccessor.ModelUpdater, nameof(EmployeePayProfile)) && ModelState.IsValid)
         {
             await _profiles.UpdateAsync(profile);
 

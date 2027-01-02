@@ -1,0 +1,253 @@
+{
+  "jurisdiction": "US-MA",
+  "sources": [
+    {
+      "id": "us-ma-dua-contributions",
+      "agency": "Massachusetts Department of Unemployment Assistance",
+      "title": "Employer contributions to unemployment (web page)",
+      "edition": "2026 rates",
+      "url": "https://www.mass.gov/info-details/learn-about-employer-contributions-to-dua",
+      "sha256": "6b292be8332a99c44b1d9d1fe8b28161c291030a190655a7ad3e905fc3f6f4b2",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ma-dua-rates-2026",
+      "agency": "Massachusetts Department of Unemployment Assistance",
+      "title": "2026 UI and COVID-19 Recovery Assessment Rate Schedule",
+      "edition": "2026",
+      "url": "https://www.mass.gov/doc/ui-and-covid-recovery-assessment-rates/download",
+      "sha256": "5e32d0393ab26ba942b3c2224ac57d9c138ee37c9f6a1f4555ebc222a12f3ecd",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ma-dua-guide",
+      "agency": "Massachusetts Department of Unemployment Assistance",
+      "title": "The Employer's Guide to Unemployment Insurance",
+      "edition": "January 2026",
+      "url": "https://www.mass.gov/doc/the-employers-guide-to-unemployment-insurance/download",
+      "sha256": "35bd9be7eb656c5e9386552fdb01be9e8b33c1faf4924bbffcd689f405771542",
+      "fetched": "2026-12-31",
+      "pages": 50,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ma-dua-emac",
+      "agency": "Massachusetts Department of Unemployment Assistance",
+      "title": "Employer medical assistance contribution (web page)",
+      "edition": "read 2026-12-31",
+      "url": "https://www.mass.gov/info-details/employer-medical-assistance-contribution-emac",
+      "sha256": "c84803b021075e9270d56124529d2b8d65e50f6f3c120209c4085dead798fd59",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ma-pfml-rates",
+      "agency": "Massachusetts Department of Family and Medical Leave",
+      "title": "Paid Family and Medical Leave employer contribution rates and calculator (web page)",
+      "edition": "October 1, 2026",
+      "url": "https://www.mass.gov/info-details/paid-family-and-medical-leave-employer-contribution-rates-and-calculator",
+      "sha256": "5a0cb2b274cde22ece030cf059e3cb0977c3973dc39c4fd88d99c4445636553b",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ma-pfml-rates-2027-25",
+      "agency": "Massachusetts Department of Family and Medical Leave",
+      "title": "2027 Rate Sheet for employers with 25 or more covered individuals",
+      "edition": "2027",
+      "url": "https://www.mass.gov/doc/2027-rate-sheet-for-employers-with-25-or-more-covered-individuals/download",
+      "sha256": "cbf8154bddd08b18ee857071e7cb425e1f200fa842dab6db6f70150d6c442b45",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ma-pfml-rates-2027-small",
+      "agency": "Massachusetts Department of Family and Medical Leave",
+      "title": "2027 Rate Sheet for employers with less than 25 covered individuals",
+      "edition": "2027",
+      "url": "https://www.mass.gov/doc/2027-rate-sheet-for-employers-with-less-than-25-covered-individuals/download",
+      "sha256": "6d6c3f6edb908fcddca9e49921356fd4b439c952a72b06c0258e96f39e5e08f0",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-co-irs-p15-2026",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15, Employer's Tax Guide (social security wage base)",
+      "edition": "2026",
+      "url": "https://www.irs.gov/pub/irs-prior/p15--2026.pdf",
+      "sha256": "b46c3622439d8521e3a0faca4cd5b5ece3451b526f65f06a5e38d5c9f804c88b",
+      "fetched": "2026-12-29",
+      "pages": 59,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ct-irs-p15-2027",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15, Employer's Tax Guide (social security wage base)",
+      "edition": "2027",
+      "url": "https://www.irs.gov/pub/irs-pdf/p15.pdf",
+      "sha256": "e7c28836faf33d732b88f5467ac689d9a3dbf0a14f75c7470c6d96902e7c6ff8",
+      "fetched": "2026-12-29",
+      "pages": 60,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ma-151a-14",
+      "agency": "Commonwealth of Massachusetts",
+      "title": "General Laws chapter 151A section 14, and Your guide to employer contributions to DUA",
+      "edition": "As shown in January 2027",
+      "url": "https://www.mass.gov/info-details/your-guide-to-employer-contributions-to-dua",
+      "sha256": "deb3cdc587eefc3f91cf322be71cad2a33b5c6f8dddee8fba94624b97ed1f810",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The unemployment insurance taxable wage base is $15,000."
+    }
+  ],
+  "gaps": [
+    "Unemployment 2027: the rate schedule, the COVID-19 Recovery Assessment, the Workforce Training Fund and the Employer Medical Assistance Contribution were not published on 2027-01-02. The agency sends the rates by January 31.",
+    "The COVID-19 Recovery Assessment of a new construction employer is not printed: the figure recorded is the one beside the 2.42% other new employers pay.",
+    "The unemployment wage file was not read."
+  ],
+  "unemployment": {
+    "agency": "Massachusetts Department of Unemployment Assistance",
+    "years": {
+      "2026": {
+        "wageBase": 15000,
+        "source": "us-ma-dua-contributions",
+        "page": 1,
+        "newEmployerRate": 0.0242,
+        "wageBaseSource": "us-ma-dua-guide",
+        "wageBasePage": 16,
+        "rateNote": "New employers for three years; 6.08% in construction."
+      },
+      "2027": {
+        "wageBase": 15000,
+        "source": "us-ma-151a-14",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "The base is set by law. The 2027 rate schedule is not published yet."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "COVID-19 Recovery Assessment",
+        "code": "COVID",
+        "rate": 0.00457,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-ma-dua-rates-2026",
+        "page": 1,
+        "includedInNewEmployerRate": false,
+        "years": {
+          "2026": 0.00457,
+          "2027": null
+        },
+        "note": "Each employer's own, on the annual notice, by its unemployment rate (guide p. 22). The figure is the one of the row with 2.42%, a new employer's rate."
+      },
+      {
+        "name": "Workforce Training Fund",
+        "code": "WTF",
+        "rate": 0.00056,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-ma-dua-guide",
+        "page": 23,
+        "includedInNewEmployerRate": false,
+        "years": {
+          "2026": 0.00056,
+          "2027": null
+        },
+        "note": "The same for all contributory employers."
+      },
+      {
+        "name": "Employer Medical Assistance Contribution",
+        "code": "EMAC",
+        "rate": 0,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-ma-dua-emac",
+        "page": 1,
+        "includedInNewEmployerRate": false,
+        "years": {
+          "2026": 0,
+          "2027": null
+        },
+        "note": "By years subject: none in years 1 to 3, 0.12% in year 4, 0.24% in year 5, 0.34% from year 6. None in a quarter with fewer than 6 employees."
+      }
+    ]
+  },
+  "programs": [
+    {
+      "code": "PFML",
+      "name": "Paid Family and Medical Leave",
+      "kind": "leave",
+      "years": {
+        "2026": {
+          "employeeRate": 0.0046,
+          "employerRate": 0.0042,
+          "wageBase": 184500,
+          "yearlyMaximumEmployee": 848.7,
+          "yearlyMaximumEmployer": 774.9,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-ma-pfml-rates",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.0088,
+          "note": "2026: family 0.18% (employee), medical 0.70% (40% employee, 60% employer). 2027: medical 0.18% (employee), family 0.70% (40% employee, 60% employer), after Chapter 101 of the Acts of 2026.",
+          "wageBaseSource": "us-co-irs-p15-2026",
+          "wageBasePage": 2
+        },
+        "2027": {
+          "employeeRate": 0.0046,
+          "employerRate": 0.0042,
+          "wageBase": 192300,
+          "yearlyMaximumEmployee": 884.58,
+          "yearlyMaximumEmployer": 807.66,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-ma-pfml-rates-2027-25",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.0088,
+          "note": "2026: family 0.18% (employee), medical 0.70% (40% employee, 60% employer). 2027: medical 0.18% (employee), family 0.70% (40% employee, 60% employer), after Chapter 101 of the Acts of 2026.",
+          "wageBaseSource": "us-ct-irs-p15-2027",
+          "wageBasePage": 2
+        }
+      },
+      "sizeRules": "Employers with fewer than 25 covered individuals don't owe the employer share.",
+      "splitRules": "The employer may pay some or all of the employee's share.",
+      "privatePlan": "An approved private or self-insured plan exempts the employer from the contributions.",
+      "exemptions": "",
+      "taxableWages": "Eligible wages, up to the federal Social Security maximum."
+    }
+  ],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site is not reachable.",
+    "source": ""
+  }
+}

@@ -1,0 +1,93 @@
+@model MissingTaxChoiceViewModel
+@using System.Globalization
+
+@{
+    var withRuns = Model.Runs.Count > 0;
+    var choice = !withRuns ? PayTaxChoice.CorrectionRun : Model.EmployerOnly ? PayTaxChoice.EmployerPays : PayTaxChoice.TakeFromPay;
+}
+
+<form asp-action="Decide" asp-controller="MissingTaxes" method="post" class="no-multisubmit mt-3">
+    <input type="hidden" name="Choice.EmployerId" value="@Model.EmployerId" />
+    <input type="hidden" name="Choice.StatementId" value="@Model.StatementId" />
+    <input type="hidden" name="Choice.From" value="@Model.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+    <input type="hidden" name="Choice.To" value="@Model.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+    <div class="card mb-3">
+        <div class="card-header">@(string.IsNullOrEmpty(Model.StatementId) ? T.Plural(Model.Count, "What to do about the pay listed", "What to do about the {0} pays listed") : T["What to do about this pay"])</div>
+        <div class="card-body">
+            @if (!Model.EmployerOnly)
+            {
+                <blockquote class="border-start ps-3 small">
+                    <p class="mb-1">@T["“If you withheld no income, social security, or Medicare taxes, or less than the correct amount from an employee's wages, you can make it up from later pay to that employee. But you're the one who owes the underpayment. Reimbursement is a matter for settlement between you and the employee. Underwithheld income tax and Additional Medicare Tax must be recovered from the employee on or before the last day of the calendar year.”"]</p>
+                    <footer class="text-muted">@T["IRS Publication 15, section 13, for federal taxes"]</footer>
+                </blockquote>
+            }
+            <fieldset class="ocat-wrapper">
+                <legend class="ocat-label fs-6">@T["Decision"]</legend>
+                <div class="ocat-end">
+                    @if (withRuns)
+                    {
+                        @if (!Model.EmployerOnly)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="Choice.Choice" id="choice-take" value="@PayTaxChoice.TakeFromPay" checked="@(choice == PayTaxChoice.TakeFromPay)" />
+                                <label class="form-check-label" for="choice-take">@T["Take the employee's share from their pay in an open pay run"]</label>
+                                <span class="hint dashed">@T["Never more than their net pay: what doesn't fit stays listed here for a later pay."]</span>
+                            </div>
+                        }
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="Choice.Choice" id="choice-employer" value="@PayTaxChoice.EmployerPays" checked="@(choice == PayTaxChoice.EmployerPays)" />
+                            <label class="form-check-label" for="choice-employer">@(Model.EmployerOnly ? T["Record it in an open pay run"] : T["Record it in an open pay run, and the employer pays the employee's share"])</label>
+                        </div>
+                    }
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="Choice.Choice" id="choice-correction" value="@PayTaxChoice.CorrectionRun" checked="@(choice == PayTaxChoice.CorrectionRun)" />
+                        <label class="form-check-label" for="choice-correction">@(Model.EmployerOnly ? T["Record it in a correction run of its own"] : T["Record it in a correction run of its own, and the employer pays the employee's share"])</label>
+                        @if (!Model.EmployerOnly)
+                        {
+                            <span class="hint dashed">@T["The share the employer pays can itself be taxable pay. It isn't worked out here: ask your tax adviser."]</span>
+                        }
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="Choice.Choice" id="choice-leave" value="@PayTaxChoice.Leave" />
+                        <label class="form-check-label" for="choice-leave">@T["Leave it as it is"]</label>
+                        <span class="hint dashed">@T["Nothing is recorded, and the note says why."]</span>
+                    </div>
+                </div>
+            </fieldset>
+            @if (withRuns)
+            {
+                <div class="ocat-limited-wrapper">
+                    <label class="ocat-label" for="choice-run">@T["Pay run"]</label>
+                    <div class="ocat-limited">
+                        <select id="choice-run" name="Choice.RunId" asp-items="Model.Runs" class="form-select"></select>
+                        <span class="hint">@T["The open pay run, when the taxes go in one."]</span>
+                    </div>
+                </div>
+                @if (!Model.EmployerOnly)
+                {
+                    <div class="ocat-limited-wrapper">
+                        <label class="ocat-label" for="choice-pays">@T["Number of pays"]</label>
+                        <div class="ocat-limited">
+                            <input id="choice-pays" name="Choice.Pays" type="number" min="1" max="52" value="@Model.Pays" class="form-control" />
+                            <span class="hint">@T["The employee's share is divided by it, and this run takes the first part. The rest stays listed here for the next runs."]</span>
+                        </div>
+                    </div>
+                }
+            }
+            <div class="ocat-wrapper">
+                <label class="ocat-label" for="choice-note">@T["Note"]</label>
+                <div class="ocat-end">
+                    <input id="choice-note" name="Choice.Note" class="form-control" maxlength="500" />
+                    <span class="hint">@T["Kept with the decision. Required to leave the taxes as they are."]</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="action-bar-bottom">
+        <button type="submit" class="btn btn-primary">@T["Save the decision"]</button>
+        @if (!string.IsNullOrEmpty(Model.StatementId))
+        {
+            <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-controller="MissingTaxes" asp-route-employerId="@Model.EmployerId">@T["Cancel"]</a>
+        }
+    </div>
+</form>

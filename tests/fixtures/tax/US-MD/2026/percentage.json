@@ -1,0 +1,6180 @@
+{
+  "source": "us-md-guide-2026",
+  "note": "The guide's percentage tables in full: key = local rate (DE = Maryland residents who work in Delaware or another nonreciprocal state) / payroll period / joint or single; lower limit 'over', the State and local rate together, 'plus' the printed amount for the lines before.",
+  "printedErrors": [
+    "p. 11, DE semimonthly single: 'of excess over' 416670 on the line over 41667",
+    "p. 11, DE quarterly joint: 'of excess over' 250000 on the line over 300000",
+    "p. 14, 2.25 quarterly joint: 'of excess over' 250000 on the line over 300000",
+    "p. 17, 2.40 semimonthly joint: a line ends at 625 and the next begins at 6250",
+    "p. 17, 2.40 monthly joint: 'of excess over' 14853 on the line over 14583",
+    "p. 17, 2.40 monthly single: a line ends at 83333 and the next begins at 83833",
+    "p. 17, 2.40 monthly single: 'of excess over' 83333 on the line over 83833",
+    "p. 17, 2.40 quarterly joint: 'of excess over' 250000 on the line over 300000",
+    "p. 18, 2.40 annual joint: 'of excess over' 600000 on the line over 300000",
+    "p. 26, 2.85 semimonthly joint: 'of excess over' 50500 on the line over 50000",
+    "p. 31, 3.05 biweekly joint: a line ends at 673 and the next begins at 6731",
+    "p. 35, 3.10 monthly joint: a line ends at 1458 and the next begins at 14583"
+  ],
+  "tables": {
+    "DE/daily/joint": {
+      "page": 10,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 412,
+          "rate": 0.033,
+          "plus": 13.6
+        },
+        {
+          "over": 481,
+          "rate": 0.033,
+          "plus": 15.87
+        },
+        {
+          "over": 618,
+          "rate": 0.033,
+          "plus": 20.4
+        },
+        {
+          "over": 824,
+          "rate": 0.033,
+          "plus": 27.2
+        },
+        {
+          "over": 1648,
+          "rate": 0.033,
+          "plus": 54.38
+        },
+        {
+          "over": 3297,
+          "rate": 0.033,
+          "plus": 108.8
+        }
+      ]
+    },
+    "DE/daily/single": {
+      "page": 10,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 275,
+          "rate": 0.033,
+          "plus": 9.07
+        },
+        {
+          "over": 343,
+          "rate": 0.033,
+          "plus": 11.33
+        },
+        {
+          "over": 412,
+          "rate": 0.033,
+          "plus": 13.6
+        },
+        {
+          "over": 687,
+          "rate": 0.033,
+          "plus": 22.66
+        },
+        {
+          "over": 1374,
+          "rate": 0.033,
+          "plus": 45.34
+        },
+        {
+          "over": 2747,
+          "rate": 0.033,
+          "plus": 90.65
+        }
+      ]
+    },
+    "DE/weekly/joint": {
+      "page": 10,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 2885,
+          "rate": 0.033,
+          "plus": 95.19
+        },
+        {
+          "over": 3365,
+          "rate": 0.033,
+          "plus": 111.06
+        },
+        {
+          "over": 4327,
+          "rate": 0.033,
+          "plus": 142.79
+        },
+        {
+          "over": 5769,
+          "rate": 0.033,
+          "plus": 190.38
+        },
+        {
+          "over": 11538,
+          "rate": 0.033,
+          "plus": 380.75
+        },
+        {
+          "over": 23077,
+          "rate": 0.033,
+          "plus": 761.54
+        }
+      ]
+    },
+    "DE/weekly/single": {
+      "page": 10,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 1923,
+          "rate": 0.033,
+          "plus": 63.46
+        },
+        {
+          "over": 2404,
+          "rate": 0.033,
+          "plus": 79.33
+        },
+        {
+          "over": 2885,
+          "rate": 0.033,
+          "plus": 95.19
+        },
+        {
+          "over": 4808,
+          "rate": 0.033,
+          "plus": 158.65
+        },
+        {
+          "over": 9615,
+          "rate": 0.033,
+          "plus": 317.3
+        },
+        {
+          "over": 19231,
+          "rate": 0.033,
+          "plus": 634.62
+        }
+      ]
+    },
+    "DE/biweekly/joint": {
+      "page": 10,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 5769,
+          "rate": 0.033,
+          "plus": 190.38
+        },
+        {
+          "over": 6731,
+          "rate": 0.033,
+          "plus": 222.12
+        },
+        {
+          "over": 8654,
+          "rate": 0.033,
+          "plus": 285.58
+        },
+        {
+          "over": 11538,
+          "rate": 0.033,
+          "plus": 380.77
+        },
+        {
+          "over": 23077,
+          "rate": 0.033,
+          "plus": 761.54
+        },
+        {
+          "over": 46154,
+          "rate": 0.033,
+          "plus": 1523.08
+        }
+      ]
+    },
+    "DE/biweekly/single": {
+      "page": 10,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 3846,
+          "rate": 0.033,
+          "plus": 126.92
+        },
+        {
+          "over": 4808,
+          "rate": 0.033,
+          "plus": 158.65
+        },
+        {
+          "over": 5769,
+          "rate": 0.033,
+          "plus": 190.38
+        },
+        {
+          "over": 9615,
+          "rate": 0.033,
+          "plus": 317.31
+        },
+        {
+          "over": 19231,
+          "rate": 0.033,
+          "plus": 634.62
+        },
+        {
+          "over": 38462,
+          "rate": 0.033,
+          "plus": 1269.25
+        }
+      ]
+    },
+    "DE/semimonthly/joint": {
+      "page": 11,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 6250,
+          "rate": 0.033,
+          "plus": 206.25
+        },
+        {
+          "over": 7292,
+          "rate": 0.033,
+          "plus": 240.63
+        },
+        {
+          "over": 9375,
+          "rate": 0.033,
+          "plus": 309.38
+        },
+        {
+          "over": 12500,
+          "rate": 0.033,
+          "plus": 412.5
+        },
+        {
+          "over": 25000,
+          "rate": 0.033,
+          "plus": 825.0
+        },
+        {
+          "over": 50000,
+          "rate": 0.033,
+          "plus": 1650.0
+        }
+      ]
+    },
+    "DE/semimonthly/single": {
+      "page": 11,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 4167,
+          "rate": 0.033,
+          "plus": 137.5
+        },
+        {
+          "over": 5208,
+          "rate": 0.033,
+          "plus": 171.88
+        },
+        {
+          "over": 6250,
+          "rate": 0.033,
+          "plus": 206.25
+        },
+        {
+          "over": 10417,
+          "rate": 0.033,
+          "plus": 343.75
+        },
+        {
+          "over": 20833,
+          "rate": 0.033,
+          "plus": 687.5
+        },
+        {
+          "over": 41667,
+          "rate": 0.033,
+          "plus": 1375.01
+        }
+      ]
+    },
+    "DE/monthly/joint": {
+      "page": 11,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 12500,
+          "rate": 0.033,
+          "plus": 412.5
+        },
+        {
+          "over": 14583,
+          "rate": 0.033,
+          "plus": 481.25
+        },
+        {
+          "over": 18750,
+          "rate": 0.033,
+          "plus": 618.75
+        },
+        {
+          "over": 25000,
+          "rate": 0.033,
+          "plus": 825.0
+        },
+        {
+          "over": 50000,
+          "rate": 0.033,
+          "plus": 1650.0
+        },
+        {
+          "over": 100000,
+          "rate": 0.033,
+          "plus": 3300.0
+        }
+      ]
+    },
+    "DE/monthly/single": {
+      "page": 11,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 8333,
+          "rate": 0.033,
+          "plus": 275.0
+        },
+        {
+          "over": 10417,
+          "rate": 0.033,
+          "plus": 343.75
+        },
+        {
+          "over": 12500,
+          "rate": 0.033,
+          "plus": 412.5
+        },
+        {
+          "over": 20833,
+          "rate": 0.033,
+          "plus": 687.5
+        },
+        {
+          "over": 41667,
+          "rate": 0.033,
+          "plus": 1375.01
+        },
+        {
+          "over": 83333,
+          "rate": 0.033,
+          "plus": 2749.99
+        }
+      ]
+    },
+    "DE/quarterly/joint": {
+      "page": 11,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 37500,
+          "rate": 0.033,
+          "plus": 1237.5
+        },
+        {
+          "over": 43750,
+          "rate": 0.033,
+          "plus": 1443.75
+        },
+        {
+          "over": 56250,
+          "rate": 0.033,
+          "plus": 1856.0
+        },
+        {
+          "over": 75000,
+          "rate": 0.033,
+          "plus": 2475.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.033,
+          "plus": 4950.0
+        },
+        {
+          "over": 300000,
+          "rate": 0.033,
+          "plus": 9900.0
+        }
+      ]
+    },
+    "DE/quarterly/single": {
+      "page": 11,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 25000,
+          "rate": 0.033,
+          "plus": 825.0
+        },
+        {
+          "over": 31250,
+          "rate": 0.033,
+          "plus": 1031.25
+        },
+        {
+          "over": 37500,
+          "rate": 0.033,
+          "plus": 1237.5
+        },
+        {
+          "over": 62500,
+          "rate": 0.033,
+          "plus": 2062.5
+        },
+        {
+          "over": 125000,
+          "rate": 0.033,
+          "plus": 4125.0
+        },
+        {
+          "over": 250000,
+          "rate": 0.033,
+          "plus": 8250.0
+        }
+      ]
+    },
+    "DE/annual/joint": {
+      "page": 12,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.033,
+          "plus": 4950.0
+        },
+        {
+          "over": 175000,
+          "rate": 0.033,
+          "plus": 5775.0
+        },
+        {
+          "over": 225000,
+          "rate": 0.033,
+          "plus": 7425.0
+        },
+        {
+          "over": 300000,
+          "rate": 0.033,
+          "plus": 9900.0
+        },
+        {
+          "over": 600000,
+          "rate": 0.033,
+          "plus": 19800.0
+        },
+        {
+          "over": 1200000,
+          "rate": 0.033,
+          "plus": 39600.0
+        }
+      ]
+    },
+    "DE/annual/single": {
+      "page": 12,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.033,
+          "plus": 0.0
+        },
+        {
+          "over": 100000,
+          "rate": 0.033,
+          "plus": 3300.0
+        },
+        {
+          "over": 125000,
+          "rate": 0.033,
+          "plus": 4125.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.033,
+          "plus": 4950.0
+        },
+        {
+          "over": 250000,
+          "rate": 0.033,
+          "plus": 8250.0
+        },
+        {
+          "over": 500000,
+          "rate": 0.033,
+          "plus": 16500.0
+        },
+        {
+          "over": 1000000,
+          "rate": 0.033,
+          "plus": 33000.0
+        }
+      ]
+    },
+    "2.25/daily/joint": {
+      "page": 13,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 412,
+          "rate": 0.0725,
+          "plus": 28.85
+        },
+        {
+          "over": 481,
+          "rate": 0.075,
+          "plus": 33.83
+        },
+        {
+          "over": 618,
+          "rate": 0.0775,
+          "plus": 44.13
+        },
+        {
+          "over": 824,
+          "rate": 0.08,
+          "plus": 60.1
+        },
+        {
+          "over": 1648,
+          "rate": 0.085,
+          "plus": 126.0
+        },
+        {
+          "over": 3297,
+          "rate": 0.0875,
+          "plus": 266.17
+        }
+      ]
+    },
+    "2.25/daily/single": {
+      "page": 13,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 275,
+          "rate": 0.0725,
+          "plus": 19.23
+        },
+        {
+          "over": 343,
+          "rate": 0.075,
+          "plus": 24.21
+        },
+        {
+          "over": 412,
+          "rate": 0.0775,
+          "plus": 29.36
+        },
+        {
+          "over": 687,
+          "rate": 0.08,
+          "plus": 50.65
+        },
+        {
+          "over": 1374,
+          "rate": 0.085,
+          "plus": 105.63
+        },
+        {
+          "over": 2747,
+          "rate": 0.0875,
+          "plus": 222.33
+        }
+      ]
+    },
+    "2.25/weekly/joint": {
+      "page": 13,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 2885,
+          "rate": 0.0725,
+          "plus": 201.92
+        },
+        {
+          "over": 3365,
+          "rate": 0.075,
+          "plus": 236.78
+        },
+        {
+          "over": 4327,
+          "rate": 0.0775,
+          "plus": 308.89
+        },
+        {
+          "over": 5769,
+          "rate": 0.08,
+          "plus": 420.67
+        },
+        {
+          "over": 11538,
+          "rate": 0.085,
+          "plus": 882.17
+        },
+        {
+          "over": 23077,
+          "rate": 0.0875,
+          "plus": 1862.99
+        }
+      ]
+    },
+    "2.25/weekly/single": {
+      "page": 13,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 1923,
+          "rate": 0.0725,
+          "plus": 134.62
+        },
+        {
+          "over": 2404,
+          "rate": 0.075,
+          "plus": 169.47
+        },
+        {
+          "over": 2885,
+          "rate": 0.0775,
+          "plus": 205.53
+        },
+        {
+          "over": 4808,
+          "rate": 0.08,
+          "plus": 354.57
+        },
+        {
+          "over": 9615,
+          "rate": 0.085,
+          "plus": 739.15
+        },
+        {
+          "over": 19231,
+          "rate": 0.0875,
+          "plus": 1556.51
+        }
+      ]
+    },
+    "2.25/biweekly/joint": {
+      "page": 13,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 5769,
+          "rate": 0.0725,
+          "plus": 403.85
+        },
+        {
+          "over": 6731,
+          "rate": 0.075,
+          "plus": 473.56
+        },
+        {
+          "over": 8654,
+          "rate": 0.0775,
+          "plus": 617.79
+        },
+        {
+          "over": 11538,
+          "rate": 0.08,
+          "plus": 841.35
+        },
+        {
+          "over": 23077,
+          "rate": 0.085,
+          "plus": 1764.43
+        },
+        {
+          "over": 46154,
+          "rate": 0.0875,
+          "plus": 3725.97
+        }
+      ]
+    },
+    "2.25/biweekly/single": {
+      "page": 13,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 3846,
+          "rate": 0.0725,
+          "plus": 269.23
+        },
+        {
+          "over": 4808,
+          "rate": 0.075,
+          "plus": 338.94
+        },
+        {
+          "over": 5769,
+          "rate": 0.0775,
+          "plus": 411.06
+        },
+        {
+          "over": 9615,
+          "rate": 0.08,
+          "plus": 709.13
+        },
+        {
+          "over": 19231,
+          "rate": 0.085,
+          "plus": 1478.38
+        },
+        {
+          "over": 38462,
+          "rate": 0.0875,
+          "plus": 3113.02
+        }
+      ]
+    },
+    "2.25/semimonthly/joint": {
+      "page": 14,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 6250,
+          "rate": 0.0725,
+          "plus": 437.5
+        },
+        {
+          "over": 7292,
+          "rate": 0.075,
+          "plus": 513.02
+        },
+        {
+          "over": 9375,
+          "rate": 0.0775,
+          "plus": 669.27
+        },
+        {
+          "over": 12500,
+          "rate": 0.08,
+          "plus": 911.46
+        },
+        {
+          "over": 25000,
+          "rate": 0.085,
+          "plus": 1911.46
+        },
+        {
+          "over": 50000,
+          "rate": 0.0875,
+          "plus": 4036.46
+        }
+      ]
+    },
+    "2.25/semimonthly/single": {
+      "page": 14,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 4167,
+          "rate": 0.0725,
+          "plus": 291.67
+        },
+        {
+          "over": 5208,
+          "rate": 0.075,
+          "plus": 367.19
+        },
+        {
+          "over": 6250,
+          "rate": 0.0775,
+          "plus": 445.31
+        },
+        {
+          "over": 10417,
+          "rate": 0.08,
+          "plus": 768.23
+        },
+        {
+          "over": 20833,
+          "rate": 0.085,
+          "plus": 1601.56
+        },
+        {
+          "over": 41667,
+          "rate": 0.0875,
+          "plus": 3372.42
+        }
+      ]
+    },
+    "2.25/monthly/joint": {
+      "page": 14,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 12500,
+          "rate": 0.0725,
+          "plus": 875.0
+        },
+        {
+          "over": 14583,
+          "rate": 0.075,
+          "plus": 1026.04
+        },
+        {
+          "over": 18750,
+          "rate": 0.0775,
+          "plus": 1338.54
+        },
+        {
+          "over": 25000,
+          "rate": 0.08,
+          "plus": 1822.92
+        },
+        {
+          "over": 50000,
+          "rate": 0.085,
+          "plus": 3822.92
+        },
+        {
+          "over": 100000,
+          "rate": 0.0875,
+          "plus": 8072.92
+        }
+      ]
+    },
+    "2.25/monthly/single": {
+      "page": 14,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 8333,
+          "rate": 0.0725,
+          "plus": 583.33
+        },
+        {
+          "over": 10417,
+          "rate": 0.075,
+          "plus": 734.38
+        },
+        {
+          "over": 12500,
+          "rate": 0.0775,
+          "plus": 890.63
+        },
+        {
+          "over": 20833,
+          "rate": 0.08,
+          "plus": 1536.46
+        },
+        {
+          "over": 41667,
+          "rate": 0.085,
+          "plus": 3203.15
+        },
+        {
+          "over": 83333,
+          "rate": 0.0875,
+          "plus": 6744.76
+        }
+      ]
+    },
+    "2.25/quarterly/joint": {
+      "page": 14,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 37500,
+          "rate": 0.0725,
+          "plus": 2625.0
+        },
+        {
+          "over": 43750,
+          "rate": 0.075,
+          "plus": 3078.13
+        },
+        {
+          "over": 56250,
+          "rate": 0.0775,
+          "plus": 4015.63
+        },
+        {
+          "over": 75000,
+          "rate": 0.08,
+          "plus": 5468.75
+        },
+        {
+          "over": 150000,
+          "rate": 0.085,
+          "plus": 11468.75
+        },
+        {
+          "over": 300000,
+          "rate": 0.0875,
+          "plus": 24218.75
+        }
+      ]
+    },
+    "2.25/quarterly/single": {
+      "page": 14,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 25000,
+          "rate": 0.0725,
+          "plus": 1750.0
+        },
+        {
+          "over": 31250,
+          "rate": 0.075,
+          "plus": 2203.13
+        },
+        {
+          "over": 37500,
+          "rate": 0.0775,
+          "plus": 2671.88
+        },
+        {
+          "over": 62500,
+          "rate": 0.08,
+          "plus": 4609.38
+        },
+        {
+          "over": 125000,
+          "rate": 0.085,
+          "plus": 9609.38
+        },
+        {
+          "over": 250000,
+          "rate": 0.0875,
+          "plus": 20234.38
+        }
+      ]
+    },
+    "2.25/annual/joint": {
+      "page": 15,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.0725,
+          "plus": 10500.0
+        },
+        {
+          "over": 175000,
+          "rate": 0.075,
+          "plus": 12312.5
+        },
+        {
+          "over": 225000,
+          "rate": 0.0775,
+          "plus": 16062.5
+        },
+        {
+          "over": 300000,
+          "rate": 0.08,
+          "plus": 21875.0
+        },
+        {
+          "over": 600000,
+          "rate": 0.085,
+          "plus": 45875.0
+        },
+        {
+          "over": 1200000,
+          "rate": 0.0875,
+          "plus": 96875.0
+        }
+      ]
+    },
+    "2.25/annual/single": {
+      "page": 15,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.07,
+          "plus": 0.0
+        },
+        {
+          "over": 100000,
+          "rate": 0.0725,
+          "plus": 7000.0
+        },
+        {
+          "over": 125000,
+          "rate": 0.075,
+          "plus": 8812.5
+        },
+        {
+          "over": 150000,
+          "rate": 0.0775,
+          "plus": 10687.5
+        },
+        {
+          "over": 250000,
+          "rate": 0.08,
+          "plus": 18437.5
+        },
+        {
+          "over": 500000,
+          "rate": 0.085,
+          "plus": 38437.5
+        },
+        {
+          "over": 1000000,
+          "rate": 0.0875,
+          "plus": 80937.5
+        }
+      ]
+    },
+    "2.40/daily/joint": {
+      "page": 16,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 412,
+          "rate": 0.074,
+          "plus": 29.46
+        },
+        {
+          "over": 481,
+          "rate": 0.0765,
+          "plus": 34.55
+        },
+        {
+          "over": 618,
+          "rate": 0.079,
+          "plus": 45.05
+        },
+        {
+          "over": 824,
+          "rate": 0.0815,
+          "plus": 61.33
+        },
+        {
+          "over": 1648,
+          "rate": 0.0865,
+          "plus": 128.47
+        },
+        {
+          "over": 3297,
+          "rate": 0.089,
+          "plus": 271.11
+        }
+      ]
+    },
+    "2.40/daily/single": {
+      "page": 16,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 275,
+          "rate": 0.074,
+          "plus": 19.64
+        },
+        {
+          "over": 343,
+          "rate": 0.0765,
+          "plus": 24.73
+        },
+        {
+          "over": 412,
+          "rate": 0.079,
+          "plus": 29.98
+        },
+        {
+          "over": 687,
+          "rate": 0.0815,
+          "plus": 51.68
+        },
+        {
+          "over": 1374,
+          "rate": 0.0865,
+          "plus": 107.69
+        },
+        {
+          "over": 2747,
+          "rate": 0.089,
+          "plus": 226.45
+        }
+      ]
+    },
+    "2.40/weekly/joint": {
+      "page": 16,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 2885,
+          "rate": 0.074,
+          "plus": 206.25
+        },
+        {
+          "over": 3365,
+          "rate": 0.0765,
+          "plus": 241.83
+        },
+        {
+          "over": 4327,
+          "rate": 0.079,
+          "plus": 315.38
+        },
+        {
+          "over": 5769,
+          "rate": 0.0815,
+          "plus": 429.33
+        },
+        {
+          "over": 11538,
+          "rate": 0.0865,
+          "plus": 899.48
+        },
+        {
+          "over": 23077,
+          "rate": 0.089,
+          "plus": 1897.61
+        }
+      ]
+    },
+    "2.40/weekly/single": {
+      "page": 16,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 1923,
+          "rate": 0.074,
+          "plus": 137.5
+        },
+        {
+          "over": 2404,
+          "rate": 0.0765,
+          "plus": 173.08
+        },
+        {
+          "over": 2885,
+          "rate": 0.079,
+          "plus": 209.86
+        },
+        {
+          "over": 4808,
+          "rate": 0.0815,
+          "plus": 361.78
+        },
+        {
+          "over": 9615,
+          "rate": 0.0865,
+          "plus": 753.57
+        },
+        {
+          "over": 19231,
+          "rate": 0.089,
+          "plus": 1585.36
+        }
+      ]
+    },
+    "2.40/biweekly/joint": {
+      "page": 16,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 5769,
+          "rate": 0.074,
+          "plus": 412.5
+        },
+        {
+          "over": 6731,
+          "rate": 0.0765,
+          "plus": 483.65
+        },
+        {
+          "over": 8654,
+          "rate": 0.079,
+          "plus": 630.77
+        },
+        {
+          "over": 11538,
+          "rate": 0.0815,
+          "plus": 858.65
+        },
+        {
+          "over": 23077,
+          "rate": 0.0865,
+          "plus": 1799.04
+        },
+        {
+          "over": 46154,
+          "rate": 0.089,
+          "plus": 3795.21
+        }
+      ]
+    },
+    "2.40/biweekly/single": {
+      "page": 16,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 3846,
+          "rate": 0.074,
+          "plus": 275.0
+        },
+        {
+          "over": 4808,
+          "rate": 0.0765,
+          "plus": 346.15
+        },
+        {
+          "over": 5769,
+          "rate": 0.079,
+          "plus": 419.71
+        },
+        {
+          "over": 9615,
+          "rate": 0.0815,
+          "plus": 723.56
+        },
+        {
+          "over": 19231,
+          "rate": 0.0865,
+          "plus": 1507.23
+        },
+        {
+          "over": 38462,
+          "rate": 0.089,
+          "plus": 3170.71
+        }
+      ]
+    },
+    "2.40/semimonthly/joint": {
+      "page": 17,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 6250,
+          "rate": 0.074,
+          "plus": 446.88
+        },
+        {
+          "over": 7292,
+          "rate": 0.0765,
+          "plus": 523.96
+        },
+        {
+          "over": 9375,
+          "rate": 0.079,
+          "plus": 683.33
+        },
+        {
+          "over": 12500,
+          "rate": 0.0815,
+          "plus": 930.21
+        },
+        {
+          "over": 25000,
+          "rate": 0.0865,
+          "plus": 1948.96
+        },
+        {
+          "over": 50000,
+          "rate": 0.089,
+          "plus": 4111.46
+        }
+      ]
+    },
+    "2.40/semimonthly/single": {
+      "page": 17,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 4167,
+          "rate": 0.074,
+          "plus": 297.92
+        },
+        {
+          "over": 5208,
+          "rate": 0.0765,
+          "plus": 375.0
+        },
+        {
+          "over": 6250,
+          "rate": 0.079,
+          "plus": 454.69
+        },
+        {
+          "over": 10417,
+          "rate": 0.0815,
+          "plus": 783.85
+        },
+        {
+          "over": 20833,
+          "rate": 0.0865,
+          "plus": 1632.81
+        },
+        {
+          "over": 41667,
+          "rate": 0.089,
+          "plus": 3434.92
+        }
+      ]
+    },
+    "2.40/monthly/joint": {
+      "page": 17,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 12500,
+          "rate": 0.074,
+          "plus": 893.75
+        },
+        {
+          "over": 14583,
+          "rate": 0.0765,
+          "plus": 1047.92
+        },
+        {
+          "over": 18750,
+          "rate": 0.079,
+          "plus": 1366.67
+        },
+        {
+          "over": 25000,
+          "rate": 0.0815,
+          "plus": 1860.42
+        },
+        {
+          "over": 50000,
+          "rate": 0.0865,
+          "plus": 3897.92
+        },
+        {
+          "over": 100000,
+          "rate": 0.089,
+          "plus": 8222.92
+        }
+      ]
+    },
+    "2.40/monthly/single": {
+      "page": 17,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 8333,
+          "rate": 0.074,
+          "plus": 595.83
+        },
+        {
+          "over": 10417,
+          "rate": 0.0765,
+          "plus": 750.0
+        },
+        {
+          "over": 12500,
+          "rate": 0.079,
+          "plus": 909.38
+        },
+        {
+          "over": 20833,
+          "rate": 0.0815,
+          "plus": 1567.71
+        },
+        {
+          "over": 41667,
+          "rate": 0.0865,
+          "plus": 3265.65
+        },
+        {
+          "over": 83333,
+          "rate": 0.089,
+          "plus": 6869.76
+        }
+      ]
+    },
+    "2.40/quarterly/joint": {
+      "page": 17,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 37500,
+          "rate": 0.074,
+          "plus": 2681.25
+        },
+        {
+          "over": 43750,
+          "rate": 0.0765,
+          "plus": 3143.75
+        },
+        {
+          "over": 56250,
+          "rate": 0.079,
+          "plus": 4100.0
+        },
+        {
+          "over": 75000,
+          "rate": 0.0815,
+          "plus": 5581.25
+        },
+        {
+          "over": 150000,
+          "rate": 0.0865,
+          "plus": 11693.75
+        },
+        {
+          "over": 300000,
+          "rate": 0.089,
+          "plus": 24668.75
+        }
+      ]
+    },
+    "2.40/quarterly/single": {
+      "page": 17,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 25000,
+          "rate": 0.074,
+          "plus": 1787.5
+        },
+        {
+          "over": 31250,
+          "rate": 0.0765,
+          "plus": 2250.0
+        },
+        {
+          "over": 37500,
+          "rate": 0.079,
+          "plus": 2728.13
+        },
+        {
+          "over": 62500,
+          "rate": 0.0815,
+          "plus": 4703.13
+        },
+        {
+          "over": 125000,
+          "rate": 0.0865,
+          "plus": 9796.88
+        },
+        {
+          "over": 250000,
+          "rate": 0.089,
+          "plus": 20609.38
+        }
+      ]
+    },
+    "2.40/annual/joint": {
+      "page": 18,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.074,
+          "plus": 10725.0
+        },
+        {
+          "over": 175000,
+          "rate": 0.0765,
+          "plus": 12575.0
+        },
+        {
+          "over": 225000,
+          "rate": 0.079,
+          "plus": 16400.0
+        },
+        {
+          "over": 300000,
+          "rate": 0.0815,
+          "plus": 22325.0
+        },
+        {
+          "over": 600000,
+          "rate": 0.0865,
+          "plus": 46775.0
+        },
+        {
+          "over": 1200000,
+          "rate": 0.089,
+          "plus": 98675.0
+        }
+      ]
+    },
+    "2.40/annual/single": {
+      "page": 18,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0715,
+          "plus": 0.0
+        },
+        {
+          "over": 100000,
+          "rate": 0.074,
+          "plus": 7150.0
+        },
+        {
+          "over": 125000,
+          "rate": 0.0765,
+          "plus": 9000.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.079,
+          "plus": 10912.5
+        },
+        {
+          "over": 250000,
+          "rate": 0.0815,
+          "plus": 18812.5
+        },
+        {
+          "over": 500000,
+          "rate": 0.0865,
+          "plus": 39187.5
+        },
+        {
+          "over": 1000000,
+          "rate": 0.089,
+          "plus": 82437.5
+        }
+      ]
+    },
+    "2.65/daily/joint": {
+      "page": 19,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 412,
+          "rate": 0.0765,
+          "plus": 30.49
+        },
+        {
+          "over": 481,
+          "rate": 0.079,
+          "plus": 35.75
+        },
+        {
+          "over": 618,
+          "rate": 0.0815,
+          "plus": 46.6
+        },
+        {
+          "over": 824,
+          "rate": 0.084,
+          "plus": 63.39
+        },
+        {
+          "over": 1648,
+          "rate": 0.089,
+          "plus": 132.59
+        },
+        {
+          "over": 3297,
+          "rate": 0.0915,
+          "plus": 279.36
+        }
+      ]
+    },
+    "2.65/daily/single": {
+      "page": 19,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 275,
+          "rate": 0.0765,
+          "plus": 20.33
+        },
+        {
+          "over": 343,
+          "rate": 0.079,
+          "plus": 25.58
+        },
+        {
+          "over": 412,
+          "rate": 0.0815,
+          "plus": 31.01
+        },
+        {
+          "over": 687,
+          "rate": 0.084,
+          "plus": 53.4
+        },
+        {
+          "over": 1374,
+          "rate": 0.089,
+          "plus": 111.12
+        },
+        {
+          "over": 2747,
+          "rate": 0.0915,
+          "plus": 233.32
+        }
+      ]
+    },
+    "2.65/weekly/joint": {
+      "page": 19,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 2885,
+          "rate": 0.0765,
+          "plus": 213.46
+        },
+        {
+          "over": 3365,
+          "rate": 0.079,
+          "plus": 250.24
+        },
+        {
+          "over": 4327,
+          "rate": 0.0815,
+          "plus": 326.2
+        },
+        {
+          "over": 5769,
+          "rate": 0.084,
+          "plus": 443.75
+        },
+        {
+          "over": 11538,
+          "rate": 0.089,
+          "plus": 928.33
+        },
+        {
+          "over": 23077,
+          "rate": 0.0915,
+          "plus": 1955.3
+        }
+      ]
+    },
+    "2.65/weekly/single": {
+      "page": 19,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 1923,
+          "rate": 0.0765,
+          "plus": 142.31
+        },
+        {
+          "over": 2404,
+          "rate": 0.079,
+          "plus": 179.09
+        },
+        {
+          "over": 2885,
+          "rate": 0.0815,
+          "plus": 217.07
+        },
+        {
+          "over": 4808,
+          "rate": 0.084,
+          "plus": 373.8
+        },
+        {
+          "over": 9615,
+          "rate": 0.089,
+          "plus": 777.61
+        },
+        {
+          "over": 19231,
+          "rate": 0.0915,
+          "plus": 1633.44
+        }
+      ]
+    },
+    "2.65/biweekly/joint": {
+      "page": 19,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 5769,
+          "rate": 0.0765,
+          "plus": 426.92
+        },
+        {
+          "over": 6731,
+          "rate": 0.079,
+          "plus": 500.48
+        },
+        {
+          "over": 8654,
+          "rate": 0.0815,
+          "plus": 652.4
+        },
+        {
+          "over": 11538,
+          "rate": 0.084,
+          "plus": 887.5
+        },
+        {
+          "over": 23077,
+          "rate": 0.089,
+          "plus": 1856.74
+        },
+        {
+          "over": 46154,
+          "rate": 0.0915,
+          "plus": 3910.59
+        }
+      ]
+    },
+    "2.65/biweekly/single": {
+      "page": 19,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 3846,
+          "rate": 0.0765,
+          "plus": 284.62
+        },
+        {
+          "over": 4808,
+          "rate": 0.079,
+          "plus": 358.17
+        },
+        {
+          "over": 5769,
+          "rate": 0.0815,
+          "plus": 434.13
+        },
+        {
+          "over": 9615,
+          "rate": 0.084,
+          "plus": 747.6
+        },
+        {
+          "over": 19231,
+          "rate": 0.089,
+          "plus": 1555.31
+        },
+        {
+          "over": 38462,
+          "rate": 0.0915,
+          "plus": 3266.87
+        }
+      ]
+    },
+    "2.65/semimonthly/joint": {
+      "page": 20,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 6250,
+          "rate": 0.0765,
+          "plus": 462.5
+        },
+        {
+          "over": 7292,
+          "rate": 0.079,
+          "plus": 542.19
+        },
+        {
+          "over": 9375,
+          "rate": 0.0815,
+          "plus": 706.77
+        },
+        {
+          "over": 12500,
+          "rate": 0.084,
+          "plus": 961.46
+        },
+        {
+          "over": 25000,
+          "rate": 0.089,
+          "plus": 2011.46
+        },
+        {
+          "over": 50000,
+          "rate": 0.0915,
+          "plus": 4236.46
+        }
+      ]
+    },
+    "2.65/semimonthly/single": {
+      "page": 20,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 4167,
+          "rate": 0.0765,
+          "plus": 308.33
+        },
+        {
+          "over": 5208,
+          "rate": 0.079,
+          "plus": 388.02
+        },
+        {
+          "over": 6250,
+          "rate": 0.0815,
+          "plus": 470.31
+        },
+        {
+          "over": 10417,
+          "rate": 0.084,
+          "plus": 809.9
+        },
+        {
+          "over": 20833,
+          "rate": 0.089,
+          "plus": 1684.9
+        },
+        {
+          "over": 41667,
+          "rate": 0.0915,
+          "plus": 3539.9
+        }
+      ]
+    },
+    "2.65/monthly/joint": {
+      "page": 20,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 12500,
+          "rate": 0.0765,
+          "plus": 925.0
+        },
+        {
+          "over": 14583,
+          "rate": 0.079,
+          "plus": 1084.38
+        },
+        {
+          "over": 18750,
+          "rate": 0.0815,
+          "plus": 1413.54
+        },
+        {
+          "over": 25000,
+          "rate": 0.084,
+          "plus": 1922.92
+        },
+        {
+          "over": 50000,
+          "rate": 0.089,
+          "plus": 4022.92
+        },
+        {
+          "over": 100000,
+          "rate": 0.0915,
+          "plus": 8472.92
+        }
+      ]
+    },
+    "2.65/monthly/single": {
+      "page": 20,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 8333,
+          "rate": 0.0765,
+          "plus": 616.67
+        },
+        {
+          "over": 10417,
+          "rate": 0.079,
+          "plus": 776.04
+        },
+        {
+          "over": 12500,
+          "rate": 0.0815,
+          "plus": 940.63
+        },
+        {
+          "over": 20833,
+          "rate": 0.084,
+          "plus": 1619.79
+        },
+        {
+          "over": 41667,
+          "rate": 0.089,
+          "plus": 3369.82
+        },
+        {
+          "over": 83333,
+          "rate": 0.0915,
+          "plus": 7078.09
+        }
+      ]
+    },
+    "2.65/quarterly/joint": {
+      "page": 20,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 37500,
+          "rate": 0.0765,
+          "plus": 2775.0
+        },
+        {
+          "over": 43750,
+          "rate": 0.079,
+          "plus": 3253.13
+        },
+        {
+          "over": 56250,
+          "rate": 0.0815,
+          "plus": 4240.63
+        },
+        {
+          "over": 75000,
+          "rate": 0.084,
+          "plus": 5768.75
+        },
+        {
+          "over": 150000,
+          "rate": 0.089,
+          "plus": 12068.75
+        },
+        {
+          "over": 300000,
+          "rate": 0.0915,
+          "plus": 25418.75
+        }
+      ]
+    },
+    "2.65/quarterly/single": {
+      "page": 20,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 25000,
+          "rate": 0.0765,
+          "plus": 1850.0
+        },
+        {
+          "over": 31250,
+          "rate": 0.079,
+          "plus": 2328.13
+        },
+        {
+          "over": 37500,
+          "rate": 0.0815,
+          "plus": 2821.88
+        },
+        {
+          "over": 62500,
+          "rate": 0.084,
+          "plus": 4859.38
+        },
+        {
+          "over": 125000,
+          "rate": 0.089,
+          "plus": 10109.38
+        },
+        {
+          "over": 250000,
+          "rate": 0.0915,
+          "plus": 21234.38
+        }
+      ]
+    },
+    "2.65/annual/joint": {
+      "page": 21,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.0765,
+          "plus": 11100.0
+        },
+        {
+          "over": 175000,
+          "rate": 0.079,
+          "plus": 13012.5
+        },
+        {
+          "over": 225000,
+          "rate": 0.0815,
+          "plus": 16962.5
+        },
+        {
+          "over": 300000,
+          "rate": 0.084,
+          "plus": 23075.0
+        },
+        {
+          "over": 600000,
+          "rate": 0.089,
+          "plus": 48275.0
+        },
+        {
+          "over": 1200000,
+          "rate": 0.0915,
+          "plus": 101675.0
+        }
+      ]
+    },
+    "2.65/annual/single": {
+      "page": 21,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.074,
+          "plus": 0.0
+        },
+        {
+          "over": 100000,
+          "rate": 0.0765,
+          "plus": 7400.0
+        },
+        {
+          "over": 125000,
+          "rate": 0.079,
+          "plus": 9312.5
+        },
+        {
+          "over": 150000,
+          "rate": 0.0815,
+          "plus": 11287.5
+        },
+        {
+          "over": 250000,
+          "rate": 0.084,
+          "plus": 19437.5
+        },
+        {
+          "over": 500000,
+          "rate": 0.089,
+          "plus": 40437.5
+        },
+        {
+          "over": 1000000,
+          "rate": 0.0915,
+          "plus": 84937.5
+        }
+      ]
+    },
+    "2.75/daily/joint": {
+      "page": 22,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 412,
+          "rate": 0.0775,
+          "plus": 30.91
+        },
+        {
+          "over": 481,
+          "rate": 0.08,
+          "plus": 36.23
+        },
+        {
+          "over": 618,
+          "rate": 0.0825,
+          "plus": 47.22
+        },
+        {
+          "over": 824,
+          "rate": 0.085,
+          "plus": 64.22
+        },
+        {
+          "over": 1648,
+          "rate": 0.09,
+          "plus": 134.24
+        },
+        {
+          "over": 3297,
+          "rate": 0.0925,
+          "plus": 282.65
+        }
+      ]
+    },
+    "2.75/daily/single": {
+      "page": 22,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 275,
+          "rate": 0.0775,
+          "plus": 20.6
+        },
+        {
+          "over": 343,
+          "rate": 0.08,
+          "plus": 25.93
+        },
+        {
+          "over": 412,
+          "rate": 0.0825,
+          "plus": 31.42
+        },
+        {
+          "over": 687,
+          "rate": 0.085,
+          "plus": 54.09
+        },
+        {
+          "over": 1374,
+          "rate": 0.09,
+          "plus": 112.5
+        },
+        {
+          "over": 2747,
+          "rate": 0.0925,
+          "plus": 236.07
+        }
+      ]
+    },
+    "2.75/weekly/joint": {
+      "page": 22,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 2885,
+          "rate": 0.0775,
+          "plus": 216.35
+        },
+        {
+          "over": 3365,
+          "rate": 0.08,
+          "plus": 253.61
+        },
+        {
+          "over": 4327,
+          "rate": 0.0825,
+          "plus": 330.53
+        },
+        {
+          "over": 5769,
+          "rate": 0.085,
+          "plus": 449.52
+        },
+        {
+          "over": 11538,
+          "rate": 0.09,
+          "plus": 939.86
+        },
+        {
+          "over": 23077,
+          "rate": 0.0925,
+          "plus": 1978.37
+        }
+      ]
+    },
+    "2.75/weekly/single": {
+      "page": 22,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 1923,
+          "rate": 0.0775,
+          "plus": 144.23
+        },
+        {
+          "over": 2404,
+          "rate": 0.08,
+          "plus": 181.49
+        },
+        {
+          "over": 2885,
+          "rate": 0.0825,
+          "plus": 219.95
+        },
+        {
+          "over": 4808,
+          "rate": 0.085,
+          "plus": 378.61
+        },
+        {
+          "over": 9615,
+          "rate": 0.09,
+          "plus": 787.23
+        },
+        {
+          "over": 19231,
+          "rate": 0.0925,
+          "plus": 1652.67
+        }
+      ]
+    },
+    "2.75/biweekly/joint": {
+      "page": 22,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 5769,
+          "rate": 0.0775,
+          "plus": 432.69
+        },
+        {
+          "over": 6731,
+          "rate": 0.08,
+          "plus": 507.21
+        },
+        {
+          "over": 8654,
+          "rate": 0.0825,
+          "plus": 661.06
+        },
+        {
+          "over": 11538,
+          "rate": 0.085,
+          "plus": 899.04
+        },
+        {
+          "over": 23077,
+          "rate": 0.09,
+          "plus": 1879.81
+        },
+        {
+          "over": 46154,
+          "rate": 0.0925,
+          "plus": 3956.74
+        }
+      ]
+    },
+    "2.75/biweekly/single": {
+      "page": 22,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 3846,
+          "rate": 0.0775,
+          "plus": 288.46
+        },
+        {
+          "over": 4808,
+          "rate": 0.08,
+          "plus": 362.98
+        },
+        {
+          "over": 5769,
+          "rate": 0.0825,
+          "plus": 439.9
+        },
+        {
+          "over": 9615,
+          "rate": 0.085,
+          "plus": 757.21
+        },
+        {
+          "over": 19231,
+          "rate": 0.09,
+          "plus": 1574.54
+        },
+        {
+          "over": 38462,
+          "rate": 0.0925,
+          "plus": 3305.33
+        }
+      ]
+    },
+    "2.75/semimonthly/joint": {
+      "page": 23,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 6250,
+          "rate": 0.0775,
+          "plus": 468.75
+        },
+        {
+          "over": 7292,
+          "rate": 0.08,
+          "plus": 549.48
+        },
+        {
+          "over": 9375,
+          "rate": 0.0825,
+          "plus": 716.15
+        },
+        {
+          "over": 12500,
+          "rate": 0.085,
+          "plus": 973.96
+        },
+        {
+          "over": 25000,
+          "rate": 0.09,
+          "plus": 2036.46
+        },
+        {
+          "over": 50000,
+          "rate": 0.0925,
+          "plus": 4286.46
+        }
+      ]
+    },
+    "2.75/semimonthly/single": {
+      "page": 23,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 4167,
+          "rate": 0.0775,
+          "plus": 312.5
+        },
+        {
+          "over": 5208,
+          "rate": 0.08,
+          "plus": 393.23
+        },
+        {
+          "over": 6250,
+          "rate": 0.0825,
+          "plus": 476.56
+        },
+        {
+          "over": 10417,
+          "rate": 0.085,
+          "plus": 820.31
+        },
+        {
+          "over": 20833,
+          "rate": 0.09,
+          "plus": 1705.73
+        },
+        {
+          "over": 41667,
+          "rate": 0.0925,
+          "plus": 3580.76
+        }
+      ]
+    },
+    "2.75/monthly/joint": {
+      "page": 23,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 12500,
+          "rate": 0.0775,
+          "plus": 937.5
+        },
+        {
+          "over": 14583,
+          "rate": 0.08,
+          "plus": 1098.96
+        },
+        {
+          "over": 18750,
+          "rate": 0.0825,
+          "plus": 1432.29
+        },
+        {
+          "over": 25000,
+          "rate": 0.0825,
+          "plus": 1947.92
+        },
+        {
+          "over": 50000,
+          "rate": 0.09,
+          "plus": 4072.92
+        },
+        {
+          "over": 100000,
+          "rate": 0.0925,
+          "plus": 8572.92
+        }
+      ]
+    },
+    "2.75/monthly/single": {
+      "page": 23,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 8333,
+          "rate": 0.0775,
+          "plus": 625.0
+        },
+        {
+          "over": 10417,
+          "rate": 0.08,
+          "plus": 786.46
+        },
+        {
+          "over": 12500,
+          "rate": 0.0825,
+          "plus": 953.13
+        },
+        {
+          "over": 20833,
+          "rate": 0.085,
+          "plus": 953.13
+        },
+        {
+          "over": 41667,
+          "rate": 0.09,
+          "plus": 3411.49
+        },
+        {
+          "over": 83333,
+          "rate": 0.0925,
+          "plus": 7161.43
+        }
+      ]
+    },
+    "2.75/quarterly/joint": {
+      "page": 23,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 37500,
+          "rate": 0.0775,
+          "plus": 2812.5
+        },
+        {
+          "over": 43750,
+          "rate": 0.08,
+          "plus": 3296.88
+        },
+        {
+          "over": 56250,
+          "rate": 0.0825,
+          "plus": 4296.88
+        },
+        {
+          "over": 75000,
+          "rate": 0.085,
+          "plus": 5843.75
+        },
+        {
+          "over": 150000,
+          "rate": 0.09,
+          "plus": 12218.75
+        },
+        {
+          "over": 300000,
+          "rate": 0.0925,
+          "plus": 25718.75
+        }
+      ]
+    },
+    "2.75/quarterly/single": {
+      "page": 23,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 25000,
+          "rate": 0.0775,
+          "plus": 1875.0
+        },
+        {
+          "over": 31250,
+          "rate": 0.08,
+          "plus": 2359.38
+        },
+        {
+          "over": 37500,
+          "rate": 0.0825,
+          "plus": 2859.38
+        },
+        {
+          "over": 62500,
+          "rate": 0.085,
+          "plus": 4921.88
+        },
+        {
+          "over": 125000,
+          "rate": 0.09,
+          "plus": 10234.38
+        },
+        {
+          "over": 250000,
+          "rate": 0.0925,
+          "plus": 21484.38
+        }
+      ]
+    },
+    "2.75/annual/joint": {
+      "page": 24,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.0775,
+          "plus": 11250.0
+        },
+        {
+          "over": 175000,
+          "rate": 0.08,
+          "plus": 13187.5
+        },
+        {
+          "over": 225000,
+          "rate": 0.0825,
+          "plus": 17187.5
+        },
+        {
+          "over": 300000,
+          "rate": 0.085,
+          "plus": 23375.0
+        },
+        {
+          "over": 600000,
+          "rate": 0.09,
+          "plus": 48875.0
+        },
+        {
+          "over": 1200000,
+          "rate": 0.0925,
+          "plus": 102875.0
+        }
+      ]
+    },
+    "2.75/annual/single": {
+      "page": 24,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.075,
+          "plus": 0.0
+        },
+        {
+          "over": 100000,
+          "rate": 0.0775,
+          "plus": 7500.0
+        },
+        {
+          "over": 125000,
+          "rate": 0.08,
+          "plus": 9437.5
+        },
+        {
+          "over": 150000,
+          "rate": 0.0825,
+          "plus": 11437.5
+        },
+        {
+          "over": 250000,
+          "rate": 0.085,
+          "plus": 19687.5
+        },
+        {
+          "over": 500000,
+          "rate": 0.09,
+          "plus": 40937.5
+        },
+        {
+          "over": 1000000,
+          "rate": 0.0925,
+          "plus": 85937.5
+        }
+      ]
+    },
+    "2.85/daily/joint": {
+      "page": 25,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 412,
+          "rate": 0.0785,
+          "plus": 31.32
+        },
+        {
+          "over": 481,
+          "rate": 0.081,
+          "plus": 36.71
+        },
+        {
+          "over": 618,
+          "rate": 0.0835,
+          "plus": 47.84
+        },
+        {
+          "over": 824,
+          "rate": 0.086,
+          "plus": 65.04
+        },
+        {
+          "over": 1648,
+          "rate": 0.091,
+          "plus": 135.89
+        },
+        {
+          "over": 3297,
+          "rate": 0.0935,
+          "plus": 285.95
+        }
+      ]
+    },
+    "2.85/daily/single": {
+      "page": 25,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 275,
+          "rate": 0.0785,
+          "plus": 20.88
+        },
+        {
+          "over": 343,
+          "rate": 0.081,
+          "plus": 26.27
+        },
+        {
+          "over": 412,
+          "rate": 0.0835,
+          "plus": 31.83
+        },
+        {
+          "over": 687,
+          "rate": 0.086,
+          "plus": 54.77
+        },
+        {
+          "over": 1374,
+          "rate": 0.091,
+          "plus": 113.87
+        },
+        {
+          "over": 2747,
+          "rate": 0.0935,
+          "plus": 238.81
+        }
+      ]
+    },
+    "2.85/weekly/joint": {
+      "page": 25,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 2885,
+          "rate": 0.0785,
+          "plus": 219.23
+        },
+        {
+          "over": 3365,
+          "rate": 0.081,
+          "plus": 256.97
+        },
+        {
+          "over": 4327,
+          "rate": 0.0835,
+          "plus": 334.86
+        },
+        {
+          "over": 5769,
+          "rate": 0.086,
+          "plus": 455.29
+        },
+        {
+          "over": 11538,
+          "rate": 0.091,
+          "plus": 951.4
+        },
+        {
+          "over": 23077,
+          "rate": 0.0935,
+          "plus": 2001.45
+        }
+      ]
+    },
+    "2.85/weekly/single": {
+      "page": 25,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 1923,
+          "rate": 0.0785,
+          "plus": 146.15
+        },
+        {
+          "over": 2404,
+          "rate": 0.081,
+          "plus": 183.89
+        },
+        {
+          "over": 2885,
+          "rate": 0.0835,
+          "plus": 222.84
+        },
+        {
+          "over": 4808,
+          "rate": 0.086,
+          "plus": 383.41
+        },
+        {
+          "over": 9615,
+          "rate": 0.091,
+          "plus": 796.84
+        },
+        {
+          "over": 19231,
+          "rate": 0.0935,
+          "plus": 1671.9
+        }
+      ]
+    },
+    "2.85/biweekly/joint": {
+      "page": 25,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 5769,
+          "rate": 0.0785,
+          "plus": 438.46
+        },
+        {
+          "over": 6731,
+          "rate": 0.081,
+          "plus": 513.94
+        },
+        {
+          "over": 8654,
+          "rate": 0.0835,
+          "plus": 669.71
+        },
+        {
+          "over": 11538,
+          "rate": 0.086,
+          "plus": 910.58
+        },
+        {
+          "over": 23077,
+          "rate": 0.091,
+          "plus": 1902.89
+        },
+        {
+          "over": 46154,
+          "rate": 0.0935,
+          "plus": 4002.99
+        }
+      ]
+    },
+    "2.85/biweekly/single": {
+      "page": 25,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 3846,
+          "rate": 0.0785,
+          "plus": 292.31
+        },
+        {
+          "over": 4808,
+          "rate": 0.081,
+          "plus": 367.79
+        },
+        {
+          "over": 5769,
+          "rate": 0.0835,
+          "plus": 445.67
+        },
+        {
+          "over": 9615,
+          "rate": 0.086,
+          "plus": 766.83
+        },
+        {
+          "over": 19231,
+          "rate": 0.091,
+          "plus": 1593.77
+        },
+        {
+          "over": 38462,
+          "rate": 0.0935,
+          "plus": 3343.79
+        }
+      ]
+    },
+    "2.85/semimonthly/joint": {
+      "page": 26,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 6250,
+          "rate": 0.0785,
+          "plus": 475.0
+        },
+        {
+          "over": 7292,
+          "rate": 0.081,
+          "plus": 556.77
+        },
+        {
+          "over": 9375,
+          "rate": 0.0835,
+          "plus": 725.52
+        },
+        {
+          "over": 12500,
+          "rate": 0.086,
+          "plus": 986.46
+        },
+        {
+          "over": 25000,
+          "rate": 0.091,
+          "plus": 2061.46
+        },
+        {
+          "over": 50000,
+          "rate": 0.0935,
+          "plus": 4336.46
+        }
+      ]
+    },
+    "2.85/semimonthly/single": {
+      "page": 26,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 4167,
+          "rate": 0.0785,
+          "plus": 316.67
+        },
+        {
+          "over": 5208,
+          "rate": 0.081,
+          "plus": 398.44
+        },
+        {
+          "over": 6250,
+          "rate": 0.0835,
+          "plus": 482.81
+        },
+        {
+          "over": 10417,
+          "rate": 0.086,
+          "plus": 830.73
+        },
+        {
+          "over": 20833,
+          "rate": 0.091,
+          "plus": 1726.56
+        },
+        {
+          "over": 41667,
+          "rate": 0.0935,
+          "plus": 3622.43
+        }
+      ]
+    },
+    "2.85/monthly/joint": {
+      "page": 26,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 12500,
+          "rate": 0.0785,
+          "plus": 950.0
+        },
+        {
+          "over": 14583,
+          "rate": 0.081,
+          "plus": 1113.54
+        },
+        {
+          "over": 18750,
+          "rate": 0.0835,
+          "plus": 1451.04
+        },
+        {
+          "over": 25000,
+          "rate": 0.086,
+          "plus": 1972.92
+        },
+        {
+          "over": 50000,
+          "rate": 0.091,
+          "plus": 4122.92
+        },
+        {
+          "over": 100000,
+          "rate": 0.0935,
+          "plus": 8672.92
+        }
+      ]
+    },
+    "2.85/monthly/single": {
+      "page": 26,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 8333,
+          "rate": 0.0785,
+          "plus": 633.33
+        },
+        {
+          "over": 10417,
+          "rate": 0.081,
+          "plus": 796.88
+        },
+        {
+          "over": 12500,
+          "rate": 0.0835,
+          "plus": 965.63
+        },
+        {
+          "over": 20833,
+          "rate": 0.086,
+          "plus": 1661.46
+        },
+        {
+          "over": 41667,
+          "rate": 0.091,
+          "plus": 3453.15
+        },
+        {
+          "over": 83333,
+          "rate": 0.0935,
+          "plus": 7244.76
+        }
+      ]
+    },
+    "2.85/quarterly/joint": {
+      "page": 26,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 37500,
+          "rate": 0.0785,
+          "plus": 2850.0
+        },
+        {
+          "over": 43750,
+          "rate": 0.081,
+          "plus": 3340.63
+        },
+        {
+          "over": 56250,
+          "rate": 0.0835,
+          "plus": 4353.13
+        },
+        {
+          "over": 75000,
+          "rate": 0.086,
+          "plus": 5918.75
+        },
+        {
+          "over": 150000,
+          "rate": 0.091,
+          "plus": 12368.75
+        },
+        {
+          "over": 300000,
+          "rate": 0.0935,
+          "plus": 26018.75
+        }
+      ]
+    },
+    "2.85/quarterly/single": {
+      "page": 26,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 25000,
+          "rate": 0.0785,
+          "plus": 1900.0
+        },
+        {
+          "over": 31250,
+          "rate": 0.081,
+          "plus": 2390.63
+        },
+        {
+          "over": 37500,
+          "rate": 0.0835,
+          "plus": 2896.88
+        },
+        {
+          "over": 62500,
+          "rate": 0.086,
+          "plus": 4984.38
+        },
+        {
+          "over": 125000,
+          "rate": 0.091,
+          "plus": 10359.38
+        },
+        {
+          "over": 250000,
+          "rate": 0.0935,
+          "plus": 21734.38
+        }
+      ]
+    },
+    "2.85/annual/joint": {
+      "page": 27,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.0785,
+          "plus": 11400.0
+        },
+        {
+          "over": 175000,
+          "rate": 0.081,
+          "plus": 13362.5
+        },
+        {
+          "over": 225000,
+          "rate": 0.0835,
+          "plus": 17412.5
+        },
+        {
+          "over": 300000,
+          "rate": 0.086,
+          "plus": 23675.0
+        },
+        {
+          "over": 600000,
+          "rate": 0.091,
+          "plus": 49475.0
+        },
+        {
+          "over": 1200000,
+          "rate": 0.0935,
+          "plus": 104075.0
+        }
+      ]
+    },
+    "2.85/annual/single": {
+      "page": 27,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.076,
+          "plus": 0.0
+        },
+        {
+          "over": 100000,
+          "rate": 0.0785,
+          "plus": 7600.0
+        },
+        {
+          "over": 125000,
+          "rate": 0.081,
+          "plus": 9562.5
+        },
+        {
+          "over": 150000,
+          "rate": 0.0835,
+          "plus": 11587.5
+        },
+        {
+          "over": 250000,
+          "rate": 0.086,
+          "plus": 19937.5
+        },
+        {
+          "over": 500000,
+          "rate": 0.091,
+          "plus": 41437.5
+        },
+        {
+          "over": 1000000,
+          "rate": 0.0935,
+          "plus": 86937.5
+        }
+      ]
+    },
+    "3.00/daily/joint": {
+      "page": 28,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 412,
+          "rate": 0.08,
+          "plus": 31.94
+        },
+        {
+          "over": 481,
+          "rate": 0.0825,
+          "plus": 37.43
+        },
+        {
+          "over": 618,
+          "rate": 0.085,
+          "plus": 48.76
+        },
+        {
+          "over": 824,
+          "rate": 0.0875,
+          "plus": 66.28
+        },
+        {
+          "over": 1648,
+          "rate": 0.0925,
+          "plus": 138.36
+        },
+        {
+          "over": 3297,
+          "rate": 0.095,
+          "plus": 290.89
+        }
+      ]
+    },
+    "3.00/daily/single": {
+      "page": 28,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 275,
+          "rate": 0.08,
+          "plus": 21.29
+        },
+        {
+          "over": 343,
+          "rate": 0.0825,
+          "plus": 26.79
+        },
+        {
+          "over": 412,
+          "rate": 0.085,
+          "plus": 32.45
+        },
+        {
+          "over": 687,
+          "rate": 0.0875,
+          "plus": 55.8
+        },
+        {
+          "over": 1374,
+          "rate": 0.0925,
+          "plus": 115.93
+        },
+        {
+          "over": 2747,
+          "rate": 0.095,
+          "plus": 242.93
+        }
+      ]
+    },
+    "3.00/weekly/joint": {
+      "page": 28,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 2885,
+          "rate": 0.08,
+          "plus": 223.56
+        },
+        {
+          "over": 3365,
+          "rate": 0.0825,
+          "plus": 262.02
+        },
+        {
+          "over": 4327,
+          "rate": 0.085,
+          "plus": 341.35
+        },
+        {
+          "over": 5769,
+          "rate": 0.0875,
+          "plus": 463.94
+        },
+        {
+          "over": 11538,
+          "rate": 0.0925,
+          "plus": 968.71
+        },
+        {
+          "over": 23077,
+          "rate": 0.095,
+          "plus": 2036.07
+        }
+      ]
+    },
+    "3.00/weekly/single": {
+      "page": 28,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 1923,
+          "rate": 0.08,
+          "plus": 149.04
+        },
+        {
+          "over": 2404,
+          "rate": 0.0825,
+          "plus": 187.5
+        },
+        {
+          "over": 2885,
+          "rate": 0.085,
+          "plus": 227.16
+        },
+        {
+          "over": 4808,
+          "rate": 0.0875,
+          "plus": 390.63
+        },
+        {
+          "over": 9615,
+          "rate": 0.0925,
+          "plus": 811.26
+        },
+        {
+          "over": 19231,
+          "rate": 0.095,
+          "plus": 1700.74
+        }
+      ]
+    },
+    "3.00/biweekly/joint": {
+      "page": 28,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 5769,
+          "rate": 0.08,
+          "plus": 447.12
+        },
+        {
+          "over": 6731,
+          "rate": 0.0825,
+          "plus": 524.04
+        },
+        {
+          "over": 8654,
+          "rate": 0.085,
+          "plus": 682.69
+        },
+        {
+          "over": 11538,
+          "rate": 0.0875,
+          "plus": 927.88
+        },
+        {
+          "over": 23077,
+          "rate": 0.0925,
+          "plus": 1937.51
+        },
+        {
+          "over": 46154,
+          "rate": 0.095,
+          "plus": 4072.13
+        }
+      ]
+    },
+    "3.00/biweekly/single": {
+      "page": 28,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 3846,
+          "rate": 0.08,
+          "plus": 298.08
+        },
+        {
+          "over": 4808,
+          "rate": 0.0825,
+          "plus": 375.0
+        },
+        {
+          "over": 5769,
+          "rate": 0.085,
+          "plus": 454.33
+        },
+        {
+          "over": 9615,
+          "rate": 0.0875,
+          "plus": 781.25
+        },
+        {
+          "over": 19231,
+          "rate": 0.0925,
+          "plus": 1622.62
+        },
+        {
+          "over": 38462,
+          "rate": 0.095,
+          "plus": 3401.48
+        }
+      ]
+    },
+    "3.00/semimonthly/joint": {
+      "page": 29,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 6250,
+          "rate": 0.08,
+          "plus": 484.38
+        },
+        {
+          "over": 7292,
+          "rate": 0.0825,
+          "plus": 567.71
+        },
+        {
+          "over": 9375,
+          "rate": 0.085,
+          "plus": 739.58
+        },
+        {
+          "over": 12500,
+          "rate": 0.0875,
+          "plus": 1005.21
+        },
+        {
+          "over": 25000,
+          "rate": 0.0925,
+          "plus": 2098.96
+        },
+        {
+          "over": 50000,
+          "rate": 0.095,
+          "plus": 4411.46
+        }
+      ]
+    },
+    "3.00/semimonthly/single": {
+      "page": 29,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 4167,
+          "rate": 0.08,
+          "plus": 322.92
+        },
+        {
+          "over": 5208,
+          "rate": 0.0825,
+          "plus": 406.25
+        },
+        {
+          "over": 6250,
+          "rate": 0.085,
+          "plus": 492.19
+        },
+        {
+          "over": 10417,
+          "rate": 0.0875,
+          "plus": 846.35
+        },
+        {
+          "over": 20833,
+          "rate": 0.0925,
+          "plus": 1757.81
+        },
+        {
+          "over": 41667,
+          "rate": 0.095,
+          "plus": 3684.93
+        }
+      ]
+    },
+    "3.00/monthly/joint": {
+      "page": 29,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 12500,
+          "rate": 0.08,
+          "plus": 968.75
+        },
+        {
+          "over": 14583,
+          "rate": 0.0825,
+          "plus": 1135.42
+        },
+        {
+          "over": 18750,
+          "rate": 0.085,
+          "plus": 1479.17
+        },
+        {
+          "over": 25000,
+          "rate": 0.0875,
+          "plus": 2010.42
+        },
+        {
+          "over": 50000,
+          "rate": 0.0925,
+          "plus": 4197.92
+        },
+        {
+          "over": 100000,
+          "rate": 0.095,
+          "plus": 8822.92
+        }
+      ]
+    },
+    "3.00/monthly/single": {
+      "page": 29,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 8333,
+          "rate": 0.08,
+          "plus": 645.83
+        },
+        {
+          "over": 10417,
+          "rate": 0.0825,
+          "plus": 812.5
+        },
+        {
+          "over": 12500,
+          "rate": 0.085,
+          "plus": 984.38
+        },
+        {
+          "over": 20833,
+          "rate": 0.0875,
+          "plus": 1692.71
+        },
+        {
+          "over": 41667,
+          "rate": 0.0925,
+          "plus": 3515.65
+        },
+        {
+          "over": 83333,
+          "rate": 0.095,
+          "plus": 7369.76
+        }
+      ]
+    },
+    "3.00/quarterly/joint": {
+      "page": 29,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 37500,
+          "rate": 0.08,
+          "plus": 2906.25
+        },
+        {
+          "over": 43750,
+          "rate": 0.0825,
+          "plus": 3406.25
+        },
+        {
+          "over": 56250,
+          "rate": 0.085,
+          "plus": 4437.5
+        },
+        {
+          "over": 75000,
+          "rate": 0.0875,
+          "plus": 6031.25
+        },
+        {
+          "over": 150000,
+          "rate": 0.0925,
+          "plus": 12593.75
+        },
+        {
+          "over": 300000,
+          "rate": 0.095,
+          "plus": 26468.75
+        }
+      ]
+    },
+    "3.00/quarterly/single": {
+      "page": 29,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 25000,
+          "rate": 0.08,
+          "plus": 1937.5
+        },
+        {
+          "over": 31250,
+          "rate": 0.0825,
+          "plus": 2437.5
+        },
+        {
+          "over": 37500,
+          "rate": 0.085,
+          "plus": 2953.13
+        },
+        {
+          "over": 62500,
+          "rate": 0.0875,
+          "plus": 5078.13
+        },
+        {
+          "over": 125000,
+          "rate": 0.0925,
+          "plus": 10546.88
+        },
+        {
+          "over": 250000,
+          "rate": 0.095,
+          "plus": 22109.38
+        }
+      ]
+    },
+    "3.00/annual/joint": {
+      "page": 30,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.08,
+          "plus": 11625.0
+        },
+        {
+          "over": 175000,
+          "rate": 0.0825,
+          "plus": 13625.0
+        },
+        {
+          "over": 225000,
+          "rate": 0.085,
+          "plus": 17750.0
+        },
+        {
+          "over": 300000,
+          "rate": 0.0875,
+          "plus": 24125.0
+        },
+        {
+          "over": 600000,
+          "rate": 0.0925,
+          "plus": 50375.0
+        },
+        {
+          "over": 1200000,
+          "rate": 0.095,
+          "plus": 105875.0
+        }
+      ]
+    },
+    "3.00/annual/single": {
+      "page": 30,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0775,
+          "plus": 0.0
+        },
+        {
+          "over": 100000,
+          "rate": 0.08,
+          "plus": 7750.0
+        },
+        {
+          "over": 125000,
+          "rate": 0.0825,
+          "plus": 9750.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.085,
+          "plus": 11812.5
+        },
+        {
+          "over": 250000,
+          "rate": 0.0875,
+          "plus": 20312.5
+        },
+        {
+          "over": 500000,
+          "rate": 0.0925,
+          "plus": 42187.5
+        },
+        {
+          "over": 1000000,
+          "rate": 0.095,
+          "plus": 88437.5
+        }
+      ]
+    },
+    "3.05/daily/joint": {
+      "page": 31,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 412,
+          "rate": 0.0805,
+          "plus": 32.14
+        },
+        {
+          "over": 481,
+          "rate": 0.083,
+          "plus": 37.67
+        },
+        {
+          "over": 618,
+          "rate": 0.0855,
+          "plus": 49.07
+        },
+        {
+          "over": 824,
+          "rate": 0.088,
+          "plus": 66.69
+        },
+        {
+          "over": 1648,
+          "rate": 0.093,
+          "plus": 139.19
+        },
+        {
+          "over": 3297,
+          "rate": 0.0955,
+          "plus": 292.54
+        }
+      ]
+    },
+    "3.05/daily/single": {
+      "page": 31,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 275,
+          "rate": 0.0805,
+          "plus": 21.43
+        },
+        {
+          "over": 343,
+          "rate": 0.083,
+          "plus": 26.96
+        },
+        {
+          "over": 412,
+          "rate": 0.0855,
+          "plus": 32.66
+        },
+        {
+          "over": 687,
+          "rate": 0.088,
+          "plus": 56.15
+        },
+        {
+          "over": 1374,
+          "rate": 0.093,
+          "plus": 116.62
+        },
+        {
+          "over": 2747,
+          "rate": 0.0955,
+          "plus": 244.31
+        }
+      ]
+    },
+    "3.05/weekly/joint": {
+      "page": 31,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 2885,
+          "rate": 0.0805,
+          "plus": 225.0
+        },
+        {
+          "over": 3365,
+          "rate": 0.083,
+          "plus": 263.7
+        },
+        {
+          "over": 4327,
+          "rate": 0.0855,
+          "plus": 343.51
+        },
+        {
+          "over": 5769,
+          "rate": 0.088,
+          "plus": 466.83
+        },
+        {
+          "over": 11538,
+          "rate": 0.093,
+          "plus": 974.48
+        },
+        {
+          "over": 23077,
+          "rate": 0.0955,
+          "plus": 2047.61
+        }
+      ]
+    },
+    "3.05/weekly/single": {
+      "page": 31,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 1923,
+          "rate": 0.0805,
+          "plus": 150.0
+        },
+        {
+          "over": 2404,
+          "rate": 0.083,
+          "plus": 188.7
+        },
+        {
+          "over": 2885,
+          "rate": 0.0855,
+          "plus": 228.61
+        },
+        {
+          "over": 4808,
+          "rate": 0.088,
+          "plus": 393.03
+        },
+        {
+          "over": 9615,
+          "rate": 0.093,
+          "plus": 816.07
+        },
+        {
+          "over": 19231,
+          "rate": 0.0955,
+          "plus": 1710.36
+        }
+      ]
+    },
+    "3.05/biweekly/joint": {
+      "page": 31,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 5769,
+          "rate": 0.0805,
+          "plus": 450.0
+        },
+        {
+          "over": 6731,
+          "rate": 0.083,
+          "plus": 527.4
+        },
+        {
+          "over": 8654,
+          "rate": 0.0855,
+          "plus": 687.02
+        },
+        {
+          "over": 11538,
+          "rate": 0.088,
+          "plus": 933.65
+        },
+        {
+          "over": 23077,
+          "rate": 0.093,
+          "plus": 1949.05
+        },
+        {
+          "over": 46154,
+          "rate": 0.0955,
+          "plus": 4095.21
+        }
+      ]
+    },
+    "3.05/biweekly/single": {
+      "page": 31,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 3846,
+          "rate": 0.0805,
+          "plus": 300.0
+        },
+        {
+          "over": 4808,
+          "rate": 0.083,
+          "plus": 377.4
+        },
+        {
+          "over": 5769,
+          "rate": 0.0855,
+          "plus": 457.21
+        },
+        {
+          "over": 9615,
+          "rate": 0.088,
+          "plus": 786.06
+        },
+        {
+          "over": 19231,
+          "rate": 0.093,
+          "plus": 1632.23
+        },
+        {
+          "over": 38462,
+          "rate": 0.0955,
+          "plus": 3420.71
+        }
+      ]
+    },
+    "3.05/semimonthly/joint": {
+      "page": 32,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 6250,
+          "rate": 0.0805,
+          "plus": 487.5
+        },
+        {
+          "over": 7292,
+          "rate": 0.083,
+          "plus": 571.35
+        },
+        {
+          "over": 9375,
+          "rate": 0.0855,
+          "plus": 744.27
+        },
+        {
+          "over": 12500,
+          "rate": 0.088,
+          "plus": 1011.46
+        },
+        {
+          "over": 25000,
+          "rate": 0.093,
+          "plus": 2111.46
+        },
+        {
+          "over": 50000,
+          "rate": 0.0955,
+          "plus": 4436.46
+        }
+      ]
+    },
+    "3.05/semimonthly/single": {
+      "page": 32,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 4167,
+          "rate": 0.0805,
+          "plus": 325.0
+        },
+        {
+          "over": 5208,
+          "rate": 0.083,
+          "plus": 408.85
+        },
+        {
+          "over": 6250,
+          "rate": 0.0855,
+          "plus": 495.31
+        },
+        {
+          "over": 10417,
+          "rate": 0.088,
+          "plus": 851.56
+        },
+        {
+          "over": 20833,
+          "rate": 0.093,
+          "plus": 1768.23
+        },
+        {
+          "over": 41667,
+          "rate": 0.0955,
+          "plus": 3705.76
+        }
+      ]
+    },
+    "3.05/monthly/joint": {
+      "page": 32,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 12500,
+          "rate": 0.0805,
+          "plus": 975.0
+        },
+        {
+          "over": 14583,
+          "rate": 0.083,
+          "plus": 1142.71
+        },
+        {
+          "over": 18750,
+          "rate": 0.0855,
+          "plus": 1488.54
+        },
+        {
+          "over": 25000,
+          "rate": 0.088,
+          "plus": 2022.92
+        },
+        {
+          "over": 50000,
+          "rate": 0.093,
+          "plus": 4222.92
+        },
+        {
+          "over": 100000,
+          "rate": 0.0955,
+          "plus": 8872.92
+        }
+      ]
+    },
+    "3.05/monthly/single": {
+      "page": 32,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 8333,
+          "rate": 0.0805,
+          "plus": 650.0
+        },
+        {
+          "over": 10417,
+          "rate": 0.083,
+          "plus": 817.71
+        },
+        {
+          "over": 12500,
+          "rate": 0.0855,
+          "plus": 990.63
+        },
+        {
+          "over": 20833,
+          "rate": 0.088,
+          "plus": 1703.13
+        },
+        {
+          "over": 41667,
+          "rate": 0.093,
+          "plus": 3536.49
+        },
+        {
+          "over": 83333,
+          "rate": 0.0955,
+          "plus": 7411.43
+        }
+      ]
+    },
+    "3.05/quarterly/joint": {
+      "page": 32,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 37500,
+          "rate": 0.0805,
+          "plus": 2925.0
+        },
+        {
+          "over": 43750,
+          "rate": 0.083,
+          "plus": 3428.13
+        },
+        {
+          "over": 56250,
+          "rate": 0.0855,
+          "plus": 4465.63
+        },
+        {
+          "over": 75000,
+          "rate": 0.088,
+          "plus": 6068.75
+        },
+        {
+          "over": 150000,
+          "rate": 0.093,
+          "plus": 12668.75
+        },
+        {
+          "over": 300000,
+          "rate": 0.0955,
+          "plus": 26618.75
+        }
+      ]
+    },
+    "3.05/quarterly/single": {
+      "page": 32,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 25000,
+          "rate": 0.0805,
+          "plus": 1950.0
+        },
+        {
+          "over": 31250,
+          "rate": 0.083,
+          "plus": 2453.13
+        },
+        {
+          "over": 37500,
+          "rate": 0.0855,
+          "plus": 2971.88
+        },
+        {
+          "over": 62500,
+          "rate": 0.088,
+          "plus": 5109.38
+        },
+        {
+          "over": 125000,
+          "rate": 0.093,
+          "plus": 10609.38
+        },
+        {
+          "over": 250000,
+          "rate": 0.0955,
+          "plus": 22234.38
+        }
+      ]
+    },
+    "3.05/annual/joint": {
+      "page": 33,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.0805,
+          "plus": 11700.0
+        },
+        {
+          "over": 175000,
+          "rate": 0.083,
+          "plus": 13712.5
+        },
+        {
+          "over": 225000,
+          "rate": 0.0855,
+          "plus": 17862.5
+        },
+        {
+          "over": 300000,
+          "rate": 0.088,
+          "plus": 24275.0
+        },
+        {
+          "over": 600000,
+          "rate": 0.093,
+          "plus": 50675.0
+        },
+        {
+          "over": 1200000,
+          "rate": 0.0955,
+          "plus": 106475.0
+        }
+      ]
+    },
+    "3.05/annual/single": {
+      "page": 33,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.078,
+          "plus": 0.0
+        },
+        {
+          "over": 100000,
+          "rate": 0.0805,
+          "plus": 7800.0
+        },
+        {
+          "over": 125000,
+          "rate": 0.083,
+          "plus": 9812.5
+        },
+        {
+          "over": 150000,
+          "rate": 0.0855,
+          "plus": 11887.5
+        },
+        {
+          "over": 250000,
+          "rate": 0.088,
+          "plus": 20437.5
+        },
+        {
+          "over": 500000,
+          "rate": 0.093,
+          "plus": 42437.5
+        },
+        {
+          "over": 1000000,
+          "rate": 0.0955,
+          "plus": 88937.5
+        }
+      ]
+    },
+    "3.10/daily/joint": {
+      "page": 34,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 412,
+          "rate": 0.081,
+          "plus": 32.35
+        },
+        {
+          "over": 481,
+          "rate": 0.0835,
+          "plus": 37.91
+        },
+        {
+          "over": 618,
+          "rate": 0.086,
+          "plus": 49.38
+        },
+        {
+          "over": 824,
+          "rate": 0.0885,
+          "plus": 67.1
+        },
+        {
+          "over": 1648,
+          "rate": 0.0935,
+          "plus": 140.01
+        },
+        {
+          "over": 3297,
+          "rate": 0.096,
+          "plus": 294.19
+        }
+      ]
+    },
+    "3.10/daily/single": {
+      "page": 34,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 275,
+          "rate": 0.081,
+          "plus": 21.57
+        },
+        {
+          "over": 343,
+          "rate": 0.0835,
+          "plus": 27.13
+        },
+        {
+          "over": 412,
+          "rate": 0.086,
+          "plus": 32.86
+        },
+        {
+          "over": 687,
+          "rate": 0.0885,
+          "plus": 56.49
+        },
+        {
+          "over": 1374,
+          "rate": 0.0935,
+          "plus": 117.31
+        },
+        {
+          "over": 2747,
+          "rate": 0.096,
+          "plus": 245.68
+        }
+      ]
+    },
+    "3.10/weekly/joint": {
+      "page": 34,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 2885,
+          "rate": 0.081,
+          "plus": 226.44
+        },
+        {
+          "over": 3365,
+          "rate": 0.0835,
+          "plus": 265.38
+        },
+        {
+          "over": 4327,
+          "rate": 0.086,
+          "plus": 345.67
+        },
+        {
+          "over": 5769,
+          "rate": 0.0885,
+          "plus": 469.71
+        },
+        {
+          "over": 11538,
+          "rate": 0.0935,
+          "plus": 980.25
+        },
+        {
+          "over": 23077,
+          "rate": 0.096,
+          "plus": 2059.14
+        }
+      ]
+    },
+    "3.10/weekly/single": {
+      "page": 34,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 1923,
+          "rate": 0.081,
+          "plus": 150.96
+        },
+        {
+          "over": 2404,
+          "rate": 0.0835,
+          "plus": 189.9
+        },
+        {
+          "over": 2885,
+          "rate": 0.086,
+          "plus": 230.05
+        },
+        {
+          "over": 4808,
+          "rate": 0.0885,
+          "plus": 395.43
+        },
+        {
+          "over": 9615,
+          "rate": 0.0935,
+          "plus": 820.88
+        },
+        {
+          "over": 19231,
+          "rate": 0.096,
+          "plus": 1719.98
+        }
+      ]
+    },
+    "3.10/biweekly/joint": {
+      "page": 34,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 5769,
+          "rate": 0.081,
+          "plus": 452.88
+        },
+        {
+          "over": 6731,
+          "rate": 0.0835,
+          "plus": 530.77
+        },
+        {
+          "over": 8654,
+          "rate": 0.086,
+          "plus": 691.35
+        },
+        {
+          "over": 11538,
+          "rate": 0.0885,
+          "plus": 939.42
+        },
+        {
+          "over": 23077,
+          "rate": 0.0935,
+          "plus": 1960.58
+        },
+        {
+          "over": 46154,
+          "rate": 0.096,
+          "plus": 4118.28
+        }
+      ]
+    },
+    "3.10/biweekly/single": {
+      "page": 34,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 3846,
+          "rate": 0.081,
+          "plus": 301.92
+        },
+        {
+          "over": 4808,
+          "rate": 0.0835,
+          "plus": 379.81
+        },
+        {
+          "over": 5769,
+          "rate": 0.086,
+          "plus": 460.1
+        },
+        {
+          "over": 9615,
+          "rate": 0.0885,
+          "plus": 790.87
+        },
+        {
+          "over": 19231,
+          "rate": 0.0935,
+          "plus": 1641.85
+        },
+        {
+          "over": 38462,
+          "rate": 0.096,
+          "plus": 3439.95
+        }
+      ]
+    },
+    "3.10/semimonthly/joint": {
+      "page": 35,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 6250,
+          "rate": 0.081,
+          "plus": 490.63
+        },
+        {
+          "over": 7292,
+          "rate": 0.0835,
+          "plus": 575.0
+        },
+        {
+          "over": 9375,
+          "rate": 0.086,
+          "plus": 748.96
+        },
+        {
+          "over": 12500,
+          "rate": 0.0885,
+          "plus": 1017.71
+        },
+        {
+          "over": 25000,
+          "rate": 0.0935,
+          "plus": 2123.96
+        },
+        {
+          "over": 50000,
+          "rate": 0.096,
+          "plus": 4461.46
+        }
+      ]
+    },
+    "3.10/semimonthly/single": {
+      "page": 35,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 4167,
+          "rate": 0.081,
+          "plus": 327.08
+        },
+        {
+          "over": 5208,
+          "rate": 0.0835,
+          "plus": 411.46
+        },
+        {
+          "over": 6250,
+          "rate": 0.086,
+          "plus": 498.44
+        },
+        {
+          "over": 10417,
+          "rate": 0.0885,
+          "plus": 856.77
+        },
+        {
+          "over": 20833,
+          "rate": 0.0935,
+          "plus": 1789.06
+        },
+        {
+          "over": 41667,
+          "rate": 0.096,
+          "plus": 3737.01
+        }
+      ]
+    },
+    "3.10/monthly/joint": {
+      "page": 35,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 12500,
+          "rate": 0.081,
+          "plus": 981.25
+        },
+        {
+          "over": 14583,
+          "rate": 0.0835,
+          "plus": 1150.0
+        },
+        {
+          "over": 18750,
+          "rate": 0.086,
+          "plus": 1497.92
+        },
+        {
+          "over": 25000,
+          "rate": 0.0885,
+          "plus": 2035.42
+        },
+        {
+          "over": 50000,
+          "rate": 0.0935,
+          "plus": 4247.92
+        },
+        {
+          "over": 100000,
+          "rate": 0.096,
+          "plus": 8922.92
+        }
+      ]
+    },
+    "3.10/monthly/single": {
+      "page": 35,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 8333,
+          "rate": 0.081,
+          "plus": 654.17
+        },
+        {
+          "over": 10417,
+          "rate": 0.0835,
+          "plus": 822.92
+        },
+        {
+          "over": 12500,
+          "rate": 0.086,
+          "plus": 996.88
+        },
+        {
+          "over": 20833,
+          "rate": 0.0885,
+          "plus": 1713.54
+        },
+        {
+          "over": 41667,
+          "rate": 0.0935,
+          "plus": 3557.32
+        },
+        {
+          "over": 83333,
+          "rate": 0.096,
+          "plus": 7453.09
+        }
+      ]
+    },
+    "3.10/quarterly/joint": {
+      "page": 35,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 37500,
+          "rate": 0.081,
+          "plus": 2943.75
+        },
+        {
+          "over": 43750,
+          "rate": 0.0835,
+          "plus": 3450.0
+        },
+        {
+          "over": 56250,
+          "rate": 0.086,
+          "plus": 4493.75
+        },
+        {
+          "over": 75000,
+          "rate": 0.0885,
+          "plus": 6106.25
+        },
+        {
+          "over": 150000,
+          "rate": 0.0935,
+          "plus": 12743.75
+        },
+        {
+          "over": 300000,
+          "rate": 0.096,
+          "plus": 26768.75
+        }
+      ]
+    },
+    "3.10/quarterly/single": {
+      "page": 35,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 25000,
+          "rate": 0.081,
+          "plus": 1962.5
+        },
+        {
+          "over": 31250,
+          "rate": 0.0835,
+          "plus": 2468.75
+        },
+        {
+          "over": 37500,
+          "rate": 0.086,
+          "plus": 2990.63
+        },
+        {
+          "over": 62500,
+          "rate": 0.0885,
+          "plus": 5140.63
+        },
+        {
+          "over": 125000,
+          "rate": 0.0935,
+          "plus": 10671.88
+        },
+        {
+          "over": 250000,
+          "rate": 0.096,
+          "plus": 22359.38
+        }
+      ]
+    },
+    "3.10/annual/joint": {
+      "page": 36,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.081,
+          "plus": 11775.0
+        },
+        {
+          "over": 175000,
+          "rate": 0.0835,
+          "plus": 13800.0
+        },
+        {
+          "over": 225000,
+          "rate": 0.086,
+          "plus": 17975.0
+        },
+        {
+          "over": 300000,
+          "rate": 0.0885,
+          "plus": 24425.0
+        },
+        {
+          "over": 600000,
+          "rate": 0.0935,
+          "plus": 50975.0
+        },
+        {
+          "over": 1200000,
+          "rate": 0.096,
+          "plus": 107075.0
+        }
+      ]
+    },
+    "3.10/annual/single": {
+      "page": 36,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0785,
+          "plus": 0.0
+        },
+        {
+          "over": 100000,
+          "rate": 0.081,
+          "plus": 7850.0
+        },
+        {
+          "over": 125000,
+          "rate": 0.0835,
+          "plus": 9875.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.086,
+          "plus": 11962.5
+        },
+        {
+          "over": 250000,
+          "rate": 0.0885,
+          "plus": 20562.5
+        },
+        {
+          "over": 500000,
+          "rate": 0.0935,
+          "plus": 42687.5
+        },
+        {
+          "over": 1000000,
+          "rate": 0.096,
+          "plus": 89437.5
+        }
+      ]
+    },
+    "3.20/daily/joint": {
+      "page": 37,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 412,
+          "rate": 0.082,
+          "plus": 32.76
+        },
+        {
+          "over": 481,
+          "rate": 0.0845,
+          "plus": 38.39
+        },
+        {
+          "over": 618,
+          "rate": 0.087,
+          "plus": 50.0
+        },
+        {
+          "over": 824,
+          "rate": 0.0895,
+          "plus": 67.93
+        },
+        {
+          "over": 1648,
+          "rate": 0.0945,
+          "plus": 141.66
+        },
+        {
+          "over": 3297,
+          "rate": 0.097,
+          "plus": 297.49
+        }
+      ]
+    },
+    "3.20/daily/single": {
+      "page": 37,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 275,
+          "rate": 0.082,
+          "plus": 21.84
+        },
+        {
+          "over": 343,
+          "rate": 0.0845,
+          "plus": 27.47
+        },
+        {
+          "over": 412,
+          "rate": 0.087,
+          "plus": 33.28
+        },
+        {
+          "over": 687,
+          "rate": 0.0895,
+          "plus": 57.18
+        },
+        {
+          "over": 1374,
+          "rate": 0.0945,
+          "plus": 118.68
+        },
+        {
+          "over": 2747,
+          "rate": 0.097,
+          "plus": 248.43
+        }
+      ]
+    },
+    "3.20/weekly/joint": {
+      "page": 37,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 2885,
+          "rate": 0.082,
+          "plus": 229.33
+        },
+        {
+          "over": 3365,
+          "rate": 0.0845,
+          "plus": 268.75
+        },
+        {
+          "over": 4327,
+          "rate": 0.087,
+          "plus": 350.0
+        },
+        {
+          "over": 5769,
+          "rate": 0.0895,
+          "plus": 475.48
+        },
+        {
+          "over": 11538,
+          "rate": 0.0945,
+          "plus": 991.79
+        },
+        {
+          "over": 23077,
+          "rate": 0.097,
+          "plus": 2082.22
+        }
+      ]
+    },
+    "3.20/weekly/single": {
+      "page": 37,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 1923,
+          "rate": 0.082,
+          "plus": 152.88
+        },
+        {
+          "over": 2404,
+          "rate": 0.0845,
+          "plus": 192.31
+        },
+        {
+          "over": 2885,
+          "rate": 0.087,
+          "plus": 232.93
+        },
+        {
+          "over": 4808,
+          "rate": 0.0895,
+          "plus": 400.24
+        },
+        {
+          "over": 9615,
+          "rate": 0.0945,
+          "plus": 830.49
+        },
+        {
+          "over": 19231,
+          "rate": 0.097,
+          "plus": 1739.21
+        }
+      ]
+    },
+    "3.20/biweekly/joint": {
+      "page": 37,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 5769,
+          "rate": 0.082,
+          "plus": 458.65
+        },
+        {
+          "over": 6731,
+          "rate": 0.0845,
+          "plus": 537.5
+        },
+        {
+          "over": 8654,
+          "rate": 0.087,
+          "plus": 700.0
+        },
+        {
+          "over": 11538,
+          "rate": 0.0895,
+          "plus": 950.96
+        },
+        {
+          "over": 23077,
+          "rate": 0.0945,
+          "plus": 1983.66
+        },
+        {
+          "over": 46154,
+          "rate": 0.097,
+          "plus": 4164.44
+        }
+      ]
+    },
+    "3.20/biweekly/single": {
+      "page": 37,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 3846,
+          "rate": 0.082,
+          "plus": 305.77
+        },
+        {
+          "over": 4808,
+          "rate": 0.0845,
+          "plus": 384.62
+        },
+        {
+          "over": 5769,
+          "rate": 0.087,
+          "plus": 465.87
+        },
+        {
+          "over": 9615,
+          "rate": 0.0895,
+          "plus": 800.48
+        },
+        {
+          "over": 19231,
+          "rate": 0.0945,
+          "plus": 1661.11
+        },
+        {
+          "over": 38462,
+          "rate": 0.097,
+          "plus": 3478.44
+        }
+      ]
+    },
+    "3.20/semimonthly/joint": {
+      "page": 38,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 6250,
+          "rate": 0.082,
+          "plus": 496.88
+        },
+        {
+          "over": 7292,
+          "rate": 0.0845,
+          "plus": 582.29
+        },
+        {
+          "over": 9375,
+          "rate": 0.087,
+          "plus": 758.33
+        },
+        {
+          "over": 12500,
+          "rate": 0.0895,
+          "plus": 1030.21
+        },
+        {
+          "over": 25000,
+          "rate": 0.0945,
+          "plus": 2148.96
+        },
+        {
+          "over": 50000,
+          "rate": 0.097,
+          "plus": 4511.46
+        }
+      ]
+    },
+    "3.20/semimonthly/single": {
+      "page": 38,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 4167,
+          "rate": 0.082,
+          "plus": 331.25
+        },
+        {
+          "over": 5208,
+          "rate": 0.0845,
+          "plus": 416.67
+        },
+        {
+          "over": 6250,
+          "rate": 0.087,
+          "plus": 504.69
+        },
+        {
+          "over": 10417,
+          "rate": 0.0895,
+          "plus": 867.19
+        },
+        {
+          "over": 20833,
+          "rate": 0.0945,
+          "plus": 1799.48
+        },
+        {
+          "over": 41667,
+          "rate": 0.097,
+          "plus": 3768.26
+        }
+      ]
+    },
+    "3.20/monthly/joint": {
+      "page": 38,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 12500,
+          "rate": 0.082,
+          "plus": 993.75
+        },
+        {
+          "over": 14583,
+          "rate": 0.0845,
+          "plus": 1164.58
+        },
+        {
+          "over": 18750,
+          "rate": 0.087,
+          "plus": 1516.67
+        },
+        {
+          "over": 25000,
+          "rate": 0.0895,
+          "plus": 2060.42
+        },
+        {
+          "over": 50000,
+          "rate": 0.0945,
+          "plus": 4297.92
+        },
+        {
+          "over": 100000,
+          "rate": 0.097,
+          "plus": 9022.92
+        }
+      ]
+    },
+    "3.20/monthly/single": {
+      "page": 38,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 8333,
+          "rate": 0.082,
+          "plus": 662.5
+        },
+        {
+          "over": 10417,
+          "rate": 0.0845,
+          "plus": 833.33
+        },
+        {
+          "over": 12500,
+          "rate": 0.087,
+          "plus": 1009.38
+        },
+        {
+          "over": 20833,
+          "rate": 0.0895,
+          "plus": 1734.38
+        },
+        {
+          "over": 41667,
+          "rate": 0.0945,
+          "plus": 3598.99
+        },
+        {
+          "over": 83333,
+          "rate": 0.097,
+          "plus": 7536.43
+        }
+      ]
+    },
+    "3.20/quarterly/joint": {
+      "page": 38,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 37500,
+          "rate": 0.082,
+          "plus": 2981.25
+        },
+        {
+          "over": 43750,
+          "rate": 0.0845,
+          "plus": 3493.75
+        },
+        {
+          "over": 56250,
+          "rate": 0.087,
+          "plus": 4550.0
+        },
+        {
+          "over": 75000,
+          "rate": 0.0895,
+          "plus": 6181.25
+        },
+        {
+          "over": 150000,
+          "rate": 0.0945,
+          "plus": 12893.75
+        },
+        {
+          "over": 300000,
+          "rate": 0.097,
+          "plus": 27068.75
+        }
+      ]
+    },
+    "3.20/quarterly/single": {
+      "page": 38,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 25000,
+          "rate": 0.082,
+          "plus": 1987.5
+        },
+        {
+          "over": 31250,
+          "rate": 0.0845,
+          "plus": 2500.0
+        },
+        {
+          "over": 37500,
+          "rate": 0.087,
+          "plus": 3028.13
+        },
+        {
+          "over": 62500,
+          "rate": 0.0895,
+          "plus": 5203.13
+        },
+        {
+          "over": 125000,
+          "rate": 0.0945,
+          "plus": 10796.88
+        },
+        {
+          "over": 250000,
+          "rate": 0.097,
+          "plus": 22609.38
+        }
+      ]
+    },
+    "3.20/annual/joint": {
+      "page": 39,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.082,
+          "plus": 11925.0
+        },
+        {
+          "over": 175000,
+          "rate": 0.0845,
+          "plus": 13975.0
+        },
+        {
+          "over": 225000,
+          "rate": 0.087,
+          "plus": 18200.0
+        },
+        {
+          "over": 300000,
+          "rate": 0.0895,
+          "plus": 24725.0
+        },
+        {
+          "over": 600000,
+          "rate": 0.0945,
+          "plus": 51575.0
+        },
+        {
+          "over": 1200000,
+          "rate": 0.097,
+          "plus": 108275.0
+        }
+      ]
+    },
+    "3.20/annual/single": {
+      "page": 39,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0795,
+          "plus": 0.0
+        },
+        {
+          "over": 100000,
+          "rate": 0.082,
+          "plus": 7950.0
+        },
+        {
+          "over": 125000,
+          "rate": 0.0845,
+          "plus": 10000.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.087,
+          "plus": 12112.5
+        },
+        {
+          "over": 250000,
+          "rate": 0.0895,
+          "plus": 20812.5
+        },
+        {
+          "over": 500000,
+          "rate": 0.0945,
+          "plus": 43187.5
+        },
+        {
+          "over": 1000000,
+          "rate": 0.097,
+          "plus": 90437.5
+        }
+      ]
+    },
+    "3.30/daily/joint": {
+      "page": 40,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 412,
+          "rate": 0.083,
+          "plus": 33.17
+        },
+        {
+          "over": 481,
+          "rate": 0.0855,
+          "plus": 38.87
+        },
+        {
+          "over": 618,
+          "rate": 0.088,
+          "plus": 50.62
+        },
+        {
+          "over": 824,
+          "rate": 0.0905,
+          "plus": 68.75
+        },
+        {
+          "over": 1648,
+          "rate": 0.0955,
+          "plus": 143.31
+        },
+        {
+          "over": 3297,
+          "rate": 0.098,
+          "plus": 300.79
+        }
+      ]
+    },
+    "3.30/daily/single": {
+      "page": 40,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 275,
+          "rate": 0.083,
+          "plus": 22.12
+        },
+        {
+          "over": 343,
+          "rate": 0.0855,
+          "plus": 27.82
+        },
+        {
+          "over": 412,
+          "rate": 0.088,
+          "plus": 33.69
+        },
+        {
+          "over": 687,
+          "rate": 0.0905,
+          "plus": 57.86
+        },
+        {
+          "over": 1374,
+          "rate": 0.0955,
+          "plus": 120.05
+        },
+        {
+          "over": 2747,
+          "rate": 0.098,
+          "plus": 251.18
+        }
+      ]
+    },
+    "3.30/weekly/joint": {
+      "page": 40,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 2885,
+          "rate": 0.083,
+          "plus": 232.21
+        },
+        {
+          "over": 3365,
+          "rate": 0.0855,
+          "plus": 272.12
+        },
+        {
+          "over": 4327,
+          "rate": 0.088,
+          "plus": 354.33
+        },
+        {
+          "over": 5769,
+          "rate": 0.0905,
+          "plus": 481.25
+        },
+        {
+          "over": 11538,
+          "rate": 0.0955,
+          "plus": 1003.32
+        },
+        {
+          "over": 23077,
+          "rate": 0.098,
+          "plus": 2105.3
+        }
+      ]
+    },
+    "3.30/weekly/single": {
+      "page": 40,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 1923,
+          "rate": 0.083,
+          "plus": 154.81
+        },
+        {
+          "over": 2404,
+          "rate": 0.0855,
+          "plus": 194.71
+        },
+        {
+          "over": 2885,
+          "rate": 0.088,
+          "plus": 235.82
+        },
+        {
+          "over": 4808,
+          "rate": 0.0905,
+          "plus": 405.05
+        },
+        {
+          "over": 9615,
+          "rate": 0.0955,
+          "plus": 840.11
+        },
+        {
+          "over": 19231,
+          "rate": 0.098,
+          "plus": 1758.44
+        }
+      ]
+    },
+    "3.30/biweekly/joint": {
+      "page": 40,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 5769,
+          "rate": 0.083,
+          "plus": 464.42
+        },
+        {
+          "over": 6731,
+          "rate": 0.0855,
+          "plus": 544.23
+        },
+        {
+          "over": 8654,
+          "rate": 0.088,
+          "plus": 708.65
+        },
+        {
+          "over": 11538,
+          "rate": 0.0905,
+          "plus": 962.5
+        },
+        {
+          "over": 23077,
+          "rate": 0.0955,
+          "plus": 2006.74
+        },
+        {
+          "over": 46154,
+          "rate": 0.098,
+          "plus": 4210.59
+        }
+      ]
+    },
+    "3.30/biweekly/single": {
+      "page": 40,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 3846,
+          "rate": 0.083,
+          "plus": 309.62
+        },
+        {
+          "over": 4808,
+          "rate": 0.0855,
+          "plus": 389.42
+        },
+        {
+          "over": 5769,
+          "rate": 0.088,
+          "plus": 471.63
+        },
+        {
+          "over": 9615,
+          "rate": 0.0905,
+          "plus": 810.1
+        },
+        {
+          "over": 19231,
+          "rate": 0.0955,
+          "plus": 1680.31
+        },
+        {
+          "over": 38462,
+          "rate": 0.098,
+          "plus": 3516.87
+        }
+      ]
+    },
+    "3.30/semimonthly/joint": {
+      "page": 41,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 6250,
+          "rate": 0.083,
+          "plus": 503.13
+        },
+        {
+          "over": 7292,
+          "rate": 0.0855,
+          "plus": 589.58
+        },
+        {
+          "over": 9375,
+          "rate": 0.088,
+          "plus": 767.71
+        },
+        {
+          "over": 12500,
+          "rate": 0.0905,
+          "plus": 1042.71
+        },
+        {
+          "over": 25000,
+          "rate": 0.0955,
+          "plus": 2173.96
+        },
+        {
+          "over": 50000,
+          "rate": 0.098,
+          "plus": 4561.46
+        }
+      ]
+    },
+    "3.30/semimonthly/single": {
+      "page": 41,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 4167,
+          "rate": 0.083,
+          "plus": 335.42
+        },
+        {
+          "over": 5208,
+          "rate": 0.0855,
+          "plus": 421.88
+        },
+        {
+          "over": 6250,
+          "rate": 0.088,
+          "plus": 510.94
+        },
+        {
+          "over": 10417,
+          "rate": 0.0905,
+          "plus": 877.6
+        },
+        {
+          "over": 20833,
+          "rate": 0.0955,
+          "plus": 1820.31
+        },
+        {
+          "over": 41667,
+          "rate": 0.098,
+          "plus": 3809.93
+        }
+      ]
+    },
+    "3.30/monthly/joint": {
+      "page": 41,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 12500,
+          "rate": 0.083,
+          "plus": 1006.25
+        },
+        {
+          "over": 14583,
+          "rate": 0.0855,
+          "plus": 1179.17
+        },
+        {
+          "over": 18750,
+          "rate": 0.088,
+          "plus": 1535.42
+        },
+        {
+          "over": 25000,
+          "rate": 0.0905,
+          "plus": 2085.42
+        },
+        {
+          "over": 50000,
+          "rate": 0.0955,
+          "plus": 4347.92
+        },
+        {
+          "over": 100000,
+          "rate": 0.098,
+          "plus": 9122.92
+        }
+      ]
+    },
+    "3.30/monthly/single": {
+      "page": 41,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 8333,
+          "rate": 0.083,
+          "plus": 670.83
+        },
+        {
+          "over": 10417,
+          "rate": 0.0855,
+          "plus": 843.75
+        },
+        {
+          "over": 12500,
+          "rate": 0.088,
+          "plus": 1021.88
+        },
+        {
+          "over": 20833,
+          "rate": 0.0905,
+          "plus": 1755.21
+        },
+        {
+          "over": 41667,
+          "rate": 0.0955,
+          "plus": 3640.66
+        },
+        {
+          "over": 83333,
+          "rate": 0.098,
+          "plus": 7619.76
+        }
+      ]
+    },
+    "3.30/quarterly/joint": {
+      "page": 41,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 37500,
+          "rate": 0.083,
+          "plus": 3018.75
+        },
+        {
+          "over": 43750,
+          "rate": 0.0855,
+          "plus": 3537.5
+        },
+        {
+          "over": 56250,
+          "rate": 0.088,
+          "plus": 4606.25
+        },
+        {
+          "over": 75000,
+          "rate": 0.0905,
+          "plus": 6256.25
+        },
+        {
+          "over": 150000,
+          "rate": 0.0955,
+          "plus": 13043.75
+        },
+        {
+          "over": 300000,
+          "rate": 0.098,
+          "plus": 27368.75
+        }
+      ]
+    },
+    "3.30/quarterly/single": {
+      "page": 41,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 25000,
+          "rate": 0.083,
+          "plus": 2012.5
+        },
+        {
+          "over": 31250,
+          "rate": 0.0855,
+          "plus": 2531.25
+        },
+        {
+          "over": 37500,
+          "rate": 0.088,
+          "plus": 3065.63
+        },
+        {
+          "over": 62500,
+          "rate": 0.0905,
+          "plus": 5265.63
+        },
+        {
+          "over": 125000,
+          "rate": 0.0955,
+          "plus": 10921.88
+        },
+        {
+          "over": 250000,
+          "rate": 0.098,
+          "plus": 22859.38
+        }
+      ]
+    },
+    "3.30/annual/joint": {
+      "page": 42,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.083,
+          "plus": 12075.0
+        },
+        {
+          "over": 175000,
+          "rate": 0.0855,
+          "plus": 14150.0
+        },
+        {
+          "over": 225000,
+          "rate": 0.088,
+          "plus": 18425.0
+        },
+        {
+          "over": 300000,
+          "rate": 0.0905,
+          "plus": 25025.0
+        },
+        {
+          "over": 600000,
+          "rate": 0.0955,
+          "plus": 52175.0
+        },
+        {
+          "over": 1200000,
+          "rate": 0.098,
+          "plus": 109475.0
+        }
+      ]
+    },
+    "3.30/annual/single": {
+      "page": 42,
+      "lines": [
+        {
+          "over": 0,
+          "rate": 0.0805,
+          "plus": 0.0
+        },
+        {
+          "over": 100000,
+          "rate": 0.083,
+          "plus": 8050.0
+        },
+        {
+          "over": 125000,
+          "rate": 0.0855,
+          "plus": 10125.0
+        },
+        {
+          "over": 150000,
+          "rate": 0.088,
+          "plus": 12262.5
+        },
+        {
+          "over": 250000,
+          "rate": 0.0905,
+          "plus": 21062.5
+        },
+        {
+          "over": 500000,
+          "rate": 0.0955,
+          "plus": 43687.5
+        },
+        {
+          "over": 1000000,
+          "rate": 0.098,
+          "plus": 91437.5
+        }
+      ]
+    }
+  }
+}

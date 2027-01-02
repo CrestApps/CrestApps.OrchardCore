@@ -1,0 +1,257 @@
+{
+  "jurisdiction": "US-NC",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-nc-enc3-nc3-2026",
+      "agency": "North Carolina Department of Revenue",
+      "title": "Form NC-3 File Layout Specifications (eNC3), tax year 2026",
+      "edition": "Revision date 09-01-2026",
+      "url": "https://www.ncdor.gov/ty2026enc3filespecsnc3pdf/download?attachment",
+      "sha256": "5f7acc639f4e78378055bcdfe5a88250738b847c38422581a0b1a693430903be",
+      "fetched": "2026-12-30",
+      "pages": 7,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-nc-enc5q-page",
+      "agency": "North Carolina Department of Revenue",
+      "title": "eNC5Q (web page)",
+      "edition": null,
+      "url": "https://www.ncdor.gov/taxes-forms/withholding-tax/enc5q",
+      "sha256": "100a909657abd6710cc8455781b3c97333fe0b7b72c8a56333064383551c5b2d",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nc-nc3-instructions",
+      "agency": "North Carolina Department of Revenue",
+      "title": "NC-3, Instructions for Form NC-3, Annual Withholding Reconciliation",
+      "edition": "Web 11-22",
+      "url": "https://www.ncdor.gov/nc-3-instructions-form-nc-3-annual-withholding-reconciliationpdf/open",
+      "sha256": "202089f35ac875417f6e681c9e940fec01fe4529bd62e9868952503d96202641",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nc-nc30-2027",
+      "agency": "North Carolina Department of Revenue",
+      "title": "NC-30, 2027 Income Tax Withholding Tables and Instructions for Employers",
+      "edition": "Web 12-26",
+      "url": "https://www.ncdor.gov/income-tax-withholding-tables-and-instructions-employers/open",
+      "sha256": "314c3ce83053357920f9f23dc659739be48bace84c0cff571b91f1b57b935e42",
+      "fetched": "2026-12-29",
+      "pages": 57,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    }
+  ],
+  "returns": [
+    {
+      "form": "NC-3",
+      "title": "Annual Withholding Reconciliation",
+      "kind": "reconciliation",
+      "edition": "instructions of 11-22; file layout of 09-01-2026",
+      "period": "yearly",
+      "whoFiles": "Everyone required to withhold or who withheld voluntarily",
+      "dueDate": {
+        "rule": "January 31 for the preceding year; after closing the business, the last day of the month after the quarter it closed",
+        "dates": null
+      },
+      "electronic": "Required with the W-2s and 1099s; $200 penalty otherwise",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1-12",
+          "label": "January to December: tax reported as withheld",
+          "enter": "Monthly filers: each line. Quarterly filers: lines 3, 6, 9 and 12. Semiweekly filers: the Form NC-5Q amounts on lines 3, 6, 9 and 12",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "13",
+          "label": "Total tax withheld as reported to the Department",
+          "enter": "",
+          "calculation": "Sum of lines 1 to 12",
+          "page": 1
+        },
+        {
+          "number": "14",
+          "label": "Tax withheld as reported on W-2 statements",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "15",
+          "label": "Tax withheld as reported on 1099 statements",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "16",
+          "label": "Total tax withheld as reported to the Department",
+          "enter": "Compared with line 17; the instructions do not print the arithmetic, and the file layout gives it the name of line 13",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "17",
+          "label": "Total tax withheld as reported on W-2 and 1099 statements",
+          "enter": "The sum of 14 and 15 is not printed in the instructions",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "18",
+          "label": "Overpayment",
+          "enter": "When 16 is more than 17",
+          "calculation": "16 - 17",
+          "page": 2
+        },
+        {
+          "number": "19",
+          "label": "Additional tax due",
+          "enter": "When 16 is less than 17",
+          "calculation": "17 - 16",
+          "page": 2
+        },
+        {
+          "number": "20",
+          "label": "Interest",
+          "enter": "On additional tax; the rate is set twice a year",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "21a",
+          "label": "Penalty for late filing",
+          "enter": "",
+          "calculation": "$50 for each day late, at most $1,000",
+          "page": 2
+        },
+        {
+          "number": "21b",
+          "label": "Penalty for not filing electronically",
+          "enter": "$200",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "21c",
+          "label": "Total penalty",
+          "enter": "",
+          "calculation": "21a + 21b",
+          "page": 2
+        },
+        {
+          "number": "22",
+          "label": "Refund requested",
+          "enter": "When 18 is more than 21c",
+          "calculation": "18 - 21c",
+          "page": 2
+        },
+        {
+          "number": "23",
+          "label": "Total amount due",
+          "enter": "When 21c is more than 18: 21c - 18",
+          "calculation": "19 + 20 + 21c",
+          "page": 2
+        }
+      ],
+      "rules": [
+        "Only the semiweekly filer sends NC-5Q; monthly and quarterly filers send Form NC-5"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-nc-nc3-instructions",
+          "page": 1,
+          "what": "who, due date, lines 1 to 17"
+        },
+        {
+          "source": "us-nc-nc3-instructions",
+          "page": 2,
+          "what": "lines 18 to 23"
+        },
+        {
+          "source": "us-nc-enc3-nc3-2026",
+          "page": 4,
+          "what": "names of the totals in the file"
+        },
+        {
+          "source": "us-nc-nc30-2027",
+          "page": 12,
+          "what": "Forms NC-3 and NC-5Q"
+        }
+      ]
+    },
+    {
+      "form": "NC-5Q",
+      "title": "Quarterly Income Tax Withholding Return",
+      "kind": "withholding",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Semiweekly filers",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter",
+        "dates": null
+      },
+      "electronic": "eNC5Q",
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "Lines not found: the form is behind eNC5Q. Open https://www.ncdor.gov/taxes-forms/withholding-tax/enc5q (File Specifications)"
+      ],
+      "cites": [
+        {
+          "source": "us-nc-nc30-2027",
+          "page": 12,
+          "what": "who and when"
+        },
+        {
+          "source": "us-nc-enc5q-page",
+          "page": 1,
+          "what": "for semiweekly filers"
+        }
+      ]
+    },
+    {
+      "form": "NC-5",
+      "title": "Withholding Return (monthly and quarterly filers)",
+      "kind": "withholding",
+      "edition": null,
+      "period": "monthly or quarterly",
+      "whoFiles": "Monthly and quarterly filers",
+      "dueDate": {
+        "rule": "See facts.json: not copied here",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "Lines not found: the voucher is made on https://eservices.dor.nc.gov/vouchers/nc5.jsp, which is not reachable from here"
+      ],
+      "cites": [
+        {
+          "source": "us-nc-nc30-2027",
+          "page": 12,
+          "what": "named in the guide"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment contribution return was not searched"
+  ]
+}

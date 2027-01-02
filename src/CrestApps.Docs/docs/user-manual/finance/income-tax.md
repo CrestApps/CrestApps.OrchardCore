@@ -45,6 +45,19 @@ When a rate changes, give the current version a last day under **To** and add a 
 
 <YouTube video="income-tax-rules" title="Video of adding a flat rate rule" start={180} end={264} />
 
+## When rules are about to end
+
+A country's rules are for a year. From 45 days before the last pay date they cover, **Pay runs** and **Income tax rules** show **Income tax rules are running out**, with each tax and its last pay date, for the taxes an employer is registered for. The people who can manage income tax rules get a notification too, once for each tax. A pay run with a later pay date stops until the next rules are there, so act before then:
+
+1. When the message says the next rules are ready to add, open the link. On **Payroll tax updates**, choose **Review** for the country or state, look at what each rule changes, and add them.
+2. When it says there is no recipe with the next rules on this site yet, update the site, or add a version of each rule from the next day yourself.
+
+The top of **Payroll tax updates** has the lists payroll works from, such as **Tax agencies (United States)**, **File layouts (United States)** and **Withholding certificates (United States)**. After you update the site, open the ones with something **to add** or **different on this site** and choose **Review**. **Add records** adds what is new. What you changed yourself is shown beside the shipped version and stays unless you check it.
+
+If a tax was abolished and nothing replaces it, check **Ends for good** on its last version, and it is no longer listed.
+
+A rule added or changed for pay that went out already doesn't change that pay. Payroll asks you to check it: see [Find pay that went out without its taxes](payroll-filings.md#find-pay-that-went-out-without-its-taxes).
+
 ## Verify a rule
 
 Each rule in the list shows **Verified** or **Not verified**. After you check a rule's amounts against the agency's publications, open the row's actions and choose **Verify**. Any later change to the rule sets it back to **Not verified**. A rule that is not verified is still used. Verify asks for no confirmation: the badge changes at once. Verifying needs the **Verify income tax rules** permission, which only Administrators have until it is given to another role.
@@ -71,7 +84,52 @@ For a nonresident alien, check **Nonresident alien** on the Form W-4 election: t
 
 A bonus paid on its own in a period is withheld on the period's total pay less what was already withheld on, unless the run uses the flat method (22%). Supplemental pay over 1,000,000 in a year is always withheld at 37%.
 
-State and local taxes are added as income tax rules. For a state that withholds by the annualized method of its withholding guide (such as Michigan, Massachusetts or Virginia), add a **State income tax (withholding certificate)** rule for the state's jurisdiction (such as US-MI) with its brackets table and amounts: the no-tax threshold, the standard and head of household deductions, the exemption amounts, and for Massachusetts the Social Security and Medicare it deducts (US-SS-EE, US-MED-EE, US-MED-ADD) up to 2,000 a year. On each pay profile, add a **Tax election** for the state from the person's state certificate: exemptions, exemptions for age or blindness, head of household, extra withholding or exempt. A city tax, such as Detroit's, is a **Flat rate** rule for the city's jurisdiction (US-MI-DETROIT) with its resident and nonresident rates as two rules in one group. The person's city comes from their home address, and where they work from their work site or the employer. The federal returns and W-2s come with **United States Payroll Filings**: see [Liabilities and filings](./payroll-filings.md).
+### State and local payroll taxes
+
+Rules for most states come with the site, a recipe for each state and year: income tax withholding, unemployment insurance, and disability, paid leave and other wage taxes. [Payroll tax coverage](./payroll-tax-coverage.md) lists what is included and what isn't.
+
+1. On the company page, add a registration for each state you pay people in, and enter the unemployment rate the state assigned you under **Assigned rates**.
+2. Open **Commerce** → **Taxation** → **Payroll tax updates**. It lists the places this site uses that have rules to add. Choose **Review**, look at what will be added, and choose **Add rules**. A rule someone changed on this site is shown beside the shipped one and is replaced only when you check it.
+3. Open **Commerce** → **Taxation** → **Payroll tax coverage** and choose the year. **Pay runs can stop: a rule is missing** marks a jurisdiction with a tax you have to add or have someone else calculate. The taxes looked for are under **Commerce** → **Taxation** → **Expected taxes**: add one that is missing there, or give a repealed one its last day.
+4. On each pay profile, add a **Tax election** for the state from the person's state certificate. Type the state's code (such as US-GA), and the form's own lines appear. A person with no certificate is withheld as the state says for someone who gave none.
+
+Do the same each December for the new year: rules end with their year, and a pay run after that stops until the next ones are added.
+
+#### People who live and work in different states
+
+The state a person works in withholds first. The home state's tax follows its own rule: nothing where the two states have an agreement and the person's exemption form is on file, else the home state's tax less the other state's, or nothing. Enter the exemption form as an election of the state of work.
+
+Unemployment insurance goes to one state for all of a person's work. It is the state of their work site; choose another under **Unemployment insurance** on the pay profile. When someone moves, enter the new address with **Moved on**, so pay for earlier days keeps the earlier state's taxes.
+
+#### Cities, counties and school districts
+
+- **By place**: a city tax such as St. Louis's follows the person's home city and work site.
+- **By code**: Pennsylvania's earned income and local services taxes, Indiana's county tax and Ohio's school district and municipal taxes follow the code on the person's state election, such as the PSD code of the Residency Certification Form. A pay run stops when the code is missing or isn't in the list.
+- A tax that doesn't ship is a **Flat rate** rule for the city's jurisdiction, such as US-MI-DETROIT, with its resident and nonresident rates as two rules in one group.
+- **Michigan cities**: enter the city's own withholding certificate as an election for the city, or no exemption is taken off. A resident who works in another city with an income tax pays that city's rate for nonresidents and the rest at home. A nonresident is withheld on only in the city where they earn the most, if it is at least a quarter of their pay, so set only that one as the place of work. Detroit has no rule for 2027 yet, and Big Rapids, Grayling, Hudson, Lapeer and Muskegon Heights have none.
+- **Kentucky**: rules ship for the places whose rate could be read. Where a city and its county both have a tax, ask the city whether one is taken off the other before you add both to a work site's address.
+- **Suggested codes**: with **Local Tax Suggestions** turned on, a pay profile has **Suggest local tax codes**. Choose the day the codes start, then **Look up the addresses**: the home and work address are sent to the U.S. Census Bureau, without the name. Compare each code found with the person's certificate, mark the ones to use and choose **Use the marked codes**. The person needs a tax election for the state first. It covers Ohio, Pennsylvania, Indiana and Maryland. The places and their codes are each state's own list: when it changes, correct it under **Payroll** → **Management** → **Local tax codes**.
+- **Ohio municipalities**: enter the five-digit FIPS code of the municipality the person works in, or the number of its JEDD, in the election for Ohio. The state's [list of codes](https://thefinder.tax.ohio.gov/?tab=fileDownloads) has both. Enter 00000 for work outside any municipality, and for someone who works too few days in one for it to tax them. Only the place of work is withheld for. If you added a rule of your own for an Ohio city, turn it off, or both are taken.
+- **Weekly fees**: Charleston, Huntington, Morgantown, Parkersburg, Weirton and Wheeling in West Virginia charge an amount for each week worked in the city. A pay takes as many weeks as its period has. When another employer already withholds it, check the fee under the programs the person is exempt from.
+- **Denver**: the monthly tax is taken once the month's pay in Denver reaches 500. When another employer already withholds it (Form TD 269), check **Denver employee occupational privilege tax** under the programs the person is exempt from. The company still pays its own part.
+- **Districts that aren't a city**: Portland's Metro (US-OR-METRO), Multnomah County (US-OR-MULTNOMAH), the TriMet and Lane transit districts (US-OR-TRIMET, US-OR-LANE) and zone 2 of New York's transportation mobility tax (US-NY-MCTD2). An address doesn't tell the site that it is inside one, so choose the district among the jurisdictions of the work site, or under **Where people work** on the company page.
+- **Metro and Multnomah County**: a person who opted out, or asked for an amount of their own, on the opt form gets that on their Oregon election, with a box and an amount for each of the two taxes.
+- **Yonkers**: a resident pays a share of the state tax, and a nonresident who works there pays the earnings tax. The site picks the one from the person's home city.
+- **Newark and Jersey City**: the company pays these, and owes nothing for a quarter with a payroll under 2,500. The site doesn't check that amount: delete the city's rule if the company is always under it.
+
+#### How many people the company employs
+
+Some paid leave programs charge the company its share only above a size, such as Washington's and Oregon's. Enter the number on the company page the way each program counts it: the programs differ in the period they average and in whether people outside the state count, so use the number on the program's own notice when you have one. A pay run stops when it needs the number and it isn't there.
+
+#### A tax someone else calculates
+
+A pay run stops when a tax the company may owe wasn't calculated. If an outside provider calculates and pays it, add an exception with a last day under **Taxes calculated elsewhere** on the company page. Until that day the run shows a warning instead.
+
+#### Pay that a state counts differently
+
+Some states tax what the federal government doesn't, such as a 401(k) deferral in Pennsylvania or a health savings account in California. The site knows this from the W-2 box chosen on the pay code and the rules under **Payroll** → **Management** → **State pay rules**. When a state changes its law, give the rule a **Last day** there, or add one. For anything else, such as health premiums of a cafeteria plan in New Jersey, open the pay code and add the state under **States that differ**.
+
+The federal returns and W-2s come with **United States Payroll Filings**: see [Liabilities and filings](./payroll-filings.md).
 
 <YouTube video="payroll-us-state-and-local-taxes" title="Video of state and local taxes" />
 
@@ -81,7 +139,7 @@ State and local taxes are added as income tax rules. For a state that withholds 
 
 ### Canada
 
-Turn on **Canada Income Tax** and run **Canada Income Tax: 2026 rules**. There is no 2027 Canada recipe yet, so add the 2027 rules yourself before paying anyone in Canada with a 2027 pay date: the 2026 rules stop on December 31, 2026. It adds federal tax, the tax of every province and territory, Quebec tax, CPP and CPP2, EI, QPP, QPP2 and QPIP. See [Canadian payroll](./canada-payroll.md) for the registrations, the TD1 claims, the remittances and the T4 and RL-1 slips.
+Turn on **Canada Income Tax** and run **Canada Income Tax: 2027 rules** for pay dates in 2027, and **Canada Income Tax: 2026 rules** for 2026. Each adds federal tax, the tax of every province and territory, Quebec tax, CPP and CPP2, EI, QPP, QPP2 and QPIP. See [Canadian payroll](./canada-payroll.md) for the registrations, the TD1 claims, the remittances and the T4 and RL-1 slips.
 
 ## Choose the provider and the least net pay
 

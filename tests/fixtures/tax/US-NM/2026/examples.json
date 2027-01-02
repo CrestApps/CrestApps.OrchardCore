@@ -1,0 +1,18 @@
+[
+  {
+    "page": 2,
+    "text": "Married employee, taxable wages 1,000 weekly, 20 extra a period (result on p. 3)",
+    "period": "weekly",
+    "wages": 1000,
+    "certificate": {
+      "FilingStatus": "married",
+      "ExtraWithholding": 20
+    },
+    "expected": 41.8,
+    "intermediate": {
+      "base": 12.77,
+      "excess": 210,
+      "tax": 21.8
+    }
+  }
+]

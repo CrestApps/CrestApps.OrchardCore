@@ -1,7 +1,11 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.Taxation.BackgroundTasks;
+using CrestApps.OrchardCore.Taxation.Core;
 using CrestApps.OrchardCore.Taxation.Core.Canada;
+using CrestApps.OrchardCore.Taxation.Core.Models;
 using CrestApps.OrchardCore.Taxation.Core.Services;
 using CrestApps.OrchardCore.Taxation.Core.UnitedStates;
 using CrestApps.OrchardCore.Taxation.Deployments;
@@ -12,10 +16,12 @@ using CrestApps.OrchardCore.Taxation.Recipes;
 using CrestApps.OrchardCore.Taxation.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
@@ -37,8 +43,24 @@ public sealed class IncomeTaxStartup : StartupBase
         // The rules live in their own YesSql collection, created with the tenant's store.
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(TaxationConstants.IncomeTaxCollectionName));
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleHandler>());
+        // An observer can use the rule manager, which has this handler: the observers are made when a rule is saved.
+        services.TryAddScoped(serviceProvider => new Lazy<IEnumerable<IIncomeTaxRuleObserver>>(serviceProvider.GetServices<IIncomeTaxRuleObserver>));
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleObserversHandler>());
         services.AddDataMigration<IncomeTaxMigrations>()
             .AddIndexProvider<IncomeTaxRuleIndexProvider>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxReciprocity>, IncomeTaxReciprocityHandler>());
+        services.AddDataMigration<IncomeTaxReciprocityMigrations>()
+            .AddIndexProvider<IncomeTaxReciprocityIndexProvider>();
+        services.AddDisplayDriver<IncomeTaxReciprocity, IncomeTaxReciprocityDisplayDriver>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxCoverage>, IncomeTaxCoverageHandler>());
+        services.AddDataMigration<IncomeTaxCoverageMigrations>()
+            .AddIndexProvider<IncomeTaxCoverageIndexProvider>();
+        services.AddDisplayDriver<IncomeTaxCoverage, IncomeTaxCoverageDisplayDriver>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxCertificate>, IncomeTaxCertificateHandler>());
+        services.AddDataMigration<IncomeTaxCertificateMigrations>()
+            .AddIndexProvider<IncomeTaxCertificateIndexProvider>();
+        services.AddDisplayDriver<IncomeTaxCertificate, IncomeTaxCertificateDisplayDriver>();
+        services.TryAddScoped<CatalogRecipeSeeder>();
         services.AddDisplayDriver<IncomeTaxRule, IncomeTaxRuleDisplayDriver>();
         services.AddDisplayDriver<IncomeTaxRule, IncomeTaxFlatRateDisplayDriver>();
         services.AddDisplayDriver<IncomeTaxRule, IncomeTaxShareOfTaxDisplayDriver>();
@@ -72,6 +94,10 @@ public sealed class IncomeTaxStartup : StartupBase
             TaxCalculationMethodNames.FixedAmount,
             position: 40,
             fields: IncomeTaxRuleSources.FixedAmountFields);
+        services.AddDisplayDriver<PayrollTaxCoverage, PayrollTaxCoverageDisplayDriver>();
+        services.AddScoped<PayrollTaxCoverageReader>();
+        services.AddScoped<ShippedIncomeTaxRuleCatalog>();
+        services.AddDisplayDriver<ShippedIncomeTaxRules, IncomeTaxUpdatesDisplayDriver>();
         services.AddNavigationProvider<IncomeTaxAdminMenu>();
         services.AddPermissionProvider<IncomeTaxPermissionsProvider>();
     }
@@ -86,7 +112,13 @@ public sealed class IncomeTaxRecipesStartup : StartupBase
 {
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddRecipeExecutionStep<IncomeTaxRulesRecipeStep>();
+    {
+        services.AddRecipeExecutionStep<IncomeTaxRulesRecipeStep>();
+        services.AddRecipeExecutionStep<IncomeTaxReciprocityRecipeStep>();
+        services.AddRecipeExecutionStep<IncomeTaxCoverageRecipeStep>();
+        services.AddRecipeExecutionStep<IncomeTaxCertificateRecipeStep>();
+        services.AddScoped<IIncomeTaxRuleRecipeFinder, IncomeTaxRuleRecipeFinder>();
+    }
 }
 
 /// <summary>
@@ -98,7 +130,12 @@ public sealed class IncomeTaxDeploymentStartup : StartupBase
 {
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddDeployment<IncomeTaxRulesDeploymentSource, IncomeTaxRulesDeploymentStep, SummaryDeploymentStepDisplayDriver<IncomeTaxRulesDeploymentStep>>();
+    {
+        services.AddDeployment<IncomeTaxRulesDeploymentSource, IncomeTaxRulesDeploymentStep, SummaryDeploymentStepDisplayDriver<IncomeTaxRulesDeploymentStep>>();
+        services.AddDeployment<IncomeTaxReciprocityDeploymentSource, IncomeTaxReciprocityDeploymentStep, SummaryDeploymentStepDisplayDriver<IncomeTaxReciprocityDeploymentStep>>();
+        services.AddDeployment<IncomeTaxCoverageDeploymentSource, IncomeTaxCoverageDeploymentStep, SummaryDeploymentStepDisplayDriver<IncomeTaxCoverageDeploymentStep>>();
+        services.AddDeployment<IncomeTaxCertificateDeploymentSource, IncomeTaxCertificateDeploymentStep, SummaryDeploymentStepDisplayDriver<IncomeTaxCertificateDeploymentStep>>();
+    }
 }
 
 /// <summary>
@@ -112,6 +149,12 @@ public sealed class IncomeTaxRecipesSchemaStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, IncomeTaxRulesRecipeStepSchema>();
+        services.AddScoped<IRecipeStep, IncomeTaxReciprocityRecipeStepSchema>();
+        services.AddScoped<IRecipeStep, IncomeTaxCoverageRecipeStepSchema>();
+        services.AddDeploymentStepSchema<IncomeTaxCoverageDeploymentStepSchema>();
+        services.AddScoped<IRecipeStep, IncomeTaxCertificateRecipeStepSchema>();
+        services.AddDeploymentStepSchema<IncomeTaxCertificateDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<IncomeTaxReciprocityDeploymentStepSchema>();
         services.AddDeploymentStepSchema<IncomeTaxRulesDeploymentStepSchema>();
     }
 }
@@ -126,17 +169,16 @@ public sealed class UnitedStatesIncomeTaxStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddElectionFieldSet(UnitedStatesElectionFields.Create());
         services.AddIncomeTaxWithholdingMethod<UnitedStatesFormW4WithholdingMethod>();
         services.AddIncomeTaxRuleSource(
             UnitedStatesIncomeTax.FormW4Method,
             global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Federal income tax (Form W-4)"),
             global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("The IRS percentage method of Publication 15-T, by the filing status and amounts of each person's Form W-4."),
             UnitedStatesIncomeTax.FormW4Method,
-            position: 50);
+            position: 50,
+            fields: [.. IncomeTaxRuleSources.WithholdingFields, nameof(IncomeTaxRule.CreditedTaxCodes)]);
 
         // A state's withholding certificate (MI-W4, M-4, VA-4...) and the annualized method of its withholding guide.
-        services.AddElectionFieldSet(UnitedStatesStateCertificateFields.Create());
         services.AddIncomeTaxWithholdingMethod<UnitedStatesStateCertificateWithholdingMethod>();
         services.AddIncomeTaxRuleSource(
             UnitedStatesIncomeTax.StateCertificateMethod,
@@ -145,6 +187,54 @@ public sealed class UnitedStatesIncomeTaxStartup : StartupBase
             UnitedStatesIncomeTax.StateCertificateMethod,
             position: 55,
             fields: [.. IncomeTaxRuleSources.WithholdingFields, nameof(IncomeTaxRule.DeductedTaxCodes)]);
+
+        // The states whose guide is a formula with its own steps: every amount of the year is data on the rule.
+        services.AddUnitedStatesStateIncomeTax();
+        services.AddDataMigration<UnitedStatesReciprocityMigrations>();
+        services.AddDataMigration<UnitedStatesCoverageMigrations>();
+        services.AddDataMigration<UnitedStatesCertificateMigrations>();
+        services.AddShippedTaxRecords<IncomeTaxCertificate, IIncomeTaxCertificateManager>(new ShippedTaxRecordsOptions<IncomeTaxCertificate>
+        {
+            Id = "withholding-certificates-us",
+            Name = LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Withholding certificates (United States)"),
+            Permission = TaxationPermissions.ManageIncomeTaxRules,
+            ModuleId = typeof(UnitedStatesIncomeTaxStartup).Assembly.GetName().Name,
+            RecipeFileNames = ["payroll-tax-certificates-us.recipe.json"],
+            StepName = TaxationConstants.IncomeTaxCertificateRecipeStepName,
+            EntriesName = IncomeTaxCertificateRecipeStep.EntriesName,
+            NameOf = (_, certificate) => certificate.Name,
+        });
+        services.AddShippedTaxRecords<IncomeTaxCoverage, IIncomeTaxCoverageManager>(new ShippedTaxRecordsOptions<IncomeTaxCoverage>
+        {
+            Id = "expected-taxes-us",
+            Name = LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Expected taxes (United States)"),
+            Permission = TaxationPermissions.ManageIncomeTaxRules,
+            ModuleId = typeof(UnitedStatesIncomeTaxStartup).Assembly.GetName().Name,
+            RecipeFileNames = ["payroll-tax-expected-us.recipe.json"],
+            StepName = TaxationConstants.IncomeTaxCoverageRecipeStepName,
+            EntriesName = IncomeTaxCoverageRecipeStep.EntriesName,
+            NameOf = (_, tax) => tax.TaxCode,
+        });
+        services.AddShippedTaxRecords<IncomeTaxReciprocity, IIncomeTaxReciprocityManager>(new ShippedTaxRecordsOptions<IncomeTaxReciprocity>
+        {
+            Id = "reciprocity-agreements-us",
+            Name = LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Reciprocity agreements (United States)"),
+            Permission = TaxationPermissions.ManageIncomeTaxRules,
+            ModuleId = typeof(UnitedStatesIncomeTaxStartup).Assembly.GetName().Name,
+            RecipeFileNames = [UnitedStatesReciprocityMigrations.RecipeFileName],
+            StepName = TaxationConstants.IncomeTaxReciprocityRecipeStepName,
+            EntriesName = IncomeTaxReciprocityRecipeStep.EntriesName,
+            NameOf = (_, agreement) => $"{agreement.Work}, {agreement.Home}",
+        });
+        services.AddDataMigration<QualifiedOvertimeMigrations>();
+        services.AddIncomeTaxRuleSource(
+            UnitedStatesIncomeTax.StateFormulaMethod,
+            global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("State income tax (state formula)"),
+            global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("The steps of a state's withholding formula, by each person's certificate in that state: deductions, allowances, brackets, credits and rounding, each by filing status. The shipped state rules use it."),
+            UnitedStatesIncomeTax.StateFormulaMethod,
+            position: 56,
+            fields: [.. IncomeTaxRuleSources.WithholdingFields, nameof(IncomeTaxRule.DeductedTaxCodes)]);
+        services.AddIncomeTaxCountry(UnitedStatesIncomeTax.Jurisdiction);
         services.AddIncomeTaxCategory(IncomeTaxCategories.ContractorWithholding, global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Backup withholding (contractors)"));
     }
 }
@@ -158,7 +248,33 @@ public sealed class CanadaIncomeTaxStartup : StartupBase
 {
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddCanadaIncomeTax();
+    {
+        services.AddCanadaIncomeTax();
+        services.AddDataMigration<CanadaCoverageMigrations>();
+        services.AddDataMigration<CanadaCertificateMigrations>();
+        services.AddShippedTaxRecords<IncomeTaxCertificate, IIncomeTaxCertificateManager>(new ShippedTaxRecordsOptions<IncomeTaxCertificate>
+        {
+            Id = "withholding-certificates-canada",
+            Name = LocalizationSource.Create<CanadaIncomeTaxStartup>("Withholding certificates (Canada)"),
+            Permission = TaxationPermissions.ManageIncomeTaxRules,
+            ModuleId = typeof(CanadaIncomeTaxStartup).Assembly.GetName().Name,
+            RecipeFileNames = ["payroll-tax-certificates-canada.recipe.json"],
+            StepName = TaxationConstants.IncomeTaxCertificateRecipeStepName,
+            EntriesName = IncomeTaxCertificateRecipeStep.EntriesName,
+            NameOf = (_, certificate) => certificate.Name,
+        });
+        services.AddShippedTaxRecords<IncomeTaxCoverage, IIncomeTaxCoverageManager>(new ShippedTaxRecordsOptions<IncomeTaxCoverage>
+        {
+            Id = "expected-taxes-canada",
+            Name = LocalizationSource.Create<CanadaIncomeTaxStartup>("Expected taxes (Canada)"),
+            Permission = TaxationPermissions.ManageIncomeTaxRules,
+            ModuleId = typeof(CanadaIncomeTaxStartup).Assembly.GetName().Name,
+            RecipeFileNames = ["payroll-tax-expected-canada.recipe.json"],
+            StepName = TaxationConstants.IncomeTaxCoverageRecipeStepName,
+            EntriesName = IncomeTaxCoverageRecipeStep.EntriesName,
+            NameOf = (_, tax) => tax.TaxCode,
+        });
+    }
 }
 
 /// <summary>
@@ -179,6 +295,31 @@ internal sealed class IncomeTaxAdminMenu : AdminNavigationProvider
             .Add(S["Income tax rules"], S["Income tax rules"].PrefixPosition(), rules => rules
                 .Id("taxationIncomeTaxRules")
                 .Action("Index", "IncomeTaxRules", "CrestApps.OrchardCore.Taxation")
+                .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
+                .LocalNav())
+            .Add(S["Payroll tax coverage"], S["Payroll tax coverage"].PrefixPosition(), coverage => coverage
+                .Id("taxationPayrollTaxCoverage")
+                .Action("Index", "PayrollTaxCoverage", "CrestApps.OrchardCore.Taxation")
+                .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
+                .LocalNav())
+            .Add(S["Payroll tax updates"], S["Payroll tax updates"].PrefixPosition(), updates => updates
+                .Id("taxationPayrollTaxUpdates")
+                .Action("Index", "IncomeTaxUpdates", "CrestApps.OrchardCore.Taxation")
+                .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
+                .LocalNav())
+            .Add(S["Reciprocity agreements"], S["Reciprocity agreements"].PrefixPosition(), agreements => agreements
+                .Id("taxationReciprocityAgreements")
+                .Action("Index", "ReciprocityAgreements", "CrestApps.OrchardCore.Taxation")
+                .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
+                .LocalNav())
+            .Add(S["Expected taxes"], S["Expected taxes"].PrefixPosition(), expected => expected
+                .Id("taxationExpectedTaxes")
+                .Action("Index", "ExpectedTaxes", "CrestApps.OrchardCore.Taxation")
+                .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
+                .LocalNav())
+            .Add(S["Withholding certificates"], S["Withholding certificates"].PrefixPosition(), certificates => certificates
+                .Id("taxationWithholdingCertificates")
+                .Action("Index", "WithholdingCertificates", "CrestApps.OrchardCore.Taxation")
                 .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
                 .LocalNav()));
 

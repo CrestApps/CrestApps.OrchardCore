@@ -62,6 +62,8 @@ The chapter shows the forms that come ready and the recipes that add them:
 5. Add the **Fields**, the **Yearly values** and the **Checks** (below), and fill in **A recipient's statement**.
 6. Choose **Save**. A form whose formulas don't work isn't saved: the page says which field is wrong and why.
 
+**How it is filed** and **The agency's page**, on the form's first card, are shown on every filing of the form: where the form goes, and what a file or a paper copy can't be used for.
+
 ## Fields
 
 The video builds a sales tax return field by field, with the answer the editor gives under each formula.
@@ -86,6 +88,9 @@ Choose **Add field**, or **Edit** on a field, to open its dialog:
 - **Add up on the filing** (recipient fields): the filing gets the total of everyone's field under the same number. That's how a W-3 totals the W-2s and the T4 Summary totals the slips.
 - **Pay codes report to it** (Payroll): pay codes can name the field under **Tax form fields** on the pay code, and their amounts are added to the formula's. A field with no formula is then just the amounts of those pay codes, such as W-2 box 12D for 401(k) deferrals. Such a field is left off a statement when no pay code reported to it.
 - **On the printed statement** (recipient fields): **Not printed**, **Always printed** or **Printed when not zero**.
+- **Holds a text** (recipient fields): the formula gives a text, such as an occupation code, instead of an amount. W-2 box 14b is one. A text is never added up, and pay codes don't report to it.
+- **Is a count**: the field is a number of people or statements, shown as a whole number instead of money. A field whose formula only counts, such as `PEOPLE(...)`, or only adds up counts needs no mark.
+- **Can be typed on a draft**: whoever prepares the filing can type this amount in place of what the formula gives, with a reason, for what the records can't tell. See [Type an amount on a draft](payroll-filings.md#type-an-amount-on-a-draft).
 
 The chapter shows the fields that pay codes report to:
 
@@ -148,19 +153,41 @@ The chapter shows these functions in Form 941:
 | Function | What it gives | Example |
 | --- | --- | --- |
 | `WAGES(category)` | The wages of a tax category from the pay code lines: earnings taxed for it, less deductions taken before the tax. The categories are `'IncomeTax'`, `'SocialInsurance'` and `'Unemployment'` (and any a country adds, such as `'InsurableEarnings'`) | `WAGES('IncomeTax')`: W-2 box 1, with a 401(k) taken off |
+| `PAYBEFOREDEDUCTIONS(category)` | The pay a tax category taxes before any deduction: what `WAGES` adds up, without the pre-tax deductions it takes off. Write `'IncomeTax@CA-QC'` for what a province or state counts differently | `PAYBEFOREDEDUCTIONS('IncomeTax')`: T4 box 14 |
 | `TAX(code, ...)` | The amount withheld or owed for taxes with these codes. `*` matches any characters | `TAX('US-FIT')`; `TAX('CA-FIT', 'CA-*-PIT') - TAX('CA-QC-PIT')`: every provincial tax but Quebec's |
 | `TAXABLE(code, ...)` | The wages those taxes were worked out on | `TAXABLE('US-MED-EE')`: Medicare wages |
+| `SUBJECT(code, ...)` | The wages those taxes apply to, those above a wage base included | `SUBJECT('US-NY-SUI') - TAXABLE('US-NY-SUI')`: the excess wages of an unemployment return |
+| `MONTHTAX(month, code, ...)`, `MONTHTAXABLE(month, code, ...)` | The same as `TAX` and `TAXABLE` for what was paid in one month of the filing's period: 1 is its first month | `MONTHTAX(2, 'US-IL-SIT')`: the tax of the quarter's second month |
+| `PEOPLE(code, ...)` | The number of people with one of those taxes | `PEOPLE('US-PA-SIT')`: REV-1667 line 1a |
+| `PEOPLEWITHHELD(code, ...)` | The number of people with an amount of one of those taxes; someone whose tax came to nothing isn't counted | `PEOPLEWITHHELD('US-AL-SIT')`: Alabama A-1 line 2 |
+| `WORKERS(month, code, ...)` | The number of people with one of those taxes paid for the pay period that includes the 12th of a month of the period, also when it was paid up to 45 days after the period | `WORKERS(1, 'US-FL-SUI')`: RT-6 line 1, first month |
+| `HOURS(code, ...)` | The hours paid on the statements with one of those taxes, each hour once, those of a salary included | `HOURS('US-WA-SUI')` |
+| `HOURSWORKED(code, ...)` | The same without paid leave | `HOURSWORKED('US-OR-WBF-*')`: Form OQ line 27 |
+| `RATE(code)` | The rate of a tax on the period's last day, as a percent: the one under **Assigned rates** on the employer, or else the tax rule's. Nothing when there is none | `[3] * RATE('US-NY-SUI') / 100` |
 | `HASTAX(code, ...)` | True when there's a line of one of those taxes | `HASTAX('CA-CPP', 'CA-QC-QPP')` |
 | `PAYKIND(kind, ...)` | The earnings of pay codes of a kind | `PAYKIND('Tips')` |
+| `PAYKINDTAXED(kind, code)` | The earnings of a kind that a tax was worked out on: each pay statement's, up to its taxable wages | `PAYKINDTAXED('Tips', 'US-SS-EE')`: Form 941 line 5b |
 | `PAYCODEFIELD(name)` | The amounts of the pay codes that report to a field, by its full name. Needed only to read another form's field; a field's own **Pay codes report to it** is simpler | `PAYCODEFIELD('W2:12D')` |
-| `GROSS()` | Gross pay | `GROSS()`: Form 940 line 3, 1099-NEC box 1 |
-| `HEADCOUNT(day)` | The number of people paid for a pay period that includes that day of the last month of the period | `HEADCOUNT(12)`: Form 941 line 1 |
-| `DEPOSITS(jurisdiction, [group])` | The deposits you recorded for the period to a jurisdiction, of one group (`'Withholding'`, `'Unemployment'`, `'NonPayrollWithholding'`) or all | `DEPOSITS('US', 'Withholding')`: Form 941 line 13 |
-| `RULE(code, figure)` | A figure of the income tax rule with that code on the period's last day: `'Rate'`, `'WageBase'`, `'WageThreshold'`, `'YearlyMaximum'`, `'YearlyExemption'`, `'FixedAmount'` or one of its parameters. Nothing when there's no rule | `RULE('US-FUTA', 'WageBase')` |
+| `GROSS()` | Gross pay | `GROSS()`: 1099-NEC box 1 |
+| `PAYMENTS(category)` | Gross pay with imputed income (cash tips, fringe benefits) and employer contributions, taxed or not | `PAYMENTS('Unemployment')`: Form 940 line 3 |
+| `HEADCOUNT(day, [month])` | The number of people paid for a pay period that includes that day of the last month of the period, or of the month given, also when it was paid up to 45 days after the period | `HEADCOUNT(12)`: Form 941 line 1; `HEADCOUNT(12, 3)`: Form 943 line 1 |
+| `DEPOSITS(jurisdiction, [group])` | The deposits you recorded for the period to a jurisdiction, of one group (`'Withholding'`, `'Unemployment'`, `'NonPayrollWithholding'`, `'FarmWithholding'`) or all. An agency with a row of its own under **Liabilities** counts only under its own code, such as `'US-OR-PFML'` | `DEPOSITS('US', 'Withholding')`: Form 941 line 13 |
+| `MONTHDEPOSITS(month, jurisdiction, [group])` | The deposits whose liability period ends in a month of the filing's period: 1 is its first month | `MONTHDEPOSITS(1, 'US-AL', 'Withholding')` |
+| `RULE(code, figure)` | A figure of the income tax rule with that code on the period's last day: `'Rate'`, `'WageBase'`, `'WageThreshold'`, `'YearlyMaximum'`, `'YearlyExemption'`, `'FixedAmount'`, `'HourlyAmount'`, `'QuarterlyAmount'` or one of its parameters. Nothing when there's no rule | `RULE('US-FUTA', 'WageBase')` |
 | `REGIONWAGES()`, `REGIONTAX()` | The wages and the employee's income tax of the states or provinces | `REGIONWAGES()`: W-3 box 16 |
 | `LOCALWAGES()`, `LOCALTAX()` | The same for local taxes, such as a city's | `LOCALTAX()`: W-3 box 19 |
 | `ACCOUNT(jurisdiction)` | The account number on the employer's registration in a jurisdiction | `ACCOUNT('CA-QC')` |
+| `QUALIFIEDOVERTIME()` | With United States Payroll Filings: the part of the person's overtime pay federal law requires above the regular rate, half the rate for each hour over 40 in a week | `QUALIFIEDOVERTIME()`: W-2 box 12, code TT |
+| `OVERTIMERECORDED()` | With United States Payroll Filings: true when none of it was worked out after the pay | A check of the W-2 |
+| `OVERTIMERULE()` | With United States Payroll Filings: true when a federal income tax rule of the year says which overtime is qualified. Without one, overtime that was not recorded is left out | A check of the W-2 |
+| `FUTAWAGES(quarter)` | With United States Payroll Filings: the federal unemployment wages of a quarter, each person's wages counted up to the wage base in the order they were paid | `ROUND(FUTAWAGES(1) * 0.006, 2)` |
+| `CREDITREDUCTION()` | With United States Payroll Filings: the credit reduction of Form 940's Schedule A, from the form's yearly values such as `CreditReduction.CA` | `CREDITREDUCTION()`: Form 940 line 11 |
+| `CREDITREDUCTIONRATES()` | With United States Payroll Filings: true when the form has a credit reduction value for the filing's own year | A check of Form 940 |
+| `FILES944()` | With United States Payroll Filings: true when the employer files Form 944 for the filing's year | `NOT FILES944()`: a check of Form 941 |
+| `STATEGUESSED()` | With United States Payroll Filings: true when a person's federal unemployment wages were put in the state of their work site | A check of Form 940 |
+| `TIPPEDOCCUPATIONS()` | With United States Payroll Filings: a text with the occupation codes of the person's tips, from their pay profile, such as `102, 101`. Empty when it has none | `IF([12TP] > 0, TIPPEDOCCUPATIONS(), '')`: W-2 box 14b |
 | `DENTALCODE()` | With Canada Payroll Filings: the employer's dental benefits code (T4 box 45) | `IN(DENTALCODE(), 1, 2, 3, 4, 5)` |
+| `PENSIONPLANNUMBER()` | With Canada Payroll Filings: the registration number of the employer's pension plan (T4 box 50) | `NOT ISNULL(PENSIONPLANNUMBER())` |
 
 ### For sales tax returns
 
@@ -234,6 +261,8 @@ The chapter types the late penalty of a return:
 
 Figures that change by year go under **Yearly values**, so a formula doesn't need editing every January. Each value has a **Name**, the first **year** it applies to, and the **value**. A filing uses the latest year at or before its own: with *MaximumInsurableEarnings* at 65,700 from 2025 and 68,900 from 2026, a 2027 filing still uses 68,900 until you add 2027.
 
+Check **Set each year** for a figure the agency announces every year, such as a maximum. A filing that has to use an older one then says so and asks you to confirm it before it's marked as filed. Leave it unchecked for a figure that stays until a law changes it, such as the 6.2% Social Security rate.
+
 The chapter shows the card:
 
 <YouTube video="tax-form-statements-and-checks" title="Video of yearly values" start={232} end={287} />
@@ -250,6 +279,8 @@ A check is a formula over the filing fields that must be true; when it isn't, it
 | `[15] = 0 OR [14] = 0` | A balance and an overpayment can't both be shown. |
 
 `ACCOUNT` and `DENTALCODE` are Payroll's functions, so those two checks work only on a payroll form. A sales tax return reads its registration with `REGISTRATION`, as in the third check.
+
+**Checked on** says what the check reads: the filing, or each recipient's statement. On each statement, `{0}` in the note is the recipient's name, and **Field to look at** is the box the filing's page marks with *Check*. A W-2 has one: `[12TP] <= 0 OR LEN(TIPPEDOCCUPATIONS()) > 0`, whose note names each person with tips and no occupation code.
 
 The chapter types a check:
 
@@ -277,7 +308,7 @@ The chapter shows the card **A recipient's statement**:
 
 | Line | Formula |
 | --- | --- |
-| `5b` | `PAYKIND('Tips')` |
+| `5b` | `PAYKINDTAXED('Tips', 'US-SS-EE')` |
 | `5a` | `GREATEST(0, TAXABLE('US-SS-EE') - [5b])` |
 | `5a.tax` | `ROUND([5a] * VALUE('SocialSecurityRate'), 2)`, with *SocialSecurityRate* 0.124 |
 | `7` | `TAX('US-SS-EE', 'US-SS-ER', 'US-MED-EE', 'US-MED-ER', 'US-MED-ADD') - [5e]`: the fractions of cents between what was withheld and the form's rates |
@@ -287,7 +318,7 @@ The chapter shows the card **A recipient's statement**:
 
 **T4 box 26** (pensionable earnings up to the year's maximum, only for someone who paid CPP or QPP): `IF(HASTAX('CA-CPP', 'CA-QC-QPP'), LEAST(VALUE('MaximumPensionableEarnings'), GREATEST(WAGES('SocialInsurance'), IF(HASTAX('CA-QC-QPP'), TAXABLE('CA-QC-QPP'), TAXABLE('CA-CPP')))), 0)`. When the person paid neither, the box is 0.
 
-**Form 1099-NEC threshold**: recipient fields `1` `GROSS()` and `4` `TAX('US-BWH')`, the condition `[1] >= VALUE('ReportingThreshold') OR [4] > 0`, and the yearly value *ReportingThreshold* 600 from 1982 and 2,000 from 2026. The 1096's lines are filing fields `3` `RECIPIENTS()`, `4` `TOTAL('4')` and `5` `TOTAL('1')`.
+**Form 1099-NEC threshold**: recipient fields `1` `GROSS()` and `4` `TAX('US-BWH')`, the condition `[1] >= VALUE('ReportingThreshold') OR [4] > 0`, and the yearly value *ReportingThreshold* 600 from 1982, 2,000 from 2026 and 2,100 from 2027, the last two with **Set each year** checked. The 1096's lines are filing fields `3` `RECIPIENTS()`, `4` `TOTAL('4')` and `5` `TOTAL('1')`.
 
 ## When something's wrong
 

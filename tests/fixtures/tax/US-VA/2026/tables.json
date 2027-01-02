@@ -1,0 +1,8 @@
+{
+  "source": "us-va-tables-2025-07",
+  "cells": 5753,
+  "wageInBracket": null,
+  "rounding": "Guide p. 18: rounded to the nearest dollar; the daily and weekly tables print cents. Document p. 1: the table amounts are approximate, the formula is exact.",
+  "page": 3,
+  "notes": "Pages 3-12. status 'all': the tables have no filing status. The allowances column is the total number of personal exemptions ($930 each); 10 stands for '10 and over'. The document does not say which wage of the bracket it used; every cell equals the formula at the bracket's upper limit ('but less than'). Above the last row: 5.75% of the excess over the maximum, added to the last amount of the column."
+}

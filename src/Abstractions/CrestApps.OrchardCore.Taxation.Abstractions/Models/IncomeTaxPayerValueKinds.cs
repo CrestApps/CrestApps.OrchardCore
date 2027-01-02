@@ -20,9 +20,48 @@ public static class IncomeTaxPayerValueKinds
     public const string Multiplier = "Multiplier";
 
     /// <summary>
+    /// The payer's amount for each hour worked replaces the rule's <see cref="IncomeTaxRule.HourlyAmount"/>, such as
+    /// Washington's workers' compensation premium.
+    /// </summary>
+    public const string HourlyAmount = "HourlyAmount";
+
+    /// <summary>
+    /// The percent of the employee's tax the payer pays itself instead of taking it from pay, as many paid leave programs
+    /// let an employer do. The part paid is a line of its own, paid by the employer, with the code
+    /// <see cref="PaidCode"/> gives. Without a value the employee pays all of it.
+    /// </summary>
+    public const string PaidShare = "PaidShare";
+
+    private const string PaidSuffix = "-PAID";
+
+    /// <summary>
     /// The kinds Taxation knows.
     /// </summary>
-    public static readonly IReadOnlyList<string> All = [Rate, Multiplier];
+    public static readonly IReadOnlyList<string> All = [Rate, Multiplier, HourlyAmount, PaidShare];
+
+    /// <summary>
+    /// Gets the code of the part of an employee's tax the payer paid itself.
+    /// </summary>
+    /// <param name="taxCode">The employee's tax, such as US-CO-FAMLI-EE.</param>
+    /// <returns>The code, such as US-CO-FAMLI-EE-PAID.</returns>
+    public static string PaidCode(string taxCode)
+        => taxCode + PaidSuffix;
+
+    /// <summary>
+    /// Gets the tax a code is for: the employee's own, for the part of it the payer paid itself.
+    /// </summary>
+    /// <param name="taxCode">The code, such as US-CO-FAMLI-EE-PAID.</param>
+    /// <returns>The tax's code, such as US-CO-FAMLI-EE.</returns>
+    public static string TaxCodeOf(string taxCode)
+        => IsPaidCode(taxCode) ? taxCode[..^PaidSuffix.Length] : taxCode;
+
+    /// <summary>
+    /// Gets whether a code is that of the part of an employee's tax the payer paid itself.
+    /// </summary>
+    /// <param name="taxCode">The code.</param>
+    /// <returns>Whether it is.</returns>
+    public static bool IsPaidCode(string taxCode)
+        => taxCode?.EndsWith(PaidSuffix, StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>
     /// Gets the known kind with its usual casing, or <see langword="null"/> for none or an unknown one.

@@ -1,0 +1,180 @@
+{
+  "name": "IncomeTaxUnitedStatesDistrictofColumbia2026",
+  "displayName": "United States Payroll Taxes: District of Columbia for 2026",
+  "description": "Adds District of Columbia's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-DC. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "district of columbia"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4rsndkm2zcwbdxjbd2tc706j8d",
+          "Name": "District of Columbia income tax 2026-01-01 Brackets",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 10000,
+              "Rate": 0.04,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 10000,
+              "Maximum": 40000,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 40000,
+              "Maximum": 60000,
+              "Rate": 0.065,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 60000,
+              "Maximum": 250000,
+              "Rate": 0.085,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": 500000,
+              "Rate": 0.0925,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 1000000,
+              "Rate": 0.0975,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.1075,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "422fcpjaxmw2vnmna1xbn8msc3",
+          "TaxCode": "US-DC-SIT",
+          "Name": "District of Columbia income tax",
+          "Jurisdiction": "US-DC",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "Residency": "Resident",
+          "Tables": {
+            "Brackets": "4rsndkm2zcwbdxjbd2tc706j8d"
+          },
+          "Parameters": {
+            "Allowance": 4300,
+            "Allowance/52": 83,
+            "Allowance/26": 165,
+            "Allowance/24": 179,
+            "Allowance/12": 358,
+            "Allowance/4": 1075,
+            "Allowance/2": 2150
+          },
+          "SourceId": "us-dc-notice-2022-08",
+          "SourcePage": "notice p. 1; Publication 15-T (2022) p. 21, rates page",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "418bw3y876630tvym67sb6nkrd",
+          "TaxCode": "US-DC-SUI",
+          "Name": "District of Columbia unemployment insurance",
+          "Jurisdiction": "US-DC",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 2.7,
+          "WageBase": 9000,
+          "SourceId": "us-dc-uc30",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4p6j16d6s5wa85nhk17bc3367p",
+          "TaxCode": "US-DC-ADMIN",
+          "Name": "District of Columbia administrative assessment",
+          "Jurisdiction": "US-DC",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.2,
+          "WageBase": 9000,
+          "SourceId": "us-dc-uc30",
+          "SourcePage": "3",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "42nkcp7wknqfetvkv8r0ftp6yt",
+          "TaxCode": "US-DC-UPL",
+          "Name": "District of Columbia paid family leave",
+          "Jurisdiction": "US-DC",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.75,
+          "Program": "US-DC-UPL",
+          "SourceId": "us-dc-pfl-employers",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

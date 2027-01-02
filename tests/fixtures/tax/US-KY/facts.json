@@ -1,0 +1,164 @@
+{
+  "jurisdiction": "US-KY",
+  "status": "complete",
+  "gaps": [
+    "The wage bracket tables 42A003 (T) were not read; the formula's examples are what the rule is compared with."
+  ],
+  "sources": [
+    {
+      "id": "us-ky-tcf-2026",
+      "agency": "Kentucky Department of Revenue",
+      "title": "2026 Kentucky Withholding Tax Formula",
+      "edition": "42A003 (TCF) (10-2025)",
+      "url": "https://revenue.ky.gov/Forms/2026%20Withholding%20Formula.pdf",
+      "sha256": "3b15072154cecaa8e65d00783d17171a93f099146f95250ae7b0b2ba0f71bf92",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ky-tcf-2027",
+      "agency": "Kentucky Department of Revenue",
+      "title": "2027 Kentucky Withholding Tax Formula",
+      "edition": "42A003 (TCF) (10-2026)",
+      "url": "https://revenue.ky.gov/Forms/2027%20Withholding%20Comp%20Formula%2042A003%20TCF.pdf",
+      "sha256": "4249b06c7e0be7ca462a2eb44fc32d49d0231883b6cf03fdf75b19c1cde9ab2e",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ky-k4-2027",
+      "agency": "Kentucky Department of Revenue",
+      "title": "Form K-4, Kentucky's Withholding Certificate, 2027",
+      "edition": "42A804 (K-4) (10-2026)",
+      "url": "https://revenue.ky.gov/Forms/2027%2042A804%20(K-4).pdf",
+      "sha256": "47707e86b55b689dc56f4d89a3a66cc277785a483f966a294ae85ddf62715a78",
+      "fetched": "2026-12-31",
+      "pages": 2,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-42a003-2026-03",
+      "agency": "Kentucky Department of Revenue",
+      "title": "42A003, Withholding Kentucky Income Tax, Instructions for Employers",
+      "edition": "42A003 (3-26), revised March 2026",
+      "url": "https://revenue.ky.gov/Forms/42A003-March%202026.pdf",
+      "sha256": "2bc039610feedfed3678f66ada7c08e989d4cba634b991d72758af5c34dea46b",
+      "fetched": "2026-12-31",
+      "pages": 15,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "confirmedByOtherStates": [
+    "Reciprocity between Kentucky and Virginia (daily commuters): US-VA/facts.json (guide p. 12)",
+    "Reciprocity between Kentucky and Illinois: US-IL/facts.json (Publication 130 p. 6)",
+    "Reciprocity between Kentucky and Indiana: US-IN/facts.json (Bulletin #33 p. 1)"
+  ],
+  "incomeTax": [
+    {
+      "source": "us-ky-tcf-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Wages x pay periods = annual wages [p. 1]",
+        "Less the Kentucky standard deduction [p. 1]",
+        "x 3.5% = gross annual tax [p. 1]",
+        "/ pay periods [p. 1]"
+      ],
+      "statuses": [],
+      "figures": {
+        "rate": {
+          "value": 0.035,
+          "page": 1
+        },
+        "standardDeduction": {
+          "value": 3360,
+          "page": 1
+        }
+      },
+      "brackets": null,
+      "noCertificate": "The same amount: Form K-4 is needed only for an exemption or for additional withholding [us-ky-k4-2027 p. 2]",
+      "supplemental": "No method of its own; bonuses are subject to withholding [us-ky-42a003-2026-03 p. 13]",
+      "rounding": "None stated; the examples are to the cent"
+    },
+    {
+      "source": "us-ky-tcf-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "steps": [
+        "Wages x pay periods = annual wages [p. 1]",
+        "Less the Kentucky standard deduction [p. 1]",
+        "x 3.5% = gross annual tax [p. 1]",
+        "/ pay periods [p. 1]"
+      ],
+      "statuses": [],
+      "figures": {
+        "rate": {
+          "value": 0.035,
+          "page": 1
+        },
+        "standardDeduction": {
+          "value": 3470,
+          "page": 1
+        }
+      },
+      "brackets": null,
+      "noCertificate": "The same amount: Form K-4 is needed only for an exemption or for additional withholding [us-ky-k4-2027 p. 2]",
+      "supplemental": "No method of its own; bonuses are subject to withholding [us-ky-42a003-2026-03 p. 13]",
+      "rounding": "None stated; the examples are to the cent"
+    }
+  ],
+  "certificate": {
+    "form": "K-4",
+    "edition": "42A804 (10-2026)",
+    "source": "us-ky-k4-2027",
+    "fields": [
+      {
+        "name": "Exempt",
+        "label": "Check if exempt: no liability expected, Fort Campbell, or nonresident military spouse (boxes 1 to 3)",
+        "kind": "bool"
+      },
+      {
+        "name": "Reciprocity",
+        "label": "You work in Kentucky and reside in a reciprocal state (box 4)",
+        "kind": "bool"
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional withholding per pay period under agreement with employer",
+        "kind": "amount"
+      }
+    ],
+    "exemptRule": "Box 1 for 2027 expires February 15, 2028 [p. 1]"
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages for services in Kentucky, unless the person lives in a state with an agreement [us-ky-42a003-2026-03 p. 6]",
+    "reciprocity": [
+      "US-IL",
+      "US-IN",
+      "US-MI",
+      "US-WV",
+      "US-WI",
+      "US-VA (daily commuters)",
+      "US-OH (not shareholder-employees with 20% or more of an S corporation)"
+    ],
+    "residentCredit": "Residents are withheld on for services in and outside Kentucky [us-ky-42a003-2026-03 p. 6]; the instructions name no credit for another state's withholding",
+    "convenience": null
+  },
+  "pretax": "Follows federal withholding: cafeteria plans, flexible benefits and 401(k) contributions aren't subject to withholding [us-ky-42a003-2026-03 p. 13]",
+  "returns": null,
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 4,
+    "matchedExamples": 4,
+    "differences": [
+      "2026's second example prints $47 for 47.98; the 2027 form prints the same example to the cent."
+    ]
+  }
+}

@@ -1,0 +1,64 @@
+@model PayrollFileLayoutViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Format">
+    <label asp-for="Format" class="ocat-label">@T["Kind of file"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Format" asp-items="Model.Formats" class="form-select"></select>
+        <span asp-validation-for="Format" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="File">
+    <label asp-for="File" class="ocat-label">@T["File"]</label>
+    <div class="ocat-limited">
+        <input asp-for="File" class="form-control" />
+        <span asp-validation-for="File" class="text-danger"></span>
+        <span class="hint">@T["The state it is for, such as US-OH, a program with a file of its own, such as US-WA-PFML, or US."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label">@T["Name"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["The name of the state or the agency, as the messages about the file write it."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="FirstYear">
+    <label asp-for="FirstYear" class="ocat-label">@T["First year"]</label>
+    <div class="ocat-limited">
+        <input asp-for="FirstYear" class="form-control" type="number" min="2000" max="2999" />
+        <span asp-validation-for="FirstYear" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty when the layout has no first year."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="LastYear">
+    <label asp-for="LastYear" class="ocat-label">@T["Last year"]</label>
+    <div class="ocat-limited">
+        <input asp-for="LastYear" class="form-control" type="number" min="2000" max="2999" />
+        <span asp-validation-for="LastYear" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty while the agency takes the layout."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Layout">
+    <label asp-for="Layout" class="ocat-label">@T["Layout"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Layout" class="form-control font-monospace" rows="20" spellcheck="false"></textarea>
+        <span asp-validation-for="Layout" class="text-danger"></span>
+        <span class="hint">@T["The records, positions and columns as JSON, from the agency's document. The Technical Manual lists the members of each kind of file."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="SourceTitle">
+    <label asp-for="SourceTitle" class="ocat-label">@T["Official document"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SourceTitle" class="form-control" />
+        <span asp-validation-for="SourceTitle" class="text-danger"></span>
+        <span class="hint">@T["Its title and edition."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="SourceUrl">
+    <label asp-for="SourceUrl" class="ocat-label">@T["Address of the document"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SourceUrl" class="form-control" type="url" />
+        <span asp-validation-for="SourceUrl" class="text-danger"></span>
+    </div>
+</div>

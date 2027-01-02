@@ -1,0 +1,288 @@
+{
+  "jurisdiction": "US-RI",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ri-filing-2025-12",
+      "agency": "Rhode Island Division of Taxation",
+      "title": "Withholding Tax Filing and Transmittal Requirements",
+      "edition": "12/30/2025",
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-01/Withholding%20Filing%20Requirements_12302025.pdf",
+      "sha256": "97e1d5956b9774e77f427491f74515bbf922b557afcd9d7d4fde4547566d1539",
+      "fetched": "2026-12-30",
+      "pages": 19,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ri-ri941-2020",
+      "agency": "Rhode Island Division of Taxation",
+      "title": "Form RI-941, Employer's Quarterly Tax Return and Reconciliation",
+      "edition": "Revised 10/2020",
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2022-03/941-quarterly-return_w.pdf",
+      "sha256": "ea995c4444612bfa85cccfaeb1bca94430591303032f7fbdd0e441cd519fa206",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ri-ri941-instr-2023",
+      "agency": "Rhode Island Division of Taxation",
+      "title": "Form RI-941 Instructions",
+      "edition": "2023",
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2023-01/RI-941%20Instructions_2023.pdf",
+      "sha256": "d2cdbd8f3820c6bb080375d39e053ae43db13e73aee3aa40500998b0ae2dd2e3",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ri-wtm-2020",
+      "agency": "Rhode Island Division of Taxation",
+      "title": "Form WTM (RI-941M), Withholding Tax Return Monthly",
+      "edition": "Revised 10/2020",
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/forms/2021/Withholding/WTM_w.pdf",
+      "sha256": "d74eca1d61349fa79e2ab30f1ab55e46ecd401b3d79a4608d1e63fd653243bc7",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "RI-941",
+      "title": "Employer's Quarterly Tax Return and Reconciliation",
+      "kind": "withholding",
+      "edition": "Revised 10/2020",
+      "period": "quarterly",
+      "whoFiles": "Every employer that withholds Rhode Island tax: weekly, monthly and quarterly payers",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter",
+        "dates": null
+      },
+      "electronic": "Required for weekly payers, for monthly payers of $200 or more a month, and for others with $5,000 of all state taxes a year or gross income above $100,000",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "Table",
+          "label": "Tax withheld: weeks 1 to 5 and total of the 1st, 2nd and 3rd month",
+          "enter": "Weekly payers each week; monthly payers the total of each month; quarterly payers the total under the third month",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "1",
+          "label": "State income tax withheld from wages, tips, and other compensation for this quarter",
+          "enter": "",
+          "calculation": "The sum of the totals of the table",
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "State income tax withholding payments made to the RI Division of Taxation to date for this quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "State income tax withholding amount due and paid with this return",
+          "enter": "",
+          "calculation": "Line 1 - line 2",
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Number of employees who received wages, tips, and other compensation for this quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Total amount of wages, tips, and other compensation for this quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ri-ri941-2020",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-ri-ri941-instr-2023",
+          "page": 1,
+          "what": "instructions"
+        },
+        {
+          "source": "us-ri-filing-2025-12",
+          "page": 5,
+          "what": "who and when"
+        }
+      ]
+    },
+    {
+      "form": "WTM (RI-941M)",
+      "title": "Withholding Tax Return Monthly",
+      "kind": "payment",
+      "edition": "Revised 10/2020",
+      "period": "monthly, not in March, June, September and December",
+      "whoFiles": "Monthly payers that may file on paper",
+      "dueDate": {
+        "rule": "The 20th day of the following month",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "Amount",
+          "label": "Tax amount due and paid",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ri-wtm-2020",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-ri-filing-2025-12",
+          "page": 4,
+          "what": "who and when"
+        }
+      ]
+    },
+    {
+      "form": "RI W-3",
+      "title": "Reconciliation return for the W-2s",
+      "kind": "reconciliation",
+      "edition": "Bulk filing template for calendar year 2025",
+      "period": "yearly",
+      "whoFiles": "Every employer that withholds Rhode Island tax",
+      "dueDate": {
+        "rule": "January 31",
+        "dates": null
+      },
+      "electronic": "Required when the federal W-2s must be electronic; the template is for ten or more employers",
+      "linesFrom": "Fields of the bulk filing template; the numbers are ours",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Federal identification number or account identification number",
+          "enter": "9 digits",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "2",
+          "label": "For year ending",
+          "enter": "MM/DD/YYYY",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "3",
+          "label": "Name, address, city, state, zip code",
+          "enter": "",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "4",
+          "label": "Amended return",
+          "enter": "0 or 1",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "5",
+          "label": "1st Quarter, 2nd Quarter, 3rd Quarter, 4th Quarter",
+          "enter": "Amounts with a decimal point and two digits",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "6",
+          "label": "Total Tax Withheld",
+          "enter": "",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "7",
+          "label": "Total Payments",
+          "enter": "",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "8",
+          "label": "Amount Due",
+          "enter": "",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "9",
+          "label": "Total Wages",
+          "enter": "",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "10",
+          "label": "W2 Count",
+          "enter": "Whole number",
+          "calculation": null,
+          "page": 12
+        },
+        {
+          "number": "11",
+          "label": "PreparerID, PreparerEmail, PreparerPhone",
+          "enter": "",
+          "calculation": null,
+          "page": 12
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The form itself was not read; the requirements for the W-2s of 2026 were not published in the document read"
+      ],
+      "cites": [
+        {
+          "source": "us-ri-filing-2025-12",
+          "page": 10,
+          "what": "who and when"
+        },
+        {
+          "source": "us-ri-filing-2025-12",
+          "page": 11,
+          "what": "template fields"
+        },
+        {
+          "source": "us-ri-filing-2025-12",
+          "page": 12,
+          "what": "template fields"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment, job development and TDI return was not found: the Department of Labor and Training refuses this session"
+  ]
+}

@@ -5,6 +5,7 @@ using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Security.Services;
 using OrchardCore.Users;
+using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Core.Security;
 
@@ -24,9 +25,24 @@ public static class PermissionHolders
     public static async Task<IReadOnlyList<IUser>> ListUsersAsync(IServiceProvider serviceProvider, Permission permission, int maxUsers = 100)
     {
         ArgumentNullException.ThrowIfNull(serviceProvider);
+
+        return await ListUsersAsync(serviceProvider.GetService<UserManager<IUser>>(), serviceProvider.GetService<IRoleService>(), permission, maxUsers);
+    }
+
+    /// <summary>
+    /// Lists the users of the Administrator role and of every role granted the permission, or a permission that implies
+    /// it, each once.
+    /// </summary>
+    /// <param name="userManager">The users, or <see langword="null"/> when the site has no users feature.</param>
+    /// <param name="roleService">The roles, or <see langword="null"/> when the site has no roles feature.</param>
+    /// <param name="permission">The permission.</param>
+    /// <param name="maxUsers">The most users listed.</param>
+    /// <returns>The users, or none when the site has no users or roles feature.</returns>
+    public static async Task<IReadOnlyList<IUser>> ListUsersAsync(UserManager<IUser> userManager, IRoleService roleService, Permission permission, int maxUsers = 100)
+    {
         ArgumentNullException.ThrowIfNull(permission);
 
-        if (serviceProvider.GetService<UserManager<IUser>>() is not { } userManager)
+        if (userManager is null)
         {
             return [];
         }
@@ -41,7 +57,7 @@ public static class PermissionHolders
         // Administrators first, so they're listed when there are more users than the most listed.
         var roles = new List<string> { OrchardCoreConstants.Roles.Administrator };
 
-        if (serviceProvider.GetService<IRoleService>() is { } roleService)
+        if (roleService is not null)
         {
             foreach (var role in await roleService.GetRolesAsync())
             {
@@ -66,7 +82,8 @@ public static class PermissionHolders
                     return users;
                 }
 
-                if (await userManager.GetUserIdAsync(user) is { Length: > 0 } id && ids.Add(id))
+                // A disabled user can't sign in, so nothing is theirs to do.
+                if (user is not User { IsEnabled: false } && await userManager.GetUserIdAsync(user) is { Length: > 0 } id && ids.Add(id))
                 {
                     users.Add(user);
                 }

@@ -1,0 +1,377 @@
+{
+  "name": "IncomeTaxUnitedStatesRhodeIsland2026",
+  "displayName": "United States Payroll Taxes: Rhode Island for 2026",
+  "description": "Adds Rhode Island's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-RI. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "rhode island"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4b0pdj2wtx0x5tp63hm912s6za",
+          "Name": "Rhode Island income tax 2026-01-01 Allowance",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 290800.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1000
+            },
+            {
+              "Minimum": 290800.01,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4s329djm7e7psapxrgbfnjmjpq",
+          "Name": "Rhode Island income tax 2026-01-01 Brackets/52",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 1578,
+              "Rate": 0.0375,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1578,
+              "Maximum": 3586,
+              "Rate": 0.0475,
+              "FixedAmount": 0,
+              "BaseAmount": 59.18
+            },
+            {
+              "Minimum": 3586,
+              "Maximum": null,
+              "Rate": 0.0599,
+              "FixedAmount": 0,
+              "BaseAmount": 154.56
+            }
+          ]
+        },
+        {
+          "ItemId": "4xj098stmay2nm5bpy7f4gjptx",
+          "Name": "Rhode Island income tax 2026-01-01 Brackets/26",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 3156,
+              "Rate": 0.0375,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3156,
+              "Maximum": 7171,
+              "Rate": 0.0475,
+              "FixedAmount": 0,
+              "BaseAmount": 118.35
+            },
+            {
+              "Minimum": 7171,
+              "Maximum": null,
+              "Rate": 0.0599,
+              "FixedAmount": 0,
+              "BaseAmount": 309.06
+            }
+          ]
+        },
+        {
+          "ItemId": "4k99frc63sq0y7b83hmvc2ffec",
+          "Name": "Rhode Island income tax 2026-01-01 Brackets/24",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 3419,
+              "Rate": 0.0375,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3419,
+              "Maximum": 7769,
+              "Rate": 0.0475,
+              "FixedAmount": 0,
+              "BaseAmount": 128.21
+            },
+            {
+              "Minimum": 7769,
+              "Maximum": null,
+              "Rate": 0.0599,
+              "FixedAmount": 0,
+              "BaseAmount": 334.84
+            }
+          ]
+        },
+        {
+          "ItemId": "473mzkh5a9f9z2gmmdf7c569v2",
+          "Name": "Rhode Island income tax 2026-01-01 Brackets/12",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 6838,
+              "Rate": 0.0375,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 6838,
+              "Maximum": 15538,
+              "Rate": 0.0475,
+              "FixedAmount": 0,
+              "BaseAmount": 256.43
+            },
+            {
+              "Minimum": 15538,
+              "Maximum": null,
+              "Rate": 0.0599,
+              "FixedAmount": 0,
+              "BaseAmount": 669.68
+            }
+          ]
+        },
+        {
+          "ItemId": "42xa1sg8cmzrs4a8thv6fhpzdy",
+          "Name": "Rhode Island income tax 2026-01-01 Brackets/4",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20513,
+              "Rate": 0.0375,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20513,
+              "Maximum": 46613,
+              "Rate": 0.0475,
+              "FixedAmount": 0,
+              "BaseAmount": 769.24
+            },
+            {
+              "Minimum": 46613,
+              "Maximum": null,
+              "Rate": 0.0599,
+              "FixedAmount": 0,
+              "BaseAmount": 2008.99
+            }
+          ]
+        },
+        {
+          "ItemId": "4fmv1c6rhpsqf4mpjdjtdhqewx",
+          "Name": "Rhode Island income tax 2026-01-01 Brackets/2",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 41025,
+              "Rate": 0.0375,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 41025,
+              "Maximum": 93225,
+              "Rate": 0.0475,
+              "FixedAmount": 0,
+              "BaseAmount": 1538.44
+            },
+            {
+              "Minimum": 93225,
+              "Maximum": null,
+              "Rate": 0.0599,
+              "FixedAmount": 0,
+              "BaseAmount": 4017.94
+            }
+          ]
+        },
+        {
+          "ItemId": "42nm8f5vcspw75q9wbd6v2x5s8",
+          "Name": "Rhode Island income tax 2026-01-01 Brackets/260",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 315.58,
+              "Rate": 0.0375,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 315.58,
+              "Maximum": 717.12,
+              "Rate": 0.0475,
+              "FixedAmount": 0,
+              "BaseAmount": 11.83
+            },
+            {
+              "Minimum": 717.12,
+              "Maximum": null,
+              "Rate": 0.0599,
+              "FixedAmount": 0,
+              "BaseAmount": 30.9
+            }
+          ]
+        },
+        {
+          "ItemId": "4ppmhpykwpjd34dkcgfw3sh8az",
+          "Name": "Rhode Island income tax 2026-01-01 Brackets",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 82050,
+              "Rate": 0.0375,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 82050,
+              "Maximum": 186450,
+              "Rate": 0.0475,
+              "FixedAmount": 0,
+              "BaseAmount": 3076.88
+            },
+            {
+              "Minimum": 186450,
+              "Maximum": null,
+              "Rate": 0.0599,
+              "FixedAmount": 0,
+              "BaseAmount": 8035.88
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "459rggwt62stmdnx8w76dxh2jd",
+          "TaxCode": "US-RI-SIT",
+          "Name": "Rhode Island income tax",
+          "Jurisdiction": "US-RI",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 5.99,
+          "Tables": {
+            "Allowance": "4b0pdj2wtx0x5tp63hm912s6za",
+            "Brackets/52": "4s329djm7e7psapxrgbfnjmjpq",
+            "Brackets/26": "4xj098stmay2nm5bpy7f4gjptx",
+            "Brackets/24": "4k99frc63sq0y7b83hmvc2ffec",
+            "Brackets/12": "473mzkh5a9f9z2gmmdf7c569v2",
+            "Brackets/4": "42xa1sg8cmzrs4a8thv6fhpzdy",
+            "Brackets/2": "4fmv1c6rhpsqf4mpjdjtdhqewx",
+            "Brackets/260": "42nm8f5vcspw75q9wbd6v2x5s8",
+            "Brackets": "4ppmhpykwpjd34dkcgfw3sh8az"
+          },
+          "SourceId": "us-ri-withholding-2026",
+          "SourcePage": "8-10",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "41zfagcjb93p5w630gzx20yfrp",
+          "TaxCode": "US-RI-SUI",
+          "Name": "Rhode Island unemployment insurance",
+          "Jurisdiction": "US-RI",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1,
+          "WageBase": 30800,
+          "SourceId": "us-dol-sigpros-2026-07",
+          "SourcePage": "5",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4rn72he57a87rjks9m5914r2jz",
+          "TaxCode": "US-RI-JDF",
+          "Name": "Rhode Island job development assessment",
+          "Jurisdiction": "US-RI",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.21,
+          "WageBase": 30800,
+          "SourceId": "us-ri-quick-reference-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "48fjn6whcdbwm2z25g8e1rhhwd",
+          "TaxCode": "US-RI-TDI",
+          "Name": "Rhode Island temporary disability insurance",
+          "Jurisdiction": "US-RI",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 1.1,
+          "WageBase": 100000,
+          "Program": "US-RI-TDI",
+          "SourceId": "us-ri-quick-reference-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

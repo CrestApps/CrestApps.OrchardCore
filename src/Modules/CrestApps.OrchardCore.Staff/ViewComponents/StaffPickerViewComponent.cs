@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 namespace CrestApps.OrchardCore.Staff.ViewComponents;
 
 /// <summary>
-/// Picks staff members. Other modules invoke it by name (<c>StaffPicker</c>) from their views; it searches active staff
+/// Picks staff members. Other modules invoke it by name (<c>StaffPicker</c>) from their views; it searches working staff
 /// through the <c>Admin/api/staff/search</c> endpoint, optionally only those with a capability. The value is the staff
 /// member id, or the user id with <c>valueType = "userId"</c> for fields that store users.
 /// </summary>
@@ -36,6 +36,7 @@ public sealed class StaffPickerViewComponent : ViewComponent
     /// <param name="buttonText">The button text.</param>
     /// <param name="smallButton">Whether the button is small.</param>
     /// <param name="required">Whether a choice is required.</param>
+    /// <param name="includeInactive">Whether people who left, are suspended or haven't started are offered too.</param>
     /// <returns>The view.</returns>
     public async Task<IViewComponentResult> InvokeAsync(
         string name,
@@ -46,7 +47,8 @@ public sealed class StaffPickerViewComponent : ViewComponent
         string excludeId = null,
         string buttonText = null,
         bool smallButton = false,
-        bool required = false)
+        bool required = false,
+        bool includeInactive = false)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
 
@@ -69,6 +71,7 @@ public sealed class StaffPickerViewComponent : ViewComponent
             ButtonText = buttonText,
             SmallButton = smallButton,
             Required = required,
+            IncludeInactive = includeInactive,
             InitialItemsJson = JsonSerializer.Serialize(initial),
         });
     }

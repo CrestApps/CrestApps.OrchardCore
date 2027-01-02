@@ -1,0 +1,124 @@
+@model NewHireDetailsViewModel
+@using System.Globalization
+
+@{
+    var hire = Model.Hire;
+    var hiredOn = hire.HiredOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+
+<zone Name="Title">
+    <breadcrumb name="PayrollNewHiresDetails" title="@T["{0}, hired {1}", hire.Name, hire.HiredOn.ToString("d", CultureInfo.CurrentCulture)]">
+        <breadcrumb-item id="PayrollNewHires" action="Index" controller="NewHires" area="CrestApps.OrchardCore.Payroll">@T["New hires"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (hire.Report is { } report)
+{
+    <div class="alert alert-success">@T["Reported on {0} by {1}.", report.ReportedOn.ToString("d", CultureInfo.CurrentCulture), report.ReportedBy ?? string.Empty]</div>
+}
+else if (hire.DueDate is { } due)
+{
+    <div class="alert alert-info">@T["{0} wants this hire reported by {1}.", hire.Jurisdiction, due.ToString("d", CultureInfo.CurrentCulture)]</div>
+}
+else
+{
+    <div class="alert alert-warning">@(string.IsNullOrEmpty(hire.Jurisdiction) ? T["Nothing says which state this person works in: set the work place on the pay profile or the company, and ask the state for the last day to report."] : T["The last day to report a hire to {0} isn't on this site: ask the state.", hire.Jurisdiction])</div>
+}
+
+<form asp-action="Details" asp-route-employerId="@hire.Profile.EmployerId" asp-route-id="@hire.Profile.ItemId" asp-route-hiredOn="@hiredOn" method="post" class="no-multisubmit">
+    <div asp-validation-summary="ModelOnly"></div>
+
+    <div class="card mb-3">
+        <div class="card-header">@T["What the state asks for"]</div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-md-3">@T["Employee"]</dt>
+                <dd class="col-md-9">@hire.Name</dd>
+                <dt class="col-md-3">@T["Address"]</dt>
+                <dd class="col-md-9">
+                    @if (Model.Address.Count == 0)
+                    {
+                        <span class="text-danger-emphasis">@T["Missing: add it to the pay profile."]</span>
+                    }
+                    @foreach (var line in Model.Address)
+                    {
+                        <div>@line</div>
+                    }
+                </dd>
+                <dt class="col-md-3">@T["Social Security number"]</dt>
+                <dd class="col-md-9">
+                    @if (Model.CanRevealTaxId)
+                    {
+                        <span class="font-monospace me-2">@Model.TaxIdHint</span>
+                        <button type="submit" class="btn btn-sm btn-secondary" formaction="@Url.Action("TaxId", "PayProfiles", new { area = "CrestApps.OrchardCore.Payroll", id = hire.Profile.ItemId, returnUrl = Context.Request.PathBase + Context.Request.Path })" formnovalidate>@T["Show the full number"]</button>
+                    }
+                    else if (hire.Profile.TaxId?.HasValue == true)
+                    {
+                        <span>@T["On file. You need the permission to view tax IDs to see it."]</span>
+                    }
+                    else
+                    {
+                        <span class="text-danger-emphasis">@T["Missing: add it to the pay profile."]</span>
+                    }
+                </dd>
+                <dt class="col-md-3">@T["Hired"]</dt>
+                <dd class="col-md-9">
+                    @hire.HiredOn.ToString("d", CultureInfo.CurrentCulture)
+                    @if (hire.LeftOn is { } left)
+                    {
+                        <span class="text-muted">@T["(left {0} before)", left.ToString("d", CultureInfo.CurrentCulture)]</span>
+                    }
+                </dd>
+                <dt class="col-md-3">@T["Employer"]</dt>
+                <dd class="col-md-9">
+                    @Model.EmployerName
+                    @foreach (var line in Model.EmployerAddress)
+                    {
+                        <div>@line</div>
+                    }
+                </dd>
+                <dt class="col-md-3">@T["Employer identification number"]</dt>
+                <dd class="col-md-9">
+                    @if (string.IsNullOrEmpty(Model.EmployerTaxId))
+                    {
+                        <span class="text-danger-emphasis">@T["Missing: add it to the company."]</span>
+                    }
+                    else
+                    {
+                        @Model.EmployerTaxId
+                    }
+                </dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">@T["Your report"]</div>
+        <div class="card-body">
+            <div class="ocat-limited-wrapper">
+                <label asp-for="ReportedOn" class="ocat-label">@T["Reported on"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="ReportedOn" type="date" value="@Model.ReportedOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="form-control" />
+                    <span asp-validation-for="ReportedOn" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="ocat-limited-wrapper">
+                <label asp-for="Reference" class="ocat-label">@T["Confirmation number"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="Reference" class="form-control" maxlength="100" />
+                    <span asp-validation-for="Reference" class="text-danger"></span>
+                    <span class="hint">@T["The number the state's site gave you, if any."]</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="action-bar-bottom">
+        <button type="submit" class="btn btn-primary">@T["Mark as reported"]</button>
+        @if (hire.Report is not null)
+        {
+            <button type="submit" class="btn btn-secondary action-bar-secondary" formaction="@Url.Action("NotReported", new { employerId = hire.Profile.EmployerId, id = hire.Profile.ItemId, hiredOn, returnUrl = Context.Request.PathBase + Context.Request.Path })" formnovalidate>@T["Not reported yet"]</button>
+        }
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-employerId="@hire.Profile.EmployerId">@T["Back"]</a>
+    </div>
+</form>

@@ -45,5 +45,10 @@ public static class GeoConstants
         /// Travel times and routes from a self-hosted OSRM server.
         /// </summary>
         public const string Osrm = "CrestApps.OrchardCore.Geo.Osrm";
+
+        /// <summary>
+        /// The county, municipality and school district of an address in the United States, from the Census Bureau.
+        /// </summary>
+        public const string Census = "CrestApps.OrchardCore.Geo.Census";
     }
 }

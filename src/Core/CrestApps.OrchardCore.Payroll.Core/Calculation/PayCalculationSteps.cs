@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
@@ -6,55 +7,12 @@ using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Taxation.Core.Services;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Payroll.Core.Calculation;
-
-/// <summary>
-/// What a pay input pays, the rule every reader of pay inputs shares (the export and the calculation).
-/// </summary>
-public static class PayInputAmount
-{
-    /// <summary>
-    /// Works out what an input pays, not rounded: its amount; else nothing for unpaid time; else the premium for each
-    /// hour of a code with a premium (the hours are paid by another line); else the hours times the rate times the
-    /// code's multiplier.
-    /// </summary>
-    /// <param name="input">The input.</param>
-    /// <param name="code">Its pay code.</param>
-    /// <param name="rate">The rate when the input has none, or <see langword="null"/>.</param>
-    /// <returns>The amount, or <see langword="null"/> when there is no rate.</returns>
-    public static decimal? Of(PayInput input, PayCode code, decimal? rate = null)
-    {
-        ArgumentNullException.ThrowIfNull(input);
-
-        if (input.Amount is { } amount)
-        {
-            return amount;
-        }
-
-        if (code is null)
-        {
-            return null;
-        }
-
-        if (code.Kind == PayCodeKinds.Unpaid)
-        {
-            return 0;
-        }
-
-        var hours = input.Hours ?? 0;
-
-        if (code.PremiumPerHour is > 0)
-        {
-            return hours * code.PremiumPerHour.Value;
-        }
-
-        return (input.Rate ?? rate) is { } hourly ? hours * hourly * code.Multiplier : null;
-    }
-}
 
 /// <summary>
 /// What the steps share: the amount of a pay item or a deduction input, the limits, and adding a line.
@@ -206,6 +164,7 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
                 Type = PayStepHelpers.LineTypeOf(code.Class),
                 PayCodeId = code.ItemId,
                 Description = code.Name,
+                Hours = grossUp.Hours,
                 Amount = context.Round(grossUp.Amount),
                 Allocation = context.Profile?.DefaultAllocation,
             });
@@ -286,14 +245,16 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
 
     private void AddInputs(PayCalculationContext context)
     {
-        var lines = new Dictionary<(string Code, decimal? Rate, string Department, string Site, string Activity, string Job), PayStatementLine>();
+        var lines = new Dictionary<(string Code, decimal? Rate, string Department, string Site, string Activity, string Job, bool PaidOut), PayStatementLine>();
+        var unpaid = new HashSet<PayInputReference>();
 
-        foreach (var input in context.Inputs)
+        foreach (var input in context.Inputs.Where(input => input.TaxAdjustment is null))
         {
             var code = context.Code(input.PayCodeId);
 
             if (code is null)
             {
+                unpaid.Add(new PayInputReference(input.SourceKind, input.SourceId));
                 context.Warnings.Add(S["An input of {0} names a pay code that no longer exists.", input.SourceKind ?? string.Empty]);
 
                 continue;
@@ -309,13 +270,38 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
 
             if (amount is null)
             {
-                context.Warnings.Add(S["{0} hours of {1} have no pay rate: enter one on the staff member's 'Pay' card.", input.Hours ?? 0, code.Code]);
+                // 0 hours are entered to say that a pay is for none, and need no rate.
+                if (input.Hours is null or 0)
+                {
+                    continue;
+                }
+
+                if (SalariedHours.ArePaidBySalary(context, input, code))
+                {
+                    SalariedHours.AddLine(context, input, code);
+
+                    continue;
+                }
+
+                if (!context.IncludeSalary && context.Pay.PayBasis == StaffPayBasis.Salary && input.SourceKind != PayrollConstants.TimeOffPayoutSourceKind)
+                {
+                    if (!SalariedHours.ArePaidByAmount(context, input, code))
+                    {
+                        unpaid.Add(new PayInputReference(input.SourceKind, input.SourceId));
+                        context.Warnings.Add(S["{0} hours of {1} add no pay: this run pays no salaries. Enter an amount to pay for them.", input.Hours, code.Code]);
+                    }
+                }
+                else
+                {
+                    unpaid.Add(new PayInputReference(input.SourceKind, input.SourceId));
+                    context.Warnings.Add(S["{0} hours of {1} have no pay rate: enter one on the staff member's 'Pay' card.", input.Hours, code.Code]);
+                }
 
                 continue;
             }
 
             var allocation = input.Allocation ?? context.Profile?.DefaultAllocation ?? new PayInputAllocation();
-            (string Code, decimal? Rate, string Department, string Site, string Activity, string Job) key = (code.ItemId, input.Amount is null && code.PremiumPerHour is not > 0 ? rate : null, allocation.DepartmentTeamId, allocation.SiteTeamId, allocation.ActivityCode, allocation.Job);
+            (string Code, decimal? Rate, string Department, string Site, string Activity, string Job, bool PaidOut) key = (code.ItemId, input.Amount is null && code.PremiumPerHour is not > 0 ? rate : null, allocation.DepartmentTeamId, allocation.SiteTeamId, allocation.ActivityCode, allocation.Job, input.SourceKind == PayrollConstants.TimeOffPayoutSourceKind);
 
             if (!lines.TryGetValue(key, out var line))
             {
@@ -347,6 +333,8 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
         {
             line.Amount = context.Round(line.Amount);
         }
+
+        SalariedHours.KeepOffered(context, unpaid);
     }
 
     private static void AddItems(PayCalculationContext context)
@@ -408,68 +396,13 @@ public sealed class RegularRatePayCalculationStep : IPayCalculationStep
             return Task.CompletedTask;
         }
 
-        var worked = context.Inputs
-            .Select(input => (Input: input, Code: context.Code(input.PayCodeId)))
-            .Where(pair => pair.Code is { Class: PayCodeClass.Earning } && pair.Input.Hours is > 0 && pair.Input.Amount is null && pair.Code.GetPayrollSettings().CountsAsHoursWorked)
-            .Select(pair => (pair.Input, pair.Code, Week: context.Schedule.WeekOf(pair.Input.Date ?? context.PeriodEnd), Rate: pair.Input.Rate ?? context.Pay.RateOn(pair.Input.Date ?? context.PeriodEnd) ?? 0))
-            .ToList();
-
-        if (!worked.Any(entry => entry.Code.Multiplier > 1))
-        {
-            return Task.CompletedTask;
-        }
-
-        var weeks = worked.GroupBy(entry => entry.Week).ToDictionary(group => group.Key, group => group.ToList());
-        var totalHours = worked.Sum(entry => entry.Input.Hours.Value);
-
-        // Other pay that counts: dated inputs go to their week; undated ones and pay items are spread by hours.
-        var dated = new Dictionary<DateOnly, decimal>();
-        var spread = 0m;
-
-        foreach (var input in context.Inputs)
-        {
-            var code = context.Code(input.PayCodeId);
-
-            if (code is not { Class: PayCodeClass.Earning } || !code.GetPayrollSettings().CountsInRegularRate || (code.GetPayrollSettings().CountsAsHoursWorked && input.Amount is null))
-            {
-                continue;
-            }
-
-            var amount = PayInputAmount.Of(input, code) ?? 0;
-
-            if (input.Date is { } date && weeks.ContainsKey(context.Schedule.WeekOf(date)))
-            {
-                dated[context.Schedule.WeekOf(date)] = dated.GetValueOrDefault(context.Schedule.WeekOf(date)) + amount;
-            }
-            else
-            {
-                spread += amount;
-            }
-        }
-
-        spread += context.Lines
-            .Where(line => line.PayItemId is not null && line.Type == PayLineType.Earning && context.Code(line.PayCodeId)?.GetPayrollSettings().CountsInRegularRate == true)
-            .Sum(line => line.Amount);
-
         var premiums = new Dictionary<string, decimal>();
 
-        foreach (var (week, entries) in weeks)
+        foreach (var week in RegularRateWeeks.Of(context))
         {
-            var hours = entries.Sum(entry => entry.Input.Hours.Value);
-
-            if (hours <= 0)
+            foreach (var entry in week.Entries.Where(entry => entry.Code.Multiplier > 1 && week.RegularRate > entry.Rate))
             {
-                continue;
-            }
-
-            var straight = entries.Sum(entry => entry.Input.Hours.Value * entry.Rate)
-                + dated.GetValueOrDefault(week)
-                + (totalHours > 0 ? spread * hours / totalHours : 0);
-            var regularRate = straight / hours;
-
-            foreach (var entry in entries.Where(entry => entry.Code.Multiplier > 1 && regularRate > entry.Rate))
-            {
-                premiums[entry.Code.ItemId] = premiums.GetValueOrDefault(entry.Code.ItemId) + ((entry.Code.Multiplier - 1) * (regularRate - entry.Rate) * entry.Input.Hours.Value);
+                premiums[entry.Code.ItemId] = premiums.GetValueOrDefault(entry.Code.ItemId) + ((entry.Code.Multiplier - 1) * (week.RegularRate - entry.Rate) * entry.Hours);
             }
         }
 
@@ -512,276 +445,6 @@ public sealed class PreTaxDeductionsPayCalculationStep : IPayCalculationStep
         DeductionSteps.Take(context, code => PayStepHelpers.IsPreTax(code) && code.GetPayrollSettings().Calculation != PayCodeCalculation.PercentOfDisposableEarnings);
 
         return Task.CompletedTask;
-    }
-}
-
-/// <summary>
-/// Taxes: the regular and supplemental wages of each tax category from the treatment matrix, worked out by the income
-/// tax provider the settings name (or the only one there is). The statement is mapped to Taxation's neutral request and
-/// the result back to tax lines. A contractor has nothing withheld unless contractor withholding applies.
-/// </summary>
-public sealed class TaxesPayCalculationStep : IPayCalculationStep
-{
-    private readonly IEnumerable<IIncomeTaxProvider> _providers;
-    private readonly IncomeTaxCategoryOptions _categories;
-    private readonly IServiceProvider _services;
-
-    internal readonly IStringLocalizer S;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="TaxesPayCalculationStep"/> class.
-    /// </summary>
-    /// <param name="providers">The income tax providers.</param>
-    /// <param name="categories">The tax categories.</param>
-    /// <param name="services">The services, for the settings when there are any.</param>
-    /// <param name="stringLocalizer">The string localizer.</param>
-    public TaxesPayCalculationStep(IEnumerable<IIncomeTaxProvider> providers, IOptions<IncomeTaxCategoryOptions> categories, IServiceProvider services, IStringLocalizer<TaxesPayCalculationStep> stringLocalizer)
-    {
-        _providers = providers;
-        _categories = categories.Value;
-        _services = services;
-        S = stringLocalizer;
-    }
-
-    /// <inheritdoc />
-    public int Order => PayCalculationOrder.Taxes;
-
-    /// <inheritdoc />
-    public async Task ExecuteAsync(PayCalculationContext context, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        // A contractor has nothing withheld, unless contractor withholding applies.
-        if (context.Profile?.WorkerType == PayWorkerType.Contractor && !WithholdsOnContractor(context.Profile))
-        {
-            return;
-        }
-
-        var provider = await ProviderAsync();
-
-        if (provider is null)
-        {
-            context.Warnings.Add(S["No tax provider is set up, or several are on and Payroll's settings name none: no taxes were withheld."]);
-
-            return;
-        }
-
-        var request = Request(context);
-        var result = await provider.CalculateAsync(request, cancellationToken);
-
-        foreach (var tax in result.Lines.Where(tax => tax.Amount != 0))
-        {
-            context.Lines.Add(new PayStatementLine
-            {
-                Type = PayLineType.Tax,
-                TaxCode = tax.TaxCode,
-                TaxCategory = tax.Category,
-                Description = tax.Name,
-                Jurisdiction = tax.Jurisdiction,
-                RemittedTo = string.IsNullOrEmpty(tax.CollectedBy) || string.Equals(tax.CollectedBy, tax.Jurisdiction, StringComparison.OrdinalIgnoreCase) ? null : tax.CollectedBy,
-                Payer = tax.Payer == IncomeTaxPayer.Employer ? PayLinePayer.Employer : PayLinePayer.Employee,
-                TaxableWages = context.Round(tax.TaxableIncome),
-                FlatWages = tax.FlatIncome > 0 ? context.Round(tax.FlatIncome) : null,
-                Amount = context.Round(tax.Amount),
-            });
-        }
-
-        context.Warnings.AddRange(result.Warnings);
-    }
-
-    /// <summary>
-    /// Builds the income tax request of a calculation: the employer's registrations, the person's jurisdictions and
-    /// elections, wages per category split into regular and supplemental, and what each tax came to earlier.
-    /// </summary>
-    /// <param name="context">The calculation.</param>
-    /// <returns>The request.</returns>
-    public IncomeTaxRequest Request(PayCalculationContext context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        // The employer's match of a deduction carries the deduction's code: it is not the deduction, and never lowers wages.
-        var amounts = context.Lines
-            .Where(line => line.Type != PayLineType.Tax && context.Code(line.PayCodeId) is not null)
-            .Where(line => !(line.Type == PayLineType.EmployerContribution && context.Code(line.PayCodeId).Class == PayCodeClass.Deduction))
-            .Select(line => (Line: line, Code: context.Code(line.PayCodeId)))
-            .ToList();
-        var regular = amounts.Where(pair => !pair.Code.GetPayrollSettings().Supplemental).Select(pair => new PayCodeAmount(pair.Code, pair.Line.Amount)).ToList();
-        var supplemental = amounts.Where(pair => pair.Code.GetPayrollSettings().Supplemental && pair.Code.Class != PayCodeClass.Deduction).Select(pair => new PayCodeAmount(pair.Code, pair.Line.Amount)).ToList();
-        var categories = _categories.Categories.Select(category => category.Name)
-            .Concat(amounts.SelectMany(pair => pair.Code.GetPayrollSettings().TaxTreatment.Keys))
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-        var request = new IncomeTaxRequest
-        {
-            PayerId = context.Employer?.ItemId,
-            RegisteredJurisdictions = [.. (context.Employer?.Registrations ?? [])
-                .Select(registration => registration.Jurisdiction)
-                .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))
-                .Distinct(StringComparer.OrdinalIgnoreCase)],
-            Registrations = [.. (context.Employer?.Registrations ?? [])
-                .Where(registration => !string.IsNullOrEmpty(registration.Jurisdiction))
-                .Select(registration => new IncomeTaxRegistration
-                {
-                    Jurisdiction = registration.Jurisdiction,
-                    AccountId = registration.AccountId,
-                    Categories = [.. registration.Categories ?? []],
-                })],
-            PayerValues = EmployerTaxValues.On(context.Employer, context.PayDate),
-            EarnerId = context.Profile?.StaffMemberId,
-            IncomeKind = context.Profile?.WorkerType == PayWorkerType.Contractor ? IncomeKind.Contractor : IncomeKind.Employment,
-            ContractorWithholding = context.Profile is { WorkerType: PayWorkerType.Contractor } profile && WithholdsOnContractor(profile),
-            HomeJurisdictions = context.HomeJurisdictions,
-            WorkJurisdictions = context.WorkJurisdictions,
-            PayDate = context.PayDate,
-            PeriodsPerYear = PayCalculator.PeriodsPerYear(context.Schedule?.Frequency ?? PayFrequency.Biweekly),
-            SupplementalMethod = context.SupplementalMethod == PayrollSupplementalMethod.Flat ? SupplementalWithholdingMethod.Flat : SupplementalWithholdingMethod.Aggregate,
-            Currency = context.Currency,
-            Elections = [.. (context.Profile?.Elections ?? [])
-                .Select(election => election.Jurisdiction)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Select(jurisdiction => context.Profile.ElectionOn(jurisdiction, context.PayDate))
-                .Where(election => election is not null)
-                .Select(election => new IncomeTaxElection
-                {
-                    Jurisdiction = election.Jurisdiction,
-                    Values = new Dictionary<string, string>(election.Values ?? [], StringComparer.Ordinal),
-                })],
-        };
-
-        // What each tax was worked out on and came to earlier, from the accumulators, for wage bases and maximums.
-        var taxPrefix = PayAccumulators.TaxKey(string.Empty);
-
-        foreach (var (key, totals) in context.Accumulators.Totals.Where(pair => pair.Key.StartsWith(taxPrefix, StringComparison.Ordinal)))
-        {
-            request.TaxesToDate[key[taxPrefix.Length..]] = new IncomeTaxToDate
-            {
-                YearTaxableIncome = totals.YearTaxableWages,
-                YearTax = totals.Year,
-                PeriodTaxableIncome = totals.PeriodTaxableWages,
-                PeriodFlatIncome = totals.PeriodFlatWages,
-            };
-        }
-
-        // What was paid earlier in the year, from the pay codes' totals, for taxes that start above a threshold.
-        var codePrefix = PayAccumulators.CodeKey(string.Empty);
-        var year = context.Accumulators.Totals
-            .Where(pair => pair.Key.StartsWith(codePrefix, StringComparison.Ordinal))
-            .Select(pair => (Code: context.Code(pair.Key[codePrefix.Length..]), pair.Value.Year))
-            .Where(pair => pair.Code is not null && pair.Year != 0)
-            .ToList();
-        var yearRegular = year.Where(pair => !pair.Code.GetPayrollSettings().Supplemental).Select(pair => new PayCodeAmount(pair.Code, pair.Year)).ToList();
-        var yearSupplemental = year.Where(pair => pair.Code.GetPayrollSettings().Supplemental && pair.Code.Class != PayCodeClass.Deduction).Select(pair => new PayCodeAmount(pair.Code, pair.Year)).ToList();
-
-        // Deductions taken before tax lower regular wages first; what regular wages can't absorb lowers supplemental ones.
-        foreach (var category in categories)
-        {
-            var net = PayCodeTaxMatrix.NetWagesFor(category, regular);
-            var yearNet = PayCodeTaxMatrix.NetWagesFor(category, yearRegular);
-
-            request.Income[category] = Math.Max(0, net);
-            request.SupplementalIncome[category] = Math.Max(0, PayCodeTaxMatrix.WagesFor(category, supplemental) + Math.Min(0, net));
-            request.YearSupplementalIncome[category] = Math.Max(0, PayCodeTaxMatrix.WagesFor(category, yearSupplemental) + Math.Min(0, yearNet));
-            request.YearIncome[category] = Math.Max(0, yearNet) + request.YearSupplementalIncome[category];
-        }
-
-        // A payment with no regular earnings of its own (a bonus paid alone) carries a period of the person's regular
-        // pay, which the bonus method and the aggregate method add it to.
-        if (supplemental.Any(amount => amount.Amount > 0) && !regular.Any(amount => amount.Code.Class == PayCodeClass.Earning && amount.Amount > 0))
-        {
-            foreach (var (category, amount) in RegularPerPeriod(context, categories))
-            {
-                request.RegularIncomePerPeriod[category] = amount;
-            }
-        }
-
-        return request;
-    }
-
-    /// <summary>
-    /// Gets a period of a person's regular pay, by tax category: the regular earnings of their latest earlier statement
-    /// that has any, else their salary over the periods of a year.
-    /// </summary>
-    /// <param name="context">The calculation.</param>
-    /// <param name="categories">The tax categories.</param>
-    /// <returns>The pay of each category.</returns>
-    public static IReadOnlyDictionary<string, decimal> RegularPerPeriod(PayCalculationContext context, IEnumerable<string> categories)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        var result = new Dictionary<string, decimal>(StringComparer.Ordinal);
-        var latest = context.History
-            .Where(statement => statement.VoidOf is null && string.IsNullOrEmpty(statement.VoidedBy) && statement.PayDate <= context.PayDate)
-            .OrderByDescending(statement => statement.PayDate)
-            .Select(statement => statement.Lines
-                .Where(line => line.Type != PayLineType.Tax && string.IsNullOrEmpty(line.RetroFor) && context.Code(line.PayCodeId) is { } code && !code.GetPayrollSettings().Supplemental)
-                .Where(line => !(line.Type == PayLineType.EmployerContribution && context.Code(line.PayCodeId).Class == PayCodeClass.Deduction))
-                .Select(line => new PayCodeAmount(context.Code(line.PayCodeId), line.Amount))
-                .ToList())
-            .FirstOrDefault(amounts => amounts.Any(amount => amount.Code.Class == PayCodeClass.Earning && amount.Amount > 0));
-
-        if (latest is not null)
-        {
-            foreach (var category in categories)
-            {
-                result[category] = Math.Max(0, PayCodeTaxMatrix.NetWagesFor(category, latest));
-            }
-
-            return result;
-        }
-
-        if (context.Pay?.SalaryOn(context.PayDate) is { } salary && salary > 0)
-        {
-            var periods = context.SalaryPeriods ?? PayCalculator.PeriodsPerYear(context.Schedule?.Frequency ?? PayFrequency.Biweekly);
-
-            foreach (var category in categories)
-            {
-                result[category] = Math.Round(salary / Math.Max(1, periods), 2, MidpointRounding.AwayFromZero);
-            }
-        }
-
-        return result;
-    }
-
-    // A contractor is withheld on when the profile says so or no tax id is on file.
-    private static bool WithholdsOnContractor(EmployeePayProfile profile)
-        => profile.BackupWithholding || profile.TaxId is not { HasValue: true };
-
-    private async Task<IIncomeTaxProvider> ProviderAsync()
-    {
-        var name = _services.GetService(typeof(ISiteService)) is ISiteService site
-            ? (await site.GetSettingsAsync<PayrollSettings>())?.TaxProvider
-            : null;
-
-        return ChooseProvider(_providers, name);
-    }
-
-    /// <summary>
-    /// Chooses the tax provider: the one the settings name; with none named, the only provider, or else the only one
-    /// besides the built-in income tax rules (a tax engine someone turned on is the one meant); otherwise none, and the
-    /// settings must name one.
-    /// </summary>
-    /// <param name="providers">The providers.</param>
-    /// <param name="name">The name in the settings, or <see langword="null"/>.</param>
-    /// <returns>The provider, or <see langword="null"/>.</returns>
-    public static IIncomeTaxProvider ChooseProvider(IEnumerable<IIncomeTaxProvider> providers, string name)
-    {
-        ArgumentNullException.ThrowIfNull(providers);
-
-        var all = providers.ToList();
-
-        if (!string.IsNullOrEmpty(name))
-        {
-            return all.FirstOrDefault(provider => provider.Name == name);
-        }
-
-        if (all.Count == 1)
-        {
-            return all[0];
-        }
-
-        var others = all.Where(provider => provider.Name != IncomeTaxRulesProvider.ProviderName).ToList();
-
-        return others.Count == 1 ? others[0] : null;
     }
 }
 

@@ -1,0 +1,61 @@
+{
+  "jurisdiction": "US-NH",
+  "sources": [
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nh-tax-rate-faq",
+      "agency": "New Hampshire Employment Security",
+      "title": "Tax rate frequently asked questions",
+      "edition": "As shown in January 2027",
+      "url": "https://www.nhes.nh.gov/employers/employer-claims-taxes/tax-rate-faqs",
+      "sha256": "8833d23a2326010b4b7b153043a80ea91c1caae84b6d736ec53e06db08f0105a",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: New employers start at 2.7% on the first $14,000 of each employee's annual wages. The net rate is 2.7% minus any Fund Balance Reduction in effect for the quarter."
+    }
+  ],
+  "gaps": [
+    "www.nhes.nh.gov refuses automated requests (403), so the state agency's own pages were not read. The refusal was not worked around.",
+    "The state's rate year runs from July 1 through June 30. The quarterly trust fund reduction, any surcharge and the administrative contribution inside the rate are only on www.nhes.nh.gov (employers/employer-claims-taxes/tax-rate-chart), so the rate actually due each quarter is not known."
+  ],
+  "unemployment": {
+    "agency": "New Hampshire Employment Security",
+    "years": {
+      "2026": {
+        "wageBase": 14000,
+        "source": "us-dol-sigpros-2026-07",
+        "page": 4,
+        "newEmployerRate": 0.027,
+        "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. The publication calls it the base rate: higher rates may apply by industry or for other reasons in state law. It does not show surcharges or assessments collected with the tax. It adds that New Hampshire's rate is reduced in some circumstances."
+      },
+      "2027": {
+        "wageBase": 14000,
+        "source": "us-nh-tax-rate-faq",
+        "page": 1,
+        "newEmployerRate": 0.027,
+        "rateNote": "Before the quarter's Fund Balance Reduction, which was not read: enter the rate of the notice."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site refuses automated requests.",
+    "source": ""
+  }
+}

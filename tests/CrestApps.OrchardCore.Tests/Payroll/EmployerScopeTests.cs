@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Payroll.Drivers;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
+using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
@@ -170,7 +171,7 @@ public sealed class EmployerScopeTests
     [Fact]
     public void TaxValueRows_AreOneEntryPerTax_WithItsDatedValues()
     {
-        var driver = new EmployerDisplayDriver(null, null, null, null, null, null, null, null, null, RecipeRoundTrip.Localizer<EmployerDisplayDriver>());
+        var driver = new EmployerDisplayDriver(null, null, null, null, null, null, null, null, RecipeRoundTrip.Localizer<EmployerDisplayDriver>());
 
         var values = driver.ReadTaxValues(
         [
@@ -312,12 +313,15 @@ public sealed class EmployerScopeTests
     {
         var path = Path.Combine(FindRepositoryRoot(), "src", "Modules", "CrestApps.OrchardCore.Payroll", "Recipes", "payroll-sample-roles.recipe.json");
         var recipe = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-        var known = PayrollPermissions.Payroll.Append(PayrollPermissions.ManagePaySetup).Append(global::OrchardCore.Admin.AdminPermissions.AccessAdminPanel).Select(permission => permission.Name).ToHashSet(StringComparer.Ordinal);
+        var known = PayrollPermissions.Payroll.Append(PayrollPermissions.ManagePaySetup).Append(StaffPermissions.ViewStaff).Append(global::OrchardCore.Admin.AdminPermissions.AccessAdminPanel).Select(permission => permission.Name).ToHashSet(StringComparer.Ordinal);
         var roles = recipe["steps"]!.AsArray().Single(step => step!["name"]!.GetValue<string>() == "Roles")!["Roles"]!.AsArray();
         var clerk = roles.Single(role => role!["Name"]!.GetValue<string>() == "Payroll clerk")!["Permissions"]!.AsArray().Select(node => node!.GetValue<string>());
 
         Assert.All(roles.SelectMany(role => role!["Permissions"]!.AsArray()), permission => Assert.Contains(permission!.GetValue<string>(), known));
         Assert.DoesNotContain(PayrollPermissions.ApprovePayRuns.Name, clerk);
+
+        // Someone who left is found, for a final pay, only by who may view staff.
+        Assert.Contains(StaffPermissions.ViewStaff.Name, clerk);
 
         // Every payroll page is in the admin: a role without the admin panel opens none of them.
         Assert.All(roles, role => Assert.Contains(global::OrchardCore.Admin.AdminPermissions.AccessAdminPanel.Name, role!["Permissions"]!.AsArray().Select(node => node!.GetValue<string>())));

@@ -1,0 +1,108 @@
+{
+  "jurisdiction": "US-OH",
+  "sources": [
+    {
+      "id": "us-oh-ui-rates-2026",
+      "agency": "Ohio Department of Job and Family Services",
+      "title": "2026 Rates (contribution rate schedule)",
+      "edition": "2026",
+      "url": "https://dam.assets.ohio.gov/image/upload/jfs.ohio.gov/ouio/uctax/2026RateDetails.pdf",
+      "sha256": "ae61d0a526e8715fbf8715a9d1c00ba309ff4772f86f812f6ef65c5eb9ba2a60",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-oh-ui-rates-2027",
+      "agency": "Ohio Department of Job and Family Services",
+      "title": "2027 Rates (contribution rate schedule)",
+      "edition": "2027",
+      "url": "https://dam.assets.ohio.gov/image/upload/jfs.ohio.gov/ouio/uctax/2027RateDetails.pdf",
+      "sha256": "040e36316114a3b56aa2d7dbacc954ab7191a36fea2c79fdbda89d8e338185fe",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-oh-ui-wage-base",
+      "agency": "Ohio Department of Job and Family Services",
+      "title": "Taxable Wage Base (web page)",
+      "edition": "as fetched 2026-12-30, \"2020 and after\"",
+      "url": "https://jfs.ohio.gov/unemployment-services/for-employers/file-unemployment-taxes/tax-help/taxable-wage-base",
+      "sha256": "916458e1348c60a37428d7a94aeadeda607f5346b80d7f8996adf07ee8599582",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2020-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-orc-4141-25",
+      "agency": "Ohio Legislative Service Commission",
+      "title": "Ohio Revised Code section 4141.25, contribution rates",
+      "edition": "Last updated February 13, 2025",
+      "url": "https://codes.ohio.gov/ohio-revised-code/section-4141.25",
+      "sha256": "fc4d04f7ea6677d3cef530954896093f6ad33fc7e70658607943619da82ef896",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The rate schedule cites section 4141.251 for the 0.15% technology and customer service fee; the text of that section on codes.ohio.gov (2026-12-30) speaks only of an interest surcharge, so the basis of the fee was not read"
+  ],
+  "unemployment": {
+    "agency": "Ohio Department of Job and Family Services",
+    "years": {
+      "2026": {
+        "wageBase": 9000,
+        "source": "us-oh-ui-rates-2026",
+        "page": 1,
+        "newEmployerRate": 0.027,
+        "rateNote": "Construction industry new employers: 5.7%. The technology and customer service fee of 0.15% comes on top (total 2.85%)."
+      },
+      "2027": {
+        "wageBase": 9000,
+        "source": "us-oh-ui-rates-2027",
+        "page": 1,
+        "newEmployerRate": 0.027,
+        "rateNote": "Construction industry new employers: 5.3%. The technology and customer service fee of 0.15% comes on top (total 2.85%)."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Technology and customer service fee",
+        "code": "TCSF",
+        "rate": 0.0015,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-oh-ui-rates-2027", "source2026": "us-oh-ui-rates-2026",
+        "includedInNewEmployerRate": false,
+        "years": {
+          "2026": {
+            "Q1": 0.0015,
+            "Q2": 0.0015,
+            "Q3": 0.0015,
+            "Q4": 0.0015
+          },
+          "2027": {
+            "Q1": 0.0015,
+            "Q2": 0.0015,
+            "Q3": 0.0015,
+            "Q4": 0.0015
+          }
+        },
+        "note": "Column G, flat for every rate class. The 2027 rate is from us-oh-ui-rates-2027. The mutualized rate of new employers is blank; it is 0.0% for every experience class in both years."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site answered page not found.",
+    "source": ""
+  }
+}

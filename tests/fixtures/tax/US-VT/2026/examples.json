@@ -1,0 +1,13 @@
+[
+  {
+    "page": 8,
+    "text": "Married, weekly pay of $1,800, two allowances",
+    "period": "weekly",
+    "wages": 1800,
+    "certificate": {
+      "FilingStatus": "Married",
+      "Allowances": 2
+    },
+    "expected": 45.77
+  }
+]

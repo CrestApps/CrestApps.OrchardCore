@@ -1,0 +1,197 @@
+{
+  "jurisdiction": "US-FL",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-fl-rt6",
+      "agency": "Florida Department of Revenue",
+      "title": "RT-6, Employer's Quarterly Report",
+      "edition": "R. 07/23",
+      "url": "https://floridarevenue.com/Forms_library/current/rt6.pdf",
+      "sha256": "43d25f035b7f18bc6efa2781b2275cd5963ed6688777984a3c76bb4a16decbf9",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-fl-rt6n",
+      "agency": "Florida Department of Revenue",
+      "title": "RT-6N, Instructions for Employer's Quarterly Report",
+      "edition": null,
+      "url": "https://floridarevenue.com/Forms_library/current/rt6n.pdf",
+      "sha256": "11bf26e7c1f40554d4b3d4a51140e2171a36aedc63c21da3119e829bc4d58576",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "RT-6",
+      "title": "Employer's Quarterly Report (reemployment tax)",
+      "kind": "unemployment",
+      "edition": "R. 07/23",
+      "period": "quarterly",
+      "whoFiles": "Every liable employer, also without employment or tax",
+      "dueDate": {
+        "rule": "April 30, July 31, October 31 and January 31 (the \"Penalty After Date\"); the next business day on a weekend or holiday",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01"
+        }
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Total number of full-time and part-time covered workers",
+          "enter": "For each of the three months, in the payroll period with the 12th",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Gross wages paid this quarter",
+          "enter": "All pages, before deductions",
+          "calculation": "Sum of line 13a",
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Excess wages paid this quarter",
+          "enter": "Above the wage base for each person",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Taxable wages paid this quarter",
+          "enter": "Equals the total of line 13b",
+          "calculation": "Line 2 - line 3",
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Tax due",
+          "enter": "",
+          "calculation": "Line 4 x tax rate",
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Penalty due",
+          "enter": "$25 for each 30 days or part of them",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Interest due",
+          "enter": "Floating rate, published twice a year",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Installment fee",
+          "enter": "$5 once a year, with the first installment, when filed and paid on time",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9a",
+          "label": "Total amount due",
+          "enter": "",
+          "calculation": "Line 5 + 6 + 7 + 8",
+          "page": 1
+        },
+        {
+          "number": "9b",
+          "label": "Amount enclosed",
+          "enter": "Line 9a, or the installment: 1/4 of the tax for the first quarter, 1/3 for the second, 1/2 for the third",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Social Security number",
+          "enter": "Nine digits",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "11",
+          "label": "Name",
+          "enter": "Last, first, middle initial",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "12a",
+          "label": "Gross wages of the employee",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "12b",
+          "label": "Taxable wages of the employee",
+          "enter": "Only the first $7,000 of the year",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "13a",
+          "label": "Total gross wages",
+          "enter": "This page only",
+          "calculation": "Sum of lines 12a",
+          "page": 2
+        },
+        {
+          "number": "13b",
+          "label": "Total taxable wages",
+          "enter": "This page only",
+          "calculation": "Sum of lines 12b",
+          "page": 2
+        }
+      ],
+      "rules": [
+        "Installments are due with the later quarters and on December 31 [instructions p. 2]"
+      ],
+      "gaps": [
+        "The dates are the printed ones moved to the next business day where they fall on a weekend"
+      ],
+      "cites": [
+        {
+          "source": "us-fl-rt6",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-fl-rt6",
+          "page": 2,
+          "what": "form"
+        },
+        {
+          "source": "us-fl-rt6n",
+          "page": 1,
+          "what": "due dates, lines 1 to 9b"
+        },
+        {
+          "source": "us-fl-rt6n",
+          "page": 2,
+          "what": "installments, lines 10 to 13b"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "Florida has no income tax withholding"
+  ]
+}

@@ -1,0 +1,190 @@
+{
+  "jurisdiction": "US-KS",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ks-kw3",
+      "agency": "Kansas Department of Revenue",
+      "title": "KW-3, Kansas Annual Withholding Tax Return",
+      "edition": "Rev. 3-16-26",
+      "url": "https://www.ksrevenue.gov/pdf/kw3.pdf",
+      "sha256": "0ee391e58c31e57cd6bf7aa18bdcbbfe48bdc2205458751ee7bb592f5dda1ee6",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ks-kw5",
+      "agency": "Kansas Department of Revenue",
+      "title": "KW-5, Kansas Withholding Tax Deposit Report",
+      "edition": "Rev. 11-22",
+      "url": "https://www.ksrevenue.gov/pdf/kw5.pdf",
+      "sha256": "9d81295a0e6f2e3d96ba92e9ddad9de43060e3dabcd269149605ef441b70a9ae",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "KW-5",
+      "title": "Kansas Withholding Tax Deposit Report",
+      "kind": "payment",
+      "edition": "Rev. 11-22",
+      "period": "semi-monthly, monthly, quarterly or yearly, by filing frequency",
+      "whoFiles": "Every employer with a Kansas withholding account",
+      "dueDate": {
+        "rule": "Monthly: the 15th of the following month; quarterly and yearly: the 25th of the month after the period; semi-monthly: printed as \"10th and 25th day of the month following the ending date of this return\"",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "State tax withheld this period",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Credit applied",
+          "enter": "Credit memo or overpayment",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Net amount",
+          "enter": "",
+          "calculation": "Line 1 - line 2",
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Penalty",
+          "enter": "15%",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Interest",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Total amount due",
+          "enter": "",
+          "calculation": "Line 3 + 4 + 5",
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ks-kw5",
+          "page": 1,
+          "what": "form and due dates"
+        }
+      ]
+    },
+    {
+      "form": "KW-3",
+      "title": "Kansas Annual Withholding Tax Return",
+      "kind": "reconciliation",
+      "edition": "Rev. 3-16-26",
+      "period": "yearly",
+      "whoFiles": "Every employer registered in Kansas, even without tax",
+      "dueDate": {
+        "rule": "January 31",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "A",
+          "label": "Total Kansas tax withheld, as shown on the W-2s and 1099s",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B",
+          "label": "Total payments made",
+          "enter": "From the schedule on the back",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "C",
+          "label": "Credit memos and overpayment from the previous year",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "D",
+          "label": "Total",
+          "enter": "",
+          "calculation": "B + C",
+          "page": 1
+        },
+        {
+          "number": "E",
+          "label": "Underpayment or overpayment",
+          "enter": "",
+          "calculation": "The difference of A and D",
+          "page": 1
+        },
+        {
+          "number": "F",
+          "label": "Penalty",
+          "enter": "15% of the underpayment, late but before February 1; more after",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "G",
+          "label": "Interest",
+          "enter": "From February 1",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "H",
+          "label": "Total amount due",
+          "enter": "",
+          "calculation": "E + F + G",
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ks-kw3",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-ks-kw3",
+          "page": 2,
+          "what": "instructions"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment contribution return was not searched",
+    "The labels are shortened, not copied word for word"
+  ]
+}

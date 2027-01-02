@@ -1,0 +1,308 @@
+{
+  "jurisdiction": "US-MT",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-mt-efile",
+      "agency": "Montana Department of Labor and Industry, Unemployment Insurance Division",
+      "title": "Montana UI Contributions E-Filing Handbook",
+      "edition": "undated",
+      "url": "https://uid.dli.mt.gov/_docs/eServices/efiling-handbook.pdf",
+      "sha256": "812bd293dcbaf2efeb18ee9648a0fe13fecf020d38b61eef268e843ab57f11f7",
+      "fetched": "2026-12-30",
+      "pages": 41,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mt-mw1-2020",
+      "agency": "Montana Department of Revenue",
+      "title": "Form MW-1, Montana Withholding Tax Payment Voucher",
+      "edition": "V1 8/2020",
+      "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Withholding_Tax_Payment_Voucher_Form_MW-1.pdf",
+      "sha256": "c3c98ba63feaa67e3dec2176e09771f957a55bdb391d883ce28e2afea160cf89",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mt-mw3-2026",
+      "agency": "Montana Department of Revenue",
+      "title": "Form MW-3, Montana Annual W-2 1099 Withholding Tax Reconciliation",
+      "edition": "V5 07/2026",
+      "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Annual_W-2_1099_Withholding_Tax_Reconciliation_Form_MW-3.pdf",
+      "sha256": "4d295a579a4cdc0c1dd8af9cc709aac98e95e27c1a766cf414dba2bcf3137898",
+      "fetched": "2026-12-30",
+      "pages": 5,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mt-ui5-instructions",
+      "agency": "Montana Department of Labor and Industry, Unemployment Insurance Division",
+      "title": "UI eServices for Employers, UI-5 Instructions",
+      "edition": null,
+      "url": "https://uid.dli.mt.gov/Portals/55/Documents/eServices/dli-uid-es020.pdf",
+      "sha256": "37d60d0bdd2aeb4226598f5e2c3ffcefe97f847301b92eb0b0e35cb5a57a77ab",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "MW-3",
+      "title": "Montana Annual W-2 1099 Withholding Tax Reconciliation",
+      "kind": "reconciliation",
+      "edition": "V5 07/2026",
+      "period": "yearly; there is no quarterly return",
+      "whoFiles": "Every employer with an account, also with the pay frequency \"Not Required\"",
+      "dueDate": {
+        "rule": "January 31",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Number of W-2s submitted to Montana",
+          "enter": "All, with and without withholding; paper or electronic",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "2",
+          "label": "Number of Forms 1099 with Montana withholding reported and submitted to Montana",
+          "enter": "Paper or electronic",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "3",
+          "label": "Total Montana income paid per W-2s and Forms 1099",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "4",
+          "label": "Total Montana Withholding tax withheld per W-2s and Forms 1099",
+          "enter": "",
+          "calculation": "The total of column C",
+          "page": 2
+        },
+        {
+          "number": "5",
+          "label": "Total Montana withholding tax paid",
+          "enter": "",
+          "calculation": "The total of column D",
+          "page": 2
+        },
+        {
+          "number": "6",
+          "label": "Difference",
+          "enter": "With a minus sign when negative; refunded unless asked otherwise",
+          "calculation": "Line 4 - line 5; the total of column E",
+          "page": 2
+        },
+        {
+          "number": "A",
+          "label": "Deposit Period End Date",
+          "enter": "Accelerated: as on the vouchers; monthly: month end; annual: December 31",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "B",
+          "label": "Date paid to MT DOR",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "C",
+          "label": "Montana Tax Withheld",
+          "enter": "For each period",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "D",
+          "label": "Montana Tax Paid",
+          "enter": "For each period",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "E",
+          "label": "Difference",
+          "enter": "For each period",
+          "calculation": "Column C - column D",
+          "page": 2
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "That there is no quarterly return follows from the form, which lists every deposit of the year; no document read says it"
+      ],
+      "cites": [
+        {
+          "source": "us-mt-mw3-2026",
+          "page": 1,
+          "what": "instructions"
+        },
+        {
+          "source": "us-mt-mw3-2026",
+          "page": 2,
+          "what": "form"
+        }
+      ]
+    },
+    {
+      "form": "MW-1",
+      "title": "Montana Withholding Tax Payment Voucher",
+      "kind": "payment",
+      "edition": "V1 8/2020",
+      "period": "by pay frequency",
+      "whoFiles": "Employers that pay by check",
+      "dueDate": {
+        "rule": "Not on the voucher",
+        "dates": null
+      },
+      "electronic": "Payments of $50,000 or more",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "FEIN",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Period Ending Date",
+          "enter": "MM DD YYYY",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Montana Account ID",
+          "enter": "Ends with WTH",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Amount",
+          "label": "Amount paid",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "Due dates of the payments: see the 2027 employer guide in facts.json or https://revenue.mt.gov/taxes/withholding-tax"
+      ],
+      "cites": [
+        {
+          "source": "us-mt-mw1-2020",
+          "page": 1,
+          "what": "voucher"
+        }
+      ]
+    },
+    {
+      "form": "UI-5",
+      "title": "Quarterly unemployment insurance tax and wage report",
+      "kind": "unemployment",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Every employer with an active account, even without wages",
+      "dueDate": {
+        "rule": "April 30, July 31, October 31 and January 31; the next business day",
+        "dates": null
+      },
+      "electronic": "Required",
+      "linesFrom": "Steps of the online report; the numbers after 3 are ours",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Did you pay wages?",
+          "enter": "No wages paid, or a report with wages",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Employee counts",
+          "enter": "On the 12th day of each month; 0 when none",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Wages of each employee",
+          "enter": "SSN, last name, first name, total gross wages paid for the quarter",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Gross Wages",
+          "enter": "",
+          "calculation": "The sum, worked out by the site",
+          "page": 2
+        },
+        {
+          "number": "5",
+          "label": "Excess Wages",
+          "enter": "From the wages filed earlier in the year; not for governmental and reimbursable employers",
+          "calculation": "Worked out by the site",
+          "page": 2
+        },
+        {
+          "number": "6",
+          "label": "Taxable Wages",
+          "enter": "",
+          "calculation": "Gross - excess",
+          "page": 2
+        },
+        {
+          "number": "7",
+          "label": "Tax Due",
+          "enter": "",
+          "calculation": "Taxable wages x your rate",
+          "page": 2
+        }
+      ],
+      "rules": [
+        "The late file penalty is $25 [p. 1]"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-mt-ui5-instructions",
+          "page": 1,
+          "what": "steps"
+        },
+        {
+          "source": "us-mt-ui5-instructions",
+          "page": 2,
+          "what": "totals"
+        },
+        {
+          "source": "us-mt-efile",
+          "page": 4,
+          "what": "due dates, electronic filing"
+        }
+      ]
+    }
+  ],
+  "gaps": []
+}

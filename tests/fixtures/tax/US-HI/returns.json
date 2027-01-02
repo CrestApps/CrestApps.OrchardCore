@@ -1,0 +1,123 @@
+{
+  "jurisdiction": "US-HI",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-hi-booklet-a-2025rev",
+      "agency": "State of Hawaii, Department of Taxation",
+      "title": "Booklet A, Employer's Tax Guide",
+      "edition": "Rev. 2025",
+      "url": "https://files.hawaii.gov/tax/news/pubs/25BkltA.pdf",
+      "sha256": "94bcfa3586a72bbe70060504ad1e7c37d3395acbbfdafa0cc0bc91f459c545be",
+      "fetched": "2026-12-30",
+      "pages": 112,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "HW-14",
+      "title": "Withholding Tax Return",
+      "kind": "withholding",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Every employer, even when no wages were paid",
+      "dueDate": {
+        "rule": "The 15th day of the month after the quarter",
+        "dates": null
+      },
+      "electronic": "Required above $40,000 a year",
+      "linesFrom": "The employer's guide; the letters are ours",
+      "lines": [
+        {
+          "number": "A",
+          "label": "Total wages paid",
+          "enter": "All wages subject to withholding, and wages of blind, deaf or totally disabled persons",
+          "calculation": null,
+          "page": 14
+        },
+        {
+          "number": "B",
+          "label": "Total taxes withheld",
+          "enter": "",
+          "calculation": null,
+          "page": 14
+        },
+        {
+          "number": "C",
+          "label": "Amount of payment",
+          "enter": "",
+          "calculation": null,
+          "page": 14
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The form with its own line numbers was not found"
+      ],
+      "cites": [
+        {
+          "source": "us-hi-booklet-a-2025rev",
+          "page": 4,
+          "what": "due date"
+        },
+        {
+          "source": "us-hi-booklet-a-2025rev",
+          "page": 14,
+          "what": "what to report"
+        },
+        {
+          "source": "us-hi-booklet-a-2025rev",
+          "page": 15,
+          "what": "electronic filing"
+        }
+      ]
+    },
+    {
+      "form": "HW-30",
+      "title": "Employer's Annual Transmittal of Hawaii Income Tax Withheld from Wages",
+      "kind": "reconciliation",
+      "edition": null,
+      "period": "yearly",
+      "whoFiles": "Employers who send paper W-2s or HW-2s",
+      "dueDate": {
+        "rule": "January 31",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "2",
+          "label": "Total wages",
+          "enter": "Includes cost of living allowance, sick pay and wages of disabled persons",
+          "calculation": "Sum of the total wages of the attached statements",
+          "page": 15
+        }
+      ],
+      "rules": [
+        "Not needed when the W-2s are uploaded [p. 4]"
+      ],
+      "gaps": [
+        "Only line 2 is named in the guide"
+      ],
+      "cites": [
+        {
+          "source": "us-hi-booklet-a-2025rev",
+          "page": 4,
+          "what": "due dates"
+        },
+        {
+          "source": "us-hi-booklet-a-2025rev",
+          "page": 15,
+          "what": "what to report"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment contribution return was not searched"
+  ]
+}

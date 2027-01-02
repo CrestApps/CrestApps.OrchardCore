@@ -1,0 +1,225 @@
+{
+  "name": "IncomeTaxUnitedStatesMinnesota2026",
+  "displayName": "United States Payroll Taxes: Minnesota for 2026",
+  "description": "Adds Minnesota's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-MN. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "minnesota"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4kh5477yyk6jsmb457n88maeyf",
+          "Name": "Minnesota income tax 2026-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 4700,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 4700,
+              "Maximum": 38010,
+              "Rate": 0.0535,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 38010,
+              "Maximum": 114130,
+              "Rate": 0.068,
+              "FixedAmount": 0,
+              "BaseAmount": 1782.09
+            },
+            {
+              "Minimum": 114130,
+              "Maximum": 207850,
+              "Rate": 0.0785,
+              "FixedAmount": 0,
+              "BaseAmount": 6958.25
+            },
+            {
+              "Minimum": 207850,
+              "Maximum": null,
+              "Rate": 0.0985,
+              "FixedAmount": 0,
+              "BaseAmount": 14315.27
+            }
+          ]
+        },
+        {
+          "ItemId": "4yty7enj679yd7drab64vgdzas",
+          "Name": "Minnesota income tax 2026-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 14700,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 14700,
+              "Maximum": 63400,
+              "Rate": 0.0535,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 63400,
+              "Maximum": 208180,
+              "Rate": 0.068,
+              "FixedAmount": 0,
+              "BaseAmount": 2605.45
+            },
+            {
+              "Minimum": 208180,
+              "Maximum": 352630,
+              "Rate": 0.0785,
+              "FixedAmount": 0,
+              "BaseAmount": 12450.49
+            },
+            {
+              "Minimum": 352630,
+              "Maximum": null,
+              "Rate": 0.0985,
+              "FixedAmount": 0,
+              "BaseAmount": 23789.82
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "44ge2gjkgw1e4aezqme61fwetm",
+          "TaxCode": "US-MN-SIT",
+          "Name": "Minnesota income tax",
+          "Jurisdiction": "US-MN",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "Difference",
+          "SupplementalRate": 6.25,
+          "Tables": {
+            "Brackets.Single": "4kh5477yyk6jsmb457n88maeyf",
+            "Brackets.Married": "4yty7enj679yd7drab64vgdzas"
+          },
+          "Parameters": {
+            "Allowance": 5300,
+            "RoundTo": 1
+          },
+          "SourceId": "us-mn-whinst-2026",
+          "SourcePage": "4, 6-7, 34",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4w1jg32jse5nkdykdz0ge319w8",
+          "TaxCode": "US-MN-SUI",
+          "Name": "Minnesota unemployment insurance",
+          "Jurisdiction": "US-MN",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "WageBase": 44000,
+          "SourceId": "us-mn-rates-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4qdxtgc0bg5kxbs0apbdzaxdgn",
+          "TaxCode": "US-MN-ADDL",
+          "Name": "Minnesota additional assessment",
+          "Jurisdiction": "US-MN",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "ShareOfTax",
+          "Method": "Percentage",
+          "ShareOfTaxCode": "US-MN-SUI",
+          "ShareMultiplier": 0.14,
+          "SourceId": "us-mn-rates-2026",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4n08jxd8jz2n5e9gw5zw11qtrt",
+          "TaxCode": "US-MN-PFML-EE",
+          "Name": "Minnesota paid leave (employee)",
+          "Jurisdiction": "US-MN",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.44,
+          "PayerValue": "PaidShare",
+          "WageBase": 185000,
+          "Program": "US-MN-PFML",
+          "SourceId": "us-mn-paid-leave-2027",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4cw0cmqha80hkfmzvhmjrkfxe1",
+          "TaxCode": "US-MN-PFML-ER",
+          "Name": "Minnesota paid leave",
+          "Jurisdiction": "US-MN",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.44,
+          "WageBase": 185000,
+          "Program": "US-MN-PFML",
+          "SourceId": "us-mn-paid-leave-2027",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

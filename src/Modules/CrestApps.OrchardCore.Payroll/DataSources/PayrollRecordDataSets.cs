@@ -192,6 +192,8 @@ public abstract class PayStatementLinesDataSet : PayrollRecordDataSet<PayStateme
         AddField("Rate", S["Rate"], DataFieldType.Decimal, row => row.Line.Rate, line);
         AddField("Amount", S["Amount"], DataFieldType.Decimal, row => row.Line.Amount, line);
         AddField("TaxableWages", S["Taxable wages"], DataFieldType.Decimal, row => row.Line.TaxableWages, line);
+        AddField("SubjectWages", S["Subject wages"], DataFieldType.Decimal, row => row.Line.SubjectWages ?? row.Line.TaxableWages, line);
+        AddField("LocalCode", S["Local code"], DataFieldType.Text, row => row.Line.LocalCode, line);
         AddField("Currency", S["Currency"], DataFieldType.Text, row => row.Statement.Currency, line);
         AddField("DepartmentTeamId", S["Department team ID"], DataFieldType.Text, row => row.Line.Allocation?.DepartmentTeamId, cost);
         AddField("SiteTeamId", S["Work site team ID"], DataFieldType.Text, row => row.Line.Allocation?.SiteTeamId, cost);

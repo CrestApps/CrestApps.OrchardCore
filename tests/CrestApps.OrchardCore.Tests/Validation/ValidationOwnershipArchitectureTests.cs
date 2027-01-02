@@ -107,6 +107,10 @@ public class ValidationOwnershipArchitectureTests
             "nameof(VoiceMediaItemViewModel.Audio)",
             "The uploaded audio file is streamed to the telephony provider by the editor; a recipe carries the resulting media reference, never a file."),
         (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/TaxAgencyDisplayDriver.cs",
+            "nameof(TaxAgencyViewModel.Schedules)",
+            "The schedules are typed as rows, with their days as text and a due date as a kind and a number; a recipe carries them by name with typed dates, which the handler checks."),
+        (
             "src/Modules/CrestApps.OrchardCore.Approvals/Drivers/ApprovalPolicyDisplayDriver.cs",
             "Enter a whole number, or leave it empty.",
             "The hours and the order are typed as text so a culture never changes them; a recipe carries the numbers, whose ranges the handler checks."),
@@ -135,9 +139,49 @@ public class ValidationOwnershipArchitectureTests
             "nameof(EmployerViewModel.TaxValueRows)",
             "An assigned rate is typed as text with a dot so a decimal comma never changes it; a recipe carries the number, whose range and first day the handler checks."),
         (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/EmployerDisplayDriver.cs",
+            "You need the permission to manage tax returns",
+            "It is what the person at the editor may change, not what an employer may hold; a recipe runs as nobody and may set the link."),
+        (
+            "src/Modules/CrestApps.OrchardCore.TaxBandits/Drivers/TaxBanditsEmployerDisplayDriver.cs",
+            "nameof(model.Signer)",
+            "The kind of business and the title are posted as one choice of a list, which the editor splits; a recipe carries the two values, which TaxBanditsReturnWriter checks before a return is sent."),
+        (
+            "src/Modules/CrestApps.OrchardCore.TaxBandits/Drivers/TaxBanditsEmployerDisplayDriver.cs",
+            "nameof(model.Pin)",
+            "The PIN is typed only in the editor and is protected before it is kept; a recipe names the secret that holds it, never the PIN."),
+        (
             "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/GarnishmentOrderDisplayDriver.cs",
             "Type a number of zero or more, with a dot for decimals.",
             "Amounts and percents are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers, whose ranges the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/EmployerUnitedStatesDisplayDriver.cs",
+            "nameof(model.Form944Years)",
+            "The years are typed as text separated by commas; a recipe carries them as numbers, whose range the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/EmployerCanadaDisplayDriver.cs",
+            "nameof(EmployerCanadaViewModel.PublicHolidays)",
+            "The holidays are typed one date per line; a recipe carries them as dates."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/EmployerCanadaDisplayDriver.cs",
+            "Enter the amount as a number with a dot for decimals, such as 1200.50.",
+            "The amounts are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers, whose order the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/EmployerCanadaDisplayDriver.cs",
+            "nameof(EmployerCanadaViewModel.Levies)",
+            "The rates and amounts are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers, whose ranges the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/RecordOfEmploymentDisplayDriver.cs",
+            "Type a whole number of one or more, or leave it empty to count every pay period.",
+            "The number of periods is typed as text and empty means all; a recipe carries the number."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/RecordOfEmploymentDisplayDriver.cs",
+            "Type a number of zero or more, with a dot for decimals.",
+            "Hours and amounts are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers."),
+        (
+            "src/Core/CrestApps.OrchardCore.Taxation.Core/Drivers/IncomeTaxRuleSourceDisplayDriver.cs",
+            "Type a kind and its rate on each line, such as Bonus 10.23, and each kind once.",
+            "The rates of kinds of income are typed as lines of text; a recipe carries a kind and a number, whose range the handler checks."),
         (
             "src/Core/CrestApps.OrchardCore.Taxation.Core/Drivers/IncomeTaxRuleSourceDisplayDriver.cs",
             "Type a number of zero or more, with a dot for decimals.",

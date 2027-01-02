@@ -1,0 +1,189 @@
+{
+  "name": "PayrollTaxFormsUSID",
+  "displayName": "Payroll tax forms: Idaho",
+  "description": "Adds the payroll returns of Idaho to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-ID-967",
+          "DisplayName": "Idaho Form 967 (year)",
+          "Description": "Idaho Annual Withholding Report. Lines from: Idaho State Tax Commission, Form 967 Instructions, Annual Withholding Report (EIN00041), 06-25-2025.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-ID",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: The last day of January, with the W-2s; 1099s may follow until the last day of February. Electronic filing: From 10 information returns. Type these lines when they apply, because the records can't tell them: 5, 6, 9, 11.",
+          "FilingUrl": "https://tax.idaho.gov/wp-content/uploads/forms/EIN00041/EIN00041_06-25-2025.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 Total Idaho taxable wages shown on the W-2s",
+              "Level": "Filing",
+              "Formula": "ROUND(TAXABLE('US-ID-SIT'), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Total Idaho tax withheld on the W-2s (box 17) and 1099s",
+              "Level": "Filing",
+              "Formula": "ROUND(TAX('US-ID-SIT'), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Total Idaho income tax withholding payments made during the calendar year",
+              "Level": "Filing",
+              "Formula": "ROUND(DEPOSITS('US-ID', 'Withholding'), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Remaining tax due or overpayment",
+              "Level": "Filing",
+              "Formula": "[2] - [3]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Penalty on the balance due",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "6",
+              "Label": "6 Interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "7",
+              "Label": "7 Total",
+              "Level": "Filing",
+              "Formula": "[4] + [5] + [6]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8",
+              "Label": "8 Number of W-2s submitted",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-ID-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "9",
+              "Label": "9 Number of 1099s with Idaho income tax withheld",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true,
+              "IsCount": true
+            },
+            {
+              "Number": "10",
+              "Label": "10 Total number of statements submitted",
+              "Level": "Filing",
+              "Formula": "[8] + [9]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "11",
+              "Label": "11 Penalty for late filing of W-2s and 1099s",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "12a",
+              "Label": "12a Tax due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [7] + [11])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "12b",
+              "Label": "12b Refund",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, 0 - [7] - [11])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-ID",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

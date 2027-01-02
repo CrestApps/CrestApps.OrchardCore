@@ -1,0 +1,93 @@
+{
+  "jurisdiction": "US-AK",
+  "sources": [
+    {
+      "id": "us-ak-wage-base",
+      "agency": "Alaska Department of Labor and Workforce Development",
+      "title": "Taxable wage base and rates by year",
+      "edition": "2027",
+      "url": "https://labor.alaska.gov/estax/faq/w1.htm",
+      "sha256": "cab86852a40b9b966f53eee9101fc1b7175b31464b0d081a891d5078eb34fbe0",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ak-industry-2026",
+      "agency": "Alaska Department of Labor and Workforce Development",
+      "title": "Unemployment insurance tax rates for new (industry) employers, 2026",
+      "edition": "2026",
+      "url": "https://labor.alaska.gov/estax/2026-industry-rates.html",
+      "sha256": "d050271a19977b6c801875c54ea2f07182b295b81743896833d8f63987e1f65c",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ak-industry-2027",
+      "agency": "Alaska Department of Labor and Workforce Development",
+      "title": "Unemployment insurance tax rates for new (industry) employers, 2027",
+      "edition": "2027 (updated 12/15/2026)",
+      "url": "https://labor.alaska.gov/estax/2027-industry-rates.html",
+      "sha256": "922a51e7753ceeb0b44a3ce3e24d8c88bba14bcada00f038d82a0f5628b86eca",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    }
+  ],
+  "gaps": [
+    "The wage file layout was not looked up."
+  ],
+  "unemployment": {
+    "agency": "Alaska Department of Labor and Workforce Development",
+    "years": {
+      "2026": {
+        "wageBase": 54200,
+        "source": "us-ak-wage-base",
+        "page": 1,
+        "newEmployerRate": 0.01,
+        "rateNote": "Employer part only. New employers pay their industry's rate; every industry in the 2026 table has 1.00%.",
+        "rateSource": "us-ak-industry-2026",
+        "ratePage": 1
+      },
+      "2027": {
+        "wageBase": 56900,
+        "source": "us-ak-wage-base",
+        "page": 1,
+        "newEmployerRate": 0.01,
+        "rateNote": "Employer part only. New employers pay their industry's rate; every industry in the 2027 table has 1.00%.",
+        "rateSource": "us-ak-industry-2027",
+        "ratePage": 1
+      }
+    },
+    "employeeShare": {
+      "rate": 0.005,
+      "wageBase": 56900,
+      "source": "us-ak-wage-base",
+      "page": 1,
+      "years": {
+        "2026": {
+          "rate": 0.005,
+          "wageBase": 54200,
+          "yearlyMaximum": 271.0
+        },
+        "2027": {
+          "rate": 0.005,
+          "wageBase": 56900,
+          "yearlyMaximum": 284.5
+        }
+      },
+      "note": "Withheld from employees on the same wage base, on top of the employer rate. The yearly maximum is the page's \"Employee Total\"."
+    },
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "No wage file layout was found on the pages read.",
+    "source": ""
+  }
+}

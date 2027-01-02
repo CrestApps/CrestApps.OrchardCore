@@ -1,0 +1,1399 @@
+{
+  "jurisdiction": "US-MD",
+  "status": "partial",
+  "gaps": [
+    "2027 withholding is not published: no 2027 Employer Withholding Guide, percentage tables, regular tables or Withholding Tax Facts on 2026-12-30. The names used for 2026 answer 404 in the 2027 folder of www.marylandcomptroller.gov, and the rates page of services.marylandcomptroller.gov lists tables for 2025 and 2026 only. So the 2027 standard deduction and exemption per payroll period, the percentage tables and the bonus rates are missing.",
+    "The 2027 county rates come from the 2027 estimated tax worksheet (PVW), not from a withholding document. They are the official local income tax rates for tax year 2027; the 2027 withholding guide has to confirm the table to use for each.",
+    "The 2027 standard deduction: Form MW507 for 2027 says 3,500; the 2027 PVW says 3,400 for single, dependent and married filing separately (6,850 for joint). The guide has to settle which amount withholding uses.",
+    "The guide does not say how the progressive local rates (Anne Arundel, Frederick, and Montgomery from 2027) are applied in withholding, beyond \"use the rate that equals or slightly exceeds the actual local income tax rate\". The rates page links one table per bracket and gives no rule for choosing between them.",
+    "The rounding of the percentage method is not stated.",
+    "There are no worked examples in the guide.",
+    "Montgomery County's own page or ordinance and the Department of Legislative Services rate sheet (dls.maryland.gov, not allowed for this session) were not read."
+  ],
+  "sources": [
+    {
+      "id": "us-md-guide-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 Maryland Employer Withholding Guide",
+      "edition": "Revised December 2025, effective January 2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/withholding-guide.pdf",
+      "sha256": "ce61cef90c00bc41ad4f4a4913ea1f9f5be65db9c08b015d43c191d20883e0bf",
+      "fetched": "2026-12-29",
+      "pages": 42,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-facts-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "Maryland Withholding Tax Facts January 2026 - December 2026",
+      "edition": "COM RAD 098 Revised 12/25",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/facts/withholding-tax-facts-2026.pdf",
+      "sha256": "6d3f7d286dbf710e14eacacf291e9aeb2676726b2d843af215620e63f1554606",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-cpb-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 Maryland State and Local Income Tax Withholding Information (Central Payroll Bureau memo)",
+      "edition": "February 4, 2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/md/state-payroll/memos/2026/2026-maryland-state-and-local-withholding-information.pdf",
+      "sha256": "4b8c4bc7dfece6737b4f9724274618dc7ec863b290f482b37c4a95035cc24534",
+      "fetched": "2026-12-29",
+      "pages": 7,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-mw507-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "Form MW507",
+      "edition": "2026 (COM/RAD-036 07/25)",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/forms/2026/mw507.pdf",
+      "sha256": "f3a0ac6ac464042b8bbd63ee0d61cbdf464bea5f05124f731e660630caec6140",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-mw507-2027",
+      "agency": "Comptroller of Maryland",
+      "title": "Form MW507",
+      "edition": "2027 (COM/RAD-036 11/26)",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/forms/2027/mw507.pdf",
+      "sha256": "b4cc628ebad14c31d67882a64abecd43872c2a6a0c4bbe1413bed0c7d461bf17",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-md-regtab-225-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, 2.25 percent",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtab225.pdf",
+      "sha256": "ad6bc4520d0d5fe64b00f9ab1708fdcc6515fff5074487583912075fd2579dc2",
+      "fetched": "2026-12-29",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-240-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, 2.40 percent",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtab240.pdf",
+      "sha256": "2600cc438427e60e2e99c54518d95439241265ce6a2400ec6bf4103bf6aeeedd",
+      "fetched": "2026-12-29",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-265-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, 2.65 percent",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtab265.pdf",
+      "sha256": "bbc01236e6a1e85f4ba85f26a1580c88b30274342ccdde29c5a568a0040c6fec",
+      "fetched": "2026-12-29",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-275-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, 2.75 percent",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtab275.pdf",
+      "sha256": "35901b4b47f9586b04a524fd5cc89f213128af859ceafc1dc63468021b0d1c3a",
+      "fetched": "2026-12-29",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-320-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, 3.20 percent",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtab320.pdf",
+      "sha256": "3b0faf7fe8d805f24362367ca95d1b43eed93ea5d143f6d7b58bed01f5973de6",
+      "fetched": "2026-12-29",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-330-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, 3.30 percent",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtab330.pdf",
+      "sha256": "7bd256e5e74d6e8f2c34cb9afd7b258314b1213d3bf99bafd08fece1efdeaa80",
+      "fetched": "2026-12-29",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-delaware-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, Delaware or other nonreciprocal states",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtabdelaware.pdf",
+      "sha256": "544c703d6b79126cd7d970d21326c5bb948260b2df0feaa2c5b7efd7594490d0",
+      "fetched": "2026-12-29",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-270-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, 2.70 percent",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtab270.pdf",
+      "sha256": "38958c22950e01d727d93b28314d18cd79b2824d6a03a4a2c98075b1deeaea22",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-274-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, 2.74 percent",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtab274.pdf",
+      "sha256": "3cb7580fd89aadcb880536777b8ea8bf507859748c5f2c9d963a1947224579f8",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-294-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, 2.94 percent",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtab294.pdf",
+      "sha256": "8b2a2b99898ddda3c23f8efef660f00dc8877d3db820958cc4fc63f5e64e9176",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-295-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, 2.95 percent",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtab295.pdf",
+      "sha256": "f6510b98b5a7c7a6b92ed2e8c6b69e16be3a1f7cfed9fc4ef4b448cd4fd5b50e",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-296-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, 2.96 percent",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtab296.pdf",
+      "sha256": "45282e76ee56543d96b2bc95d9d6388693e60dbc2e7652d9facda72d3237b155",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-303-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, 3.03 percent",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtab303.pdf",
+      "sha256": "b121fb9ef5ed3e42dc0ef97ccf01c8cb8b795b783595d6db5d916095b5ccbc5e",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-306-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, 3.06 percent",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtab306.pdf",
+      "sha256": "9020230db3196caf53c2341f1465addf2b11e1aa70f7ef695450e7fbf82e9e9c",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-regtab-nonres-2026",
+      "agency": "Comptroller of Maryland",
+      "title": "2026 withholding tables, non-resident",
+      "edition": "2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/regtabnonres.pdf",
+      "sha256": "b6e86cc5c50b65747bca3587f18a76723b73e8e6444749bf750f8dbf2115e452",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-pvw-2027",
+      "agency": "Comptroller of Maryland",
+      "title": "2027 Payment Voucher Worksheet for Estimated Tax and Extension Payments (PVW)",
+      "edition": "2027 (file dated December 14, 2026)",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/forms/worksheets/2027-pv-worksheet.pdf",
+      "sha256": "c34db7b1543d374df49a670e96ecd8feb007ca05cd9abafb0775c280ccdb51ce",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-md-kb-rates",
+      "agency": "Comptroller of Maryland",
+      "title": "Tax Guidance - Maryland Income Tax Rates and Brackets (KB0010014): local rate and withholding table of each county",
+      "edition": "as shown 2026-12-30, \"updated 11 months ago\"; columns for 2025 and 2026 only",
+      "url": "https://services.marylandcomptroller.gov/taxes?id=kb_article_view&sysparm_article=KB0010014",
+      "sha256": "70d40419aa573605efbd281684c7ec9299a2a069b3c7b27dd107df5919ea2e2b",
+      "fetched": "2026-12-30",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null,
+      "note": "public page built by script in the browser; the hash is of the page as rendered, and changes at every visit"
+    },
+    {
+      "id": "us-md-kb-withholding",
+      "agency": "Comptroller of Maryland",
+      "title": "Tax Guidance - Employer Withholding (KB0010017)",
+      "edition": "as shown 2026-12-30, \"updated 12 months ago\"",
+      "url": "https://services.marylandcomptroller.gov/taxes/en/employer-withholding?id=kb_article_view&sysparm_article=KB0010017",
+      "sha256": "51975074a5cde949d45e7f12d33dba3588f2cf86ddec686fdecea26c5593425e",
+      "fetched": "2026-12-30",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null,
+      "note": "public page built by script in the browser; the hash is of the page as rendered, and changes at every visit"
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-md-guide-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "1: subtract the allowance for the standard deduction of the payroll period from the wages [p. 6, 10]",
+        "2: multiply the amount of one exemption for the payroll period by the exemptions on Form MW507 [p. 6]",
+        "3: subtract it: taxable income [p. 6, 10]",
+        "4: apply the percentage table of the payroll period, the rate (joint or single) and the local rate of the employee's county of residence; use the table whose local rate equals or slightly exceeds the actual one. State and local tax are one amount [p. 6]",
+        "No withholding on gross wages below the floor of the period (annual 5,000) [p. 10-42]"
+      ],
+      "statuses": [
+        "Single (single, dependents, married filing separately)",
+        "Joint (married filing jointly, head of household, qualifying widow or widower with a dependent child)"
+      ],
+      "figures": {
+        "standardDeduction": {
+          "value": {
+            "weekly": 65.38,
+            "biweekly": 130.76,
+            "semimonthly": 141.66,
+            "monthly": 283.33,
+            "quarterly": 850.0,
+            "annual": 3400.0,
+            "daily": 9.31
+          },
+          "page": 10
+        },
+        "exemption": {
+          "value": {
+            "weekly": 61.54,
+            "biweekly": 123.08,
+            "semimonthly": 133.33,
+            "monthly": 266.67,
+            "quarterly": 800.0,
+            "annual": 3200.0,
+            "daily": 8.77
+          },
+          "page": 10
+        },
+        "doNotWithholdBelow": {
+          "value": {
+            "daily": 13.7,
+            "weekly": 96.0,
+            "biweekly": 192.0,
+            "semimonthly": 208.0,
+            "monthly": 417.0,
+            "quarterly": 1250.0,
+            "annual": 5000.0
+          },
+          "page": "10-12"
+        },
+        "localTables": {
+          "value": [
+            0.0225,
+            0.024,
+            0.0265,
+            0.0275,
+            0.0285,
+            0.03,
+            0.0305,
+            0.031,
+            0.032,
+            0.033
+          ],
+          "page": "13-42",
+          "note": "10 local rates in the guide; the Tax Facts sheet lists 9 of them (no 2.85%)"
+        },
+        "nonresidentLocalRate": {
+          "value": 0.0225,
+          "page": 6,
+          "note": "nonresidents use the 2.25% tables: no local tax, but the special 2.25% nonresident rate"
+        },
+        "delawareRate": {
+          "value": 0.033,
+          "page": "10-12",
+          "note": "Maryland residents who work in Delaware or another nonreciprocal state: 3.30% on every line, Maryland State and local tax less credit for the other state's tax"
+        },
+        "lumpSumBonus": {
+          "value": {
+            "DE": 0.033,
+            "2.25": 0.0875,
+            "2.40": 0.089,
+            "2.65": 0.0915,
+            "2.75": 0.0925,
+            "2.85": 0.0935,
+            "3.00": 0.095,
+            "3.05": 0.0955,
+            "3.10": 0.096,
+            "3.20": 0.097,
+            "3.30": 0.098
+          },
+          "page": "12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42"
+        },
+        "filingThresholdSinglesAndStudents": {
+          "value": {
+            "under65": {
+              "weekly": 302.88,
+              "biweekly": 605.76,
+              "semimonthly": 656.25,
+              "monthly": 1312.5,
+              "quarterly": 3937.5,
+              "annual": 15750,
+              "daily": 43.15
+            },
+            "65orOver": {
+              "weekly": 341.34,
+              "biweekly": 682.69,
+              "semimonthly": 739.58,
+              "monthly": 1479.16,
+              "quarterly": 4437.5,
+              "annual": 17750,
+              "daily": 48.63
+            }
+          },
+          "page": 8,
+          "note": "no withholding required if this is the only income of the year"
+        }
+      },
+      "brackets": {
+        "DE/joint": [
+          {
+            "over": 0,
+            "rate": 0.033,
+            "plus": 0.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.033,
+            "plus": 4950.0
+          },
+          {
+            "over": 175000,
+            "rate": 0.033,
+            "plus": 5775.0
+          },
+          {
+            "over": 225000,
+            "rate": 0.033,
+            "plus": 7425.0
+          },
+          {
+            "over": 300000,
+            "rate": 0.033,
+            "plus": 9900.0
+          },
+          {
+            "over": 600000,
+            "rate": 0.033,
+            "plus": 19800.0
+          },
+          {
+            "over": 1200000,
+            "rate": 0.033,
+            "plus": 39600.0
+          }
+        ],
+        "DE/single": [
+          {
+            "over": 0,
+            "rate": 0.033,
+            "plus": 0.0
+          },
+          {
+            "over": 100000,
+            "rate": 0.033,
+            "plus": 3300.0
+          },
+          {
+            "over": 125000,
+            "rate": 0.033,
+            "plus": 4125.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.033,
+            "plus": 4950.0
+          },
+          {
+            "over": 250000,
+            "rate": 0.033,
+            "plus": 8250.0
+          },
+          {
+            "over": 500000,
+            "rate": 0.033,
+            "plus": 16500.0
+          },
+          {
+            "over": 1000000,
+            "rate": 0.033,
+            "plus": 33000.0
+          }
+        ],
+        "2.25/joint": [
+          {
+            "over": 0,
+            "rate": 0.07,
+            "plus": 0.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.0725,
+            "plus": 10500.0
+          },
+          {
+            "over": 175000,
+            "rate": 0.075,
+            "plus": 12312.5
+          },
+          {
+            "over": 225000,
+            "rate": 0.0775,
+            "plus": 16062.5
+          },
+          {
+            "over": 300000,
+            "rate": 0.08,
+            "plus": 21875.0
+          },
+          {
+            "over": 600000,
+            "rate": 0.085,
+            "plus": 45875.0
+          },
+          {
+            "over": 1200000,
+            "rate": 0.0875,
+            "plus": 96875.0
+          }
+        ],
+        "2.25/single": [
+          {
+            "over": 0,
+            "rate": 0.07,
+            "plus": 0.0
+          },
+          {
+            "over": 100000,
+            "rate": 0.0725,
+            "plus": 7000.0
+          },
+          {
+            "over": 125000,
+            "rate": 0.075,
+            "plus": 8812.5
+          },
+          {
+            "over": 150000,
+            "rate": 0.0775,
+            "plus": 10687.5
+          },
+          {
+            "over": 250000,
+            "rate": 0.08,
+            "plus": 18437.5
+          },
+          {
+            "over": 500000,
+            "rate": 0.085,
+            "plus": 38437.5
+          },
+          {
+            "over": 1000000,
+            "rate": 0.0875,
+            "plus": 80937.5
+          }
+        ],
+        "2.40/joint": [
+          {
+            "over": 0,
+            "rate": 0.0715,
+            "plus": 0.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.074,
+            "plus": 10725.0
+          },
+          {
+            "over": 175000,
+            "rate": 0.0765,
+            "plus": 12575.0
+          },
+          {
+            "over": 225000,
+            "rate": 0.079,
+            "plus": 16400.0
+          },
+          {
+            "over": 300000,
+            "rate": 0.0815,
+            "plus": 22325.0
+          },
+          {
+            "over": 600000,
+            "rate": 0.0865,
+            "plus": 46775.0
+          },
+          {
+            "over": 1200000,
+            "rate": 0.089,
+            "plus": 98675.0
+          }
+        ],
+        "2.40/single": [
+          {
+            "over": 0,
+            "rate": 0.0715,
+            "plus": 0.0
+          },
+          {
+            "over": 100000,
+            "rate": 0.074,
+            "plus": 7150.0
+          },
+          {
+            "over": 125000,
+            "rate": 0.0765,
+            "plus": 9000.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.079,
+            "plus": 10912.5
+          },
+          {
+            "over": 250000,
+            "rate": 0.0815,
+            "plus": 18812.5
+          },
+          {
+            "over": 500000,
+            "rate": 0.0865,
+            "plus": 39187.5
+          },
+          {
+            "over": 1000000,
+            "rate": 0.089,
+            "plus": 82437.5
+          }
+        ],
+        "2.65/joint": [
+          {
+            "over": 0,
+            "rate": 0.074,
+            "plus": 0.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.0765,
+            "plus": 11100.0
+          },
+          {
+            "over": 175000,
+            "rate": 0.079,
+            "plus": 13012.5
+          },
+          {
+            "over": 225000,
+            "rate": 0.0815,
+            "plus": 16962.5
+          },
+          {
+            "over": 300000,
+            "rate": 0.084,
+            "plus": 23075.0
+          },
+          {
+            "over": 600000,
+            "rate": 0.089,
+            "plus": 48275.0
+          },
+          {
+            "over": 1200000,
+            "rate": 0.0915,
+            "plus": 101675.0
+          }
+        ],
+        "2.65/single": [
+          {
+            "over": 0,
+            "rate": 0.074,
+            "plus": 0.0
+          },
+          {
+            "over": 100000,
+            "rate": 0.0765,
+            "plus": 7400.0
+          },
+          {
+            "over": 125000,
+            "rate": 0.079,
+            "plus": 9312.5
+          },
+          {
+            "over": 150000,
+            "rate": 0.0815,
+            "plus": 11287.5
+          },
+          {
+            "over": 250000,
+            "rate": 0.084,
+            "plus": 19437.5
+          },
+          {
+            "over": 500000,
+            "rate": 0.089,
+            "plus": 40437.5
+          },
+          {
+            "over": 1000000,
+            "rate": 0.0915,
+            "plus": 84937.5
+          }
+        ],
+        "2.75/joint": [
+          {
+            "over": 0,
+            "rate": 0.075,
+            "plus": 0.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.0775,
+            "plus": 11250.0
+          },
+          {
+            "over": 175000,
+            "rate": 0.08,
+            "plus": 13187.5
+          },
+          {
+            "over": 225000,
+            "rate": 0.0825,
+            "plus": 17187.5
+          },
+          {
+            "over": 300000,
+            "rate": 0.085,
+            "plus": 23375.0
+          },
+          {
+            "over": 600000,
+            "rate": 0.09,
+            "plus": 48875.0
+          },
+          {
+            "over": 1200000,
+            "rate": 0.0925,
+            "plus": 102875.0
+          }
+        ],
+        "2.75/single": [
+          {
+            "over": 0,
+            "rate": 0.075,
+            "plus": 0.0
+          },
+          {
+            "over": 100000,
+            "rate": 0.0775,
+            "plus": 7500.0
+          },
+          {
+            "over": 125000,
+            "rate": 0.08,
+            "plus": 9437.5
+          },
+          {
+            "over": 150000,
+            "rate": 0.0825,
+            "plus": 11437.5
+          },
+          {
+            "over": 250000,
+            "rate": 0.085,
+            "plus": 19687.5
+          },
+          {
+            "over": 500000,
+            "rate": 0.09,
+            "plus": 40937.5
+          },
+          {
+            "over": 1000000,
+            "rate": 0.0925,
+            "plus": 85937.5
+          }
+        ],
+        "2.85/joint": [
+          {
+            "over": 0,
+            "rate": 0.076,
+            "plus": 0.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.0785,
+            "plus": 11400.0
+          },
+          {
+            "over": 175000,
+            "rate": 0.081,
+            "plus": 13362.5
+          },
+          {
+            "over": 225000,
+            "rate": 0.0835,
+            "plus": 17412.5
+          },
+          {
+            "over": 300000,
+            "rate": 0.086,
+            "plus": 23675.0
+          },
+          {
+            "over": 600000,
+            "rate": 0.091,
+            "plus": 49475.0
+          },
+          {
+            "over": 1200000,
+            "rate": 0.0935,
+            "plus": 104075.0
+          }
+        ],
+        "2.85/single": [
+          {
+            "over": 0,
+            "rate": 0.076,
+            "plus": 0.0
+          },
+          {
+            "over": 100000,
+            "rate": 0.0785,
+            "plus": 7600.0
+          },
+          {
+            "over": 125000,
+            "rate": 0.081,
+            "plus": 9562.5
+          },
+          {
+            "over": 150000,
+            "rate": 0.0835,
+            "plus": 11587.5
+          },
+          {
+            "over": 250000,
+            "rate": 0.086,
+            "plus": 19937.5
+          },
+          {
+            "over": 500000,
+            "rate": 0.091,
+            "plus": 41437.5
+          },
+          {
+            "over": 1000000,
+            "rate": 0.0935,
+            "plus": 86937.5
+          }
+        ],
+        "3.00/joint": [
+          {
+            "over": 0,
+            "rate": 0.0775,
+            "plus": 0.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.08,
+            "plus": 11625.0
+          },
+          {
+            "over": 175000,
+            "rate": 0.0825,
+            "plus": 13625.0
+          },
+          {
+            "over": 225000,
+            "rate": 0.085,
+            "plus": 17750.0
+          },
+          {
+            "over": 300000,
+            "rate": 0.0875,
+            "plus": 24125.0
+          },
+          {
+            "over": 600000,
+            "rate": 0.0925,
+            "plus": 50375.0
+          },
+          {
+            "over": 1200000,
+            "rate": 0.095,
+            "plus": 105875.0
+          }
+        ],
+        "3.00/single": [
+          {
+            "over": 0,
+            "rate": 0.0775,
+            "plus": 0.0
+          },
+          {
+            "over": 100000,
+            "rate": 0.08,
+            "plus": 7750.0
+          },
+          {
+            "over": 125000,
+            "rate": 0.0825,
+            "plus": 9750.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.085,
+            "plus": 11812.5
+          },
+          {
+            "over": 250000,
+            "rate": 0.0875,
+            "plus": 20312.5
+          },
+          {
+            "over": 500000,
+            "rate": 0.0925,
+            "plus": 42187.5
+          },
+          {
+            "over": 1000000,
+            "rate": 0.095,
+            "plus": 88437.5
+          }
+        ],
+        "3.05/joint": [
+          {
+            "over": 0,
+            "rate": 0.078,
+            "plus": 0.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.0805,
+            "plus": 11700.0
+          },
+          {
+            "over": 175000,
+            "rate": 0.083,
+            "plus": 13712.5
+          },
+          {
+            "over": 225000,
+            "rate": 0.0855,
+            "plus": 17862.5
+          },
+          {
+            "over": 300000,
+            "rate": 0.088,
+            "plus": 24275.0
+          },
+          {
+            "over": 600000,
+            "rate": 0.093,
+            "plus": 50675.0
+          },
+          {
+            "over": 1200000,
+            "rate": 0.0955,
+            "plus": 106475.0
+          }
+        ],
+        "3.05/single": [
+          {
+            "over": 0,
+            "rate": 0.078,
+            "plus": 0.0
+          },
+          {
+            "over": 100000,
+            "rate": 0.0805,
+            "plus": 7800.0
+          },
+          {
+            "over": 125000,
+            "rate": 0.083,
+            "plus": 9812.5
+          },
+          {
+            "over": 150000,
+            "rate": 0.0855,
+            "plus": 11887.5
+          },
+          {
+            "over": 250000,
+            "rate": 0.088,
+            "plus": 20437.5
+          },
+          {
+            "over": 500000,
+            "rate": 0.093,
+            "plus": 42437.5
+          },
+          {
+            "over": 1000000,
+            "rate": 0.0955,
+            "plus": 88937.5
+          }
+        ],
+        "3.10/joint": [
+          {
+            "over": 0,
+            "rate": 0.0785,
+            "plus": 0.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.081,
+            "plus": 11775.0
+          },
+          {
+            "over": 175000,
+            "rate": 0.0835,
+            "plus": 13800.0
+          },
+          {
+            "over": 225000,
+            "rate": 0.086,
+            "plus": 17975.0
+          },
+          {
+            "over": 300000,
+            "rate": 0.0885,
+            "plus": 24425.0
+          },
+          {
+            "over": 600000,
+            "rate": 0.0935,
+            "plus": 50975.0
+          },
+          {
+            "over": 1200000,
+            "rate": 0.096,
+            "plus": 107075.0
+          }
+        ],
+        "3.10/single": [
+          {
+            "over": 0,
+            "rate": 0.0785,
+            "plus": 0.0
+          },
+          {
+            "over": 100000,
+            "rate": 0.081,
+            "plus": 7850.0
+          },
+          {
+            "over": 125000,
+            "rate": 0.0835,
+            "plus": 9875.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.086,
+            "plus": 11962.5
+          },
+          {
+            "over": 250000,
+            "rate": 0.0885,
+            "plus": 20562.5
+          },
+          {
+            "over": 500000,
+            "rate": 0.0935,
+            "plus": 42687.5
+          },
+          {
+            "over": 1000000,
+            "rate": 0.096,
+            "plus": 89437.5
+          }
+        ],
+        "3.20/joint": [
+          {
+            "over": 0,
+            "rate": 0.0795,
+            "plus": 0.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.082,
+            "plus": 11925.0
+          },
+          {
+            "over": 175000,
+            "rate": 0.0845,
+            "plus": 13975.0
+          },
+          {
+            "over": 225000,
+            "rate": 0.087,
+            "plus": 18200.0
+          },
+          {
+            "over": 300000,
+            "rate": 0.0895,
+            "plus": 24725.0
+          },
+          {
+            "over": 600000,
+            "rate": 0.0945,
+            "plus": 51575.0
+          },
+          {
+            "over": 1200000,
+            "rate": 0.097,
+            "plus": 108275.0
+          }
+        ],
+        "3.20/single": [
+          {
+            "over": 0,
+            "rate": 0.0795,
+            "plus": 0.0
+          },
+          {
+            "over": 100000,
+            "rate": 0.082,
+            "plus": 7950.0
+          },
+          {
+            "over": 125000,
+            "rate": 0.0845,
+            "plus": 10000.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.087,
+            "plus": 12112.5
+          },
+          {
+            "over": 250000,
+            "rate": 0.0895,
+            "plus": 20812.5
+          },
+          {
+            "over": 500000,
+            "rate": 0.0945,
+            "plus": 43187.5
+          },
+          {
+            "over": 1000000,
+            "rate": 0.097,
+            "plus": 90437.5
+          }
+        ],
+        "3.30/joint": [
+          {
+            "over": 0,
+            "rate": 0.0805,
+            "plus": 0.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.083,
+            "plus": 12075.0
+          },
+          {
+            "over": 175000,
+            "rate": 0.0855,
+            "plus": 14150.0
+          },
+          {
+            "over": 225000,
+            "rate": 0.088,
+            "plus": 18425.0
+          },
+          {
+            "over": 300000,
+            "rate": 0.0905,
+            "plus": 25025.0
+          },
+          {
+            "over": 600000,
+            "rate": 0.0955,
+            "plus": 52175.0
+          },
+          {
+            "over": 1200000,
+            "rate": 0.098,
+            "plus": 109475.0
+          }
+        ],
+        "3.30/single": [
+          {
+            "over": 0,
+            "rate": 0.0805,
+            "plus": 0.0
+          },
+          {
+            "over": 100000,
+            "rate": 0.083,
+            "plus": 8050.0
+          },
+          {
+            "over": 125000,
+            "rate": 0.0855,
+            "plus": 10125.0
+          },
+          {
+            "over": 150000,
+            "rate": 0.088,
+            "plus": 12262.5
+          },
+          {
+            "over": 250000,
+            "rate": 0.0905,
+            "plus": 21062.5
+          },
+          {
+            "over": 500000,
+            "rate": 0.0955,
+            "plus": 43687.5
+          },
+          {
+            "over": 1000000,
+            "rate": 0.098,
+            "plus": 91437.5
+          }
+        ],
+        "_page": "12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42",
+        "_note": "annual payroll period; State rate (4.75% up to 6.50%) plus the local rate of the table; the other periods are in 2026/percentage.json"
+      },
+      "noCertificate": "As if the employee had claimed one withholding exemption [p. 5]. The rate (single or joint) is not stated. The State's own payroll uses the highest local rate, 3.30%, when the residence is not known [Central Payroll Bureau memo p. 2, 4].",
+      "supplemental": "Lump sum distribution of an annual bonus: the highest State rate (6.50%) plus the highest local rate for the county of residence, e.g. 8.75% with 2.25%, 9.80% with 3.30%; 3.30% for residents who work in Delaware or a nonreciprocal state [p. 9, 12-42]. Other supplemental wages: not stated.",
+      "rounding": "not stated; the regular tables are cut off to the cent",
+      "extraNotes": [
+        "State rates below 4.75% are not used for withholding [p. 6].",
+        "Printed errors in the percentage tables (the lines around them show the right limit): p. 11, DE semimonthly single: 'of excess over' 416670 on the line over 41667; p. 11, DE quarterly joint: 'of excess over' 250000 on the line over 300000; p. 14, 2.25 quarterly joint: 'of excess over' 250000 on the line over 300000; p. 17, 2.40 semimonthly joint: a line ends at 625 and the next begins at 6250; p. 17, 2.40 monthly joint: 'of excess over' 14853 on the line over 14583; p. 17, 2.40 monthly single: a line ends at 83333 and the next begins at 83833; p. 17, 2.40 monthly single: 'of excess over' 83333 on the line over 83833; p. 17, 2.40 quarterly joint: 'of excess over' 250000 on the line over 300000; p. 18, 2.40 annual joint: 'of excess over' 600000 on the line over 300000; p. 26, 2.85 semimonthly joint: 'of excess over' 50500 on the line over 50000; p. 31, 3.05 biweekly joint: a line ends at 673 and the next begins at 6731; p. 35, 3.10 monthly joint: a line ends at 1458 and the next begins at 14583",
+        "Plus amounts that do not follow from the lines before: p. 11, DE quarterly joint, over 56250: printed plus 1856.00, the lines before give 1856.25; p. 20, 2.65 semimonthly single, over 41667: printed plus 3539.90, the lines before give 3539.13; p. 23, 2.75 monthly joint, over 50000: printed plus 4072.92, the lines before give 4010.42; p. 23, 2.75 monthly single, over 20833: printed plus 953.13, the lines before give 1640.60; p. 35, 3.10 semimonthly single, over 20833: printed plus 1789.06, the lines before give 1778.59",
+        "The regular tables use the county's own local rate where the percentage tables use the next rate up: 2.70 and 2.74 (percentage 2.75), 2.94, 2.95 and 2.96 (3.00), 3.03 (3.05), 3.06 (3.10) [us-md-kb-rates and the tables]. Both methods are official; a payroll has to pick one."
+      ],
+      "tables": "2026/tables.json",
+      "counties": "2026/counties.csv"
+    }
+  ],
+  "local": {
+    "source": "us-md-facts-2026",
+    "file": "2026/counties.csv",
+    "note": "24 jurisdictions. page = page of the Tax Facts sheet; code = county code of the Central Payroll Bureau's table (memo p. 3), whose rates are the same. Columns status and over are filled for Anne Arundel and Frederick only, whose rates are progressive. Anne Arundel: each rate applies to the part 'of Maryland taxable net income' in its bracket; Frederick: the rate is 'for taxpayers who have a taxable net income' in the bracket, so one rate on the whole income. Changes for 2026: Allegany 3.03% to 3.20%, Kent 3.20% to 3.30%.",
+    "table": "Use the percentage table with the same local rate or the next higher one, never a lower one [guide p. 6; Tax Facts p. 1]",
+    "tablesByCounty": {
+      "source": "us-md-kb-rates",
+      "note": "Regular table = the county's own rate; percentage table = the same or next higher rate, as linked on the Comptroller's page for 2026",
+      "percentageTable": {
+        "0.0225": 0.0225,
+        "0.0240": 0.024,
+        "0.0265": 0.0265,
+        "0.0270": 0.0275,
+        "0.0274": 0.0275,
+        "0.0275": 0.0275,
+        "0.0294": 0.03,
+        "0.0295": 0.03,
+        "0.0296": 0.03,
+        "0.0303": 0.0305,
+        "0.0306": 0.031,
+        "0.0320": 0.032,
+        "0.0330": 0.033
+      }
+    },
+    "2027": {
+      "source": "us-md-pvw-2027",
+      "file": "2027/counties.csv",
+      "page": 2,
+      "note": "Local income tax rates for tax year 2027 from the estimated tax worksheet, whose instruction is to multiply taxable net income by the rate. Same columns as 2026; county codes carried over from the 2026 memo. Changes from 2026: Cecil 2.74% to 2.72%; Montgomery 3.20% to progressive rates, 2.70% to 50,000, 3.00% to 150,000 and 3.30% above, the same for every filing status ('of Maryland taxable net income of', so each rate on its own part). Anne Arundel and Frederick are unchanged. Nonresidents .0225. No withholding document for 2027 confirms the tables to use.",
+      "nonresidentRate": 0.0225,
+      "standardDeductionInThisDocument": {
+        "singleDependentSeparate": 3400,
+        "jointHeadOfHouseholdSurvivingSpouse": 6850,
+        "page": 1,
+        "conflict": "Form MW507 for 2027 says 3,500"
+      }
+    }
+  },
+  "certificate": {
+    "form": "MW507",
+    "edition": "2027 (COM/RAD-036 11/26)",
+    "source": "us-md-mw507-2027",
+    "fields": [
+      {
+        "name": "County",
+        "label": "County of residence (Nonresidents enter Maryland county (or Baltimore City) where you are employed.",
+        "kind": "choice"
+      },
+      {
+        "name": "Rate",
+        "label": "(boxes)",
+        "kind": "choice",
+        "values": [
+          "Single",
+          "Married (surviving spouse or unmarried Head of Household) Rate",
+          "Married, but withhold at Single rate"
+        ]
+      },
+      {
+        "name": "Exemptions",
+        "label": "1. Total number of exemptions you are claiming not to exceed line f in Personal Exemption Worksheet on page 2",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalAmount",
+        "label": "2. Additional withholding per pay period under agreement with employer",
+        "kind": "amount"
+      },
+      {
+        "name": "Exempt",
+        "label": "3. I claim exemption from withholding because I do not expect to owe Maryland tax",
+        "kind": "bool"
+      },
+      {
+        "name": "DomicileExempt",
+        "label": "4. I claim exemption from withholding because I am domiciled in one of the following states",
+        "kind": "choice",
+        "values": [
+          "District of Columbia",
+          "Virginia",
+          "West Virginia"
+        ]
+      },
+      {
+        "name": "PennsylvaniaStateExempt",
+        "label": "5. I claim exemption from Maryland state withholding because I am domiciled in the Commonwealth of Pennsylvania",
+        "kind": "bool"
+      },
+      {
+        "name": "YorkAdamsLocalExempt",
+        "label": "6. I claim exemption from Maryland local tax because I live in a local Pennysylvania jurisdiction within York or Adams counties",
+        "kind": "bool"
+      },
+      {
+        "name": "PennsylvaniaLocalExempt",
+        "label": "7. I claim exemption from Maryland local tax because I live in a local Pennsylvania jurisdiction that does not impose an earnings or income tax on Maryland residents",
+        "kind": "bool"
+      },
+      {
+        "name": "MilitarySpouseExempt",
+        "label": "8. I certify that I am a legal resident of the state of ____ and am not subject to Maryland withholding because l meet the requirements set forth under the Servicemembers Civil Relief Act",
+        "kind": "bool"
+      }
+    ],
+    "worksheet": "exemptions = (exemptions x 3,200 [less above 100,000 of income] + dependents 65 or over x the same + itemized deductions over the standard deduction (3,400 in 2026, 3,500 in 2027) + 1,000 per 65 or over/blind) / 3,200, fraction dropped [MW507 p. 2]",
+    "exemptRule": "Line 3: no Maryland tax last year (full refund) and none expected this year. A new certificate is due by February 15 of the following year [MW507 p. 1]. Copies go to the Comptroller for more than 10 exemptions, nonresidence, or line 3 with wages over 200 a week."
+  },
+  "residency": {
+    "nonresidents": "Wages for services in Maryland, at the 2.25% tables (State tax plus the special 2.25% nonresident rate, no local tax) [guide p. 6]. Nonresidents from states with no income tax or no agreement are withheld on [guide p. 5].",
+    "reciprocity": [
+      {
+        "state": "DC",
+        "certificate": "MW507 line 4",
+        "page": 1
+      },
+      {
+        "state": "VA",
+        "certificate": "MW507 line 4",
+        "page": 1
+      },
+      {
+        "state": "WV",
+        "certificate": "MW507 line 4",
+        "page": 1
+      },
+      {
+        "state": "PA",
+        "certificate": "MW507 line 5 (State tax only)",
+        "page": 1,
+        "local": "still liable for the rate in effect in the Maryland county of employment, unless line 6 (York and Adams counties) or line 7 (a jurisdiction that does not tax Maryland residents) applies"
+      }
+    ],
+    "residentCredit": "Residents who work and pay withholding taxes in Delaware or any other nonreciprocal state: the Delaware/nonreciprocal table, 3.30%, already less the credit [guide p. 6, 10-12]",
+    "convenience": "not mentioned"
+  },
+  "pretax": "Wages are 'all compensation for services'; the exceptions 'are similar to the exclusions for federal withholding purposes, so that in most instances wages subject to federal withholding also will be subject to Maryland withholding' [p. 5]. Section 125 and 401(k) are not mentioned. State pickup amounts are reported in box 14 as STPICKUP [p. 7].",
+  "returns": {
+    "forms": [
+      "MW506 Employer's Return of Income Tax Withheld, by the 15th of the month after the period: monthly (more than 700 in any quarter), quarterly (less than 700 per quarter)",
+      "MW506M accelerated: 15,000 or more withheld in the preceding calendar year and 700 or more accumulated: within three business days after the payroll",
+      "Annual filers (less than 250 a year): the text says the last day of January, the table of due dates January 15 [p. 6, 7]",
+      "Seasonal, with approval",
+      "MW508 Annual Employer Withholding Reconciliation Return: January 31"
+    ],
+    "w2": "With MW508 by January 31; electronic (modified EFW2 file, Maryland Tax Connect) with 25 or more forms. State and local tax together in box 17; box 18 empty; STPICKUP in box 14 [p. 7]."
+  },
+  "check": {
+    "cells": 95700,
+    "matched": 95700,
+    "examples": 0,
+    "matchedExamples": 0,
+    "method": "wages at the middle of the bracket, less the published standard deduction and exemptions of the period, times 4.75% + local rate (Delaware table 3.30%), cut off to the cent; zero below the floor of the period",
+    "differences": [],
+    "note": "44,660 cells of the first seven table files and 51,040 of the eight files added on 2026-12-30 (2.70, 2.74, 2.94, 2.95, 2.96, 3.03, 3.06 and non-resident); daily and semimonthly cells included, though not written."
+  }
+}

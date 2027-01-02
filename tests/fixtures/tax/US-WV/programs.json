@@ -1,0 +1,73 @@
+{
+  "jurisdiction": "US-WV",
+  "sources": [
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-code-21a-1a-28",
+      "agency": "West Virginia Legislature",
+      "title": "West Virginia Code section 21A-1A-28, wages",
+      "edition": "As shown on 2027-01-02",
+      "url": "https://code.wvlegislature.gov/21A-1A-28/",
+      "sha256": "fcb5c6e63066bd22fd56ea06fad433039298a15134a395c393220ad91fed9d3c",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-code-21a-5-5",
+      "agency": "West Virginia Legislature",
+      "title": "West Virginia Code section 21A-5-5, rate of contribution",
+      "edition": "2026 Regular Session",
+      "url": "https://code.wvlegislature.gov/21A-5-5/",
+      "sha256": "61520b75fe8fff05f4b3ddda90edabb1d8dc5f7fce21dc91b9019b89d477531a",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The state's own rate table was not read: workforcewestvirginia.org does not answer. The law gives the base and the rates."
+  ],
+  "unemployment": {
+    "agency": "WorkForce West Virginia",
+    "years": {
+      "2026": {
+        "wageBase": 9500,
+        "source": "us-wv-code-21a-1a-28",
+        "page": 1,
+        "newEmployerRate": 0.02511,
+        "rateNote": "From July 1, 2026: 2.7% less the 7% reduction of every rate (section 21A-5-5(d)), worked out here; 2.7% until June 30.",
+        "rateSource": "us-wv-code-21a-5-5"
+      },
+      "2027": {
+        "wageBase": 9500,
+        "source": "us-wv-code-21a-1a-28",
+        "page": 1,
+        "newEmployerRate": 0.02511,
+        "rateNote": "2.7% less the 7% reduction of every rate from July 1, 2026 (section 21A-5-5(d)), worked out here. Foreign construction employers: 7.5% less 7%.",
+        "rateSource": "us-wv-code-21a-5-5"
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site did not answer.",
+    "source": ""
+  }
+}

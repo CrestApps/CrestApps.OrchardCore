@@ -1,0 +1,42 @@
+@model PayrollTaxCoverageRowViewModel
+@using Microsoft.AspNetCore.Mvc.Localization
+
+@{
+    var coverage = Model.Coverage;
+}
+
+<span class="fw-semibold">@(Model.Name ?? coverage.Jurisdiction)</span>
+@if (Model.Name is not null)
+{
+    <span class="text-muted small ms-1">@coverage.Jurisdiction</span>
+}
+@if (coverage.IsIncomplete)
+{
+    <div class="small text-danger"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>@T["Pay runs can stop: a rule is missing"]</div>
+}
+else
+{
+    <div class="small text-muted"><i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>@T["A rule for every tax everyone owes"]</div>
+}
+@if (Model.Sources.Count > 0)
+{
+    <details class="small mt-1">
+        <summary>@T.Plural(Model.Sources.Count, "1 official document", "{0} official documents")</summary>
+        <ul class="mb-0 ps-3">
+            @foreach (var source in Model.Sources)
+            {
+                <li>
+                    @if (Uri.TryCreate(source.Url, UriKind.Absolute, out var address) && address.Scheme is "https" or "http")
+                    {
+                        <a href="@source.Url" target="_blank" rel="noopener noreferrer">@source.Title</a>
+                    }
+                    else
+                    {
+                        @source.Title
+                    }
+                    <span class="text-muted">@source.Agency@(string.IsNullOrEmpty(source.Edition) ? string.Empty : ", " + source.Edition)</span>
+                </li>
+            }
+        </ul>
+    </details>
+}

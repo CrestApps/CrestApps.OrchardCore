@@ -1,0 +1,232 @@
+{
+  "jurisdiction": "US-PA",
+  "status": "complete",
+  "gaps": [
+    "No document states the rate for 2027 (none states a change either).",
+    "No withholding tables and no worked example are published for wages.",
+    "Local earned income tax, local services tax and unemployment are outside these documents."
+  ],
+  "sources": [
+    {
+      "id": "us-pa-rev415",
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "REV-415, Employer Withholding Information Guide",
+      "edition": "(SU) 01-23",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/employerwithholding/documents/rev-415.pdf",
+      "sha256": "e64161ea109692f79d6642b5cbc7b56bf67483ad78b7ee369e57b14b5cd9c7e1",
+      "fetched": "2026-12-29",
+      "pages": 26,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-pitguide-withholding",
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "PA Personal Income Tax Guide: Income Subject to Tax Withholding; Estimated Payments; Penalties, Interest and Other Additions",
+      "edition": "DSM-12 (12-2023)",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/papersonalincometaxguide/documents/pitguide_withholding.pdf",
+      "sha256": "e536f43ca02e623ae44a2038f317284c7b80c8633985221adafe350dcaf4412c",
+      "fetched": "2026-12-29",
+      "pages": 26,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-pitguide-compensation",
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "PA Personal Income Tax Guide: Gross Compensation",
+      "edition": "DSM-12 (08-2025)",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/papersonalincometaxguide/documents/pitguide_grosscompensation.pdf",
+      "sha256": "0cb9a3850bb8687277849997dbb77b11652f201476980cfc3d5da33c920736af",
+      "fetched": "2026-12-29",
+      "pages": 74,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-rev419",
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "REV-419, Employee's Nonwithholding Application Certificate, with instructions",
+      "edition": "form (EX) 09-20 (FI); instructions (EX) 03-24",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/employerwithholding/documents/rev-419.pdf",
+      "sha256": "aa9e73dee6797dcd8ab3a471471f3626281bf3f376a5794a06d5aaffad0d5327",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-withholding-page",
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "Employer Withholding (web page)",
+      "edition": "as fetched",
+      "url": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/employer-withholding",
+      "sha256": "c6e9c3168e6df7688cef6424e4a2a77a8ab22acdb935e66fd580edc5eaa740d6",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-payroll-memo-26-01",
+      "agency": "Commonwealth of Pennsylvania, Office of the Budget",
+      "title": "Payroll Memo 26-01: Federal Withholding and State Unemployment Tax 2026",
+      "edition": "26-01",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/budget/documents/for-commonwealth-agencies-and-employees/for-agencies/payroll/payroll-memo-26-01-federal-withholding-state-unemployment-tax-2026.pdf",
+      "sha256": "cfc49a5996e487b0e5a16ce2d6e8131a8462b9bcbd69b2866c170fdc3d2efb08",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-dpo05-2026",
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "2026 State Tax Due Date Reference Guide (DPO-05)",
+      "edition": "2026",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/otherforms/documents/dpo-05.pdf",
+      "sha256": "9149ecbaddeec7e0245f23563b6a8995c4c51517d35702b5b40c46464157d68b",
+      "fetched": "2026-12-29",
+      "pages": 7,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-pa-rev415",
+      "effectiveFrom": null,
+      "effectiveTo": null,
+      "steps": [
+        "For each payroll period, multiply the compensation subject to withholding by 3.07% [REV-415 PDF p. 13, printed p. 11]",
+        "Supplemental or other compensation is added to the compensation of the current payroll period and the total is multiplied by the same rate [PDF p. 14, printed p. 12]"
+      ],
+      "statuses": [],
+      "figures": {
+        "rate": {
+          "value": 0.0307,
+          "page": 13
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.0307
+          }
+        ],
+        "_page": 13
+      },
+      "noCertificate": "There is no withholding certificate with allowances. Withhold 3.07% unless the employee gives a REV-419 [PDF pp. 12-13]",
+      "supplemental": "Same 3.07%: add to the compensation of the current payroll period and multiply by the rate [PDF p. 14]",
+      "rounding": "Not stated.",
+      "extraNotes": [
+        "No standard deduction, allowance or filing status: Pennsylvania law allows no deduction for personal expenses or standard deductions [us-pa-pitguide-compensation p. 12].",
+        "Dates: REV-415 is the edition of January 2023 and gives no effective date for the rate. A Commonwealth payroll memo says Pennsylvania state tax withholding \"remains at 3.07 percent for 2026\" [us-pa-payroll-memo-26-01 p. 1]. The current Employer Withholding page gives a flat 3.07%. Nothing found states the rate for 2027.",
+        "REV-415 page numbers here are PDF pages; the printed number is two lower.",
+        "Pay not subject to withholding: agricultural workers without FICA, ministers, domestic servants, casual employees, seamen, interstate transport crews to the extent of federal law, and others [PDF p. 6]"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "REV-419 (exemption only; no allowance certificate exists)",
+    "edition": "(EX) 09-20 (FI)",
+    "source": "us-pa-rev419",
+    "fields": [
+      {
+        "name": "ExemptTaxForgiveness",
+        "label": "a. I qualified for Tax Forgiveness of my PA personal income tax liability last year ... and/or I expect to qualify for Tax Forgiveness of my PA personal income tax liability this year",
+        "kind": "bool",
+        "values": []
+      },
+      {
+        "name": "ReciprocalState",
+        "label": "b. I declare I am a resident of the reciprocal state checked below",
+        "kind": "choice",
+        "values": [
+          "INDIANA",
+          "MARYLAND",
+          "NEW JERSEY",
+          "OHIO",
+          "VIRGINIA",
+          "WEST VIRGINIA"
+        ]
+      },
+      {
+        "name": "MilitarySpouseState",
+        "label": "c. I certify I am a legal resident of the state of ___ and am not subject to Pennsylvania withholding because I meet the requirements set forth under the Servicemembers Civil Relief Act",
+        "kind": "choice",
+        "values": [
+          "state"
+        ]
+      },
+      {
+        "name": "TaxYear",
+        "label": "Tax Year (not necessary if checking Box b below)",
+        "kind": "count",
+        "values": []
+      }
+    ],
+    "exemptRule": "A new REV-419 is needed every year or when the situation changes; residents of a reciprocal state need not refile while the state of residence stays the same. The employee revokes it within 10 days of expecting a liability. The employer sends a copy to the Department when compensation of a box a claimant exceeds $1,625 in a quarter, and for reciprocal and military claims [REV-419 instructions p. 1]."
+  },
+  "residency": {
+    "nonresidents": "3.07% on compensation for services performed in Pennsylvania, by working days (or sales volume); on all compensation when the employer has no adequate records of the split [REV-415 PDF p. 12]",
+    "reciprocity": [
+      {
+        "state": "US-IN",
+        "certificate": "REV-419 box b",
+        "page": 12,
+        "source": "us-pa-rev415"
+      },
+      {
+        "state": "US-MD",
+        "certificate": "REV-419 box b",
+        "page": 12,
+        "source": "us-pa-rev415"
+      },
+      {
+        "state": "US-NJ",
+        "certificate": "REV-419 box b",
+        "page": 12,
+        "source": "us-pa-rev415"
+      },
+      {
+        "state": "US-OH",
+        "certificate": "REV-419 box b",
+        "page": 12,
+        "source": "us-pa-rev415"
+      },
+      {
+        "state": "US-VA",
+        "certificate": "REV-419 box b",
+        "page": 12,
+        "source": "us-pa-rev415"
+      },
+      {
+        "state": "US-WV",
+        "certificate": "REV-419 box b",
+        "page": 12,
+        "source": "us-pa-rev415"
+      }
+    ],
+    "residentCredit": "Resident working entirely in another state: withhold on all compensation unless the other state has an income tax and the employer withholds it. Partly outside: when the other state's tax is withheld, Pennsylvania tax only on the share of Pennsylvania working days; when the other state has no income tax, on all compensation [REV-415 PDF pp. 11-12]",
+    "convenience": "Yes. A nonresident's pay is allocated to Pennsylvania when work outside the state was done there only for the employee's convenience and not of necessity in the service of the employer; tests: a suitable workplace in Pennsylvania, and whether the services could have been performed at an office of the employer there [us-pa-pitguide-compensation pp. 42-43]"
+  },
+  "pretax": "Still taxed: employee contributions by salary reduction to 401(k), 403(b), 457 and similar plans [REV-415 PDF p. 8; us-pa-pitguide-withholding p. 16]; section 125 elections for dependent care and other benefits than hospitalization, sickness, disability, death, supplemental unemployment or strike benefits; elective contributions for transportation fringes [us-pa-pitguide-compensation p. 32; us-pa-pitguide-withholding p. 16]. Not taxed: section 125 employee contributions for hospitalization, sickness, disability or death coverage, to the extent exempt federally [us-pa-pitguide-compensation p. 32]; employer payments for medical, dental or vision plans, and personal use of employer property [REV-415 PDF p. 7]. Employer contributions to a nondiscriminatory medical savings account are not included [us-pa-pitguide-withholding p. 22]; a discriminatory one is taxed [p. 19]. Health savings accounts of employees by salary reduction are not addressed by name.",
+  "returns": {
+    "forms": [
+      "Quarterly return of income tax withheld (all employers; W-3): due the last day of April, July, October and January [REV-415 PDF p. 15; us-pa-dpo05-2026 pp. 3-4]",
+      "Payments: quarterly below $300 a quarter; monthly $300 to below $1,000, due the 15th of the next month (December: January 31); semi-monthly $1,000 to below $5,000, due 3 banking days after the 15th and the last day; semi-weekly $5,000 a quarter or $20,000 a year, payday Wednesday to Friday due the next Wednesday, Saturday to Tuesday due the next Friday [REV-415 PDF p. 14]",
+      "REV-1667 Annual Withholding Reconciliation Statement, with the W-2s, due January 31 [REV-415 PDF p. 17]"
+    ],
+    "w2": "W-2, 1099-R, 1099-MISC, 1099-NEC with REV-1667 by January 31; 10 or more must be electronic (myPATH) [REV-415 PDF p. 17]"
+  },
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": [],
+    "notes": "The documents publish neither tables nor a worked example of wage withholding, so the 3.07% rate was compared across three official documents only."
+  }
+}

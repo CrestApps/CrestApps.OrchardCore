@@ -12,14 +12,40 @@
                 <input name="@(name).Condition" value="@check.Condition" class="form-control form-control-sm font-monospace" aria-label="@T["Must be true"]" />
             </td>
             <td><input name="@(name).Note" value="@check.Note" class="form-control form-control-sm" aria-label="@T["Note when it is not"]" /></td>
+            @if (Model.HasRecipients)
+            {
+                <td>
+                    <select name="@(name).PerRecipient" class="form-select form-select-sm" aria-label="@T["Checked on"]">
+                        <option value="false" selected="@(!check.PerRecipient)">@T["The filing"]</option>
+                        <option value="true" selected="@(check.PerRecipient)">@T["Each recipient"]</option>
+                    </select>
+                </td>
+                <td><input name="@(name).Field" value="@check.Field" class="form-control form-control-sm" maxlength="20" aria-label="@T["Field to look at"]" /></td>
+            }
             <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-remove-row title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></td>
         </tr>
     }
 }
 
 <p class="hint mb-2">@T["A formula over the filing fields that must be true for a filing, such as ISACCOUNT(ACCOUNT('CA'), '#########RP####'). When it isn't, its note is added to the filing."]</p>
-<table class="table table-sm align-middle mb-2" data-rows="checks">
-    <thead><tr><th>@T["Must be true"]</th><th>@T["Note when it is not"]</th><th style="width: 3rem"></th></tr></thead>
+@if (Model.HasRecipients)
+{
+    <p class="hint mb-2">@T["A check of each recipient reads the recipient fields instead. Its note writes {0} for the recipient's name, and the field to look at is marked on their statement.", "{0}"]</p>
+}
+<div class="table-responsive">
+<table class="table table-sm align-middle mb-2" data-rows="checks" style="min-width: 40rem">
+    <thead>
+        <tr>
+            <th>@T["Must be true"]</th>
+            <th>@T["Note when it is not"]</th>
+            @if (Model.HasRecipients)
+            {
+                <th style="width: 10rem">@T["Checked on"]</th>
+                <th style="width: 8rem">@T["Field to look at"]</th>
+            }
+            <th style="width: 3rem"></th>
+        </tr>
+    </thead>
     <tbody>
         @for (var i = 0; i < Model.Checks.Count; i++)
         {
@@ -27,6 +53,7 @@
         }
     </tbody>
 </table>
+</div>
 <template data-row-template="checks">
     @{ await CheckRow("__index__", new TaxFormCheckViewModel()); }
 </template>

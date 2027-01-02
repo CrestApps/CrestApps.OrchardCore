@@ -1,0 +1,48 @@
+{
+  "jurisdiction": "US-DE",
+  "status": "unavailable",
+  "gaps": [
+    "Wilmington wage tax and head tax: nothing recorded. www.wilmingtonde.gov answers automated requests with 403 'Access Denied' (see US-DE-WILMINGTON/facts.json, 2026-12-30); not tried again and not worked around. The addresses for a person to open are in that file; the head tax documents still have to be found on the same site",
+    "delcode.delaware.gov (22 Del. C. chapter 9) is not allowed by the network settings",
+    "Wilmington: the city's tax and budget pages that could be read name the wage tax without its rate. State law caps it at 1.25%, which isn't the city's own figure."
+  ],
+  "sources": [],
+  "taxes": [
+    {
+      "code": "WILM",
+      "place": "Wilmington",
+      "jurisdiction": "US-DE-WILMINGTON",
+      "level": "City",
+      "name": "Wilmington wage tax",
+      "payer": "employee",
+      "kind": "income",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    },
+    {
+      "code": "WILMHT",
+      "place": "Wilmington",
+      "jurisdiction": "US-DE-WILMINGTON",
+      "level": "City",
+      "name": "Wilmington head tax",
+      "payer": "employer",
+      "kind": "headTax",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    }
+  ]
+}

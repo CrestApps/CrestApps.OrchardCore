@@ -209,7 +209,8 @@ public sealed class UnitedStatesPayrollTests
 
         var lines = await CalculateAsync(harness, request);
 
-        Assert.DoesNotContain(lines, line => line.TaxCode == "US-FIT");
+        // The wages stay on the line, with no tax: Form 941 and the W-2 report them.
+        Assert.Equal((0m, 2000m), Taxed(lines, "US-FIT"));
         Assert.Equal(124.00m, lines.Single(line => line.TaxCode == "US-SS-EE").Amount);
         Assert.Equal(29.00m, lines.Single(line => line.TaxCode == "US-MED-EE").Amount);
         Assert.Equal(12.00m, lines.Single(line => line.TaxCode == "US-FUTA").Amount);
@@ -237,7 +238,7 @@ public sealed class UnitedStatesPayrollTests
         Assert.Equal((279.00m, 4500m), Taxed(lines, "US-SS-ER"));
         Assert.Equal((145.00m, 10000m), Taxed(lines, "US-MED-EE"));
         Assert.Equal((45.00m, 5000m), Taxed(lines, "US-MED-ADD"));
-        Assert.DoesNotContain(lines, line => line.TaxCode == "US-FUTA");
+        Assert.Equal((0m, 0m), Taxed(lines, "US-FUTA"));
 
         // Below the threshold no Additional Medicare line at all.
         request.YearIncome[IncomeTaxCategories.SocialInsurance] = 20000m;
@@ -263,7 +264,8 @@ public sealed class UnitedStatesPayrollTests
 
         request.Elections = [new IncomeTaxElection { Jurisdiction = "US", Values = new() { ["Exempt"] = "true" } }];
 
-        Assert.Equal((1110.00m, 3000m), Taxed(await CalculateAsync(harness, request), "US-FIT"));
+        // Only the 3000 over the million is withheld on, and all 5000 is reported.
+        Assert.Equal((1110.00m, 5000m), Taxed(await CalculateAsync(harness, request), "US-FIT"));
     }
 
     [Fact]
@@ -325,6 +327,8 @@ public sealed class UnitedStatesPayrollTests
         var context = new PayCalculationContext
         {
             Codes = new Dictionary<string, PayCode> { ["reg"] = regular, ["bonus"] = bonus },
+            PeriodStart = new DateOnly(2026, 11, 1),
+            PeriodEnd = new DateOnly(2026, 11, 14),
             PayDate = new DateOnly(2026, 11, 20),
             Schedule = new PaySchedule { Frequency = PayFrequency.Biweekly },
             Pay = new global::CrestApps.OrchardCore.Staff.Models.StaffPayRates { AnnualSalary = 52000m },
@@ -503,7 +507,7 @@ public sealed class UnitedStatesPayrollTests
         var options = new IncomeTaxElectionOptions();
 
         options.FieldSets.Add(GenericElectionFields.Create());
-        options.FieldSets.Add(UnitedStatesElectionFields.Create());
+        options.FieldSets.Add(CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Certificate("US"));
 
         var federal = options.For("US");
 
@@ -513,13 +517,13 @@ public sealed class UnitedStatesPayrollTests
         Assert.Equal("*", options.For("US-CA").Jurisdiction);
 
         // With the state certificate on, every state and local jurisdiction gets it, and the country keeps Form W-4.
-        options.FieldSets.Add(UnitedStatesStateCertificateFields.Create());
+        options.FieldSets.Add(CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Certificate("US-*"));
 
         Assert.Equal("US-*", options.For("US-MI").Jurisdiction);
         Assert.Equal("US-*", options.For("US-MI-DETROIT").Jurisdiction);
         Assert.Equal(UnitedStatesIncomeTax.Jurisdiction, options.For("US").Jurisdiction);
         Assert.Equal("*", options.For("CA-ON").Jurisdiction);
-        Assert.Equal(["Exemptions", "SpecialExemptions", "HeadOfHousehold", "Allowances", "ExtraWithholding", "Exempt"], options.For("US-VA").Fields.Select(field => field.Name));
+        Assert.Equal(["Exemptions", "SpecialExemptions", "HeadOfHousehold", "Allowances", "ReciprocityCertificate", "ExtraWithholding", "Exempt"], options.For("US-VA").Fields.Select(field => field.Name));
     }
 
     [Fact]
@@ -650,13 +654,15 @@ public sealed class UnitedStatesPayrollTests
                 services.AddPayrollHandlers();
                 services.AddScoped<IncomeTaxRuleTableUsage>();
                 services.AddSingleton<INamedCatalog<TaxTable>>(new InMemoryNamedCatalog<TaxTable>());
-                services.AddElectionFieldSet(UnitedStatesElectionFields.Create());
+                services.AddElectionFieldSet(CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Certificate("US"));
                 services.AddIncomeTaxWithholdingMethod<UnitedStatesFormW4WithholdingMethod>();
             },
             async schemaBuilder =>
             {
                 await PayrollIndexSchema.CreateAsync(schemaBuilder);
                 await IncomeTaxRuleIndexSchema.CreateAsync(schemaBuilder);
+                await IncomeTaxCoverageIndexSchema.CreateAsync(schemaBuilder);
+                await IncomeTaxCertificateIndexSchema.CreateAsync(schemaBuilder);
             },
-            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider()]);
+            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider(), new IncomeTaxCertificateIndexProvider()]);
 }

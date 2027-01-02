@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Calculation;
@@ -79,7 +80,7 @@ public sealed class ContractorPaymentsTests
     [Fact]
     public async Task Form1099Nec_ListsContractorsOverTheThresholdOrWithheldOn_AndTheW2AndReturnsLeaveThemOut()
     {
-        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore());
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>());
         await PayrollTaxFormRecipes.SeedAsync(harness, PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form941, UnitedStatesTaxForms.FormW2, UnitedStatesTaxForms.Form1099Nec);
         var setup = await PayRunTests.SetUpAsync(harness);
         var filer = CalendarTestHarness.User("filer", PayrollPermissions.ManagePayrollFilings.Name);
@@ -174,7 +175,7 @@ public sealed class ContractorPaymentsTests
         var texts = PayrollTaxStatementDocument.TextsFor(form, forms1099.People[0], employer);
         var pdf = PayrollTaxStatementDocument.Write(forms1099, forms1099.People[0], employer, ["1 Main St"], texts);
 
-        Assert.Equal(["1 Nonemployee compensation", "4 Federal income tax withheld"], texts.Boxes.Select(box => box.Label));
+        Assert.Equal(["1a Nonemployee compensation", "4 Federal income tax withheld"], texts.Boxes.Select(box => box.Label));
         Assert.Equal(("Payer's TIN", "12-3456789", "1099-NEC-2026.pdf"), (texts.EmployerTaxIdLabel, texts.EmployerTaxId, PayrollTaxStatementDocument.FileName(form, forms1099)));
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
         Assert.Equal(2000m, CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormFormulaContext.ValueFor(form, "ReportingThreshold", 2026));

@@ -38,6 +38,23 @@ public interface IIncomeTaxWithholdingMethod
     IReadOnlyList<IncomeTaxWithholdingInput> Parameters { get; }
 
     /// <summary>
+    /// Gets the tables the editor of a rule offers: those of the method, and any the rule names that a method lets it add
+    /// (such as one for each filing status).
+    /// </summary>
+    /// <param name="rule">The rule.</param>
+    /// <returns>The tables.</returns>
+    IReadOnlyList<IncomeTaxWithholdingInput> TablesOf(IncomeTaxRule rule)
+        => Tables;
+
+    /// <summary>
+    /// Gets the amounts the editor of a rule offers, as <see cref="TablesOf"/> does for tables.
+    /// </summary>
+    /// <param name="rule">The rule.</param>
+    /// <returns>The amounts.</returns>
+    IReadOnlyList<IncomeTaxWithholdingInput> ParametersOf(IncomeTaxRule rule)
+        => Parameters;
+
+    /// <summary>
     /// Gets whether the method works out supplemental income itself (such as a bonus method that taxes the year's
     /// income with and without the bonus); otherwise supplemental income is added to the period's income or withheld at
     /// the rule's flat rate.
@@ -48,6 +65,15 @@ public interface IIncomeTaxWithholdingMethod
     /// Gets whether the method needs the contributions of the same payment (it runs after the other rules).
     /// </summary>
     bool UsesOtherTaxes => false;
+
+    /// <summary>
+    /// Gets the parameters a payment can't be worked out without. When the rule has no value for one, the tax is a problem
+    /// on the pay, in place of an amount worked out from a guess.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <returns>The parameter keys.</returns>
+    IEnumerable<string> RequiredParameters(IncomeTaxRequest request)
+        => [];
 
     /// <summary>
     /// Works out the withholding of a period's income, before extra withholding (the provider adds it).
@@ -115,6 +141,13 @@ public sealed class IncomeTaxWithholdingContext
     public Func<string, decimal, CancellationToken, Task<decimal>> RateAtAsync { get; init; }
 
     /// <summary>
+    /// Gets what works out one of the rule's tables as an amount: progressive brackets, unless a row has a base amount;
+    /// then the base amount of the row the amount falls in (from its start up to the next row's) plus the row's rate on
+    /// what is over its start, as schedules and lists of steps are printed.
+    /// </summary>
+    public Func<string, decimal, CancellationToken, Task<decimal>> AmountAtAsync { get; init; }
+
+    /// <summary>
     /// Gets a value of the election, or <see langword="null"/>.
     /// </summary>
     /// <param name="name">The field's name.</param>
@@ -154,6 +187,15 @@ public sealed class IncomeTaxWithholdingContext
     /// <returns>The amount.</returns>
     public decimal OtherTax(string taxCode)
         => Math.Round(OtherTaxes.Where(line => string.Equals(line.TaxCode, taxCode, StringComparison.OrdinalIgnoreCase)).Sum(line => line.Amount), 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>
+    /// Gets the person's election for another jurisdiction, such as the federal form a state's formula reads the filing
+    /// status from.
+    /// </summary>
+    /// <param name="jurisdiction">The jurisdiction.</param>
+    /// <returns>The election, or <see langword="null"/>.</returns>
+    public IncomeTaxElection ElectionOf(string jurisdiction)
+        => (Request.Elections ?? []).FirstOrDefault(election => string.Equals(election?.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Gets whether the person is in a jurisdiction (home or work).

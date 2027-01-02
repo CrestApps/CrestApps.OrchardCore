@@ -3,6 +3,7 @@ using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Addresses.Services;
 using CrestApps.OrchardCore.Numbering;
+using CrestApps.OrchardCore.Payroll.Core.Calculation;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -69,23 +70,27 @@ public sealed partial class DefaultPayRunService
 
             // A draft was calculated with the year's totals of its time: a pay of the same person finalized since (another
             // run, an off-cycle pay, a void) changes them, and so the taxes and limits. Calculate again first.
-            var stale = new List<string>();
-
-            foreach (var draft in (await OpenStatementsAsync(run, cancellationToken)).Where(statement => statement.Status == PayStatementStatus.Draft))
-            {
-                var staffMemberId = draft.StaffMemberId;
-                var employerId = draft.EmployerId;
-                var others = await _statements.ListAsync(index => index.StaffMemberId == staffMemberId && index.EmployerId == employerId && index.Status != nameof(PayStatementStatus.Draft), cancellationToken);
-
-                if (others.Any(other => other.RunId != runId && (other.ProcessedUtc ?? other.CreatedUtc) > draft.CreatedUtc))
-                {
-                    stale.Add(draft.Snapshot?.EmployeeName ?? draft.StaffMemberId);
-                }
-            }
+            var stale = await StaleDraftsAsync(run, cancellationToken);
 
             if (stale.Count > 0)
             {
                 result.Errors.Add(S["Calculate the run again: {0} had another pay statement finalized after it was calculated.", string.Join(", ", stale)]);
+
+                return result;
+            }
+
+            // A run may have been approved before a tax rule ended, or before this was checked: ask again while nothing has
+            // changed yet.
+            var missing = await MissingTaxesAsync(run, cancellationToken);
+
+            if (missing.Count > 0)
+            {
+                result.Errors.Add(S["Nothing was paid: taxes that may be owed were not calculated. Fix this, calculate the run again and have it approved."]);
+
+                foreach (var message in missing)
+                {
+                    result.Errors.Add(message);
+                }
 
                 return result;
             }
@@ -134,28 +139,7 @@ public sealed partial class DefaultPayRunService
                 }, cancellationToken);
             }
 
-            foreach (var statementId in (await OpenStatementsAsync(await FreshRunAsync(runId, run, cancellationToken), cancellationToken)).Where(statement => statement.Status == PayStatementStatus.Final).Select(statement => statement.ItemId).ToList())
-            {
-                var count = (await _statements.FindByIdAsync(statementId, cancellationToken)).Payments.Count;
-
-                for (var index = 0; index < count; index++)
-                {
-                    var statement = await _statements.FindByIdAsync(statementId, cancellationToken);
-                    var payment = statement.Payments[index];
-
-                    if (!string.IsNullOrEmpty(payment.ReferenceId) || payment.Amount <= 0)
-                    {
-                        continue;
-                    }
-
-                    var problem = await PayAndSaveAsync(methods, statementId, index, employer, cancellationToken);
-
-                    if (problem is not null)
-                    {
-                        result.Errors.Add(S["{0}: {1}", statement.Snapshot?.EmployeeName ?? statement.StaffMemberId, problem]);
-                    }
-                }
-            }
+            await PayOpenAsync(runId, run, methods, employer, result, cancellationToken);
 
             var statements = await OpenStatementsAsync(await FreshRunAsync(runId, run, cancellationToken), cancellationToken);
 
@@ -187,6 +171,55 @@ public sealed partial class DefaultPayRunService
         }
 
         return result;
+    }
+
+    // Makes each payment of the run's final statements that wasn't made yet, and says which failed.
+    private async Task PayOpenAsync(string runId, PayRun run, Dictionary<NetPayMethod, IPayStatementPaymentMethod> methods, Employer employer, PayRunResult result, CancellationToken cancellationToken)
+    {
+        foreach (var statementId in (await OpenStatementsAsync(await FreshRunAsync(runId, run, cancellationToken), cancellationToken)).Where(statement => statement.Status == PayStatementStatus.Final).Select(statement => statement.ItemId).ToList())
+        {
+            var count = (await _statements.FindByIdAsync(statementId, cancellationToken)).Payments.Count;
+
+            for (var index = 0; index < count; index++)
+            {
+                var statement = await _statements.FindByIdAsync(statementId, cancellationToken);
+                var payment = statement.Payments[index];
+
+                if (!string.IsNullOrEmpty(payment.ReferenceId) || payment.Amount <= 0)
+                {
+                    continue;
+                }
+
+                var problem = await PayAndSaveAsync(methods, statementId, index, employer, cancellationToken);
+
+                if (problem is not null)
+                {
+                    result.Errors.Add(S["{0}: {1}", statement.Snapshot?.EmployeeName ?? statement.StaffMemberId, problem]);
+                }
+            }
+        }
+    }
+
+    // The people of the drafts another pay statement was finalized after. Calculating again writes the same draft, so the
+    // day it was last calculated counts, not the day it was made.
+    private async Task<List<string>> StaleDraftsAsync(PayRun run, CancellationToken cancellationToken)
+    {
+        var runId = run.ItemId;
+        var stale = new List<string>();
+
+        foreach (var draft in (await OpenStatementsAsync(run, cancellationToken)).Where(statement => statement.Status == PayStatementStatus.Draft))
+        {
+            var staffMemberId = draft.StaffMemberId;
+            var employerId = draft.EmployerId;
+            var others = await _statements.ListAsync(index => index.StaffMemberId == staffMemberId && index.EmployerId == employerId && index.Status != nameof(PayStatementStatus.Draft), cancellationToken);
+
+            if (others.Any(other => other.RunId != runId && (other.ProcessedUtc ?? other.CreatedUtc) > (draft.ModifiedUtc ?? draft.CreatedUtc)))
+            {
+                stale.Add(draft.Snapshot?.EmployeeName ?? draft.StaffMemberId);
+            }
+        }
+
+        return stale;
     }
 
     // Tells the statement observers of each final statement of the run that they haven't heard of yet, such as one made
@@ -247,11 +280,15 @@ public sealed partial class DefaultPayRunService
             return result;
         }
 
-        if (await YearClosedAsync(statement.EmployerId, statement.PayDate, cancellationToken))
+        // Its own year, and the year of any tax it corrects.
+        foreach (var day in statement.Lines.Where(line => line.CorrectsPayDate is not null).Select(line => line.CorrectsPayDate.Value).Append(statement.PayDate).DistinctBy(day => day.Year))
         {
-            result.Errors.Add(S["The employer's year {0} is closed: its wage statements are prepared. Correct the pay in a new run and amend the wage statement instead.", statement.PayDate.Year]);
+            if (await YearClosedAsync(statement.EmployerId, day, cancellationToken))
+            {
+                result.Errors.Add(S["The employer's year {0} is closed: its wage statements are prepared. Correct the pay in a new run and amend the wage statement instead.", day.Year]);
 
-            return result;
+                return result;
+            }
         }
 
         var (locker, locked) = await _locks.TryAcquireLockAsync("Payroll:PayRun:" + statement.RunId, _lockTimeout, _lockExpiration);
@@ -306,6 +343,7 @@ public sealed partial class DefaultPayRunService
                 ModifiedUtc = _clock.UtcNow,
             };
 
+            SalariedHours.Reverse(statement, reversal);
             await _statements.CreateAsync(reversal, cancellationToken);
             await MovePayItemsAsync(statement, _services.GetRequiredService<IPayItemManager>(), _services.GetRequiredService<PayCodeStore>(), forward: false, cancellationToken);
 
@@ -463,7 +501,7 @@ public sealed partial class DefaultPayRunService
     }
 
     // Pays one payment with the feature of its method (a deposit with no feature to pay it is paid by check when
-    // Paychecks is on), then reads the statement again, keeps the reference or the problem on the payment, and marks the
+    // Checks is on), then reads the statement again, keeps the reference or the problem on the payment, and marks the
     // statement paid once every payment is. Returns the problem, or null.
     private async Task<string> PayAndSaveAsync(Dictionary<NetPayMethod, IPayStatementPaymentMethod> methods, string statementId, int index, Employer employer, CancellationToken cancellationToken)
     {
@@ -490,7 +528,7 @@ public sealed partial class DefaultPayRunService
         }
 
         // An account that is no longer verified (changed or failed since the run was approved) is paid by check instead,
-        // when Paychecks is on.
+        // when Checks is on.
         if (method == NetPayMethod.BankAccount && payer is not null && methods.TryGetValue(NetPayMethod.Check, out var checks)
             && _services.GetService<CrestApps.OrchardCore.Banking.Services.IBankAccountManager>() is { } accounts
             && (string.IsNullOrEmpty(payment.BankAccountId)
@@ -506,7 +544,7 @@ public sealed partial class DefaultPayRunService
 
         if (payer is null)
         {
-            problem = method == NetPayMethod.Check ? S["Turn on 'Paychecks' to pay by check."] : S["Turn on 'Direct deposit' to pay to a bank account."];
+            problem = PayRunPaymentIssues.NotOn(method, HelperLocalizer.Of(_services, typeof(PayRunPaymentIssues), S));
         }
         else
         {
@@ -558,6 +596,50 @@ public sealed partial class DefaultPayRunService
     // The statements of a run that count: neither voided nor reversing.
     private async Task<List<PayStatement>> OpenStatementsAsync(PayRun run, CancellationToken cancellationToken)
         => [.. (await ListStatementsAsync(run, cancellationToken)).Where(statement => statement.VoidOf is null && statement.Status != PayStatementStatus.Voided)];
+
+    // The taxes a run's drafts miss, asked without working out the pay again: one message each, with whom it is about.
+    private async Task<List<string>> MissingTaxesAsync(PayRun run, CancellationToken cancellationToken)
+    {
+        var steps = _services.GetServices<IPayCalculationStep>().OrderBy(step => step.Order).ToList();
+        var people = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+
+        foreach (var draft in (await OpenStatementsAsync(run, cancellationToken)).Where(statement => statement.Status == PayStatementStatus.Draft))
+        {
+            if (await _profiles.FindByIdAsync(draft.ProfileId, cancellationToken) is not { } profile)
+            {
+                continue;
+            }
+
+            var context = await _contexts.CreateAsync(profile, new PayCalculationRequest
+            {
+                PeriodStart = run.PeriodStart,
+                PeriodEnd = run.PeriodEnd,
+                PayDate = run.PayDate,
+                Regular = run.IsRegular,
+                IncludeSourceInputs = false,
+                Lines = [.. draft.Lines.Where(line => line.Type != PayLineType.Tax)],
+                SalariedHours = SalariedHours.On(draft),
+                SupplementalMethod = run.SupplementalMethod,
+            }, cancellationToken);
+
+            foreach (var step in steps)
+            {
+                await step.CheckAsync(context, cancellationToken);
+            }
+
+            foreach (var message in context.Blockers.Select(blocker => blocker.Message).Distinct(StringComparer.Ordinal))
+            {
+                if (!people.TryGetValue(message, out var names))
+                {
+                    people[message] = names = [];
+                }
+
+                names.Add(draft.Snapshot?.EmployeeName ?? draft.StaffMemberId);
+            }
+        }
+
+        return [.. people.Select(pair => $"{pair.Key} ({string.Join(", ", pair.Value)})")];
+    }
 
     private async Task<PayRun> FreshRunAsync(string runId, PayRun fallback, CancellationToken cancellationToken)
         => await _runs.FindByIdAsync(runId, cancellationToken) ?? fallback;
@@ -629,9 +711,17 @@ public sealed partial class DefaultPayRunService
             RemittedTo = line.RemittedTo,
             Payer = line.Payer,
             TaxableWages = -line.TaxableWages,
+            SubjectWages = -line.SubjectWages,
+            LocalCode = line.LocalCode,
             FlatWages = -line.FlatWages,
+            CorrectsStatementId = line.CorrectsStatementId,
+            CorrectsPayDate = line.CorrectsPayDate,
+            QualifiedOvertime = -line.QualifiedOvertime,
             PayItemId = line.PayItemId,
             Allocation = line.Allocation,
+
+            // What tells that its hours are leave paid out, so they are left out of the same sums.
+            Sources = [.. (line.Sources ?? []).Where(source => source.SourceKind == PayrollConstants.TimeOffPayoutSourceKind)],
         };
 
     private async Task<IList<string>> AddressLinesAsync(CrestApps.OrchardCore.Addresses.Models.Address address)

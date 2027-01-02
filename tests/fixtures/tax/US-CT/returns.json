@@ -1,0 +1,625 @@
+{
+  "jurisdiction": "US-CT",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ct-ct941-2027",
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "Form CT-941, Connecticut Quarterly Reconciliation of Withholding, 2027",
+      "edition": "Rev. 12/26",
+      "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/ct-941_1226.pdf",
+      "sha256": "04df12097409ec75cf5195416507c1ca8379898ffa79c0e618517b2c44888f6f",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ct-ctw3-2026",
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "Form CT-W3, Connecticut Annual Reconciliation of Withholding, 2026",
+      "edition": "Rev. 12/26",
+      "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/ct-w3_1226.pdf",
+      "sha256": "3acca88cfc7fc71849776b1dd3b8eaaf8fc9f7e5c3cd2c5f510d2dfb64729e38",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ct-pfl-batch-page",
+      "agency": "Connecticut Paid Leave Authority",
+      "title": "Batch Contribution Process (web page)",
+      "edition": null,
+      "url": "https://www.ctpaidleave.org/remit-contributions/batch-process",
+      "sha256": "d9f0d51463804945580160ae5c59ccb7893d98baca5e1db703211c048be3178d",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ct-pl-file",
+      "agency": "Connecticut Paid Leave Authority",
+      "title": "File Specification Toolkit",
+      "edition": "10/5/26",
+      "url": "https://www.ctpaidleave.org/-/media/ctpl/english-pdfs-and-docs/remit/file-specification-toolkit/file-specification-toolkit.pdf?rev=8e87a797079a4a69b0f49837a9e7f1bd&hash=051C2328E994ED4FA3E868E109C12697",
+      "sha256": "7ff98b5379efe4ff874a5650393f5f3422645c172a8fa4dbb468a7e2aed2af88",
+      "fetched": "2026-12-30",
+      "pages": 41,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "CT-941",
+      "title": "Connecticut Quarterly Reconciliation of Withholding",
+      "kind": "withholding",
+      "edition": "2027, Rev. 12/26",
+      "period": "quarterly",
+      "whoFiles": "Employers with Connecticut withholding on wages (nonpayroll amounts use Form CT-945; household employers another form)",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter; the next business day on a weekend or holiday; ten more days when every payment of the quarter was made on time and in full",
+        "dates": {
+          "2027Q1": "2027-04-30",
+          "2027Q2": "2027-08-02",
+          "2027Q3": "2027-11-01",
+          "2027Q4": "2028-01-31"
+        }
+      },
+      "electronic": "Required, unless the department gave a waiver",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Gross wages",
+          "enter": "All wages for federal income tax withholding purposes, paid to all employees in the quarter",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Gross Connecticut wages",
+          "enter": "Wages of Connecticut residents wherever they work, and of nonresidents for work in Connecticut",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Connecticut tax withheld",
+          "enter": "Tax withheld on wages in the quarter",
+          "calculation": "Equals Section 2, line 8",
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Credit from prior quarter",
+          "enter": "Line 9 of the previous quarter's CT-941, less amounts overwithheld in the prior quarter and not repaid",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Payments made for this quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Total payments",
+          "enter": "",
+          "calculation": "Line 4 + line 5",
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Net tax due (or credit)",
+          "enter": "A credit when line 6 is more than line 3",
+          "calculation": "Line 3 - line 6",
+          "page": 1
+        },
+        {
+          "number": "8a",
+          "label": "Penalty",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8b",
+          "label": "Interest",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Total penalty and interest",
+          "enter": "",
+          "calculation": "Line 8a + line 8b",
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Amount to be credited",
+          "enter": "To the next quarter",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Amount to be refunded",
+          "enter": "With lines 10a to 10d for direct deposit",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "11",
+          "label": "Total amount due",
+          "enter": "",
+          "calculation": "Line 7 + line 8",
+          "page": 1
+        },
+        {
+          "number": "Section 2, 1-6",
+          "label": "Pay period",
+          "enter": "Tax liability of each pay period, one column for each month of the quarter",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Section 2, 7",
+          "label": "Totals",
+          "enter": "",
+          "calculation": "Sum of each column",
+          "page": 1
+        },
+        {
+          "number": "Section 2, 8",
+          "label": "Total liability for the quarter",
+          "enter": "",
+          "calculation": "Line 7, columns A + B + C",
+          "page": 1
+        }
+      ],
+      "rules": [
+        "Whole dollars",
+        "The dates given are the printed April 30, July 31, October 31 and January 31 moved to the next business day where they fall on a weekend"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ct-ct941-2027",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-ct-ct941-2027",
+          "page": 2,
+          "what": "filing rules and due dates"
+        },
+        {
+          "source": "us-ct-ct941-2027",
+          "page": 3,
+          "what": "line instructions"
+        }
+      ]
+    },
+    {
+      "form": "CT-W3",
+      "title": "Connecticut Annual Reconciliation of Withholding",
+      "kind": "reconciliation",
+      "edition": "2026, Rev. 12/26",
+      "period": "yearly",
+      "whoFiles": "Every employer registered for Connecticut withholding, with the state copies of the W-2s",
+      "dueDate": {
+        "rule": "January 31 (January 31, 2027 for 2026)",
+        "dates": null
+      },
+      "electronic": "Required from 25 W-2s",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Connecticut tax withheld from wages during the calendar year",
+          "enter": "",
+          "calculation": "Equals the total of Section 2",
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Total Connecticut wages reported",
+          "enter": "From the W-2s",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Number of W-2s submitted",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Section 2",
+          "label": "Tax withheld for each quarter",
+          "enter": "Four quarters: January to March, April to June, July to September, October to December",
+          "calculation": "Total of the four",
+          "page": 1
+        }
+      ],
+      "rules": [
+        "No payment is sent with it"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ct-ctw3-2026",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-ct-ctw3-2026",
+          "page": 2,
+          "what": "instructions"
+        }
+      ]
+    },
+    {
+      "form": null,
+      "title": "Paid Leave quarterly return file (CSV; XML is preferred)",
+      "kind": "leave",
+      "edition": "version 2.1.9, 10/5/26",
+      "period": "quarterly",
+      "whoFiles": "Every employer, or its administrator; $0 when no wages were paid",
+      "dueDate": {
+        "rule": "Contributions are due on the last day of the quarter; no penalty or interest until the last day of the following month",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "CSV columns in their order",
+      "lines": [
+        {
+          "number": "1",
+          "label": "DocumentCount",
+          "enter": "integer. Number of employers in the file",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "2",
+          "label": "AmendedReturn",
+          "enter": "boolean. FALSE for a return file",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "3",
+          "label": "TaxPeriodStartDate",
+          "enter": "date. YYYY-MM-DD",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "4",
+          "label": "TaxPeriodEndDate",
+          "enter": "date. YYYY-MM-DD",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "5",
+          "label": "PreparerLegalName",
+          "enter": "string. Business that makes the file",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "6",
+          "label": "PreparerFEIN",
+          "enter": "string. ##-#######",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "7",
+          "label": "SettlementDate",
+          "enter": "datetime. Date and time of filing, YYYY-MM-DDThh:mm:ss, unique for the preparer",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "8",
+          "label": "ReturnTotalContributionsDue",
+          "enter": "currency. For all employers of the file",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "9",
+          "label": "EmployerFEIN",
+          "enter": "string. ##-#######",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "10",
+          "label": "EmployerLegalName",
+          "enter": "string",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "11",
+          "label": "EmployerTaxPayerID",
+          "enter": "string. State tax registration, optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "12",
+          "label": "IndividualName",
+          "enter": "string. Sole proprietor, optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "13",
+          "label": "FName",
+          "enter": "string. Sole proprietor, optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "14",
+          "label": "MName",
+          "enter": "string. Sole proprietor, optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "15",
+          "label": "LName",
+          "enter": "string. Sole proprietor, optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "16",
+          "label": "BusAdrStreet1",
+          "enter": "string. Optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "17",
+          "label": "BusAdrStreet2",
+          "enter": "string. Optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "18",
+          "label": "BusAdrStreet3",
+          "enter": "string. Optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "19",
+          "label": "BusAdrCity",
+          "enter": "string. Optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "20",
+          "label": "BusAdrStateCode",
+          "enter": "string. Two letters, optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "21",
+          "label": "BusAdrPostalCode",
+          "enter": "string. ##### or #####-####, optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "22",
+          "label": "BusAdrCountry",
+          "enter": "string. Optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "23",
+          "label": "FrgnAdrStreet1",
+          "enter": "string. Optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "24",
+          "label": "FrgnAdrStreet2",
+          "enter": "string. Optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "25",
+          "label": "FrgnAdrStreet3",
+          "enter": "string. Optional",
+          "calculation": null,
+          "page": 18
+        },
+        {
+          "number": "26",
+          "label": "FrgnAdrCity",
+          "enter": "string. Optional",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "27",
+          "label": "FrgnAdrStateCode",
+          "enter": "string. Optional",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "28",
+          "label": "FrgnAdrPostalCode",
+          "enter": "string. Optional",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "29",
+          "label": "FrgnAdrCountry",
+          "enter": "string. Optional",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "30",
+          "label": "TotalWagesThisPeriod",
+          "enter": "currency. Wages as for FICA, each person up to the Social Security base",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "31",
+          "label": "TotalContributionsDue",
+          "enter": "currency. 0.5% of the wages up to the base",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "32",
+          "label": "ReportingQuarter",
+          "enter": "integer. 1 to 4",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "33",
+          "label": "ReportingYear",
+          "enter": "string",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "34",
+          "label": "FullQuarter",
+          "enter": "boolean. TRUE when the file covers the whole quarter",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "35",
+          "label": "CTEmployeeCount",
+          "enter": "integer. Connecticut employees who contribute",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "36",
+          "label": "CTGrossWages",
+          "enter": "currency",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "37",
+          "label": "CTGrossWagesEmployeeCount",
+          "enter": "integer",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "38",
+          "label": "PaymentAmountTotal",
+          "enter": "currency",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "39",
+          "label": "IsFinalReturn",
+          "enter": "string. TRUE or FALSE in the sample",
+          "calculation": null,
+          "page": 19
+        },
+        {
+          "number": "40",
+          "label": "PayCycle",
+          "enter": "string. \"Bi-Weekly\" in the sample",
+          "calculation": null,
+          "page": 19
+        }
+      ],
+      "rules": [
+        "File name: CTPL_RTN_<preparer FEIN>_<revision 00, 01...>_<yyyymmddhhmmss>.csv; with _TEST before the suffix it is only checked [p. 4, 5]",
+        "Header row; less than 5 MB and fewer than 5,000 records; no commas in amounts [p. 11, 18]",
+        "Never send records of single employees: since July 2025 a file with them is refused [p. 11]",
+        "The first eight columns are the same on every row [p. 18]",
+        "CTGrossWages: line 1 of Form Conn UC-2 for contributing employers, otherwise CT-941 section 1 line 2; CTGrossWagesEmployeeCount: the employees in it [p. 16]",
+        "PaymentAmountTotal: the payment to be expected, 0.00 when none [p. 16]",
+        "IsFinalReturn: TRUE when the operations ceased [p. 16]",
+        "PayCycle: Weekly, BiWeekly, Semi-monthly, Monthly, Multiple Pay Cycles or Other [p. 16]"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ct-pl-file",
+          "page": 4,
+          "what": "file name"
+        },
+        {
+          "source": "us-ct-pl-file",
+          "page": 11,
+          "what": "file rules"
+        },
+        {
+          "source": "us-ct-pl-file",
+          "page": 13,
+          "what": "meaning of the elements"
+        },
+        {
+          "source": "us-ct-pl-file",
+          "page": 14,
+          "what": "meaning of the elements"
+        },
+        {
+          "source": "us-ct-pl-file",
+          "page": 15,
+          "what": "meaning of the elements"
+        },
+        {
+          "source": "us-ct-pl-file",
+          "page": 18,
+          "what": "CSV layout"
+        },
+        {
+          "source": "us-ct-pl-file",
+          "page": 19,
+          "what": "CSV layout"
+        },
+        {
+          "source": "us-ct-pfl-batch-page",
+          "page": 1,
+          "what": "due dates"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The 2026 edition of Form CT-941 was not downloaded; the lines are those of 2027",
+    "The unemployment contribution return was not searched"
+  ]
+}

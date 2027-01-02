@@ -1,0 +1,17 @@
+@* A state can have dozens of local taxes: they get a column of their own, so they never squeeze the state's name. *@
+<div class="row g-2 list-item-search-text">
+    <div class="col-12 col-md-4">
+        @if (Model.Content != null)
+        {
+            @await DisplayAsync(Model.Content)
+        }
+    </div>
+    <div class="col-12 col-md-8">
+        @if (Model.Tags != null)
+        {
+            <div class="tags">
+                @await DisplayAsync(Model.Tags)
+            </div>
+        }
+    </div>
+</div>

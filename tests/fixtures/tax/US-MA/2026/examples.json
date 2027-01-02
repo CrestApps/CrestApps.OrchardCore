@@ -1,0 +1,14 @@
+[
+  {
+    "page": 13,
+    "text": "Bonus of $350,000 in March with a salary of $79,000 a month, one exemption",
+    "period": "monthly",
+    "wages": 79000,
+    "supplemental": 350000,
+    "federalTaxes": true,
+    "certificate": {
+      "Exemptions": 1
+    },
+    "expected": 24854
+  }
+]

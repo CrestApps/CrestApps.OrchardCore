@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using Microsoft.Extensions.Localization;
@@ -38,6 +39,7 @@ public sealed class RetroPayCalculationStep : IPayCalculationStep
         }
 
         var paidBack = context.History
+            .Concat(context.LaterStatements)
             .SelectMany(statement => statement.Lines)
             .Where(line => !string.IsNullOrEmpty(line.RetroFor))
             .GroupBy(line => (line.RetroFor, line.PayCodeId))
@@ -285,6 +287,7 @@ public sealed class EarnedRegularRatePayCalculationStep : IPayCalculationStep
                 PayCodeId = overtimeCode.ItemId,
                 Description = S["{0}: premium on the regular rate raised by {1} earned {2} to {3}", overtimeCode.Name, code.Name, input.EarnedFrom.Value.ToString("d", CultureInfo.CurrentCulture), input.EarnedTo.Value.ToString("d", CultureInfo.CurrentCulture)],
                 Amount = premium,
+                QualifiedOvertime = context.QualifiedOvertime is { } qualified ? context.Round(premium * QualifiedOvertime.ShareOf(overlapping, context.Codes, context.Profile, qualified)) : null,
                 Allocation = context.Profile?.DefaultAllocation,
             });
         }

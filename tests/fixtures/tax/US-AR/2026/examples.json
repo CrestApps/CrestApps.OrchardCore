@@ -1,0 +1,22 @@
+[
+  {
+    "page": 4,
+    "text": "Gary, monthly pay 2,127, two exemptions",
+    "period": "monthly",
+    "wages": 2127,
+    "certificate": {
+      "TotalExemptions": 2
+    },
+    "expected": 36.5,
+    "intermediate": {
+      "annualGross": 25524,
+      "netTaxable": 23054,
+      "midrange": 23050,
+      "product": 783.7,
+      "adjustment": 287.97,
+      "annualGrossTax": 496,
+      "credits": 58,
+      "annualNetTax": 438
+    }
+  }
+]

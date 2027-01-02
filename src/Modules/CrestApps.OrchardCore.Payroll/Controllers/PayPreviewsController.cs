@@ -61,6 +61,7 @@ public sealed class PayPreviewsController : Controller
         var model = new PayPreviewViewModel
         {
             ProfileId = profile.ItemId,
+            EmployerId = profile.EmployerId,
             StaffName = await _names.StaffAsync(profile.StaffMemberId),
         };
 
@@ -86,11 +87,12 @@ public sealed class PayPreviewsController : Controller
         model.PeriodEnd = end;
         model.PayDate = context.PayDate;
         model.Currency = context.Currency;
-        model.Lines = [.. context.Lines.Select(line => new PayPreviewLine(line, line.PayCodeId is null ? null : context.Code(line.PayCodeId)?.Code))];
+        model.Lines = [.. context.Lines.Where(line => !line.IsRecordOnly).Select(line => new PayPreviewLine(line, line.PayCodeId is null ? null : context.Code(line.PayCodeId)?.Code))];
         model.Gross = context.Gross;
         model.Net = context.Round(context.Net);
         model.Payments = [.. context.Payments];
         model.Warnings.AddRange(context.Warnings);
+        model.Blockers.AddRange(context.Blockers);
 
         return View(model);
     }

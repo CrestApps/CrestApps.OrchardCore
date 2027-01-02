@@ -1,0 +1,1468 @@
+{
+  "jurisdiction": "US-AL",
+  "status": "partial",
+  "gaps": [
+    "Due dates were not found in these documents.",
+    "The page https://workforce.alabama.gov also lists a 275-byte regular, a 128-byte and an 80-byte format; not read.",
+    "The document names no line ending; the sample file has CR+LF.",
+    "Whether a person without wages is left out is not said.",
+    "The examples are of 2006; no edition date is printed."
+  ],
+  "pageNumbers": "PDF page numbers, not the numbers printed on the pages",
+  "sources": [
+    {
+      "id": "us-al-ui-icesa",
+      "agency": "Alabama Department of Labor",
+      "title": "ICESA Format for Magnetic Media (275) (Condensed - Alabama Requirements)",
+      "edition": "read 2026-12-30",
+      "url": "https://labor.alabama.gov/uc/FileSPec/ADOL_ICESA.pdf",
+      "sha256": "ec5a74f539502527364b351b94cbe0ef76033c7a6c178deb5db83cbb593b8b4a",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-al-ui-icesa-sample",
+      "agency": "Alabama Department of Workforce",
+      "title": "275-byte ICESA format, sample file",
+      "edition": "read 2026-12-30",
+      "url": "https://workforce.alabama.gov/documents/275-byte-icesa-format-sample-file-txt/",
+      "sha256": "b54feb64e5171adc8cb9581ffd6cb9006255303e199179b9b563e0192c9ca984",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-al-ui-excel",
+      "agency": "Alabama Department of Labor",
+      "title": "Excel Export Instructions for Magnetic Media - Alabama Requirements",
+      "edition": "read 2026-12-30",
+      "url": "https://workforce.alabama.gov/documents/excel-export-format-pdf/",
+      "sha256": "4fd68e585657d8eb7cfbc40ab539a34bee3cd69e0cc8ccb06d1738243c954a56",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-al-ui-excel-sample",
+      "agency": "Alabama Department of Workforce",
+      "title": "Excel format, sample text file",
+      "edition": "read 2026-12-30",
+      "url": "https://workforce.alabama.gov/documents/excel-sample-text-file-txt/",
+      "sha256": "86e86e6254f8eb7c39b889c39d390d5d82cad3b65c5f33948fa15885bfd9343c",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-al-ui-mmref",
+      "agency": "Alabama Department of Labor",
+      "title": "MMREF - 1 Format for Magnetic Media (512) (Condensed - Alabama Requirements)",
+      "edition": "read 2026-12-30",
+      "url": "https://workforce.alabama.gov/documents/512-byte-mmref-format-pdf/",
+      "sha256": "87647a090b079ee61e7538f48f8b9475f05c572bbd420c89a7ad51cb54523c09",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-al-ui-mmref-sample",
+      "agency": "Alabama Department of Workforce",
+      "title": "512-byte MMREF format, sample file",
+      "edition": "read 2026-12-30",
+      "url": "https://workforce.alabama.gov/documents/512-byte-mmref-format-sample-file-txt/",
+      "sha256": "00e4faff46e56db493016efcbdddd9b148917b95e4bd557acc2f28cd28c5f425",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "dueDates": {
+    "rule": null,
+    "source": "us-al-ui-icesa",
+    "page": null
+  },
+  "wages": {
+    "total": "S 50-63, T 13-26; RS 203-213, RT 10-24",
+    "excess": "Not in the file",
+    "taxable": "Not in the file",
+    "note": "The system ignores taxable and excess columns [us-al-ui-excel p. 2]."
+  },
+  "personWithoutWages": {
+    "leftOut": null,
+    "text": "Not stated."
+  },
+  "additions": {
+    "hours": false,
+    "weeks": false,
+    "occupationCode": false,
+    "county": false,
+    "plant": false,
+    "other": []
+  },
+  "formats": [
+    {
+      "code": "ICESA",
+      "name": "ICESA 275, condensed for Alabama",
+      "kind": "fixedWidth",
+      "source": "us-al-ui-icesa",
+      "recordLength": 275,
+      "lineEnding": "CR+LF in the sample file",
+      "encoding": null,
+      "fileName": null,
+      "recordOrder": "A, E, S records, T, F",
+      "rules": [
+        "Other record types are ignored",
+        "Pad every record to 275 with spaces"
+      ],
+      "records": [
+        {
+          "code": "A",
+          "name": "Transmitter",
+          "required": true,
+          "repeat": null,
+          "length": 275,
+          "fields": [
+            {
+              "name": "Record identifier",
+              "start": 1,
+              "end": 1,
+              "length": 1,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "A",
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 2,
+              "end": 5,
+              "length": 4,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "Transmitter FEIN",
+              "start": 6,
+              "end": 14,
+              "length": 9,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Tax code",
+              "start": 15,
+              "end": 18,
+              "length": 4,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "UTAX",
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 19,
+              "end": 23,
+              "length": 5,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "Transmitter Name",
+              "start": 24,
+              "end": 73,
+              "length": 50,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 74,
+              "end": 275,
+              "length": 202,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Pad end of all records to 275 bytes using spaces",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "code": "E",
+          "name": "Employer",
+          "required": true,
+          "repeat": "one per employer",
+          "length": 275,
+          "fields": [
+            {
+              "name": "Record identifier",
+              "start": 1,
+              "end": 1,
+              "length": 1,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "E",
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Year",
+              "start": 2,
+              "end": 5,
+              "length": 4,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "Ex: “2006”",
+              "page": 1
+            },
+            {
+              "name": "FEIN",
+              "start": 6,
+              "end": 14,
+              "length": 9,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 15,
+              "end": 23,
+              "length": 9,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "Employer Name",
+              "start": 24,
+              "end": 73,
+              "length": 50,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 74,
+              "end": 138,
+              "length": 65,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "State Code",
+              "start": 139,
+              "end": 140,
+              "length": 2,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "01",
+              "text": "“01”",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 141,
+              "end": 166,
+              "length": 26,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "Tax code",
+              "start": 167,
+              "end": 170,
+              "length": 4,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "UTAX",
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 171,
+              "end": 172,
+              "length": 2,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "Employer Account #",
+              "start": 173,
+              "end": 182,
+              "length": 10,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 183,
+              "end": 187,
+              "length": 5,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "Quarter",
+              "start": 188,
+              "end": 189,
+              "length": 2,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "Ex: “09” means 3rd qtr",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 190,
+              "end": 275,
+              "length": 86,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Pad end of all records to 275 bytes using spaces",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "code": "S",
+          "name": "Employee",
+          "required": false,
+          "repeat": "one per employee",
+          "length": 275,
+          "fields": [
+            {
+              "name": "Record identifier",
+              "start": 1,
+              "end": 1,
+              "length": 1,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "S",
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "SSN",
+              "start": 2,
+              "end": 10,
+              "length": 9,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Last Name",
+              "start": 11,
+              "end": 30,
+              "length": 20,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "First Name",
+              "start": 31,
+              "end": 42,
+              "length": 12,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Middle Initial",
+              "start": 43,
+              "end": 43,
+              "length": 1,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "State Code",
+              "start": 44,
+              "end": 45,
+              "length": 2,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "01",
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Quarter and Year",
+              "start": 46,
+              "end": 49,
+              "length": 4,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "Ex: “0906” means 3rd qtr 2006",
+              "page": 1
+            },
+            {
+              "name": "Wages",
+              "start": 50,
+              "end": 63,
+              "length": 14,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Ex: “00000000201350” = $2013.50",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 64,
+              "end": 146,
+              "length": 83,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "Employer Account #",
+              "start": 147,
+              "end": 156,
+              "length": 10,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "Alabama UC Account",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 157,
+              "end": 275,
+              "length": 119,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Pad end of all records to 275 bytes using spaces",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "code": "T",
+          "name": "Total",
+          "required": true,
+          "repeat": null,
+          "length": 275,
+          "fields": [
+            {
+              "name": "Record identifier",
+              "start": 1,
+              "end": 1,
+              "length": 1,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "T",
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Reported Total Employees",
+              "start": 2,
+              "end": 8,
+              "length": 7,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Ex: “0000010” = 10",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 9,
+              "end": 12,
+              "length": 4,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "Reported Total Wages",
+              "start": 13,
+              "end": 26,
+              "length": 14,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Ex: “00000000201350” = $2013.50",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 27,
+              "end": 275,
+              "length": 249,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Pad end of all records to 275 bytes using spaces",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "code": "F",
+          "name": "Final",
+          "required": true,
+          "repeat": null,
+          "length": 275,
+          "fields": [
+            {
+              "name": "Record identifier",
+              "start": 1,
+              "end": 1,
+              "length": 1,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "F",
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Reported Total Employees",
+              "start": 2,
+              "end": 11,
+              "length": 10,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Ex: “0000000010” = 10",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 12,
+              "end": 275,
+              "length": 264,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Pad end of all records to 275 bytes using spaces",
+              "page": 1
+            }
+          ]
+        }
+      ],
+      "samples": [
+        {
+          "page": 1,
+          "source": "us-al-ui-icesa-sample",
+          "note": "The sample file, complete lines",
+          "lines": [
+            "A    630000001UTAX     TRANSMITTER NAME                                                                                                                                                                                                                                            ",
+            "E2006630000001         EMPLOYER NAME                                                                                                      01                          UTAX  0012345600     09                                                                                      ",
+            "S111111111LAST NAME           FIRST NAME  I01090600000000500001                                                                                   0012345600                                                                                                                       ",
+            "S222222222LAST NAME           FIRST NAME  I01090600000000500001                                                                                   0012345600                                                                                                                       ",
+            "S333333333LAST NAME           FIRST NAME  I01090600000000500001                                                                                   0012345600                                                                                                                       ",
+            "S444444444LAST NAME           FIRST NAME  I01090600000000500001                                                                                   0012345600                                                                                                                       ",
+            "S555555555LAST NAME           FIRST NAME  I01090600000000500001                                                                                   0012345600                                                                                                                       ",
+            "S666666666LAST NAME           FIRST NAME  I01090600000000500001                                                                                   0012345600                                                                                                                       ",
+            "S777777777LAST NAME           FIRST NAME  I01090600000000500001                                                                                   0012345600                                                                                                                       ",
+            "S888888888LAST NAME           FIRST NAME  I01090600000000500001                                                                                   0012345600                                                                                                                       ",
+            "S999999999LAST NAME           FIRST NAME  I01090600000000500001                                                                                   0012345600                                                                                                                       ",
+            "T0000009    00000004500009                                                                                                                                                                                                                                                         ",
+            "F0000000009                                                                                                                                                                                                                                                                        "
+          ]
+        }
+      ]
+    },
+    {
+      "code": "EFW2",
+      "name": "MMREF-1 512, condensed for Alabama",
+      "kind": "fixedWidth",
+      "source": "us-al-ui-mmref",
+      "recordLength": 512,
+      "lineEnding": "CR+LF in the sample file",
+      "encoding": null,
+      "fileName": null,
+      "recordOrder": "RA, RE, RS records, RT, RF",
+      "rules": [
+        "Other record types are ignored",
+        "Pad every record to 512 with spaces"
+      ],
+      "records": [
+        {
+          "code": "RA",
+          "name": "Transmitter",
+          "required": true,
+          "repeat": null,
+          "length": 512,
+          "fields": [
+            {
+              "name": "Record identifier",
+              "start": 1,
+              "end": 2,
+              "length": 2,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "RA",
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Transmitter FEIN",
+              "start": 3,
+              "end": 11,
+              "length": 9,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 12,
+              "end": 37,
+              "length": 26,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "Transmitter Name",
+              "start": 38,
+              "end": 94,
+              "length": 57,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 95,
+              "end": 512,
+              "length": 418,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Pad end of all records to 512 bytes using spaces",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "code": "RE",
+          "name": "Employer",
+          "required": true,
+          "repeat": "one per employer",
+          "length": 512,
+          "fields": [
+            {
+              "name": "Record identifier",
+              "start": 1,
+              "end": 2,
+              "length": 2,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "RE",
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Year",
+              "start": 3,
+              "end": 6,
+              "length": 4,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "Ex: “2006”",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 7,
+              "end": 7,
+              "length": 1,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "FEIN",
+              "start": 8,
+              "end": 16,
+              "length": 9,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 17,
+              "end": 39,
+              "length": 23,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "Employer Name",
+              "start": 40,
+              "end": 96,
+              "length": 57,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 97,
+              "end": 162,
+              "length": 66,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "State Code",
+              "start": 163,
+              "end": 164,
+              "length": 2,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "01",
+              "text": "“01”",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 165,
+              "end": 512,
+              "length": 348,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Pad end of all records to 512 bytes using spaces",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "code": "RS",
+          "name": "Employee",
+          "required": false,
+          "repeat": "one per employee",
+          "length": 512,
+          "fields": [
+            {
+              "name": "Record identifier",
+              "start": 1,
+              "end": 2,
+              "length": 2,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "RS",
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 3,
+              "end": 9,
+              "length": 7,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "SSN",
+              "start": 10,
+              "end": 18,
+              "length": 9,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "First Name",
+              "start": 19,
+              "end": 33,
+              "length": 15,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Middle Name",
+              "start": 34,
+              "end": 48,
+              "length": 15,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Last Name",
+              "start": 49,
+              "end": 68,
+              "length": 20,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 69,
+              "end": 138,
+              "length": 70,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "State Code",
+              "start": 139,
+              "end": 140,
+              "length": 2,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "AL",
+              "text": "“AL”",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 141,
+              "end": 196,
+              "length": 56,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "Quarter and Year",
+              "start": 197,
+              "end": 202,
+              "length": 6,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "Ex: “092006” means 3rd qtr 2006",
+              "page": 1
+            },
+            {
+              "name": "Wages",
+              "start": 203,
+              "end": 213,
+              "length": 11,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Ex: “00000201350” = $2013.50",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 214,
+              "end": 247,
+              "length": 34,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "Employer Account #",
+              "start": 248,
+              "end": 257,
+              "length": 10,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": null,
+              "text": "Alabama UC Account",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 258,
+              "end": 512,
+              "length": 255,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Pad end of all records to 512 bytes using spaces",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "code": "RT",
+          "name": "Total",
+          "required": true,
+          "repeat": null,
+          "length": 512,
+          "fields": [
+            {
+              "name": "Record identifier",
+              "start": 1,
+              "end": 2,
+              "length": 2,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "RT",
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Reported Total Employees",
+              "start": 3,
+              "end": 9,
+              "length": 7,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Ex: “0000010” = 10",
+              "page": 1
+            },
+            {
+              "name": "Reported Total Wages",
+              "start": 10,
+              "end": 24,
+              "length": 15,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Ex: “000000000201350” = $2013.50",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 25,
+              "end": 512,
+              "length": 488,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Pad end of all records to 512 bytes using spaces",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "code": "RF",
+          "name": "Final",
+          "required": true,
+          "repeat": null,
+          "length": 512,
+          "fields": [
+            {
+              "name": "Record identifier",
+              "start": 1,
+              "end": 2,
+              "length": 2,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": "required",
+              "value": "RF",
+              "text": "",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 3,
+              "end": 7,
+              "length": 5,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not described in the document",
+              "page": 1
+            },
+            {
+              "name": "Reported Total Employees",
+              "start": 8,
+              "end": 16,
+              "length": 9,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Ex: “0000010” = 10",
+              "page": 1
+            },
+            {
+              "name": "Not named",
+              "start": 17,
+              "end": 512,
+              "length": 496,
+              "type": null,
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Pad end of all records to 512 bytes using spaces",
+              "page": 1
+            }
+          ]
+        }
+      ],
+      "samples": [
+        {
+          "page": 1,
+          "source": "us-al-ui-mmref-sample",
+          "note": "The sample file, complete lines",
+          "lines": [
+            "RA630000001                          TRANSMITTER NAME                                                                                                                                                                                                                                                                                                                                                                                                                                                                           ",
+            "RE2006 630000001         0             EMPLOYER NAME                                                                                                              01                                                                                                                                                                                                                                                                                                                                                            ",
+            "RS       111111111FIRST NAME     MIDDLE NAME    LAST NAME                                                                                 AL                                                        09200600000500001                                  0012345600                                                                                                                                                                                                                                                               ",
+            "RS       222222222FIRST NAME     MIDDLE NAME    LAST NAME                                                                                 AL                                                        09200600000500001                                  0012345600                                                                                                                                                                                                                                                               ",
+            "RS       333333333FIRST NAME     MIDDLE NAME    LAST NAME                                                                                 AL                                                        09200600000500001                                  0012345600                                                                                                                                                                                                                                                               ",
+            "RS       444444444FIRST NAME     MIDDLE NAME    LAST NAME                                                                                 AL                                                        09200600000500001                                  0012345600                                                                                                                                                                                                                                                               ",
+            "RS       555555555FIRST NAME     MIDDLE NAME    LAST NAME                                                                                 AL                                                        09200600000500001                                  0012345600                                                                                                                                                                                                                                                               ",
+            "RS       666666666FIRST NAME     MIDDLE NAME    LAST NAME                                                                                 AL                                                        09200600000500001                                  0012345600                                                                                                                                                                                                                                                               ",
+            "RS       777777777FIRST NAME     MIDDLE NAME    LAST NAME                                                                                 AL                                                        09200600000500001                                  0012345600                                                                                                                                                                                                                                                               ",
+            "RS       888888888FIRST NAME     MIDDLE NAME    LAST NAME                                                                                 AL                                                        09200600000500001                                  0012345600                                                                                                                                                                                                                                                               ",
+            "RS       999999999FIRST NAME     MIDDLE NAME    LAST NAME                                                                                 AL                                                        09200600000500001                                  0012345600                                                                                                                                                                                                                                                               ",
+            "RT0000009000000004500009                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ",
+            "RF     000000009                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                "
+          ]
+        }
+      ]
+    },
+    {
+      "code": "TAB",
+      "name": "Excel export, tab-delimited text",
+      "kind": "csv",
+      "source": "us-al-ui-excel",
+      "recordLength": null,
+      "lineEnding": "CR+LF in the sample file",
+      "encoding": null,
+      "fileName": ".txt",
+      "header": true,
+      "recordOrder": "Five rows about the employer, then one row per employee",
+      "rules": [
+        "Columns D and E and a total row are ignored [p. 2]",
+        "The .xls file itself must not be uploaded [p. 1]"
+      ],
+      "records": [
+        {
+          "code": "excel",
+          "name": "Row 1",
+          "required": true,
+          "columns": [
+            {
+              "column": 1,
+              "name": "Excel",
+              "maxLength": null,
+              "type": "A",
+              "use": "required",
+              "value": "Excel",
+              "text": "Must be entered exactly",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "code": "contact name",
+          "name": "Row 2",
+          "required": true,
+          "columns": [
+            {
+              "column": 1,
+              "name": "Contact Name",
+              "maxLength": null,
+              "type": "A",
+              "use": "required",
+              "value": "Contact Name",
+              "text": "Must be entered exactly",
+              "page": 1
+            },
+            {
+              "column": 2,
+              "name": "Value",
+              "maxLength": null,
+              "type": "AN",
+              "use": "required",
+              "value": null,
+              "text": "The name in column B",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "code": "uc account",
+          "name": "Row 3",
+          "required": true,
+          "columns": [
+            {
+              "column": 1,
+              "name": "UC Account",
+              "maxLength": null,
+              "type": "A",
+              "use": "required",
+              "value": "UC Account",
+              "text": "Must be entered exactly",
+              "page": 1
+            },
+            {
+              "column": 2,
+              "name": "Value",
+              "maxLength": null,
+              "type": "AN",
+              "use": "required",
+              "value": null,
+              "text": "The account in column B, 10 digits in the example",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "code": "fein",
+          "name": "Row 4",
+          "required": true,
+          "columns": [
+            {
+              "column": 1,
+              "name": "FEIN",
+              "maxLength": null,
+              "type": "A",
+              "use": "required",
+              "value": "FEIN",
+              "text": "Must be entered exactly",
+              "page": 1
+            },
+            {
+              "column": 2,
+              "name": "Value",
+              "maxLength": null,
+              "type": "AN",
+              "use": "required",
+              "value": null,
+              "text": "The number in column B",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "code": "qtr/yr",
+          "name": "Row 5",
+          "required": true,
+          "columns": [
+            {
+              "column": 1,
+              "name": "Qtr/Yr",
+              "maxLength": null,
+              "type": "A",
+              "use": "required",
+              "value": "Qtr/Yr",
+              "text": "Must be entered exactly",
+              "page": 1
+            },
+            {
+              "column": 2,
+              "name": "Value",
+              "maxLength": null,
+              "type": "AN",
+              "use": "required",
+              "value": null,
+              "text": "4/2006 = fourth quarter 2006, in column B",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "code": "row",
+          "name": "One row per employee, from row 6",
+          "required": false,
+          "repeat": "one per employee",
+          "columns": [
+            {
+              "column": 1,
+              "name": "Employee SSN",
+              "maxLength": null,
+              "type": "AN",
+              "use": "required",
+              "value": null,
+              "text": "Dashes are allowed but optional",
+              "page": 1
+            },
+            {
+              "column": 2,
+              "name": "Employee name",
+              "maxLength": null,
+              "type": "AN",
+              "use": "required",
+              "value": null,
+              "text": "Last name, First name MI",
+              "page": 2
+            },
+            {
+              "column": 3,
+              "name": "Employee gross wage",
+              "maxLength": null,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "2 decimal places; \"$\" and commas are allowed but optional, decimals are required",
+              "page": 2
+            }
+          ]
+        }
+      ],
+      "samples": [
+        {
+          "page": 1,
+          "source": "us-al-ui-excel-sample",
+          "note": "The sample file; the fields are separated by tabs",
+          "lines": [
+            "Excel\t\t\t\t",
+            "Contact Name\tJohn Doe\t\t\t",
+            "UC Account\t1234567890\t\t\t",
+            "FEIN\t123456789\t\t\t",
+            "Qtr/Yr\t1/2007\t\t\t",
+            "111-22-3333\t\"Doe, John L\"\t\"$8,584.76 \"\t$584.76 \t\"$8,000.00 \"",
+            "222-33-4444\t\"Smith Jr., James\"\t\"$6,606.38 \"\t$0.00 \t\"$6,606.38 \"",
+            "333-44-5555\t\"Myers, Mary B.\"\t\"$5,873.45 \"\t$0.00 \t\"$5,873.45 \"",
+            "444-55-6666\t\"Jackson, Joe\"\t\"$1,562.00 \"\t\t",
+            "555-66-7777\t\"Jackson, Sammy\"\t\"$2,300.00 \"\t\t",
+            "\t\t\t\t"
+          ]
+        }
+      ]
+    }
+  ]
+}

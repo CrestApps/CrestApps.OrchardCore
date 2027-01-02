@@ -1,0 +1,62 @@
+[
+  {
+    "page": 11,
+    "text": "Example 1, weekly, single",
+    "period": "weekly",
+    "wages": 400,
+    "certificate": {
+      "MaritalStatus": "single"
+    },
+    "expected": 12
+  },
+  {
+    "page": 11,
+    "text": "Example 2, biweekly, single",
+    "period": "biweekly",
+    "wages": 2600,
+    "certificate": {
+      "MaritalStatus": "single"
+    },
+    "expected": 116
+  },
+  {
+    "page": 11,
+    "text": "Example 3, semimonthly, married",
+    "period": "semimonthly",
+    "wages": 1200,
+    "certificate": {
+      "MaritalStatus": "married"
+    },
+    "expected": 18
+  },
+  {
+    "page": 11,
+    "text": "Example 4, monthly, married",
+    "period": "monthly",
+    "wages": 7800,
+    "certificate": {
+      "MaritalStatus": "married"
+    },
+    "expected": 347
+  },
+  {
+    "page": 11,
+    "text": "Example 5, quarterly, single",
+    "period": "quarterly",
+    "wages": 9000,
+    "certificate": {
+      "MaritalStatus": "single"
+    },
+    "expected": 367
+  },
+  {
+    "page": 11,
+    "text": "Example 6, daily, married",
+    "period": "daily",
+    "wages": 175,
+    "certificate": {
+      "MaritalStatus": "married"
+    },
+    "expected": 5
+  }
+]

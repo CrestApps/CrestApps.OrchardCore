@@ -104,6 +104,10 @@ public sealed class PayrollAdminMenu : AdminNavigationProvider
                             .Id("payrollLiabilities")
                             .Action("Liabilities", "PayrollFilings", PayrollConstants.Features.Payroll)
                             .LocalNav())
+                        .Add(S["Missing taxes"], S["Missing taxes"].PrefixPosition("15"), item => item
+                            .Id("payrollMissingTaxes")
+                            .Action("Index", "MissingTaxes", PayrollConstants.Features.Payroll)
+                            .LocalNav())
                         .Add(S["Filings"], S["Filings"].PrefixPosition("20"), item => item
                             .Id("payrollFilingsList")
                             .Action("Index", "PayrollFilings", PayrollConstants.Features.Payroll)
@@ -111,6 +115,10 @@ public sealed class PayrollAdminMenu : AdminNavigationProvider
                         .Add(S["Year end"], S["Year end"].PrefixPosition("30"), item => item
                             .Id("payrollYearEnd")
                             .Action("YearEnd", "PayrollFilings", PayrollConstants.Features.Payroll)
+                            .LocalNav())
+                        .Add(S["New hires"], S["New hires"].PrefixPosition("40"), item => item
+                            .Id("payrollNewHires")
+                            .Action("Index", "NewHires", PayrollConstants.Features.Payroll)
                             .LocalNav()));
                 }
 

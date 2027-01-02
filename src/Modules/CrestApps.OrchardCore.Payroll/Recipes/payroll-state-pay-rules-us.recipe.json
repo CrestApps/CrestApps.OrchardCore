@@ -1,0 +1,123 @@
+{
+  "name": "PayrollUnitedStatesPayCodeStateRules",
+  "displayName": "United States payroll: the pay a state counts differently",
+  "description": "The pay that Pennsylvania, New Jersey, California and the cities of Ohio tax when the federal tax does not: retirement deferrals, dependent care and health savings accounts. They are added when Payroll is turned on; run the recipe to put them back.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "united states",
+    "payroll",
+    "pay codes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Payroll"
+      ]
+    },
+    {
+      "name": "PayrollPayCodeStateRules",
+      "Rules": [
+        {
+          "ItemId": "4tv3pfjvh898hmsngpt62qrvnn",
+          "Jurisdiction": "US-CA",
+          "Category": "IncomeTax",
+          "FormBoxes": [
+            "W2:12W"
+          ],
+          "Treatment": "Taxed",
+          "EmployerContributions": true,
+          "Source": "us-ca-de231tp",
+          "SourcePage": "9"
+        },
+        {
+          "ItemId": "43b076pnyepx0f8ha05epfa87d",
+          "Jurisdiction": "US-CA",
+          "Category": "Unemployment",
+          "FormBoxes": [
+            "W2:12W"
+          ],
+          "Treatment": "Taxed",
+          "EmployerContributions": true,
+          "Source": "us-ca-de231tp",
+          "SourcePage": "9"
+        },
+        {
+          "ItemId": "40rdg0jkrfmy118qzsb8bpnbgk",
+          "Jurisdiction": "US-NJ",
+          "Category": "IncomeTax",
+          "FormBoxes": [
+            "W2:12E",
+            "W2:12F",
+            "W2:12G",
+            "W2:12H",
+            "W2:12S"
+          ],
+          "Treatment": "Taxed",
+          "Source": "us-nj-njwt-2025",
+          "SourcePage": "6-7"
+        },
+        {
+          "ItemId": "4c71gwx5eg0zq5ccc6g6nne2mr",
+          "Jurisdiction": "US-NJ",
+          "Category": "IncomeTax",
+          "FormBoxes": [
+            "W2:10"
+          ],
+          "Treatment": "Taxed",
+          "Source": "us-nj-njwt-2025",
+          "SourcePage": "16"
+        },
+        {
+          "ItemId": "4st9xdp26mybd31gz9sgd7ex0b",
+          "Jurisdiction": "US-OH-MUNI",
+          "Category": "IncomeTax",
+          "FormBoxes": [
+            "W2:12D",
+            "W2:12E",
+            "W2:12F",
+            "W2:12G",
+            "W2:12H",
+            "W2:12S"
+          ],
+          "Treatment": "Taxed",
+          "Source": "us-oh-orc-718-01",
+          "SourcePage": "1"
+        },
+        {
+          "ItemId": "45dgr22a4ndmbpqcsv11d10zgr",
+          "Jurisdiction": "US-PA",
+          "Category": "IncomeTax",
+          "FormBoxes": [
+            "W2:12D",
+            "W2:12E",
+            "W2:12F",
+            "W2:12G",
+            "W2:12H",
+            "W2:12S"
+          ],
+          "Treatment": "Taxed",
+          "Source": "us-pa-rev415",
+          "SourcePage": "8"
+        },
+        {
+          "ItemId": "49wgw80j1b2fw63qxjag9fp16r",
+          "Jurisdiction": "US-PA",
+          "Category": "IncomeTax",
+          "FormBoxes": [
+            "W2:10"
+          ],
+          "Treatment": "Taxed",
+          "Source": "us-pa-pitguide-compensation",
+          "SourcePage": "32"
+        }
+      ]
+    }
+  ]
+}

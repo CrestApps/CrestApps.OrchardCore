@@ -150,12 +150,20 @@ public sealed class PayrollTaxFormTests
         // The driver adds no error of its own: the value without a name and the field that reads itself are the handler's.
         Assert.Equal(0, updater.ModelState.ErrorCount);
 
-        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore());
+        form.Put(new PayrollTaxFormSettings { DueMonths = 13, DueDay = 32, DepositSchedules = ["monthly", "Fortnightly"] });
+
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>());
 
         var errors = await harness.RunAsync(async services => (await services.GetRequiredService<ITaxFormManager>().ValidateAsync(form)).Errors.Select(error => error.ErrorMessage).ToList());
 
         Assert.Contains(errors, error => error.Contains("yearly value", StringComparison.Ordinal));
         Assert.Contains(errors, error => error.Contains("reads itself", StringComparison.Ordinal));
+
+        // What Payroll keeps on the form has rules too.
+        Assert.Contains(errors, error => error.Contains("0 to 12 months", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.Contains("from 1 to 31", StringComparison.Ordinal));
+        Assert.Single(errors, error => error.Contains("Fortnightly", StringComparison.Ordinal));
+        Assert.DoesNotContain(errors, error => error.Contains("schedule monthly", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -362,7 +370,7 @@ public sealed class PayrollTaxFormTests
     {
         await using var harness = await PayRunTests.CreateHarnessAsync(services =>
         {
-            services.AddPayrollFilingsCore();
+            services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>();
             services.AddTaxFormFunctions<CanadaTaxFormFunctions>();
         });
 
@@ -372,16 +380,34 @@ public sealed class PayrollTaxFormTests
 
         var names = await harness.RunAsync(async services => (await services.GetRequiredService<ITaxFormManager>().GetAllAsync()).Select(form => form.Name).Order(StringComparer.Ordinal).ToList());
 
-        Assert.Equal(["CA-RL1", "CA-T4", "US-1099NEC", "US-940", "US-941", "US-945", "US-W2"], names);
+        Assert.All([("HEADCOUNT(12)", true), ("WORKERS(1, 'US-NY-SUI')", true), ("RECIPIENTS()", true), ("TAX('US-FIT')", false), ("ROUND(PEOPLE('US-FIT') * 5, 2)", false), ("[1] + [2]", false), (null, false)], ((string Formula, bool Counts) field) => Assert.Equal(field.Counts, PayrollTaxFormCounts.IsCount(new TaxFormField { Formula = field.Formula })));
+        Assert.Equal(["CA-RL1", "CA-T4", "US-1099NEC", "US-940", "US-941", "US-943", "US-944", "US-945", "US-W2"], names);
 
         // Running a recipe again adds nothing that is there.
         await harness.RunAsync(async services => Assert.Empty(await TaxFormRecipeSeeder.SeedAsync(services.GetRequiredService<ITaxFormManager>(), PayrollTaxFormRecipes.Forms(PayrollTaxFormRecipes.UnitedStates), null)));
     }
 
     [Fact]
+    public void TheCountsOfAForm_AreTheMarkedFields_ThoseThatOnlyCount_AndTheirSums()
+    {
+        var fields = new[]
+        {
+            new TaxFormField { Number = "7", Formula = "TAX('US-ID-SIT')" },
+            new TaxFormField { Number = "11", Formula = "[10] + [7]" },
+            new TaxFormField { Number = "12", Formula = "[10]" },
+            new TaxFormField { Number = "10", Formula = "[8] + [9]" },
+            new TaxFormField { Number = "8", Formula = "PEOPLE('US-ID-SIT')" },
+            new TaxFormField { Number = "9", IsCount = true },
+        };
+
+        Assert.Equal(["10", "12", "8", "9"], PayrollTaxFormCounts.Of(fields).Order(StringComparer.Ordinal));
+        Assert.Empty(PayrollTaxFormCounts.Of(null));
+    }
+
+    [Fact]
     public async Task TheManager_RefusesAFormWhoseFormulasDontWork_OrWhoseNameIsTaken()
     {
-        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore());
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>());
 
         await harness.RunAsync(async services =>
         {
@@ -410,7 +436,7 @@ public sealed class PayrollTaxFormTests
     [Fact]
     public async Task AFormMadeThroughTheManager_IsOfferedToRegisteredEmployers_PreparedByTheFilingService_AndOffWhenTurnedOff()
     {
-        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore());
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>());
         var setup = await PayRunTests.SetUpAsync(harness);
         var filer = CalendarTestHarness.User("filer", PayrollPermissions.ManagePayrollFilings.Name);
 

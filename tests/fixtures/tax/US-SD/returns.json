@@ -1,0 +1,232 @@
+{
+  "jurisdiction": "US-SD",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-sd-form21-2019",
+      "agency": "South Dakota Department of Labor and Regulation, Reemployment Assistance Tax Division",
+      "title": "Form 21, Employer's Reemployment Assistance Quarterly Report",
+      "edition": "rev. 07/19",
+      "url": "https://dlr.sd.gov/ra/forms/form21.pdf",
+      "sha256": "6c71cf05724f3acc0782b495d9a6b4d5f2f44485b564982548c3e7fab0e1cd83",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-sd-ui-handbook-2022-07",
+      "agency": "South Dakota Department of Labor and Regulation",
+      "title": "Reemployment Assistance employer handbook",
+      "edition": "July 2022",
+      "url": "https://dlr.sd.gov/ra/businesses/documents/rahandbookforemployers.pdf",
+      "sha256": "269085a2ab475c340a2a5a1be64e410f03bf67dccd1e81d5e16d2dd1d0821e44",
+      "fetched": "2026-12-30",
+      "pages": 25,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "21",
+      "title": "Employer's Reemployment Assistance Quarterly Report",
+      "kind": "unemployment",
+      "edition": "rev. 07/19",
+      "period": "quarterly",
+      "whoFiles": "Every liable employer",
+      "dueDate": {
+        "rule": "The last day of April, July, October and January",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Number of covered workers",
+          "enter": "For each month, in the payroll period with the 12th; 0 when none",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Does this account operate in more than one location in South Dakota?",
+          "enter": "Yes or no",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Total gross wages paid in this quarter",
+          "enter": "Item 22",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Wages paid this quarter in excess of annual base per person",
+          "enter": "Item 23",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Taxable wages",
+          "enter": "",
+          "calculation": "Item 3 - item 4",
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "RA contribution rate",
+          "enter": "",
+          "calculation": "Rate x line 5",
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Administrative fee rate",
+          "enter": "",
+          "calculation": "Rate x line 5",
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Investment fee rate",
+          "enter": "",
+          "calculation": "Rate x line 5",
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Total due",
+          "enter": "",
+          "calculation": "Line 6 + 7 + 8",
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Adjustment from prior quarters",
+          "enter": "With an explanation",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "11",
+          "label": "Interest",
+          "enter": "",
+          "calculation": "Line 9 x 1.5% a month",
+          "page": 1
+        },
+        {
+          "number": "12",
+          "label": "Penalty for late filings",
+          "enter": "$25.00 a month",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "13",
+          "label": "Penalty for late payments",
+          "enter": "$25.00 a month",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "14",
+          "label": "Total remittance",
+          "enter": "",
+          "calculation": "Sum of lines 9 to 13",
+          "page": 1
+        },
+        {
+          "number": "15",
+          "label": "Changes of the business",
+          "enter": "On a worksheet",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "16",
+          "label": "Employee's Social Security Number",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "17",
+          "label": "Employee's name",
+          "enter": "Last, first",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "18",
+          "label": "Total gross wages paid this quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "19",
+          "label": "Excess wages paid this quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "20",
+          "label": "Total gross wages this page",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "21",
+          "label": "Total excess wages this page",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "22",
+          "label": "Total gross wages all pages",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "23",
+          "label": "Total excess wages all pages",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-sd-form21-2019",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-sd-form21-2019",
+          "page": 5,
+          "what": "worksheet for lines 10 and 15"
+        },
+        {
+          "source": "us-sd-ui-handbook-2022-07",
+          "page": 9,
+          "what": "due dates"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "South Dakota has no income tax: no withholding return"
+  ]
+}

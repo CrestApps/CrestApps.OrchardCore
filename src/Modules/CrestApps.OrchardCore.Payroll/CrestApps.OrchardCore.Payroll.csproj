@@ -40,6 +40,7 @@
     <PackageReference Include="OrchardCore.Workflows.Abstractions" />
     <PackageReference Include="OrchardCore.Recipes.Abstractions" />
     <PackageReference Include="OrchardCore.ResourceManagement" />
+    <PackageReference Include="OrchardCore.Secrets.Abstractions" />
     <PackageReference Include="OrchardCore.Settings.Core" />
   </ItemGroup>
 

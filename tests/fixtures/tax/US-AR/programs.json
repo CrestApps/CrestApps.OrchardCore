@@ -1,0 +1,71 @@
+{
+  "jurisdiction": "US-AR",
+  "sources": [
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ar-employer-services",
+      "agency": "Arkansas Division of Reemployment",
+      "title": "Employer services (web page), 2026 tax rates",
+      "edition": "2026",
+      "url": "https://reemployment.arkansas.gov/employer-services/",
+      "sha256": "9b228f0a4803beee8f8b0a1fb246f65cf704f1249c8e004038a5265a590bf17e",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    }
+  ],
+  "gaps": [
+    "The 2027 wage base, rates and assessment: the state's page still shows 2026 only (2026-12-31)."
+  ],
+  "unemployment": {
+    "agency": "Arkansas Division of Reemployment",
+    "years": {
+      "2026": {
+        "wageBase": 7000,
+        "source": "us-ar-employer-services",
+        "page": 1,
+        "newEmployerRate": 0.018,
+        "rateNote": "1.8%, from the U.S. Department of Labor. The state's page gives 2.0% with the 0.2% it calls the stabilization rate, which is a tax of its own here.",
+        "rateSource": "us-dol-sigpros-2026-07",
+        "ratePage": 1
+      },
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Administrative assessment (stabilization rate)",
+        "code": "ADMIN",
+        "rate": 0.002,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-ar-employer-services",
+        "page": 1,
+        "includedInNewEmployerRate": false,
+        "years": {
+          "2026": 0.002,
+          "2027": null
+        },
+        "note": "On top of the employer's contribution rate."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: needed page reemployment.arkansas.gov/employer-services/wage-report-specifications/.",
+    "source": ""
+  }
+}

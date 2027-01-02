@@ -1,0 +1,35 @@
+@model ShapeViewModel<TaxHoliday>
+@using System.Globalization
+@using CrestApps.OrchardCore.Payroll.Core.Services
+
+@{
+    var holiday = Model.Value;
+    var month = CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(holiday.Month);
+}
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Calendar"]"><i class="fa-solid fa-calendar-days text-secondary me-1" aria-hidden="true"></i>@holiday.Calendar</span>
+@if (holiday.Weekday is { } weekday)
+{
+    var day = CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(weekday);
+
+    <span class="badge ta-badge fw-normal">@(holiday.Week switch
+    {
+        2 => T["Second {0} of {1}", day, month],
+        3 => T["Third {0} of {1}", day, month],
+        4 => T["Fourth {0} of {1}", day, month],
+        >= TaxHolidayDates.LastWeek => T["Last {0} of {1}", day, month],
+        _ => T["First {0} of {1}", day, month],
+    })</span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal">@T["{0} {1}", month, holiday.Day ?? 0]</span>
+}
+@if (holiday.EveryYears > 1)
+{
+    <span class="badge ta-badge fw-normal">@T["Every {0} years", holiday.EveryYears.Value]</span>
+}
+@if (holiday.LastYear is { } last)
+{
+    <span class="badge ta-badge fw-normal">@T["To {0}", last.ToString(CultureInfo.InvariantCulture)]</span>
+}

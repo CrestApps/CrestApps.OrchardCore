@@ -41,6 +41,10 @@
         @if (statement.VoidOf is not null)
         {
             <p class="mb-0 mt-2"><a asp-action="Statement" asp-route-id="@statement.VoidOf">@T["Reverses statement {0}", Model.LinkedNumber ?? statement.VoidOf]</a></p>
+            @if (statement.Warnings.FirstOrDefault(warning => !string.IsNullOrWhiteSpace(warning)) is { } reason)
+            {
+                <p class="mb-0 mt-2">@T["Reason: {0}", reason]</p>
+            }
         }
         else if (statement.VoidedBy is not null)
         {
@@ -49,7 +53,7 @@
     </div>
 </div>
 
-@if (statement.Warnings.Count > 0)
+@if (statement.VoidOf is null && statement.Warnings.Count > 0)
 {
     <div class="alert alert-warning">
         <ul class="mb-0">
@@ -88,7 +92,7 @@
                     }
                     @if (final && Model.CanVoid && !string.IsNullOrEmpty(payment.ReferenceId))
                     {
-                        <form asp-action="ReissuePayment" asp-route-id="@statement.ItemId" asp-route-index="@index" method="post" class="row g-2 mt-1">
+                        <form asp-action="ReissuePayment" asp-route-id="@statement.ItemId" asp-route-index="@index" asp-route-returnUrl="@(Context.Request.PathBase + Context.Request.Path)" method="post" class="row g-2 mt-1">
                             <div class="col-12 col-md-6">
                                 <input name="reason" class="form-control form-control-sm" placeholder="@T["Why it is paid again, such as a lost check"]" aria-label="@T["Why it is paid again"]" required />
                             </div>
@@ -118,7 +122,7 @@
         <div class="card-header">@T["Void this statement"]</div>
         <div class="card-body">
             <p class="text-muted">@T["A reversing statement cancels it in the year's totals, its pay items go back and its inputs can be paid again. Checks not cashed and deposits not sent to the bank are stopped."]</p>
-            <form asp-action="VoidStatement" asp-route-id="@statement.ItemId" method="post" class="row g-2">
+            <form asp-action="VoidStatement" asp-route-id="@statement.ItemId" asp-route-returnUrl="@(Context.Request.PathBase + Context.Request.Path)" method="post" class="row g-2">
                 <div class="col-12 col-md-6">
                     <input name="reason" class="form-control" placeholder="@T["Why it is voided"]" aria-label="@T["Why it is voided"]" required />
                 </div>

@@ -1,0 +1,352 @@
+{
+  "name": "IncomeTaxUnitedStatesNewMexico2027",
+  "displayName": "United States Payroll Taxes: New Mexico for 2027",
+  "description": "Adds New Mexico's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-NM. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "new mexico"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4kgjwkwd20efvhxvz3yejvk0f1",
+          "Name": "New Mexico income tax 2027-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 8050,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 8050,
+              "Maximum": 13550,
+              "Rate": 0.015,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 13550,
+              "Maximum": 20550,
+              "Rate": 0.032,
+              "FixedAmount": 0,
+              "BaseAmount": 82.5
+            },
+            {
+              "Minimum": 20550,
+              "Maximum": 24550,
+              "Rate": 0.032,
+              "FixedAmount": 0,
+              "BaseAmount": 306.5
+            },
+            {
+              "Minimum": 24550,
+              "Maximum": 33550,
+              "Rate": 0.043,
+              "FixedAmount": 0,
+              "BaseAmount": 434.5
+            },
+            {
+              "Minimum": 33550,
+              "Maximum": 41550,
+              "Rate": 0.043,
+              "FixedAmount": 0,
+              "BaseAmount": 821.5
+            },
+            {
+              "Minimum": 41550,
+              "Maximum": 58550,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 1165.5
+            },
+            {
+              "Minimum": 58550,
+              "Maximum": 74550,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 1964.5
+            },
+            {
+              "Minimum": 74550,
+              "Maximum": 218050,
+              "Rate": 0.049,
+              "FixedAmount": 0,
+              "BaseAmount": 2716.5
+            },
+            {
+              "Minimum": 218050,
+              "Maximum": null,
+              "Rate": 0.059,
+              "FixedAmount": 0,
+              "BaseAmount": 9748
+            }
+          ]
+        },
+        {
+          "ItemId": "4yp116ths2bpdf6fsbzfaaxzgm",
+          "Name": "New Mexico income tax 2027-01-01 Brackets.MarriedFilingJointly",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 16100,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 16100,
+              "Maximum": 24100,
+              "Rate": 0.015,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 24100,
+              "Maximum": 32100,
+              "Rate": 0.032,
+              "FixedAmount": 0,
+              "BaseAmount": 120
+            },
+            {
+              "Minimum": 32100,
+              "Maximum": 41100,
+              "Rate": 0.032,
+              "FixedAmount": 0,
+              "BaseAmount": 376
+            },
+            {
+              "Minimum": 41100,
+              "Maximum": 57100,
+              "Rate": 0.043,
+              "FixedAmount": 0,
+              "BaseAmount": 664
+            },
+            {
+              "Minimum": 57100,
+              "Maximum": 66100,
+              "Rate": 0.043,
+              "FixedAmount": 0,
+              "BaseAmount": 1352
+            },
+            {
+              "Minimum": 66100,
+              "Maximum": 102100,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 1739
+            },
+            {
+              "Minimum": 102100,
+              "Maximum": 116100,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 3431
+            },
+            {
+              "Minimum": 116100,
+              "Maximum": 331100,
+              "Rate": 0.049,
+              "FixedAmount": 0,
+              "BaseAmount": 4089
+            },
+            {
+              "Minimum": 331100,
+              "Maximum": null,
+              "Rate": 0.059,
+              "FixedAmount": 0,
+              "BaseAmount": 14624
+            }
+          ]
+        },
+        {
+          "ItemId": "47sezr9xz29z755t7q1aw5htat",
+          "Name": "New Mexico income tax 2027-01-01 Brackets.HeadOfHousehold",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 12075,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 12075,
+              "Maximum": 20075,
+              "Rate": 0.015,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20075,
+              "Maximum": 28075,
+              "Rate": 0.032,
+              "FixedAmount": 0,
+              "BaseAmount": 120
+            },
+            {
+              "Minimum": 28075,
+              "Maximum": 37075,
+              "Rate": 0.032,
+              "FixedAmount": 0,
+              "BaseAmount": 376
+            },
+            {
+              "Minimum": 37075,
+              "Maximum": 53075,
+              "Rate": 0.043,
+              "FixedAmount": 0,
+              "BaseAmount": 664
+            },
+            {
+              "Minimum": 53075,
+              "Maximum": 62075,
+              "Rate": 0.043,
+              "FixedAmount": 0,
+              "BaseAmount": 1352
+            },
+            {
+              "Minimum": 62075,
+              "Maximum": 98075,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 1739
+            },
+            {
+              "Minimum": 98075,
+              "Maximum": 112075,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 3431
+            },
+            {
+              "Minimum": 112075,
+              "Maximum": 327075,
+              "Rate": 0.049,
+              "FixedAmount": 0,
+              "BaseAmount": 4089
+            },
+            {
+              "Minimum": 327075,
+              "Maximum": null,
+              "Rate": 0.059,
+              "FixedAmount": 0,
+              "BaseAmount": 14624
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4t3ktrv423kbsb3wz7bzz6ekt9",
+          "TaxCode": "US-NM-SIT",
+          "Name": "New Mexico income tax",
+          "Jurisdiction": "US-NM",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 5.9,
+          "Tables": {
+            "Brackets.Single": "4kgjwkwd20efvhxvz3yejvk0f1",
+            "Brackets.MarriedFilingJointly": "4yp116ths2bpdf6fsbzfaaxzgm",
+            "Brackets.HeadOfHousehold": "47sezr9xz29z755t7q1aw5htat"
+          },
+          "Parameters": {
+            "ReadsFederalForm": 1
+          },
+          "SourceId": "us-nm-fyi104-2026",
+          "SourcePage": "2-8",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4kqaym0ta3bcm6aavtkykdrd0h",
+          "TaxCode": "US-NM-SUI",
+          "Name": "New Mexico unemployment insurance",
+          "Jurisdiction": "US-NM",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "WageBase": 36000,
+          "SourceId": "us-nm-ui-tax-2027",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4anmc8t3bx3ht4sjwpmrxfcdqn",
+          "TaxCode": "US-NM-WCFEE-EE",
+          "Name": "New Mexico workers' compensation fee (employee)",
+          "Jurisdiction": "US-NM",
+          "Category": "Unemployment",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FixedAmount",
+          "Method": "FixedAmount",
+          "QuarterlyAmount": 2.25,
+          "Program": "US-NM-WCFEE",
+          "SourceId": "us-nm-wc-fee",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4xhqnzta6bnvjzv9cyjh774vt0",
+          "TaxCode": "US-NM-WCFEE-ER",
+          "Name": "New Mexico workers' compensation fee",
+          "Jurisdiction": "US-NM",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FixedAmount",
+          "Method": "FixedAmount",
+          "QuarterlyAmount": 2.55,
+          "Program": "US-NM-WCFEE",
+          "SourceId": "us-nm-wc-fee",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

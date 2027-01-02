@@ -12,4 +12,12 @@ public class PayrollTaxFormSettingsViewModel
     public bool ListJurisdictionAmounts { get; set; }
 
     public string PayCodeFieldPrefix { get; set; }
+
+    public int? DueMonths { get; set; }
+
+    public int? DueDay { get; set; }
+
+    public List<string> DepositSchedules { get; set; } = [];
+
+    public List<int> Quarters { get; set; } = [];
 }

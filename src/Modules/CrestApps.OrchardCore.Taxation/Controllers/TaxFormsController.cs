@@ -159,7 +159,7 @@ public sealed class TaxFormsController : CatalogAdminController<TaxForm>
         var self = string.IsNullOrWhiteSpace(request.Number) ? "__field" : request.Number.Trim();
 
         form.Fields = [.. form.Fields.Where(field => !(field.Level == level && field.Number == self))];
-        form.Fields.Add(new TaxFormField { Number = self, Level = level, Formula = request.Formula });
+        form.Fields.Add(new TaxFormField { Number = self, Level = level, Formula = request.Formula, IsText = request.IsText && level == TaxFormFieldLevel.Recipient });
 
         return TaxFormFormulas.Compile(form, _functions.For(request.Source), S, out var errors) is null
             ? Json(new { ok = false, message = string.Join(" ", errors.Select(error => error.Message).Distinct(StringComparer.Ordinal)) })
@@ -184,6 +184,8 @@ public sealed class TaxFormFormulaCheck
     public string Level { get; set; }
 
     public string Formula { get; set; }
+
+    public bool IsText { get; set; }
 
     public string[] RecipientNumbers { get; set; } = [];
 

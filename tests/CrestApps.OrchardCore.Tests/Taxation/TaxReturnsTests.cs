@@ -445,6 +445,45 @@ public sealed class TaxReturnsTests
     }
 
     [Fact]
+    public async Task ATestWithoutAnAnswer_KeepsBackAnotherTest_AndNotTheRealSubmission()
+    {
+        // Arrange
+        await using var harness = await CreateHarnessAsync(AddGateway);
+        var user = CalendarTestHarness.User("filer", TaxationPermissions.FileTaxReturns.Name);
+        var gateway = harness.Services.GetRequiredService<GatewayTransport>();
+        var prepared = await PrepareReadyAsync(harness, user);
+
+        Task<EFilingResult> SubmitAsync(bool isTest)
+            => harness.RunAsync(async services =>
+            {
+                var eFiling = services.GetRequiredService<IEFilingService>();
+
+                return await eFiling.SubmitAsync(new EFileSubmissionRequest
+                {
+                    Target = await eFiling.FindTargetAsync(TaxationConstants.TaxReturnEFileTargetType, prepared),
+                    Format = ChoicesFormat.FormatName,
+                    Transport = GatewayTransport.TransportName,
+                    IsTest = isTest,
+                }, user);
+            });
+
+        gateway.Answer = EFileSubmissionStatus.Submitted;
+
+        // Act
+        var test = await SubmitAsync(isTest: true);
+        var otherTest = await SubmitAsync(isTest: true);
+        var real = await SubmitAsync(isTest: false);
+        var otherReal = await SubmitAsync(isTest: false);
+
+        // Assert
+        Assert.True(test.Succeeded, string.Join(" ", test.Errors));
+        Assert.False(otherTest.Succeeded);
+        Assert.True(real.Succeeded, string.Join(" ", real.Errors));
+        Assert.False(otherReal.Succeeded);
+        Assert.Equal([true, false], gateway.Sent.Select(submission => submission.IsTest));
+    }
+
+    [Fact]
     public async Task TestSubmission_IsRefusedByAChannelThatTakesNoTests()
     {
         // Arrange
@@ -636,6 +675,8 @@ public sealed class TaxReturnsTests
 
         public bool AnswersAsTest { get; set; }
 
+        public EFileSubmissionStatus Answer { get; set; } = EFileSubmissionStatus.Accepted;
+
         public string Name
             => TransportName;
 
@@ -658,7 +699,7 @@ public sealed class TaxReturnsTests
 
             return Task.FromResult(new EFileTransportResult
             {
-                Status = EFileSubmissionStatus.Accepted,
+                Status = Answer,
                 ConfirmationNumber = "GW-1",
                 FiledOn = new DateOnly(2026, 11, 2),
                 IsTest = AnswersAsTest,

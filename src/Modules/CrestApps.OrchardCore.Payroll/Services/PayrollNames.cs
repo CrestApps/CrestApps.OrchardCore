@@ -44,6 +44,24 @@ public sealed class PayrollNames
         => PayRunTitles.Name(run, S);
 
     /// <summary>
+    /// Gets what people call a type of pay run.
+    /// </summary>
+    /// <param name="type">The type.</param>
+    /// <returns>The name.</returns>
+    public string RunType(PayRunType type)
+        => type switch
+        {
+            PayRunType.OffCycle => S["Off-cycle"],
+            PayRunType.Supplemental => S["Supplemental"],
+            PayRunType.Correction => S["Correction"],
+            PayRunType.Final => S["Final pay"],
+            PayRunType.Reversal => S["Reversal"],
+            PayRunType.Historical => S["Historical"],
+            PayRunType.Contractor => S["Contractors"],
+            _ => S["Regular"],
+        };
+
+    /// <summary>
     /// Gets a staff member's name.
     /// </summary>
     /// <param name="staffMemberId">The staff member.</param>

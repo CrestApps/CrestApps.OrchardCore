@@ -229,6 +229,7 @@
     <Project Path="src/Modules/CrestApps.OrchardCore.OrTools/CrestApps.OrchardCore.OrTools.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Outreach/CrestApps.OrchardCore.Outreach.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.EmailOutbox/CrestApps.OrchardCore.EmailOutbox.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.Payroll.LocalTaxes/CrestApps.OrchardCore.Payroll.LocalTaxes.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Payroll/CrestApps.OrchardCore.Payroll.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Surveys/CrestApps.OrchardCore.Surveys.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Surveys.AI/CrestApps.OrchardCore.Surveys.AI.csproj" />
@@ -246,6 +247,7 @@
     <Project Path="src/Modules/CrestApps.OrchardCore.Downloads/CrestApps.OrchardCore.Downloads.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Geo/CrestApps.OrchardCore.Geo.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Geo.AzureMaps/CrestApps.OrchardCore.Geo.AzureMaps.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.Geo.Census/CrestApps.OrchardCore.Geo.Census.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Geo.GoogleMaps/CrestApps.OrchardCore.Geo.GoogleMaps.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Geo.Osrm/CrestApps.OrchardCore.Geo.Osrm.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Inventory/CrestApps.OrchardCore.Inventory.csproj" />
@@ -359,6 +361,7 @@
     <Project Path="src/Modules/CrestApps.OrchardCore.ExchangeRates/CrestApps.OrchardCore.ExchangeRates.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Stripe/CrestApps.OrchardCore.Stripe.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Subscriptions/CrestApps.OrchardCore.Subscriptions.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.TaxBandits/CrestApps.OrchardCore.TaxBandits.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Taxation/CrestApps.OrchardCore.Taxation.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Transactions/CrestApps.OrchardCore.Transactions.csproj" />
   </Folder>

@@ -1,0 +1,60 @@
+{
+  "jurisdiction": "US-IA",
+  "sources": [
+    {
+      "id": "us-ia-rates-history",
+      "agency": "Iowa Workforce Development",
+      "title": "Historical UI tax rates, taxable wage bases, and rate table",
+      "edition": "10-2025",
+      "url": "https://workforce.iowa.gov/media/1278/download?inline",
+      "sha256": "156f367fa577d36c15765a8163cbf656361ccb5c35db719c8cc1194a8566018e",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ia-wage-base-2027",
+      "agency": "Iowa Workforce Development",
+      "title": "Iowans' unemployment benefits to increase starting July 5 (announcement, June 30, 2026)",
+      "edition": "2027 wage base",
+      "url": "https://workforce.iowa.gov/announcement/2026-06-30/iowans-unemployment-benefits-increase-starting-july-5",
+      "sha256": "ae702f914c5f2f3e0bb291defd75bc259e887c1f7a086cdc43c5adb1be6f7a03",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    }
+  ],
+  "gaps": [
+    "2027 rate table and new employer rates: not published on the pages read (the historical table of October 2025 ends with 2026). By rule a new employer outside construction pays the rank 4 rate, at least 1.000%, and a new construction employer the rank 9 rate.",
+    "The wage file layout was not looked up."
+  ],
+  "unemployment": {
+    "agency": "Iowa Workforce Development",
+    "years": {
+      "2026": {
+        "wageBase": 20400,
+        "source": "us-ia-rates-history",
+        "page": 1,
+        "newEmployerRate": 0.01,
+        "rateNote": "New employers outside construction. New construction employers: 5.400%. Rate table D."
+      },
+      "2027": {
+        "wageBase": 21100,
+        "source": "us-ia-wage-base-2027",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "Not published yet, see the gaps."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "No wage file layout was found on the pages read.",
+    "source": ""
+  }
+}

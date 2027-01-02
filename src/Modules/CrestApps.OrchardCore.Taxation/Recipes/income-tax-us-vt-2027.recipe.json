@@ -1,0 +1,206 @@
+{
+  "name": "IncomeTaxUnitedStatesVermont2027",
+  "displayName": "United States Payroll Taxes: Vermont for 2027",
+  "description": "Adds Vermont's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-VT. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "vermont"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4r62cty4dhq2yh747qd38242rf",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 4050,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 4050,
+              "Maximum": 56450,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 56450,
+              "Maximum": 130950,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 1755.4
+            },
+            {
+              "Minimum": 130950,
+              "Maximum": 268750,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 6672.4
+            },
+            {
+              "Minimum": 268750,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 17145.2
+            }
+          ]
+        },
+        {
+          "ItemId": "4m9qkvf1awgvs6fy49vp14gwsb",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 12188,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 12188,
+              "Maximum": 99638,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 99638,
+              "Maximum": 223638,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 2929.58
+            },
+            {
+              "Minimum": 223638,
+              "Maximum": 334438,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 11113.58
+            },
+            {
+              "Minimum": 334438,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 19534.38
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4r2g50sxr6z6f7fez76mrfhv26",
+          "TaxCode": "US-VT-SIT",
+          "Name": "Vermont income tax",
+          "Jurisdiction": "US-VT",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "Difference",
+          "SupplementalRate": 6.6,
+          "Tables": {
+            "Brackets.Single": "4r62cty4dhq2yh747qd38242rf",
+            "Brackets.Married": "4m9qkvf1awgvs6fy49vp14gwsb"
+          },
+          "Parameters": {
+            "Allowance": 5600
+          },
+          "SourceId": "us-vt-gb1210-2027",
+          "SourcePage": "5, 8-9",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4spchjp8r2k09wz7fdjvz0g9kz",
+          "TaxCode": "US-VT-SUI",
+          "Name": "Vermont unemployment insurance",
+          "Jurisdiction": "US-VT",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1,
+          "WageBase": 16100,
+          "SourceId": "us-vt-wage-base-2027",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4qzqab956p6sm7se9q87qeknz9",
+          "TaxCode": "US-VT-CCC-EE",
+          "Name": "Vermont child care contribution (employee)",
+          "Jurisdiction": "US-VT",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.11,
+          "PayerValue": "PaidShare",
+          "Program": "US-VT-CCC",
+          "SourceId": "us-vt-gb1326",
+          "SourcePage": "5",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4qv15932qs2wcfqnarnzffk3nw",
+          "TaxCode": "US-VT-CCC-ER",
+          "Name": "Vermont child care contribution",
+          "Jurisdiction": "US-VT",
+          "Category": "IncomeTax",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.33,
+          "Program": "US-VT-CCC",
+          "SourceId": "us-vt-gb1326",
+          "SourcePage": "5",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

@@ -22,6 +22,48 @@ internal static class PayRunTitles
     public const int MaxLength = 200;
 
     /// <summary>
+    /// Says where a run is, within a sentence.
+    /// </summary>
+    /// <param name="status">The run's status.</param>
+    /// <param name="S">The localizer.</param>
+    /// <returns>The status in words.</returns>
+    public static string Status(PayRunStatus status, IStringLocalizer S)
+        => status switch
+        {
+            PayRunStatus.Draft => S["a draft"],
+            PayRunStatus.Calculating => S["being calculated"],
+            PayRunStatus.Calculated => S["calculated"],
+            PayRunStatus.PendingApproval => S["waiting for approval"],
+            PayRunStatus.Approved => S["approved and not processed"],
+            PayRunStatus.Processing => S["being processed"],
+            PayRunStatus.PartiallyPaid => S["partly paid"],
+            PayRunStatus.Failed => S["not paid, because processing failed"],
+            PayRunStatus.Canceled => S["canceled"],
+            _ => S["paid"],
+        };
+
+    /// <summary>
+    /// Names a run's status on its own, such as in a column.
+    /// </summary>
+    /// <param name="status">The run's status.</param>
+    /// <param name="S">The localizer.</param>
+    /// <returns>The status.</returns>
+    public static string StatusName(PayRunStatus status, IStringLocalizer S)
+        => status switch
+        {
+            PayRunStatus.Draft => S["Draft"],
+            PayRunStatus.Calculating => S["Calculating"],
+            PayRunStatus.Calculated => S["Calculated"],
+            PayRunStatus.PendingApproval => S["Waiting for approval"],
+            PayRunStatus.Approved => S["Approved"],
+            PayRunStatus.Processing => S["Processing"],
+            PayRunStatus.Paid => S["Paid"],
+            PayRunStatus.PartiallyPaid => S["Partly paid"],
+            PayRunStatus.Failed => S["Failed"],
+            _ => S["Cancelled"],
+        };
+
+    /// <summary>
     /// Makes a run's title.
     /// </summary>
     /// <param name="run">The run.</param>

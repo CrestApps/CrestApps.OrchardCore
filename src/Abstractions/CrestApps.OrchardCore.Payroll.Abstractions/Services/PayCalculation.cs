@@ -33,6 +33,9 @@ public sealed class PayCalculationContext
     /// <summary>Gets or sets the staff member's pay: basis, dated rates and salaries.</summary>
     public StaffPayRates Pay { get; set; } = new();
 
+    /// <summary>Gets or sets the hours a week of the person's contract, or <see langword="null"/>.</summary>
+    public decimal? ContractedHoursPerWeek { get; set; }
+
     /// <summary>Gets or sets the first day the person works, or <see langword="null"/>.</summary>
     public DateOnly? HireDate { get; set; }
 
@@ -64,6 +67,12 @@ public sealed class PayCalculationContext
     public IList<PayStatement> History { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the person's final statements with the employer whose period didn't end before this one, such as
+    /// another run's for the same days: retro pay they paid isn't owed again.
+    /// </summary>
+    public IList<PayStatement> LaterStatements { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the number a year's salary is divided by for one pay, or <see langword="null"/> for the usual
     /// number of the frequency.
     /// </summary>
@@ -74,6 +83,9 @@ public sealed class PayCalculationContext
 
     /// <summary>Gets or sets the most an hour of tips counts toward the minimum wage.</summary>
     public decimal? MaximumTipCredit { get; set; }
+
+    /// <summary>Gets or sets the pay that states count differently, of every day.</summary>
+    public IReadOnlyList<PayCodeStateRule> StateRules { get; set; } = [];
 
     /// <summary>Gets or sets what was paid and taken before, from final statements.</summary>
     public PayAccumulators Accumulators { get; set; } = new();
@@ -93,15 +105,38 @@ public sealed class PayCalculationContext
     /// <summary>Gets or sets the jurisdictions of the person's work site.</summary>
     public IList<string> WorkJurisdictions { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets the jurisdictions of the sites the hours of the pay were worked at, by the site team, for the sites that
+    /// have any.
+    /// </summary>
+    public IReadOnlyDictionary<string, IList<string>> SiteJurisdictions { get; set; } = new Dictionary<string, IList<string>>(StringComparer.Ordinal);
+
     /// <summary>Gets the currency of the amounts: the employer's.</summary>
     public string Currency
         => Employer?.Currency;
+
+    /// <summary>
+    /// Gets or sets the hours the salary paid for as a statement has them, to ask about its taxes again, or
+    /// <see langword="null"/> to work them out from the inputs and the person's contract.
+    /// </summary>
+    public IReadOnlyList<PaySiteHours> SalariedHours { get; set; }
+
+    /// <summary>
+    /// Gets or sets when overtime pay is qualified overtime compensation, or <see langword="null"/> when no federal income
+    /// tax rule of the pay date says.
+    /// </summary>
+    public QualifiedOvertimeRule QualifiedOvertime { get; set; }
 
     /// <summary>Gets the lines the steps added.</summary>
     public List<PayStatementLine> Lines { get; } = [];
 
     /// <summary>Gets the warnings the steps added.</summary>
     public List<string> Warnings { get; } = [];
+
+    /// <summary>
+    /// Gets what keeps the pay from being submitted, such as a tax that may be owed and was not calculated.
+    /// </summary>
+    public List<PayBlocker> Blockers { get; } = [];
 
     /// <summary>Gets the payments of net pay.</summary>
     public List<PayStatementPayment> Payments { get; } = [];
@@ -147,6 +182,7 @@ public sealed class PayCalculationContext
     {
         Lines.Clear();
         Warnings.Clear();
+        Blockers.Clear();
         Payments.Clear();
     }
 }
@@ -161,6 +197,9 @@ public sealed class PayGrossUp
 
     /// <summary>Gets or sets the net pay to reach for the whole statement.</summary>
     public decimal TargetNet { get; set; }
+
+    /// <summary>Gets or sets the hours the earning is for, or <see langword="null"/>.</summary>
+    public decimal? Hours { get; set; }
 
     /// <summary>Gets or sets the gross of the earning found; set by the calculator.</summary>
     public decimal Amount { get; set; }
@@ -203,6 +242,16 @@ public interface IPayCalculationStep
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task.</returns>
     Task ExecuteAsync(PayCalculationContext context, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adds the blockers of the step that can be known without working out the pay, such as a tax whose rule ended. A pay
+    /// run asks again just before it pays people.
+    /// </summary>
+    /// <param name="context">The calculation, with the lines of the pay when it was worked out.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    Task CheckAsync(PayCalculationContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
 }
 
 /// <summary>
@@ -231,6 +280,11 @@ public static class PayCalculationOrder
     /// <summary>Cuts deductions when net pay is too small.</summary>
     public const int NetCheck = 800;
 
+    /// <summary>
+    /// The taxes recorded for earlier pay, taken from the net pay that is left.
+    /// </summary>
+    public const int TaxAdjustments = 850;
+
     /// <summary>Retro pay: the difference earlier statements owe since a rate went up.</summary>
     public const int RetroPay = 110;
 
@@ -239,6 +293,9 @@ public static class PayCalculationOrder
 
     /// <summary>The overtime of earlier weeks re-priced by a bonus earned in them.</summary>
     public const int EarnedRegularRate = 210;
+
+    /// <summary>The part of overtime pay federal law requires, for the wage statement.</summary>
+    public const int QualifiedOvertime = 220;
 
     /// <summary>
     /// Employer contributions and reimbursements, after the deductions taken before tax and before the taxes, so the
@@ -313,6 +370,9 @@ public sealed class PayAccumulator
 
     /// <summary>Gets or sets the amount in the month of the pay date.</summary>
     public decimal Month { get; set; }
+
+    /// <summary>Gets or sets what a tax was worked out on in the month of the pay date.</summary>
+    public decimal MonthTaxableWages { get; set; }
 
     /// <summary>Gets or sets the amount in the quarter of the pay date.</summary>
     public decimal Quarter { get; set; }

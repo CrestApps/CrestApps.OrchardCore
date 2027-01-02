@@ -1,0 +1,53 @@
+@model EmployerUnitedStatesViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Form944Years">
+    <label asp-for="Form944Years" class="ocat-label">@T["Years filing Form 944"]</label>
+    <div class="ocat-end">
+        <input asp-for="Form944Years" class="form-control" maxlength="200" placeholder="2026, 2027" />
+        <span asp-validation-for="Form944Years" class="text-danger"></span>
+        <span class="hint">@T["Only years the Internal Revenue Service told the employer in writing to file Form 944 once a year, separated by commas. In every other year it files Form 941 each quarter."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="IndustryCode">
+    <label asp-for="IndustryCode" class="ocat-label">@T["Industry code (NAICS)"]</label>
+    <div class="ocat-end">
+        <input asp-for="IndustryCode" class="form-control" maxlength="6" inputmode="numeric" />
+        <span asp-validation-for="IndustryCode" class="text-danger"></span>
+        <span class="hint">@T["Six digits, from the notice of the state's unemployment agency. The quarterly wage file of Texas needs it."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="TexasCountyCode">
+    <label asp-for="TexasCountyCode" class="ocat-label">@T["Texas county code"]</label>
+    <div class="ocat-end">
+        <input asp-for="TexasCountyCode" class="form-control" maxlength="3" inputmode="numeric" placeholder="201" />
+        <span asp-validation-for="TexasCountyCode" class="text-danger"></span>
+        <span class="hint">@T["The three digits of the county most of the employer's Texas employees work in, such as 201 for Harris. Leave it empty without employees in Texas."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="TexasEmployeesOutsideCounty">
+    <label asp-for="TexasEmployeesOutsideCounty" class="ocat-label">@T["Texas employees outside that county"]</label>
+    <div class="ocat-end">
+        <input asp-for="TexasEmployeesOutsideCounty" class="form-control" type="number" min="0" step="1" />
+        <span asp-validation-for="TexasEmployeesOutsideCounty" class="text-danger"></span>
+        <span class="hint">@T["Empty means none."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="SsaSignaturePin">
+    <label asp-for="SsaSignaturePin" class="ocat-label">@T["Social Security signature PIN"]</label>
+    <div class="ocat-end">
+        <secret-input asp-for="SsaSignaturePin" secret-name="Payroll.SsaSignaturePin" />
+        <span asp-validation-for="SsaSignaturePin" class="text-danger"></span>
+        <span class="hint">@(Model.HasSsaSignaturePin ? T["A PIN is saved. It signs the employer's W-2 file."] : T["Only if the employer asked the Social Security Administration for an employer signature PIN. Without it, the administration then refuses the W-2 file."])</span>
+    </div>
+</div>
+@if (Model.HasSsaSignaturePin)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="RemoveSsaSignaturePin" type="checkbox" class="form-check-input" />
+                <label asp-for="RemoveSsaSignaturePin" class="form-check-label">@T["Remove the PIN"]</label>
+            </div>
+        </div>
+    </div>
+}

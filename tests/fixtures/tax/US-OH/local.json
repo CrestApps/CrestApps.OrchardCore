@@ -1,0 +1,227 @@
+{
+  "jurisdiction": "US-OH",
+  "status": "partial",
+  "gaps": [
+    "Rates that start on January 1, 2027 are not in the department's table on 2026-12-31; the open-ended rates are used for 2027.",
+    "The 20-day rule isn't applied by itself: the code on the certificate says which municipality the pay is withheld for.",
+    "Rates that start on January 1, 2027 are not in the department's table on 2026-12-31; the open-ended rates are used for 2027.",
+    "The 20-day rule isn't applied by itself: the code on the certificate says which municipality the pay is withheld for.",
+    "Residence credits, resident withholding and local exemptions differ by municipality and are not in the list",
+    "The Regional Income Tax Agency (www.ritaohio.com), which administers many of these taxes, is not allowed by the network settings",
+    "Box 20 name and code: not stated in these sections; section 718.03(H) only asks for the W-2 data in the reconciliation",
+    "The school district income tax is in US-OH/facts.json"
+  ],
+  "sources": [
+    {
+      "id": "us-oh-orc-718-011",
+      "agency": "Ohio Legislative Service Commission",
+      "title": "Ohio Revised Code section 718.011, occasional entrant exemption",
+      "edition": "House Bill 5, 130th General Assembly; last updated May 2, 2024",
+      "url": "https://codes.ohio.gov/ohio-revised-code/section-718.011",
+      "sha256": "666f4b3c7507a5cadfaa48a497107343816a2131b6d883e69a4a2acfd541044c",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2015-03-23",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-orc-718-03",
+      "agency": "Ohio Legislative Service Commission",
+      "title": "Ohio Revised Code section 718.03, withholding taxes from qualifying wages",
+      "edition": "Senate Bill 172, 131st General Assembly",
+      "url": "https://codes.ohio.gov/ohio-revised-code/section-718.03",
+      "sha256": "b016fea99b1bf9e087903a71d98fe87bc666006a11b579be287dae1933bd1b0d",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2016-09-14",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-orc-718-01",
+      "agency": "Ohio Legislative Service Commission",
+      "title": "Ohio Revised Code section 718.01, definitions",
+      "edition": "last updated July 16, 2025",
+      "url": "https://codes.ohio.gov/ohio-revised-code/section-718.01",
+      "sha256": "9e54868d1d505dba9dec3b27c6018774eb991f252e56cb6719e43aaa291707fd",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-orc-718-04",
+      "agency": "Ohio Legislative Service Commission",
+      "title": "Ohio Revised Code section 718.04, authority to levy, rate and credit",
+      "edition": "as published 2026-12-30",
+      "url": "https://codes.ohio.gov/ohio-revised-code/section-718.04",
+      "sha256": "8cd65137d225924fb34bd9d4303ac5e726bb7e410878f0a6145157f0fd116974",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-muni-rates",
+      "agency": "Ohio Department of Taxation",
+      "title": "Ohio municipal income tax rate database table",
+      "edition": "as downloaded 2026-12-31",
+      "url": "https://thefinder.tax.ohio.gov/?tab=fileDownloads",
+      "sha256": "0ca71c12cc32c034813dac3b9e166393603c36ffb41017baa41e0211276426df",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-jedd-rates",
+      "agency": "Ohio Department of Taxation",
+      "title": "Ohio JEDD/JEDZ income tax rate database table",
+      "edition": "as downloaded 2026-12-31",
+      "url": "https://thefinder.tax.ohio.gov/?tab=fileDownloads",
+      "sha256": "c8bb486ace2e7f0c16804d31f4ad40ed28bd7c104948507816928a4f02f89184",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-muni-fips",
+      "agency": "Ohio Department of Taxation",
+      "title": "Ohio municipal FIPS codes",
+      "edition": "as downloaded 2026-12-31",
+      "url": "https://thefinder.tax.ohio.gov/?tab=fileDownloads",
+      "sha256": "e7c6f83d7eaff12a6ec238565d303984b8fb3a6cfe083dcfaf8896e73af83d94",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "taxes": [
+    {
+      "code": "MUNI",
+      "place": "Every Ohio municipality with an income tax",
+      "jurisdiction": "US-OH-<MUNICIPALITY>",
+      "level": "City",
+      "name": "Ohio municipal income tax",
+      "payer": "employee",
+      "kind": "income",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-04-30",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-oh-muni-rates",
+            "page": 1,
+            "files": [
+              "2026/municipalities-january.csv"
+            ]
+          },
+          {
+            "effectiveFrom": "2026-05-01",
+            "effectiveTo": "2026-06-30",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-oh-muni-rates",
+            "page": 1,
+            "files": [
+              "2026/municipalities-may.csv"
+            ]
+          },
+          {
+            "effectiveFrom": "2026-07-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-oh-muni-rates",
+            "page": 1,
+            "files": [
+              "2026/municipalities-july.csv"
+            ]
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-oh-muni-rates",
+            "page": 1,
+            "files": [
+              "2027/municipalities-january.csv"
+            ],
+            "note": "The table's rates have no end date. None of them starts in 2027 yet, though 14 municipalities changed theirs on January 1, 2026: download the table again in January."
+          }
+        ]
+      },
+      "wages": "Qualifying wages: social security/Medicare wages (section 3121(a)) without the wage limit; MINUS section 125 amounts still in them; PLUS employee contributions to 401(k), 403(b) and 457 plans, so pre-tax retirement does not reduce it and section 125 does [us-oh-orc-718-01 p. 1, div. (R)]. Municipalities may have exempted nonqualified deferred compensation and stock options before 2016 [us-oh-orc-718-01 p. 1, div. (R)(1)(c)-(d)]",
+      "rules": [
+        "Withhold for the municipality where the work is done, at its rate; for the municipality of residence only at the request of the employee [us-oh-orc-718-03 p. 1, div. (A)]",
+        "One uniform rate for residents and nonresidents; above 1% only with a vote of the electors [us-oh-orc-718-04 p. 1, div. (C)]",
+        "Credit for residents for tax paid to another municipality: only if and as far as the municipality grants it [us-oh-orc-718-04 p. 1, div. (D)]",
+        "20-day rule: no withholding for a municipality where the employee worked on 20 or fewer days in the calendar year, unless the principal place of work is there, the work is at a presumed worksite (expected to last over 20 days), a resident asked for it, or the employee is a professional athlete, entertainer or public figure [us-oh-orc-718-011 p. 1, div. (B)(1)]",
+        "Condition: when the principal place of work is in a taxing municipality, the wages of those days are withheld for that municipality [us-oh-orc-718-011 p. 1, div. (C)]",
+        "From day 21: withhold for the days after the 20th; the employer may choose to withhold for the first 20 days as well [us-oh-orc-718-011 p. 1, div. (D)]",
+        "A day counts for the one municipality where most time was worked that day; travel, pick-up and delivery count as time at the principal place of work [us-oh-orc-718-011 p. 1, div. (B)(2)]",
+        "Principal place of work: the fixed location the employee reports to, else the worksite, else the place with most days in the year [us-oh-orc-718-011 p. 1, div. (A)(7)]",
+        "Small employer (total revenue under 500,000 in the preceding taxable year): all wages only for the municipality of its fixed location, whatever the days [us-oh-orc-718-011 p. 1, div. (E); us-oh-orc-718-01 p. 1, div. (TT)]",
+        "Petroleum refinery work: 12 days instead of 20, and then from the first day [us-oh-orc-718-011 p. 1, div. (G)]",
+        "Income of people under 18 is exempt [us-oh-orc-718-01 p. 1, div. (C)(15)]",
+        "Tips: withheld only as far as they are under the control of the employer (paid through the employer or by card) [us-oh-orc-718-03 p. 1, div. (J)]"
+      ],
+      "returns": {
+        "forms": "Return with every payment; yearly reconciliation listing the employees by the last day of February [us-oh-orc-718-03 p. 1, div. (C) and (H)]",
+        "payments": "Monthly, within 15 days after the month, when the withholding of the preceding year was over 2,399 or any month of the preceding quarter was over 200; otherwise quarterly by the last day of the month after the quarter; a municipality may require semi-monthly payment (third banking day after the 15th and after the month end) when the preceding year was over 11,999 or any month of it was over 1,000 [us-oh-orc-718-03 p. 1, div. (B)]"
+      },
+      "w2": null,
+      "rates": {
+        "2025": {
+          "file": "2025/municipal-rates.csv",
+          "rows": 813,
+          "source": "us-oh-municipal-rates-2025 (in US-OH/facts.json)",
+          "asOf": "2025-03-07"
+        }
+      },
+      "outsideCode": "00000"
+    }
+  ]
+}

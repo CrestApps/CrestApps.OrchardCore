@@ -65,7 +65,7 @@ public sealed class GarnishmentsTests
 
         var context = Context(orders);
 
-        await new GarnishmentsPayCalculationStep(new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<GarnishmentsPayCalculationStep>()).ExecuteAsync(context, TestContext.Current.CancellationToken);
+        await new GarnishmentsPayCalculationStep(ShippedGarnishmentLimits.Manager(), new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<GarnishmentsPayCalculationStep>()).ExecuteAsync(context, TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, context.Lines.Where(line => line.GarnishmentOrderId is not null).Select(line => line.Amount));
     }
@@ -76,7 +76,7 @@ public sealed class GarnishmentsTests
         // 500 of disposable earnings: 25% would be 125, but only 500 - 435 = 65 is above the pay left.
         var context = Context([Order(GarnishmentType.Creditor, amount: 200)], gross: 600);
 
-        await new GarnishmentsPayCalculationStep(new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<GarnishmentsPayCalculationStep>()).ExecuteAsync(context, TestContext.Current.CancellationToken);
+        await new GarnishmentsPayCalculationStep(ShippedGarnishmentLimits.Manager(), new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<GarnishmentsPayCalculationStep>()).ExecuteAsync(context, TestContext.Current.CancellationToken);
 
         Assert.Equal(65m, Assert.Single(context.Lines, line => line.GarnishmentOrderId is not null).Amount);
         Assert.Contains(context.Warnings, warning => warning.Contains("limited to 65.00", StringComparison.Ordinal));
@@ -223,7 +223,7 @@ public sealed class GarnishmentsTests
         // The kind's defaults fill what an order leaves empty.
         var order = new GarnishmentOrder { Type = GarnishmentType.Creditor };
 
-        GarnishmentOrderHandler.Defaults(order);
+        GarnishmentOrderHandler.Defaults(order, ShippedGarnishmentLimits.For(order));
 
         Assert.Equal((60, 25m, 217.50m), (order.Priority, order.LimitPercent.Value, order.ProtectedWeeklyAmount.Value));
     }
@@ -412,7 +412,7 @@ public sealed class GarnishmentsTests
             StartDate = new DateOnly(2026, 1, 1),
         };
 
-        GarnishmentOrderHandler.Defaults(order);
+        GarnishmentOrderHandler.Defaults(order, ShippedGarnishmentLimits.For(order));
 
         return order;
     }

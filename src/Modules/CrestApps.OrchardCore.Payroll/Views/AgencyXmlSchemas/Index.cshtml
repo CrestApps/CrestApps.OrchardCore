@@ -1,0 +1,31 @@
+@model AgencyXmlSchemasViewModel
+@using CrestApps.OrchardCore.Payroll.Core.Canada
+
+<zone Name="Title">
+    <breadcrumb name="PayrollAgencyXmlSchemas" title="@T["File schemas"]" />
+</zone>
+
+<p class="hint">@T["Service Canada and the CRA publish the schema of the files they take. Download the .xsd files from them and add them here: a file that doesn't follow its schema is then refused, with what is wrong. Without them, files are made but not checked."]</p>
+
+<form method="post" enctype="multipart/form-data">
+    <div class="ocat-wrapper">
+        <label asp-for="RoeFiles" class="ocat-label">@T["Records of employment"]</label>
+        <div class="ocat-end">
+            <input asp-for="RoeFiles" type="file" accept=".xsd" multiple class="form-control" />
+            <span class="hint">@T["The payroll extract schema for ROE Web, {0}.", RoeXml.SchemaName]</span>
+            <partial name="_AgencyXmlSchemaNames" model="(Model.RoeNames, AgencyXmlSchemaKinds.RecordOfEmployment)" />
+        </div>
+    </div>
+    <div class="ocat-wrapper">
+        <label asp-for="T4Files" class="ocat-label">@T["T4 slips and summary"]</label>
+        <div class="ocat-end">
+            <input asp-for="T4Files" type="file" accept=".xsd" multiple class="form-control" />
+            <span class="hint">@T["Every .xsd file of the CRA's T4 schema for the year, together."]</span>
+            <partial name="_AgencyXmlSchemaNames" model="(Model.T4Names, AgencyXmlSchemaKinds.T4)" />
+        </div>
+    </div>
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+    </div>
+</form>

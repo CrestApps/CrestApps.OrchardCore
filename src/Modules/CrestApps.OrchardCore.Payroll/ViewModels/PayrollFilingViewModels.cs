@@ -38,6 +38,18 @@ public class PayrollLiabilitiesViewModel
 
     [BindNever]
     public AdminListContext DepositList { get; set; }
+
+    /// <summary>
+    /// Gets or sets the periods with an amount left, to record a deposit for.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> OpenPeriods { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the deposit schedules the employer's earlier taxes come to.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<TaxLookbackSuggestion> Suggestions { get; set; } = [];
 }
 
 /// <summary>
@@ -46,6 +58,13 @@ public class PayrollLiabilitiesViewModel
 public class TaxDepositViewModel
 {
     public string EmployerId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the key of the period the deposit is for, or nothing when the period is typed.
+    /// </summary>
+    public string Period { get; set; }
+
+    public int Year { get; set; }
 
     public string Jurisdiction { get; set; }
 
@@ -93,6 +112,11 @@ public class PayrollFilingsIndexViewModel
 /// </summary>
 public class PayrollFilingDetailsViewModel
 {
+    /// <summary>
+    /// Gets or sets a value indicating whether the site files documents electronically, so the page shows the e-filing card.
+    /// </summary>
+    public bool EFiling { get; set; }
+
     [BindNever]
     public PayrollFiling Filing { get; set; }
 
@@ -113,6 +137,37 @@ public class PayrollFilingDetailsViewModel
     /// </summary>
     [BindNever]
     public IReadOnlyDictionary<string, string> BoxLabels { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Gets or sets the boxes of the filing that count people or statements, shown as whole numbers.
+    /// </summary>
+    [BindNever]
+    public IReadOnlySet<string> CountBoxes { get; set; } = new HashSet<string>();
+
+    /// <summary>
+    /// Gets or sets how the form is filed, or <see langword="null"/>.
+    /// </summary>
+    [BindNever]
+    public string FilingInstructions { get; set; }
+
+    /// <summary>
+    /// Gets or sets the agency's page for the form, or <see langword="null"/>.
+    /// </summary>
+    [BindNever]
+    public string FilingUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets the boxes a person can type on the draft, by "person:" or "filing:" and their number.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> TypedBoxes { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the people of the filing, for a typed amount: their profile and, for a statement per jurisdiction, its
+    /// jurisdiction.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> TypedPeople { get; set; } = [];
 }
 
 /// <summary>
@@ -187,6 +242,8 @@ public class PayrollJournalSettingsViewModel
 /// </summary>
 public class PayrollFilingRowViewModel
 {
+    public string FormName { get; set; }
+
     public PayrollFiling Filing { get; set; }
 
     public string EmployerName { get; set; }

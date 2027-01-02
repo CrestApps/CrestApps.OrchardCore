@@ -1,0 +1,372 @@
+{
+  "jurisdiction": "US-ME",
+  "status": "complete",
+  "gaps": [
+    "Form W-4ME itself was not read; its boxes are as the booklets describe them."
+  ],
+  "sources": [
+    {
+      "id": "us-me-withholding-2026-12-2025",
+      "agency": "Maine Revenue Services",
+      "title": "Withholding Tables for Individual Income Tax, 2026",
+      "edition": "Revised December 2025",
+      "url": "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_wh_tab_instr.pdf",
+      "sha256": "8b481a6e8eb732d55212632fa58a1159d656e1289b844183d33f0d1b9a71afb3",
+      "fetched": "2026-12-31",
+      "pages": 18,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-08-16"
+    },
+    {
+      "id": "us-me-withholding-2026-08",
+      "agency": "Maine Revenue Services",
+      "title": "Withholding Tables for Individual Income Tax, 2026, revised",
+      "edition": "Revised August 2026",
+      "url": "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_wh_tab_instr_August2026.pdf",
+      "sha256": "dbb7a2e2981ca9a9af9eee55647742663f51b9439688870dfcaeb63d5b6e5bdb",
+      "fetched": "2026-12-31",
+      "pages": 18,
+      "effectiveFrom": "2026-08-17",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-me-tax-alert-36-10",
+      "agency": "Maine Revenue Services",
+      "title": "Maine Tax Alert, Volume 36, Issue 10",
+      "edition": "August 2026",
+      "url": "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/ta_august2026_vol36_iss10.pdf",
+      "sha256": "27581093f2e0434f9bd35458579056bc37f705f65692385aa1d71f82916bcc8d",
+      "fetched": "2026-12-31",
+      "pages": 4,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-me-withholding-2027",
+      "agency": "Maine Revenue Services",
+      "title": "Withholding Tables for Individual Income Tax, 2027",
+      "edition": "Revised October 2026",
+      "url": "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/27_wh_tab_instr.pdf",
+      "sha256": "34519db75d30fe542014e14770df76510cdce47d3d4b8d5c77bc88d0f9a7df4f",
+      "fetched": "2026-12-31",
+      "pages": 18,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-me-withholding-2026-12-2025",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-08-16",
+      "steps": [
+        "Wages x pay periods (260 for daily) = annual wages [p. 6]",
+        "Less the allowances x the amount of one, and the standard deduction, which ends step by step above a limit [p. 6]",
+        "The rate schedule of the status [p. 6]",
+        "/ pay periods, to the nearest dollar [p. 6]"
+      ],
+      "statuses": [
+        "single",
+        "married"
+      ],
+      "figures": {
+        "allowance": {
+          "value": 5300,
+          "page": 6
+        },
+        "standardDeduction": {
+          "value": {
+            "single": {
+              "maximum": 12450,
+              "phaseOutOver": 102250,
+              "zeroFrom": 177250
+            },
+            "married": {
+              "maximum": 27750,
+              "phaseOutOver": 204550,
+              "zeroFrom": 354550
+            }
+          },
+          "page": 6
+        },
+        "supplementalRate": {
+          "value": 0.05,
+          "page": 4
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0.058,
+            "base": 0
+          },
+          {
+            "over": 27400,
+            "rate": 0.0675,
+            "base": 1589
+          },
+          {
+            "over": 64850,
+            "rate": 0.0715,
+            "base": 4117
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0.058,
+            "base": 0
+          },
+          {
+            "over": 54850,
+            "rate": 0.0675,
+            "base": 3181
+          },
+          {
+            "over": 129750,
+            "rate": 0.0715,
+            "base": 8237
+          }
+        ],
+        "_page": 6
+      },
+      "noCertificate": "Single with no allowances [p. 5]",
+      "supplemental": "5% when paid separately [p. 4]; else added to the regular pay",
+      "rounding": "Nearest dollar [p. 6]",
+      "extraNotes": [
+        "The printed base amounts of the brackets are whole dollars, as published."
+      ]
+    },
+    {
+      "source": "us-me-withholding-2026-08",
+      "effectiveFrom": "2026-08-17",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Wages x pay periods (260 for daily) = annual wages [p. 6]",
+        "Less the allowances x the amount of one, and the standard deduction, which ends step by step above a limit [p. 6]",
+        "The rate schedule of the status [p. 6]",
+        "/ pay periods, to the nearest dollar [p. 6]"
+      ],
+      "statuses": [
+        "single",
+        "married"
+      ],
+      "figures": {
+        "allowance": {
+          "value": 5300,
+          "page": 6
+        },
+        "standardDeduction": {
+          "value": {
+            "single": {
+              "maximum": 12850,
+              "phaseOutOver": 102250,
+              "zeroFrom": 177250
+            },
+            "married": {
+              "maximum": 28550,
+              "phaseOutOver": 204550,
+              "zeroFrom": 354550
+            }
+          },
+          "page": 6
+        },
+        "supplementalRate": {
+          "value": 0.05,
+          "page": 4
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0.058,
+            "base": 0
+          },
+          {
+            "over": 27400,
+            "rate": 0.0675,
+            "base": 1589
+          },
+          {
+            "over": 64850,
+            "rate": 0.0715,
+            "base": 4117
+          },
+          {
+            "over": 1000000,
+            "rate": 0.0915,
+            "base": 70980.225
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0.058,
+            "base": 0
+          },
+          {
+            "over": 54850,
+            "rate": 0.0675,
+            "base": 3181
+          },
+          {
+            "over": 129750,
+            "rate": 0.0715,
+            "base": 8237
+          },
+          {
+            "over": 1500000,
+            "rate": 0.0915,
+            "base": 106209.875
+          }
+        ],
+        "_page": 6
+      },
+      "noCertificate": "Single with no allowances [p. 5]",
+      "supplemental": "5% when paid separately [p. 4]; else added to the regular pay",
+      "rounding": "Nearest dollar [p. 6]",
+      "extraNotes": [
+        "The printed base amounts of the brackets are whole dollars, as published.",
+        "The top row is the 2% surcharge of note (1): 7.15% + 2%; its base amount is worked out from the row before it.",
+        "Maine Tax Alert vol. 36 no. 10 (PDF of August 17, 2026) says the revised tables are effective immediately; the rule starts that day.",
+        "Pages 9-18 still print the tables of the first edition, made with the older deduction. The percentage method and its examples have the new one, and it is what ships."
+      ]
+    },
+    {
+      "source": "us-me-withholding-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "steps": [
+        "Wages x pay periods (260 for daily) = annual wages [p. 6]",
+        "Less the allowances x the amount of one, and the standard deduction, which ends step by step above a limit [p. 6]",
+        "The rate schedule of the status [p. 6]",
+        "/ pay periods, to the nearest dollar [p. 6]"
+      ],
+      "statuses": [
+        "single",
+        "married"
+      ],
+      "figures": {
+        "allowance": {
+          "value": 5450,
+          "page": 6
+        },
+        "standardDeduction": {
+          "value": {
+            "single": {
+              "maximum": 13750,
+              "phaseOutOver": 105400,
+              "zeroFrom": 180400
+            },
+            "married": {
+              "maximum": 30350,
+              "phaseOutOver": 210850,
+              "zeroFrom": 360850
+            }
+          },
+          "page": 6
+        },
+        "supplementalRate": {
+          "value": 0.05,
+          "page": 4
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0.058,
+            "base": 0
+          },
+          {
+            "over": 28250,
+            "rate": 0.0675,
+            "base": 1639
+          },
+          {
+            "over": 66850,
+            "rate": 0.0715,
+            "base": 4245
+          },
+          {
+            "over": 1030400,
+            "rate": 0.0915,
+            "base": 73138.825
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0.058,
+            "base": 0
+          },
+          {
+            "over": 56500,
+            "rate": 0.0675,
+            "base": 3277
+          },
+          {
+            "over": 133750,
+            "rate": 0.0715,
+            "base": 8491
+          },
+          {
+            "over": 1545600,
+            "rate": 0.0915,
+            "base": 109438.275
+          }
+        ],
+        "_page": 6
+      },
+      "noCertificate": "Single with no allowances [p. 5]",
+      "supplemental": "5% when paid separately [p. 4]; else added to the regular pay",
+      "rounding": "Nearest dollar [p. 6]",
+      "extraNotes": [
+        "The printed base amounts of the brackets are whole dollars, as published.",
+        "The top row is the 2% surcharge of note (1): 7.15% + 2%; its base amount is worked out from the row before it."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "W-4ME",
+    "edition": null,
+    "source": "us-me-withholding-2027",
+    "fields": [
+      {
+        "name": "FilingStatus",
+        "label": "Box 3: Single or Head of Household; Married; Married, but withholding at higher single rate",
+        "kind": "choice"
+      },
+      {
+        "name": "Allowances",
+        "label": "Number of allowances",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional amount withheld from each pay",
+        "kind": "amount"
+      }
+    ],
+    "exemptRule": "A copy goes to Maine Revenue Services when someone with an address outside Maine claims exemption and is expected to earn $5,000 or more [p. 5]"
+  },
+  "residency": {
+    "nonresidents": "Withhold when someone works in Maine for more than 12 days and earns more than $3,000 in the year [p. 4]",
+    "reciprocity": [],
+    "residentCredit": "Not stated",
+    "convenience": null
+  },
+  "pretax": "Payments subject to federal withholding, and not excluded from tax by Maine [p. 4]. Deductions of federal Form W-4 step 4(b) don't lower it [p. 1]",
+  "returns": null,
+  "check": {
+    "cells": 22000,
+    "matched": 21928,
+    "examples": 9,
+    "matchedExamples": 9,
+    "differences": [
+      "72 amounts sit on a half dollar and are a dollar away: the printed base amounts of the brackets are rounded."
+    ]
+  }
+}
