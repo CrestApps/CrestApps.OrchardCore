@@ -1,0 +1,83 @@
+@model ConsentGrantEditViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Kind">
+    <label asp-for="Kind" class="ocat-label">@T["Kind of consent"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Kind" asp-items="Model.KindOptions" class="form-select" data-consent-kind></select>
+        <span asp-validation-for="Kind" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Basis" data-consent-implied>
+    <label asp-for="Basis" class="ocat-label">@T["Follows from"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Basis" asp-items="Model.BasisOptions" class="form-select"></select>
+        <span asp-validation-for="Basis" class="text-danger"></span>
+        <span class="hint">@T["Nobody said it, and it always ends. Many places accept it for a call by a person, and not for automated calls or texts."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Method" data-consent-given>
+    <label asp-for="Method" class="ocat-label ocat-label-required">@T["How it was given"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Method" asp-items="Model.MethodOptions" class="form-select">
+            <option value="">@T["Choose"]</option>
+        </select>
+        <span asp-validation-for="Method" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Wording" data-consent-given>
+    <label asp-for="Wording" class="ocat-label ocat-label-required">@T["Exact wording"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Wording" class="form-control" rows="5" maxlength="8000"></textarea>
+        <span asp-validation-for="Wording" class="text-danger"></span>
+        <span class="hint">@T["Copy the text the person saw or heard, word for word. It is the proof, and it can't be changed after you record it."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" role="group" aria-labelledby="consent-technologies-label" data-consent-given>
+    <span class="ocat-label" id="consent-technologies-label">@T["The wording names"]</span>
+    <div class="ocat-end">
+        @for (var i = 0; i < Model.TechnologyOptions.Count; i++)
+        {
+            var option = Model.TechnologyOptions[i];
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.Technologies)" id="consent-technology-@i" value="@option.Value" checked="@Model.Technologies.Contains(option.Value, StringComparer.OrdinalIgnoreCase)" />
+                <label class="form-check-label" for="consent-technology-@i">@option.Text</label>
+            </div>
+        }
+        <span class="hint">@T["Check only what the wording says in words. Without it, automated calls, automated texts and an AI voice stay refused where the law asks for it."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Form">
+    <label asp-for="Form" class="ocat-label">@T["Where"]</label>
+    <div class="ocat-end">
+        <input asp-for="Form" class="form-control" maxlength="500" autocomplete="off" />
+        <span asp-validation-for="Form" class="text-danger"></span>
+        <span class="hint">@T["Optional. The page, the form or the event where the person agreed."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="EvidenceLocation">
+    <label asp-for="EvidenceLocation" class="ocat-label">@T["Proof kept at"]</label>
+    <div class="ocat-end">
+        <input asp-for="EvidenceLocation" class="form-control" maxlength="500" autocomplete="off" />
+        <span asp-validation-for="EvidenceLocation" class="text-danger"></span>
+        <span class="hint">@T["Optional. Where the signed form, the recording or the message can be found."]</span>
+    </div>
+</div>
+
+<script at="Foot">
+    (() => {
+        const kind = document.querySelector('[data-consent-kind]');
+        const show = () => {
+            const implied = kind.value === 'Implied';
+            document.querySelectorAll('[data-consent-implied]').forEach(row => row.hidden = !implied);
+            document.querySelectorAll('[data-consent-given]').forEach(row => row.hidden = implied);
+        };
+        kind.addEventListener('change', show);
+        show();
+    })();
+</script>

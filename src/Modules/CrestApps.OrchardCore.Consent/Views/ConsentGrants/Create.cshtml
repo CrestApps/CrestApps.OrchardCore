@@ -1,0 +1,25 @@
+@model ConsentGrantEditViewModel
+
+<zone Name="Title">
+    <breadcrumb name="ConsentGrantsCreate" title="@T["Record a consent"]">
+        <breadcrumb-item id="ConsentGrantsIndex" action="Index" controller="ConsentGrants" area="@ConsentConstants.Features.Consent" permission="@ConsentPermissions.ViewConsentGrants.Name">@T["Consents"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Create" method="post" class="no-multisubmit">
+    @Html.ValidationSummary(true, string.Empty, new { @class = "alert alert-danger" })
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button type="submit" class="btn btn-primary">@T["Record consent"]</button>
+        @if (Model.ReturnUrl is null)
+        {
+            <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+        }
+        else
+        {
+            <a class="btn btn-secondary cancel" role="button" href="@Model.ReturnUrl">@T["Cancel"]</a>
+        }
+    </div>
+</form>

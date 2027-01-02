@@ -1,0 +1,47 @@
+@model ConsentGrantEditViewModel
+
+<input type="hidden" asp-for="ContactKind" />
+<input type="hidden" asp-for="ContactId" />
+<input type="hidden" asp-for="ReturnUrl" />
+
+<div class="ocat-wrapper" asp-validation-class-for="Address">
+    <label asp-for="Address" class="ocat-label ocat-label-required">@T["Phone number or e-mail address"]</label>
+    <div class="ocat-end">
+        <input asp-for="Address" class="form-control" maxlength="255" autocomplete="off" placeholder="+17025550123" required />
+        <span asp-validation-for="Address" class="text-danger"></span>
+        <span class="hint">@T["Enter a phone number with its country code. The consent counts for this number only, not for the person's other numbers."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Channel">
+    <label asp-for="Channel" class="ocat-label">@T["For"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Channel" asp-items="Model.ChannelOptions" class="form-select"></select>
+        <span asp-validation-for="Channel" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" role="group" aria-labelledby="consent-purposes-label" asp-validation-class-for="Purposes">
+    <span class="ocat-label ocat-label-required" id="consent-purposes-label">@T["Purposes"]</span>
+    <div class="ocat-end">
+        @for (var i = 0; i < Model.PurposeOptions.Count; i++)
+        {
+            var option = Model.PurposeOptions[i];
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.Purposes)" id="consent-purpose-@i" value="@option.Value" checked="@Model.Purposes.Contains(option.Value, StringComparer.OrdinalIgnoreCase)" />
+                <label class="form-check-label" for="consent-purpose-@i">@option.Text</label>
+            </div>
+        }
+        <span asp-validation-for="Purposes" class="text-danger"></span>
+        <span class="hint">@T["Choose only what the wording names. A consent to marketing also covers information about what the person bought."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Seller">
+    <label asp-for="Seller" class="ocat-label">@T["Seller"]</label>
+    <div class="ocat-end">
+        <input asp-for="Seller" class="form-control" maxlength="255" autocomplete="off" />
+        <span asp-validation-for="Seller" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty when the person agreed to hear from this site. Name the company when they agreed to hear from a client you call for: it then counts for that company's campaigns only."]</span>
+    </div>
+</div>

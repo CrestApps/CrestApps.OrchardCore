@@ -19,5 +19,10 @@ public static class ConsentConstants
         /// The e-mail preferences page, unsubscribe links and address opt-outs.
         /// </summary>
         public const string Consent = "CrestApps.OrchardCore.Consent";
+
+        /// <summary>
+        /// The consents people gave for calls, texts and e-mails, with their wording and evidence.
+        /// </summary>
+        public const string Grants = "CrestApps.OrchardCore.Consent.Grants";
     }
 }

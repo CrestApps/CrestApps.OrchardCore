@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Consent
+@using CrestApps.OrchardCore.Omnichannel.Core.Services
+@using OrchardCore.ContentManagement
+@model ShapeViewModel<ContentItem>
+@inject IContactMethodsAccessor ContactMethods
+
+@{
+    var methods = ContactMethods.Get(Model.Value);
+    var addresses = methods.PhoneNumbers.Select(number => number.PhoneNumber).Concat(methods.EmailAddresses.Select(email => email.Email)).ToArray();
+}
+
+@await Component.InvokeAsync("ConsentGrants", new { addresses, contactKind = ConsentContactKinds.Contact, contactId = Model.Value.ContentItemId })

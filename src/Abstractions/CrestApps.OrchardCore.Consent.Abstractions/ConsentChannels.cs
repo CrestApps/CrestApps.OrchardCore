@@ -20,4 +20,9 @@ public static class ConsentChannels
     /// E-mail.
     /// </summary>
     public const string Email = "Email";
+
+    /// <summary>
+    /// Gets every channel.
+    /// </summary>
+    public static IReadOnlyList<string> All { get; } = [Phone, Sms, Email];
 }

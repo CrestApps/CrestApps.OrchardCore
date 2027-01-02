@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Consent.Core;
 using CrestApps.OrchardCore.Consent.Core.Models;
 using CrestApps.OrchardCore.Consent.Core.Services;
+using CrestApps.OrchardCore.Consent.Grants;
 using CrestApps.OrchardCore.Consent.Unsubscribe;
 using CrestApps.OrchardCore.Core;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -53,6 +54,37 @@ public static class ConsentServiceCollectionExtensions
 
         services.TryAddScoped<IConsentAddressOptOutStore, ConsentAddressOptOutStore>();
         services.AddConsentSource<AddressOptOutConsentSource>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the <see cref="IConsentGrantService"/>, which keeps the consents people gave. The host registers the index
+    /// provider and the migration of <see cref="ConsentGrant"/>.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddConsentGrants(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddConsent();
+        services.AddTenantRemoteAddressProtector();
+        services.TryAddScoped<IConsentGrantService, DefaultConsentGrantService>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds a source of how long an implied consent lasts, once.
+    /// </summary>
+    /// <typeparam name="TSource">The source.</typeparam>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddConsentTermSource<TSource>(this IServiceCollection services)
+        where TSource : class, IConsentTermSource
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IConsentTermSource, TSource>());
 
         return services;
     }

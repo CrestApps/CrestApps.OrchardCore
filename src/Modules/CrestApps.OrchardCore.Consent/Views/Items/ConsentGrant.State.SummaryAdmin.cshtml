@@ -1,0 +1,6 @@
+@model ShapeViewModel<ConsentGrant>
+@inject ConsentGrantDescriptions Descriptions
+@inject OrchardCore.Modules.IClock Clock
+
+@await DisplayAsync(await New.ConsentGrantStateBadge(State: Model.Value.GetState(Clock.UtcNow)))
+<span class="badge ta-badge fw-normal" title="@T["Kind of consent"]"><i class="fa-solid fa-handshake" aria-hidden="true"></i> @Descriptions.DescribeKind(Model.Value.Kind)</span>

@@ -1,0 +1,18 @@
+@model ConsentGrantEditViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Given">
+    <label asp-for="Given" class="ocat-label ocat-label-required">@T["Given"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Given" type="datetime-local" class="form-control" required />
+        <span asp-validation-for="Given" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Ends">
+    <label asp-for="Ends" class="ocat-label">@T["Ends"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Ends" type="datetime-local" class="form-control" />
+        <span asp-validation-for="Ends" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty when the wording names no end. An implied consent then takes the end the law of the person's place gives it."]</span>
+    </div>
+</div>

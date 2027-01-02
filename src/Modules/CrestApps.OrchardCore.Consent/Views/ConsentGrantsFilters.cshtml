@@ -1,0 +1,18 @@
+@model ConsentGrantsFiltersViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="btn-group filter">
+    <select name="Options.Channel" asp-items="Model.Channels" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Filter by channel"]" data-dropdown-align-right="auto" data-consent-grants-filter aria-label="@T["Channel"]"></select>
+</div>
+
+<div class="btn-group filter">
+    <select name="Options.State" asp-items="Model.States" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Filter by state"]" data-dropdown-align-right="auto" data-consent-grants-filter aria-label="@T["State"]"></select>
+</div>
+
+<script at="Foot">
+    document.querySelectorAll('[data-consent-grants-filter]').forEach(select => {
+        select.addEventListener('change', () => document.getElementById('submitFilter').click());
+    });
+</script>

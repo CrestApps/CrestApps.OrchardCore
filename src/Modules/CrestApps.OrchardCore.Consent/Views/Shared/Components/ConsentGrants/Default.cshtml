@@ -1,0 +1,46 @@
+@model ConsentGrantsCardViewModel
+@inject ConsentGrantDescriptions Descriptions
+
+<div class="card mb-3" data-consent-card>
+    <div class="card-header d-flex align-items-center flex-wrap gap-2">
+        <span class="me-auto">@T["Consents"]</span>
+        @if (Model.CanManage)
+        {
+            <a class="btn btn-sm btn-secondary"
+               asp-area="@ConsentConstants.Features.Consent" asp-controller="ConsentGrants" asp-action="Create"
+               asp-route-address="@Model.Address" asp-route-contactKind="@Model.ContactKind" asp-route-contactId="@Model.ContactId" asp-route-returnUrl="@Model.ReturnUrl">@T["Record consent"]</a>
+        }
+    </div>
+    @if (Model.Grants.Count == 0)
+    {
+        <div class="card-body">
+            <p class="text-body-secondary mb-0">@T["No consent is on record for this person's numbers and addresses."]</p>
+        </div>
+    }
+    else
+    {
+        <ul class="list-group list-group-flush">
+            @foreach (var (grant, state) in Model.Grants)
+            {
+                <li class="list-group-item" data-consent="@grant.ItemId">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <a class="text-break" asp-area="@ConsentConstants.Features.Consent" asp-controller="ConsentGrants" asp-action="Details" asp-route-id="@grant.ItemId" asp-route-returnUrl="@Model.ReturnUrl">@Descriptions.DescribeChannel(grant.Channel): @string.Join(", ", grant.Purposes.Select(Descriptions.DescribePurpose))</a>
+                        @await DisplayAsync(await New.ConsentGrantStateBadge(State: state))
+                    </div>
+                    <div class="small text-body-secondary text-break">
+                        @Descriptions.DescribeAddress(grant) · @Descriptions.DescribeKind(grant.Kind) ·
+                        @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(grant.GivenUtc, DateTimeKind.Utc), Format: "d"))
+                        @if (grant.EndsUtc is { } ends)
+                        {
+                            <span>– @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(ends, DateTimeKind.Utc), Format: "d"))</span>
+                        }
+                        @if (!string.IsNullOrEmpty(grant.Seller))
+                        {
+                            <span>· @T["To {0}", grant.Seller]</span>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>

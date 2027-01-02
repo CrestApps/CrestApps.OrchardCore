@@ -1,0 +1,10 @@
+@{
+    var state = (ConsentGrantState)Model.State;
+    var (tone, icon, text) = state switch
+    {
+        ConsentGrantState.Active => ("success", "fa-circle-check", T["In force"]),
+        ConsentGrantState.Ended => ("secondary", "fa-clock", T["Ended"]),
+        _ => ("danger", "fa-ban", T["Withdrawn"]),
+    };
+}
+<span class="badge text-bg-@tone fw-normal" data-consent-state="@state"><i class="fa-solid @icon" aria-hidden="true"></i> @text</span>

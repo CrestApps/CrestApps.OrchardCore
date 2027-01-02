@@ -1,0 +1,4 @@
+@model ShapeViewModel<ConsentGrant>
+@inject ConsentGrantDescriptions Descriptions
+
+<a asp-action="Details" asp-controller="ConsentGrants" asp-route-area="@ConsentConstants.Features.Consent" asp-route-id="@Model.Value.ItemId" class="text-break">@Descriptions.DescribeAddress(Model.Value)</a>

@@ -1,0 +1,17 @@
+@model ShapeViewModel<ConsentGrant>
+@inject ConsentGrantDescriptions Descriptions
+
+@{
+    var grant = Model.Value;
+}
+<div class="admin-list-secondary text-break">
+    @Descriptions.DescribeChannel(grant.Channel): @string.Join(", ", grant.Purposes.Select(Descriptions.DescribePurpose))
+    @if (grant.Technologies.Length > 0)
+    {
+        <span>· @string.Join(", ", grant.Technologies.Select(Descriptions.DescribeTechnology))</span>
+    }
+    @if (!string.IsNullOrEmpty(grant.Seller))
+    {
+        <span>· @T["To {0}", grant.Seller]</span>
+    }
+</div>

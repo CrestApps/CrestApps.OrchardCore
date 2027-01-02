@@ -1,0 +1,161 @@
+@model ConsentGrantDetailsViewModel
+@inject ConsentGrantDescriptions Descriptions
+
+@{
+    var grant = Model.Grant;
+}
+
+<zone Name="Title">
+    <breadcrumb name="ConsentGrantsDetails" title="@T["Consent of {0}", Descriptions.DescribeAddress(grant)]">
+        <breadcrumb-item id="ConsentGrantsIndex" action="Index" controller="ConsentGrants" area="@ConsentConstants.Features.Consent" permission="@ConsentPermissions.ViewConsentGrants.Name">@T["Consents"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (!Model.IsIntact)
+{
+    <div class="alert alert-danger" role="alert" data-consent-changed>
+        <strong>@T["The wording of this consent was changed."]</strong>
+        @T["It no longer matches what was recorded, so no call or text relies on it. Withdraw it and ask the person again."]
+    </div>
+}
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["State"]</span>
+    <div class="ocat-end">
+        @await DisplayAsync(await New.ConsentGrantStateBadge(State: Model.State))
+        @if (grant.RevokedUtc is { } revoked)
+        {
+            <div class="mt-1">
+                @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(revoked, DateTimeKind.Utc), Format: "g"))
+                @if (!string.IsNullOrEmpty(Model.RevokedByName))
+                {
+                    <span class="text-break">@T["by {0}", Model.RevokedByName]</span>
+                }
+            </div>
+            @if (!string.IsNullOrEmpty(grant.RevocationReason))
+            {
+                <div class="text-break">@T["Reason: {0}", grant.RevocationReason]</div>
+            }
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Agreed to"]</span>
+    <div class="ocat-end text-break">
+        <div>@Descriptions.DescribeChannel(grant.Channel): @string.Join(", ", grant.Purposes.Select(Descriptions.DescribePurpose))</div>
+        @if (grant.Technologies.Length > 0)
+        {
+            <div>@T["The wording names: {0}", string.Join(", ", grant.Technologies.Select(Descriptions.DescribeTechnology))]</div>
+        }
+        else if (grant.Kind != ConsentGrantKind.Implied)
+        {
+            <div class="text-body-secondary">@T["The wording names no technology, so it doesn't cover automated calls or texts, or an AI voice, where the law asks for that."]</div>
+        }
+        <div>@(string.IsNullOrEmpty(grant.Seller) ? T["Given to this site"] : T["Given to {0} only", grant.Seller])</div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Kind"]</span>
+    <div class="ocat-end text-break">
+        @Descriptions.DescribeKind(grant.Kind)
+        @if (!string.IsNullOrEmpty(grant.Basis))
+        {
+            <span class="text-body-secondary">· @Descriptions.DescribeBasis(grant.Basis)</span>
+        }
+        else
+        {
+            <span class="text-body-secondary">· @Descriptions.DescribeMethod(grant.Method)</span>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Given"]</span>
+    <div class="ocat-end">
+        @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(grant.GivenUtc, DateTimeKind.Utc), Format: "f"))
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Ends"]</span>
+    <div class="ocat-end">
+        @if (grant.EndsUtc is { } ends)
+        {
+            @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(ends, DateTimeKind.Utc), Format: "f"))
+        }
+        else
+        {
+            @T["When the person withdraws it"]
+        }
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(grant.Evidence?.Text))
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Wording"]</span>
+        <div class="ocat-end">
+            <div class="border rounded p-3 overflow-auto" style="max-height: 24rem; white-space: pre-wrap; overflow-wrap: break-word" tabindex="0" role="region" aria-label="@T["The wording of the consent"]" data-consent-wording>@grant.Evidence.Text</div>
+            <div class="hint text-break">@T["SHA-256: {0}", grant.WordingSha256]</div>
+        </div>
+    </div>
+}
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Proof"]</span>
+    <div class="ocat-end text-break">
+        @if (!string.IsNullOrEmpty(grant.Evidence?.Form))
+        {
+            <div>@T["Where: {0}", grant.Evidence.Form]</div>
+        }
+        @if (!string.IsNullOrEmpty(grant.EvidenceLocation))
+        {
+            <div>@T["Kept at: {0}", grant.EvidenceLocation]</div>
+        }
+        @if (!string.IsNullOrEmpty(Model.NetworkAddress))
+        {
+            <div>@T["Network address: {0}", Model.NetworkAddress]</div>
+        }
+        @if (!string.IsNullOrEmpty(grant.Evidence?.SignUpUserAgent))
+        {
+            <div>@T["Browser: {0}", grant.Evidence.SignUpUserAgent]</div>
+        }
+        <div>
+            @T["Recorded"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(grant.CreatedUtc, DateTimeKind.Utc), Format: "g"))
+            @if (!string.IsNullOrEmpty(Model.AddedByName))
+            {
+                <span>@T["by {0}", Model.AddedByName]</span>
+            }
+        </div>
+    </div>
+</div>
+
+@if (Model.CanRevoke)
+{
+    <form method="post" asp-action="Revoke" asp-route-id="@grant.ItemId" asp-route-returnUrl="@Model.ReturnUrl" class="no-multisubmit" id="withdraw-form">
+        <div class="ocat-wrapper">
+            <label for="withdraw-reason" class="ocat-label">@T["Why it is withdrawn"]</label>
+            <div class="ocat-end">
+                <input id="withdraw-reason" name="reason" class="form-control" maxlength="500" autocomplete="off" />
+                <span class="hint">@T["Optional. A withdrawn consent can't be put back: record a new one when the person agrees again. When the person asks for no contact at all, record that on their page too."]</span>
+            </div>
+        </div>
+    </form>
+}
+
+<div class="action-bar-bottom">
+    @if (Model.CanRevoke)
+    {
+        <button type="submit" form="withdraw-form" class="btn btn-danger">@T["Withdraw"]</button>
+    }
+    @if (Model.ReturnUrl is null)
+    {
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back to consents"]</a>
+    }
+    else
+    {
+        <a class="btn btn-secondary cancel" role="button" href="@Model.ReturnUrl">@T["Back"]</a>
+    }
+</div>

@@ -1,0 +1,7 @@
+@model ShapeViewModel<ConsentGrant>
+
+<span class="badge ta-badge fw-normal" title="@T["Given"]"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(Model.Value.GivenUtc, DateTimeKind.Utc), Format: "d"))</span>
+@if (Model.Value.EndsUtc is { } ends)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Ends"]"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i> @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(ends, DateTimeKind.Utc), Format: "d"))</span>
+}

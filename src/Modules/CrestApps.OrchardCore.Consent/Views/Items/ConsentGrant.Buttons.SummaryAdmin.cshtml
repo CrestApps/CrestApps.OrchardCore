@@ -1,0 +1,3 @@
+@model ShapeViewModel<ConsentGrant>
+
+<a asp-action="Details" asp-controller="ConsentGrants" asp-route-area="@ConsentConstants.Features.Consent" asp-route-id="@Model.Value.ItemId" class="btn btn-primary btn-sm">@T["View"]</a>
