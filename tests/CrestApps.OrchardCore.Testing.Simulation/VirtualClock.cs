@@ -7,12 +7,28 @@ namespace CrestApps.OrchardCore.Testing.Simulation;
 public sealed class VirtualClock : TimeProvider
 {
     private readonly SimulationQueue _queue;
+    private readonly HashSet<VirtualTimer> _delays = [];
     private DateTimeOffset _now;
 
     internal VirtualClock(SimulationQueue queue, DateTimeOffset start)
     {
         _queue = queue;
         _now = start.ToUniversalTime();
+    }
+
+    /// <summary>
+    /// Gets how many pieces of work wait for a moment to come, such as one that looks again in a second. They go on only when
+    /// the queue moves the clock. A timer that merely starts work later isn't counted.
+    /// </summary>
+    public int WaitingCount
+    {
+        get
+        {
+            lock (_delays)
+            {
+                return _delays.Count;
+            }
+        }
     }
 
     /// <inheritdoc/>
@@ -34,7 +50,7 @@ public sealed class VirtualClock : TimeProvider
     {
         ArgumentNullException.ThrowIfNull(callback);
 
-        var timer = new VirtualTimer(_queue, callback, state);
+        var timer = new VirtualTimer(this, callback, state);
         timer.Change(dueTime, period);
 
         return timer;
@@ -48,7 +64,7 @@ public sealed class VirtualClock : TimeProvider
         }
     }
 
-    private sealed class VirtualTimer(SimulationQueue queue, TimerCallback callback, object state) : ITimer
+    private sealed class VirtualTimer(VirtualClock clock, TimerCallback callback, object state) : ITimer
     {
         private SimulationEvent _next;
         private TimeSpan _period;
@@ -67,8 +83,10 @@ public sealed class VirtualClock : TimeProvider
 
             if (dueTime != Timeout.InfiniteTimeSpan)
             {
-                _next = queue.Schedule(dueTime, "timer", Fire);
+                _next = clock._queue.Schedule(dueTime, "timer", Fire);
             }
+
+            Count();
 
             return true;
         }
@@ -77,6 +95,8 @@ public sealed class VirtualClock : TimeProvider
         {
             _isDisposed = true;
             _next?.Cancel();
+            _next = null;
+            Count();
         }
 
         public ValueTask DisposeAsync()
@@ -88,8 +108,30 @@ public sealed class VirtualClock : TimeProvider
 
         private void Fire()
         {
-            _next = _period > TimeSpan.Zero ? queue.Schedule(_period, "timer", Fire) : null;
+            _next = _period > TimeSpan.Zero ? clock._queue.Schedule(_period, "timer", Fire) : null;
+            Count();
             callback(state);
+        }
+
+        // Task.Delay and its like hand over the task they complete. Everything else starts something new.
+        private void Count()
+        {
+            if (state is not Task)
+            {
+                return;
+            }
+
+            lock (clock._delays)
+            {
+                if (_next is null)
+                {
+                    clock._delays.Remove(this);
+                }
+                else
+                {
+                    clock._delays.Add(this);
+                }
+            }
         }
     }
 }

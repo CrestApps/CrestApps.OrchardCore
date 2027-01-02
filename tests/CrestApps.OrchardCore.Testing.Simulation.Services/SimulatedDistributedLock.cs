@@ -74,7 +74,7 @@ public sealed class SimulatedDistributedLock : IDistributedLock, ILocalLock
             {
                 if (!_held.TryGetValue(key, out var held) || IsExpired(held))
                 {
-                    var mine = new Held(expiration is { } lifetime ? _clock.GetUtcNow() + lifetime : null);
+                    var mine = new Held(GetExpiry(expiration));
                     _held[key] = mine;
 
                     return (new Locker(this, key, mine), true);
@@ -139,6 +139,10 @@ public sealed class SimulatedDistributedLock : IDistributedLock, ILocalLock
 
         return ended != timeout;
     }
+
+    // A lock held for good is asked for with the longest time there is, which no moment can hold.
+    private DateTimeOffset? GetExpiry(TimeSpan? expiration)
+        => expiration is { } lifetime && lifetime < DateTimeOffset.MaxValue - _clock.GetUtcNow() ? _clock.GetUtcNow() + lifetime : null;
 
     private bool IsExpired(Held held)
         => held.ExpiresAt is { } expiresAt && expiresAt <= _clock.GetUtcNow();

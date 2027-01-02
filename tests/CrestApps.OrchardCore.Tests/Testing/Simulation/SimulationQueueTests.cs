@@ -36,6 +36,44 @@ public sealed class SimulationQueueTests
     }
 
     [Fact]
+    public async Task TheClock_SaysWhetherAnythingWaitsForIt()
+    {
+        // Arrange
+        var queue = new SimulationQueue(_start);
+        using var timer = queue.Clock.CreateTimer(_ => { }, null, TimeSpan.FromDays(1), Timeout.InfiniteTimeSpan);
+
+        // Act
+        var before = queue.Clock.WaitingCount;
+        var delay = Task.Delay(TimeSpan.FromSeconds(1), queue.Clock, TestContext.Current.CancellationToken);
+        var during = queue.Clock.WaitingCount;
+        await queue.RunUntilAsync(_start.AddSeconds(1), TestContext.Current.CancellationToken);
+        await delay;
+
+        // Assert
+        Assert.Equal([0, 1, 0], [before, during, queue.Clock.WaitingCount]);
+    }
+
+    [Fact]
+    public async Task ALockWithoutAnEnd_IsHeldUntilItIsReleased()
+    {
+        // Arrange
+        var queue = new SimulationQueue(_start);
+        var locks = new SimulatedDistributedLock(queue.Clock);
+        var (locker, isTaken) = await locks.TryAcquireLockAsync("job", TimeSpan.Zero, TimeSpan.MaxValue);
+
+        // Act
+        queue.Schedule(TimeSpan.FromDays(365), "a year later", () => { });
+        await queue.RunUntilAsync(_start.AddDays(365), TestContext.Current.CancellationToken);
+        var held = locks.HeldKeys.ToArray();
+        await locker.DisposeAsync();
+
+        // Assert
+        Assert.True(isTaken);
+        Assert.Equal(["job"], held);
+        Assert.Empty(locks.HeldKeys);
+    }
+
+    [Fact]
     public async Task ADelayOfAWeek_TakesNoTime_AndEveryClockShowsTheSameMoment()
     {
         // Arrange
