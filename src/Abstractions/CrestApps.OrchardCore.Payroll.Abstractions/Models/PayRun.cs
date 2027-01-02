@@ -59,8 +59,8 @@ public sealed class PayRun : CatalogItem, IModifiedUtcAwareModel
     public string Version { get; set; }
 
     /// <summary>
-    /// Gets or sets which inputs each person was last calculated with: a text for each staff member who has some or whose
-    /// hours an earlier run left. The run is not submitted or paid when they changed since.
+    /// Gets or sets which inputs each person was last calculated with: a text for each staff member who has some, or whom
+    /// the run pays and whose hours an earlier run left. The run is not submitted or paid when they changed since.
     /// </summary>
     public IDictionary<string, string> InputsVersions { get; set; }
 
@@ -263,9 +263,16 @@ public sealed class PayRunIssue
     public bool CanPayLater { get; set; }
 
     /// <summary>
-    /// Gets or sets whether it is about hours that an earlier run left for later, which can be marked as paid another way.
+    /// Gets or sets the earlier run whose hours it is about, when the hours that run left for later can be marked as paid
+    /// another way, or <see langword="null"/>.
     /// </summary>
-    public bool CanSettle { get; set; }
+    public string LeftByRunId { get; set; }
+
+    /// <summary>Gets or sets the first day of the period whose hours that run left, with <see cref="LeftByRunId"/>.</summary>
+    public DateOnly? LeftFrom { get; set; }
+
+    /// <summary>Gets or sets the last day of the period whose hours that run left, with <see cref="LeftByRunId"/>.</summary>
+    public DateOnly? LeftTo { get; set; }
 }
 
 /// <summary>

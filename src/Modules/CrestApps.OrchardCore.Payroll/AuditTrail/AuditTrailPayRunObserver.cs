@@ -28,6 +28,7 @@ internal sealed class AuditTrailPayRunObserver : IPayRunObserver, IPayStatementO
             PayRunChangeKind.Approved or PayRunChangeKind.Rejected => PayrollAuditTrailEvents.RunDecided,
             PayRunChangeKind.Paid or PayRunChangeKind.PartiallyPaid or PayRunChangeKind.Failed => PayrollAuditTrailEvents.RunProcessed,
             PayRunChangeKind.Canceled => PayrollAuditTrailEvents.RunCanceled,
+            PayRunChangeKind.LeftHoursSettled => PayrollAuditTrailEvents.LeftHoursSettled,
             _ => null,
         };
 

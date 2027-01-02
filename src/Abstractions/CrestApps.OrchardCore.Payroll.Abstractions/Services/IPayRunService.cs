@@ -58,14 +58,16 @@ public interface IPayRunService
     Task<bool> PaysAsync(PayRun run, string staffMemberId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Marks the hours that earlier runs left for later as paid another way, so that neither this run nor a later one pays
-    /// them. Calculate the run again after it.
+    /// Marks the hours that an earlier run left for later as paid another way, so that neither this run nor a later one pays
+    /// them. Hours left from other periods keep waiting. Calculate the run again after it.
     /// </summary>
     /// <param name="run">The run that would pay them.</param>
     /// <param name="staffMemberId">The staff member.</param>
+    /// <param name="leftByRunId">The earlier run that left them.</param>
+    /// <param name="user">Who marks them.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Why it was not done, or nothing.</returns>
-    Task<PayRunResult> SettleLeftHoursAsync(PayRun run, string staffMemberId, CancellationToken cancellationToken = default);
+    Task<PayRunResult> SettleLeftHoursAsync(PayRun run, string staffMemberId, string leftByRunId, ClaimsPrincipal user, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Calculates the run's draft statements, for everyone or for some staff members (an input changed), and its

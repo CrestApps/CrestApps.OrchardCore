@@ -143,11 +143,12 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
                             <button type="submit" class="btn btn-sm btn-secondary" aria-label="@T["Pay {0} in a later run", staffName]">@T["Pay in a later run"]</button>
                         </form>
                     }
-                    @if (issue.CanSettle && Model.CanPrepare && run.IsOpen)
+                    @if (issue.LeftByRunId is not null && Model.CanPrepare && run.IsOpen)
                     {
                         <form asp-action="SettleLeftHours" asp-route-id="@run.ItemId" method="post" class="mt-1 mb-2 no-multisubmit">
                             <input type="hidden" name="staffMemberId" value="@issue.StaffMemberId" />
-                            <button type="submit" class="btn btn-sm btn-secondary" aria-label="@T["Don't pay {0} the hours that were left", staffName]">@T["Don't pay these hours"]</button>
+                            <input type="hidden" name="leftByRunId" value="@issue.LeftByRunId" />
+                            <button type="submit" class="btn btn-sm btn-secondary" aria-label="@T["Don't pay {0} the hours that were left", staffName]" data-confirm-title="@T["Don't pay these hours"]" data-confirm="@T["Stop paying {0} the hours of {1} to {2}? Do this only when they were paid another way: no pay run pays them any more, and this can't be undone.", staffName, issue.LeftFrom?.ToString("d"), issue.LeftTo?.ToString("d")]" data-confirm-ok="@T["Don't pay these hours"]" data-confirm-cancel="@T["Keep them"]">@T["Don't pay these hours"]</button>
                         </form>
                     }
                 </li>

@@ -293,7 +293,7 @@ public sealed class PayrollIntegrationTests
         var observer = new AuditTrailPayRunObserver(manager.Object, new HttpContextAccessor());
         var run = new PayRun { ItemId = "run1", Number = "7", EmployerId = "contoso", Totals = new PayRunTotals { Statements = 2 } };
 
-        foreach (var kind in new[] { PayRunChangeKind.Calculated, PayRunChangeKind.Submitted, PayRunChangeKind.Approved, PayRunChangeKind.Paid, PayRunChangeKind.Canceled })
+        foreach (var kind in new[] { PayRunChangeKind.Calculated, PayRunChangeKind.Submitted, PayRunChangeKind.Approved, PayRunChangeKind.Paid, PayRunChangeKind.Canceled, PayRunChangeKind.LeftHoursSettled })
         {
             await observer.ChangedAsync(new PayRunChange { Run = run, Kind = kind, Actor = "pat", ActorId = "pat-id" }, TestContext.Current.CancellationToken);
         }
@@ -301,7 +301,7 @@ public sealed class PayrollIntegrationTests
         await observer.VoidedAsync(new PayStatement { ItemId = "s1", Number = "11", StaffMemberId = "lee", EmployerId = "contoso", Net = 1500.80m }, new PayStatement { Warnings = ["Wrong hours"] }, TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            [PayrollAuditTrailEvents.RunSubmitted, PayrollAuditTrailEvents.RunDecided, PayrollAuditTrailEvents.RunProcessed, PayrollAuditTrailEvents.RunCanceled, PayrollAuditTrailEvents.StatementVoided],
+            [PayrollAuditTrailEvents.RunSubmitted, PayrollAuditTrailEvents.RunDecided, PayrollAuditTrailEvents.RunProcessed, PayrollAuditTrailEvents.RunCanceled, PayrollAuditTrailEvents.LeftHoursSettled, PayrollAuditTrailEvents.StatementVoided],
             recorded.Select(context => context.Name));
         Assert.Equal("pat", recorded[0].UserName);
         Assert.Equal("7", recorded[0].AuditTrailEventItem.RunNumber);

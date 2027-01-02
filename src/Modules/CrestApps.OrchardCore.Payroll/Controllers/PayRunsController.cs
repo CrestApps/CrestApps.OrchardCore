@@ -349,7 +349,7 @@ public sealed class PayRunsController : Controller
 
     [HttpPost]
     [Admin("payroll/pay-runs/{id}/settle-left-hours", "PayrollPayRunsSettleLeftHours")]
-    public async Task<IActionResult> SettleLeftHours(string id, string staffMemberId)
+    public async Task<IActionResult> SettleLeftHours(string id, string staffMemberId, string leftByRunId)
     {
         if (await FindAsync(id) is not { } run || string.IsNullOrEmpty(staffMemberId))
         {
@@ -362,7 +362,7 @@ public sealed class PayRunsController : Controller
             return Forbid();
         }
 
-        await NotifyAsync(await _inputs.SettleLeftHoursAsync(run, staffMemberId, User, HttpContext.RequestAborted), H["No run pays the hours that were left any more."]);
+        await NotifyAsync(await _inputs.SettleLeftHoursAsync(run, staffMemberId, leftByRunId, User, HttpContext.RequestAborted), H["No run pays these hours any more."]);
 
         return RedirectToAction(nameof(Details), new { id });
     }

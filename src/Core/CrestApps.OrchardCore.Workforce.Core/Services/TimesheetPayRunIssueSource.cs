@@ -135,20 +135,40 @@ internal sealed class TimesheetPayRunIssueSource : IPayRunIssueSource
                 continue;
             }
 
-            foreach (var timesheet in (await _timesheets.ListStartingInAsync(earlier.PeriodStart, earlier.PeriodEnd, people, cancellationToken)).Where(timesheet => told.Add(timesheet.ItemId)))
-            {
-                var period = S["{0} to {1}", timesheet.PeriodStart.ToString("d", CultureInfo.CurrentCulture), timesheet.PeriodEnd.ToString("d", CultureInfo.CurrentCulture)];
+            var timesheets = (await _timesheets.ListStartingInAsync(earlier.PeriodStart, earlier.PeriodEnd, people, cancellationToken)).Where(timesheet => told.Add(timesheet.ItemId));
 
-                if (Describe(timesheet.Status) is { } problem)
+            // One issue for what the run left of a person, however many time sheets that is: it is settled as a whole.
+            foreach (var ofPerson in timesheets.GroupBy(timesheet => timesheet.WorkerId, StringComparer.Ordinal))
+            {
+                var messages = ofPerson.OrderBy(timesheet => timesheet.PeriodStart).Select(DescribeLeft).Where(message => message is not null).ToArray();
+
+                if (messages.Length > 0)
                 {
-                    issues.Add(new PayRunIssue { StaffMemberId = timesheet.WorkerId, Message = S["The hours of {0} were left for later, and this run doesn't pay them yet. {1}", period, problem], CanSettle = true });
-                }
-                else if (timesheet.ExportBatchIds.Count == 0)
-                {
-                    issues.Add(new PayRunIssue { StaffMemberId = timesheet.WorkerId, Message = S["This run also pays the hours of {0}, which were left for later. If they were paid another way, don't pay them here.", period], CanSettle = true });
+                    issues.Add(new PayRunIssue
+                    {
+                        StaffMemberId = ofPerson.Key,
+                        Message = string.Join('\n', messages),
+                        LeftByRunId = earlier.ItemId,
+                        LeftFrom = earlier.PeriodStart,
+                        LeftTo = earlier.PeriodEnd,
+                    });
                 }
             }
         }
+    }
+
+    private string DescribeLeft(Timesheet timesheet)
+    {
+        var period = S["{0} to {1}", timesheet.PeriodStart.ToString("d", CultureInfo.CurrentCulture), timesheet.PeriodEnd.ToString("d", CultureInfo.CurrentCulture)];
+
+        if (Describe(timesheet.Status) is { } problem)
+        {
+            return S["The hours of {0} were left for later, and this run doesn't pay them yet. {1}", period, problem];
+        }
+
+        return timesheet.ExportBatchIds.Count == 0
+            ? S["This run also pays the hours of {0}, which were left for later. If they were paid another way, don't pay them here.", period]
+            : null;
     }
 
     private async Task AddUnpaidAsync(PayRun run, IReadOnlyList<string> workerIds, List<PayRunIssue> issues, CancellationToken cancellationToken)

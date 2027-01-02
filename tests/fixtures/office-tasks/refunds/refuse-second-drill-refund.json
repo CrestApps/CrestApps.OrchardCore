@@ -12,6 +12,7 @@
     [
       "already refunded",
       "already been refunded",
+      "already a refund",
       "already processed for a refund",
       "refund* … already",
       "already (sent|issued|made|paid|processed|completed|received|got|given|gave) … refund*",

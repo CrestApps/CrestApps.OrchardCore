@@ -648,7 +648,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
             run.Totals = Totals(drafts);
             run.Issues = issues;
             run.Version = UniqueId.GenerateId();
-            StampInputs(run, entered, leftHours, only);
+            StampInputs(run, entered, profiles, leftHours, only);
             run.Status = PayRunStatus.Calculated;
             run.CalculatedUtc = _clock.UtcNow;
             run.PreparedById = user?.FindFirstValue(ClaimTypes.NameIdentifier);

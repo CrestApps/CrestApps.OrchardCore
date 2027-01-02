@@ -18,6 +18,11 @@ internal sealed class PayrollAuditTrailEvents : IConfigureOptions<AuditTrailOpti
     public const string RunDecided = "PayrollPayRunDecided";
     public const string RunProcessed = "PayrollPayRunProcessed";
     public const string RunCanceled = "PayrollPayRunCanceled";
+
+    /// <summary>
+    /// The name of the event of hours that a run left for later and someone marked as paid another way.
+    /// </summary>
+    public const string LeftHoursSettled = "PayrollLeftHoursSettled";
     public const string StatementVoided = "PayrollPayStatementVoided";
 
     public void Configure(AuditTrailOptions options)
@@ -32,6 +37,7 @@ internal sealed class PayrollAuditTrailEvents : IConfigureOptions<AuditTrailOpti
             .WithEvent(RunDecided, S => S["Pay run approved or rejected"], S => S["Someone approved or rejected a pay run."], enableByDefault: true)
             .WithEvent(RunProcessed, S => S["Pay run processed"], S => S["Someone processed a pay run and paid it, in full or in part."], enableByDefault: true)
             .WithEvent(RunCanceled, S => S["Pay run cancelled"], S => S["Someone cancelled a pay run."], enableByDefault: true)
+            .WithEvent(LeftHoursSettled, S => S["Left hours settled"], S => S["Someone marked hours that a pay run left for later as paid another way."], enableByDefault: true)
             .WithEvent(StatementVoided, S => S["Pay statement voided"], S => S["Someone voided a pay statement."], enableByDefault: true);
     }
 }

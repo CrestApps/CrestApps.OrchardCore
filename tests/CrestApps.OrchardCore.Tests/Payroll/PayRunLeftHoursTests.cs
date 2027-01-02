@@ -138,12 +138,12 @@ public sealed class PayRunLeftHoursTests
         var before = await CalculateAsync(harness, next);
 
         // Act
-        var settled = await OnRunAsync(harness, next, (services, run) => services.GetRequiredService<PayRunInputService>().SettleLeftHoursAsync(run, setup.StaffMemberId, _clerk));
+        var settled = await OnRunAsync(harness, next, (services, run) => services.GetRequiredService<PayRunInputService>().SettleLeftHoursAsync(run, setup.StaffMemberId, setup.RunId, _clerk));
         var after = await FindRunAsync(harness, next);
-        var tooLate = await OnRunAsync(harness, setup.RunId, (services, run) => services.GetRequiredService<PayRunInputService>().SettleLeftHoursAsync(run, setup.StaffMemberId, _clerk));
+        var tooLate = await OnRunAsync(harness, setup.RunId, (services, run) => services.GetRequiredService<PayRunInputService>().SettleLeftHoursAsync(run, setup.StaffMemberId, setup.RunId, _clerk));
 
         // Assert
-        Assert.True(Assert.Single(before.Issues).CanSettle);
+        Assert.Equal(setup.RunId, Assert.Single(before.Issues).LeftByRunId);
         Assert.Equal(360, before.Totals.Gross);
         Assert.Null(settled.Error);
         Assert.False(settled.NeedsCalculation);
@@ -151,6 +151,69 @@ public sealed class PayRunLeftHoursTests
         Assert.Empty(after.Issues);
         Assert.Empty((await FindRunAsync(harness, setup.RunId)).LeftForLaterIds);
         Assert.Equal("The pay run was processed or cancelled.", tooLate.Error);
+    }
+
+    [Fact]
+    public async Task HoursOfAnotherPeriod_KeepWaiting_WhenOnePeriodIsPaidAnotherWay()
+    {
+        // Arrange: two periods in a row are left for later, and the third run pays both.
+        var (harness, setup, regular) = await LeaveHoursAsync();
+
+        await using var _ = harness;
+
+        var second = await AddRunAsync(harness, setup.RunId, _periodStart.AddDays(14));
+
+        await AddTimesheetAsync(harness, setup.StaffMemberId, _periodStart.AddDays(14), TimesheetStatus.Open, 10, regular);
+        await CalculateAsync(harness, second);
+        await OnRunAsync(harness, second, (services, run) => services.GetRequiredService<PayRunInputService>().PayLaterAsync(run, setup.StaffMemberId, _clerk));
+        await PayRunProcessingTests.ApproveAsync(harness, setup with { RunId = second });
+        await ProcessAsync(harness, second);
+        await LockAsync(harness, _periodStart);
+
+        var third = await AddRunAsync(harness, setup.RunId, _periodStart.AddDays(28));
+
+        await AddTimesheetAsync(harness, setup.StaffMemberId, _periodStart.AddDays(28), TimesheetStatus.Locked, 4, regular);
+
+        var before = await CalculateAsync(harness, third);
+
+        // Act
+        var settled = await OnRunAsync(harness, third, (services, run) => services.GetRequiredService<PayRunInputService>().SettleLeftHoursAsync(run, setup.StaffMemberId, setup.RunId, _clerk));
+        var again = await OnRunAsync(harness, third, (services, run) => services.GetRequiredService<PayRunInputService>().SettleLeftHoursAsync(run, setup.StaffMemberId, setup.RunId, _clerk));
+
+        // Assert
+        Assert.Equal([setup.RunId, second], before.Issues.Select(issue => issue.LeftByRunId));
+        Assert.Null(settled.Error);
+        Assert.Equal("These hours are not waiting any more. Calculate the run again.", again.Error);
+
+        var after = await FindRunAsync(harness, third);
+
+        Assert.Equal((_periodStart.AddDays(14), _periodStart.AddDays(27)), (Assert.Single(after.Issues).LeftFrom, after.Issues[0].LeftTo));
+        Assert.Equal([setup.StaffMemberId], (await FindRunAsync(harness, second)).LeftForLaterIds);
+    }
+
+    [Fact]
+    public async Task HoursLeftForSomeoneTheRunDoesNotPay_DoNotStopIt()
+    {
+        // Arrange: Lee's hours were left for later, and another run names other people only.
+        var (harness, setup, _) = await LeaveHoursAsync();
+
+        await using var disposing = harness;
+
+        var other = await AddRunAsync(harness, setup.RunId, _periodStart.AddDays(14));
+
+        await OnRunAsync(harness, other, async (services, run) =>
+        {
+            run.StaffMemberIds = ["someone-else"];
+            await services.GetRequiredService<IPayRunManager>().UpdateAsync(run);
+
+            return true;
+        });
+
+        // Act
+        var run = await CalculateAsync(harness, other);
+
+        // Assert: what happens to Lee's hours later is not a change of this run.
+        Assert.Empty(run.InputsVersions);
     }
 
     [Fact]

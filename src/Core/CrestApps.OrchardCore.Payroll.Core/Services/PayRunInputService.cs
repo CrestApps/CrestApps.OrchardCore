@@ -145,12 +145,12 @@ public sealed class PayRunInputService
     /// <param name="user">The user.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>What came of it.</returns>
-    public async Task<PayRunInputResult> SettleLeftHoursAsync(PayRun run, string staffMemberId, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    public async Task<PayRunInputResult> SettleLeftHoursAsync(PayRun run, string staffMemberId, string leftByRunId, ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(run);
         ArgumentException.ThrowIfNullOrEmpty(staffMemberId);
 
-        var settled = await _runs.SettleLeftHoursAsync(run, staffMemberId, cancellationToken);
+        var settled = await _runs.SettleLeftHoursAsync(run, staffMemberId, leftByRunId, user, cancellationToken);
 
         return settled.Succeeded
             ? await RecalculateAsync(run, staffMemberId, user, cancellationToken)
