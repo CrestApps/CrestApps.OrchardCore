@@ -91,6 +91,11 @@ public sealed partial class CallWorld
     public TimeSpan LongestRun { get; set; } = TimeSpan.FromHours(3);
 
     /// <summary>
+    /// Gets or sets which broken rule ends the run at once. The run goes on to its end when nothing is set.
+    /// </summary>
+    public Func<BrokenRule, bool> StopsAt { get; set; }
+
+    /// <summary>
     /// Runs a scenario.
     /// </summary>
     /// <param name="site">The site.</param>
@@ -161,6 +166,12 @@ public sealed partial class CallWorld
         while (_site.Queue.NextAt is { } next && next <= end)
         {
             await StepAsync(cancellationToken);
+
+            // What comes after a broken rule is often stuck, and says nothing new.
+            if (StopsAt is not null && _broken.Any(StopsAt))
+            {
+                return;
+            }
 
             if (await IsQuietAsync(cancellationToken))
             {

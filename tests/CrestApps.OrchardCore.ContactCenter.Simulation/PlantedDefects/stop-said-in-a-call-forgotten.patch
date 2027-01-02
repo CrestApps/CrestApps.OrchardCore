@@ -1,0 +1,15 @@
+A stop is asked for, and its answer isn't used.
+Found by: I13
+
+diff --git a/src/Core/CrestApps.OrchardCore.OutboundRules.Core/Facts/OptOutFactSource.cs b/src/Core/CrestApps.OrchardCore.OutboundRules.Core/Facts/OptOutFactSource.cs
+--- a/src/Core/CrestApps.OrchardCore.OutboundRules.Core/Facts/OptOutFactSource.cs
++++ b/src/Core/CrestApps.OrchardCore.OutboundRules.Core/Facts/OptOutFactSource.cs
+@@ -54,7 +54,7 @@ public sealed class OptOutFactSource : IOutboundFactSource
+                 ExcludedSources = [ConsentSourceNames.DoNotCallLists],
+             }, cancellationToken);
+ 
+-            if (status.HasOptedOut)
++            if (status.HasOptedOut && channel != ConsentChannels.Phone)
+             {
+                 stops.Add(new OptOutEntry
+                 {

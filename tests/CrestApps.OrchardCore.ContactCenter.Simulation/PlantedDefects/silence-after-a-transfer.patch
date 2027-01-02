@@ -1,0 +1,15 @@
+Nobody tells a person that the one they were sent to didn't answer.
+Found by: I14
+
+diff --git a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/AgentExternalTransferOutcomeSink.cs b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/AgentExternalTransferOutcomeSink.cs
+--- a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/AgentExternalTransferOutcomeSink.cs
++++ b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/AgentExternalTransferOutcomeSink.cs
+@@ -74,7 +74,7 @@ public sealed class AgentExternalTransferOutcomeSink : IExternalTransferOutcomeS
+         // Committed first: a repeated report must find the result, and not speak to the person twice.
+         await _session.SaveChangesAsync(cancellationToken);
+ 
+-        if (outcome.Answered || outcome.CallerLeft)
++        if (outcome.Answered || outcome.CallerLeft || entry.CompletedUtc is null)
+         {
+             return true;
+         }

@@ -1,0 +1,15 @@
+An offer nobody takes is never withdrawn.
+Found by: I5
+
+diff --git a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ActivityReservationService.Expiry.cs b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ActivityReservationService.Expiry.cs
+--- a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ActivityReservationService.Expiry.cs
++++ b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ActivityReservationService.Expiry.cs
+@@ -164,7 +164,7 @@ public sealed partial class ActivityReservationService
+             return (DeadlineOutcome.Settled, default);
+         }
+ 
+-        if (reservation.ExpiresUtc > now)
++        if (reservation.ExpiresUtc > now.AddHours(-1))
+         {
+             return (DeadlineOutcome.NotDue, reservation.ExpiresUtc);
+         }

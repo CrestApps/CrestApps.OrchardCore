@@ -32,7 +32,7 @@ internal static class FailureWriter
 
         if (shrinks)
         {
-            var shrinker = new ScenarioShrinker<CallScenario>(CallScenarioCheck.CreateRunner(site), new CallScenarioSimplifier());
+            var shrinker = new ScenarioShrinker<CallScenario>(CallScenarioCheck.CreateRunner(site, ruleId: broken.RuleId), new CallScenarioSimplifier());
             smallest = await shrinker.ShrinkAsync(original, result, broken.RuleId, cancellationToken);
         }
 

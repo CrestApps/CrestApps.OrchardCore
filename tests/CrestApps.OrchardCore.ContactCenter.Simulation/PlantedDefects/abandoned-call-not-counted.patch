@@ -1,0 +1,15 @@
+A person who waited for an agent and hung up isn't counted.
+Found by: I9
+
+diff --git a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/DialerAbandonmentTracker.cs b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/DialerAbandonmentTracker.cs
+--- a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/DialerAbandonmentTracker.cs
++++ b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/DialerAbandonmentTracker.cs
+@@ -156,7 +156,7 @@ public sealed class DialerAbandonmentTracker : IDialerAbandonmentTracker
+         if (answeredUtc is null ||
+             DialerCallMetadata.HasAgentJoined(interaction) ||
+             DialerCallMetadata.IsAbandoned(interaction) ||
+-            endedUtc - answeredUtc.Value <= DialerAbandonment.ConnectThreshold)
++            endedUtc - answeredUtc.Value <= DialerAbandonment.ConnectThreshold * 10)
+         {
+             return false;
+         }

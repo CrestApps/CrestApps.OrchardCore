@@ -1,0 +1,15 @@
+A call the carrier no longer knows is taken to be as it was.
+Found by: I7
+
+diff --git a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderCallStateSynchronizationService.cs b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderCallStateSynchronizationService.cs
+--- a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderCallStateSynchronizationService.cs
++++ b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderCallStateSynchronizationService.cs
+@@ -141,7 +141,7 @@ public sealed class ProviderCallStateSynchronizationService : IProviderCallState
+             return interaction;
+         }
+ 
+-        if (lookup.Found && IsEquivalent(currentSession, lookup.Call))
++        if (!lookup.Found || IsEquivalent(currentSession, lookup.Call))
+         {
+             return interaction;
+         }

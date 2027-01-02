@@ -18,7 +18,7 @@ internal static class SimulationCommands
     /// The commands, with what they take.
     /// </summary>
     public const string Help = """
-        run     Runs random scenarios.   --runs 10 --calls 30 --agents 5 --workers 1 --seed v1:… --shard 1/4 --failures folder --results file.json --shrink yes --times yes
+        run     Runs random scenarios.   --runs 10 --calls 30 --agents 5 --workers 1 --seed v1:… --shard 1/4 --failures folder --results file.json --shrink yes --until I9 --times yes
         rules   Compares the calling rules with a second reading of the laws.   --contacts 1000000 --seed v1:… --results file.json
         replay  Runs the scenario of a failure file again.   replay file.json
         shrink  Makes the scenario of a failure file smaller.   shrink file.json --failures folder
@@ -72,6 +72,7 @@ internal static class SimulationCommands
         var agents = options.GetNumber("agents", 5);
         var folder = options.GetText("failures");
         var shrinks = options.GetText("shrink", "no") is "yes" or "true";
+        var until = options.GetText("until");
         var failures = new ConcurrentBag<RunFailure>();
         var waiting = new ConcurrentQueue<int>(GetShard(options.GetText("shard", "1/1"), options.GetNumber("runs", 10)));
         var runs = waiting.Count;
@@ -99,7 +100,7 @@ internal static class SimulationCommands
             {
                 Kind = "calls",
                 Seed = seed.ToString(),
-                Runs = runs,
+                Runs = runs - waiting.Count,
                 Count = count,
                 Events = events,
                 Seconds = Math.Round(Stopwatch.GetElapsedTime(started).TotalSeconds, 1),
@@ -141,7 +142,7 @@ internal static class SimulationCommands
                     {
                         spent.AddOrUpdate(what, (times, time), (_, known) => (known.Count + times, known.Time + time));
                     }
-                });
+                }, until);
 
                 var result = await runner.RunAsync(scenario, cancellationToken);
 
@@ -150,7 +151,7 @@ internal static class SimulationCommands
                     continue;
                 }
 
-                var broken = result.BrokenRules[0];
+                var broken = result.BrokenRules.FirstOrDefault(rule => rule.RuleId == until) ?? result.BrokenRules[0];
                 var group = FailureGroup.Get(broken, result.Trace);
                 string file = null;
 
@@ -161,7 +162,12 @@ internal static class SimulationCommands
                 }
 
                 failures.Add(new RunFailure(broken.RuleId, group, scenario.Seed, broken.Message, file));
-                await output.WriteLineAsync($"{scenario.Seed} breaks {broken.RuleId}: {broken.Message.Split('\n')[0]}{(file is null ? null : $" ({file})")}");
+                await output.WriteLineAsync($"{scenario.Seed} breaks {string.Join(", ", result.BrokenRules.Select(rule => rule.RuleId).Distinct())}: {broken.Message.Split('\n')[0]}{(file is null ? null : $" ({file})")}");
+
+                if (broken.RuleId == until)
+                {
+                    waiting.Clear();
+                }
             }
         }
     }
@@ -226,7 +232,7 @@ internal static class SimulationCommands
     private static async Task<int> ShrinkAsync(CommandOptions options, TextWriter output, CancellationToken cancellationToken)
     {
         await using var site = await SimulatedSite.StartAsync(_siteStart);
-        var runner = CallScenarioCheck.CreateRunner(site);
+        var runner = CallScenarioCheck.CreateRunner(site, ruleId: string.Empty);
         var file = await FailureFile<CallScenario>.ReadAsync(options.Words[0], runner, cancellationToken);
         var result = await runner.RunAsync(file.Scenario, cancellationToken);
 

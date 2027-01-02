@@ -1,0 +1,14 @@
+An answer that is reported after the end of its call isn't counted.
+Found by: I9
+
+diff --git a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.Dialer.cs b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.Dialer.cs
+--- a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.Dialer.cs
++++ b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.Dialer.cs
+@@ -78,7 +78,6 @@ public sealed partial class ProviderVoiceEventService
+ 
+     private async Task SaveWithLateAnswerAsync(CallSession session, Interaction interaction, ProviderVoiceEvent providerEvent, DateTime now, CancellationToken cancellationToken)
+     {
+-        await RecordLateAnswerAsync(session, interaction, providerEvent, now, cancellationToken);
+         await _session.SaveChangesAsync(cancellationToken);
+     }
+ 

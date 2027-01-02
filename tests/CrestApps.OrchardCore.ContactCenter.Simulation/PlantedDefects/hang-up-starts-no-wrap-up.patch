@@ -1,0 +1,15 @@
+The end of a call leaves its agent on it.
+Found by: I3
+
+diff --git a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.cs b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.cs
+--- a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.cs
++++ b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.cs
+@@ -389,7 +389,7 @@ public sealed partial class ProviderVoiceEventService : IProviderVoiceEventServi
+         // the hangup that made it.
+         if (startsWrapUp)
+         {
+-            await _presenceManager.StartWrapUpAsync(session.AgentId, new AgentStateChangeContext { InteractionId = interaction.ItemId, ChangedUtc = now }, cancellationToken);
++            _logger.LogDebug("The agent of an ended call stays on it.");
+         }
+         else if (handledCallEnded)
+         {

@@ -1,0 +1,15 @@
+A person who hangs up while the carrier listens for a machine isn't counted.
+Found by: I9
+
+diff --git a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/DialerAbandonmentTracker.cs b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/DialerAbandonmentTracker.cs
+--- a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/DialerAbandonmentTracker.cs
++++ b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/DialerAbandonmentTracker.cs
+@@ -146,7 +146,7 @@ public sealed class DialerAbandonmentTracker : IDialerAbandonmentTracker
+         // One that ended before it did was answered by somebody all the same, who heard nobody: it counts from the answer.
+         if (answeredUtc is null &&
+             interaction?.AnsweredUtc is { } unscreenedUtc &&
+-            !DialerCallMetadata.HasAgentJoined(interaction) &&
++            DialerCallMetadata.HasAgentJoined(interaction) &&
+             await RecordLiveAnswerAsync(interaction, unscreenedUtc, cancellationToken))
+         {
+             answeredUtc = unscreenedUtc;

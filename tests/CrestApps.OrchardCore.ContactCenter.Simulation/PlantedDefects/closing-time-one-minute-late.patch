@@ -1,0 +1,15 @@
+The end of the calling hours is read as one minute later.
+Found by: I2
+
+diff --git a/src/Core/CrestApps.OrchardCore.OutboundRules.Core/Rules/CallingHoursRule.cs b/src/Core/CrestApps.OrchardCore.OutboundRules.Core/Rules/CallingHoursRule.cs
+--- a/src/Core/CrestApps.OrchardCore.OutboundRules.Core/Rules/CallingHoursRule.cs
++++ b/src/Core/CrestApps.OrchardCore.OutboundRules.Core/Rules/CallingHoursRule.cs
+@@ -175,7 +175,7 @@ public sealed class CallingHoursRule : IOutboundRule
+                 {
+                     Day = day,
+                     OpenMinute = (int)window.Opens.ToTimeSpan().TotalMinutes,
+-                    CloseMinute = (int)window.Closes.ToTimeSpan().TotalMinutes,
++                    CloseMinute = (int)window.Closes.ToTimeSpan().TotalMinutes + 1,
+                 });
+             }
+         }

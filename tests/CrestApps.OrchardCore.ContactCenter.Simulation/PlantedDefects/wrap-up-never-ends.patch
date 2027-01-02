@@ -1,0 +1,15 @@
+An agent who walks away in wrap-up stays there.
+Found by: I4
+
+diff --git a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/AgentAvailabilityRecoveryService.cs b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/AgentAvailabilityRecoveryService.cs
+--- a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/AgentAvailabilityRecoveryService.cs
++++ b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/AgentAvailabilityRecoveryService.cs
+@@ -283,7 +283,7 @@ public sealed class AgentAvailabilityRecoveryService : IAgentAvailabilityRecover
+ 
+             if (interactions.Any(interaction =>
+                 interaction.WrapUpStartedUtc.HasValue &&
+-                interaction.WrapUpStartedUtc.Value + _options.MaximumWrapUpDuration > _clock.UtcNow))
++                interaction.WrapUpStartedUtc.Value + _options.MaximumWrapUpDuration.Multiply(4) > _clock.UtcNow))
+             {
+                 continue;
+             }

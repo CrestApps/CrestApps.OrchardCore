@@ -1,0 +1,15 @@
+Any consent serves where the law asks for one in writing.
+Found by: I2
+
+diff --git a/src/Core/CrestApps.OrchardCore.OutboundRules.Core/Rules/ConsentMatcher.cs b/src/Core/CrestApps.OrchardCore.OutboundRules.Core/Rules/ConsentMatcher.cs
+--- a/src/Core/CrestApps.OrchardCore.OutboundRules.Core/Rules/ConsentMatcher.cs
++++ b/src/Core/CrestApps.OrchardCore.OutboundRules.Core/Rules/ConsentMatcher.cs
+@@ -111,7 +111,7 @@ public static class ConsentMatcher
+             return problem;
+         }
+ 
+-        if (grant.Kind < parameters.Kind)
++        if (grant.Kind < parameters.Kind && grant.Kind != ConsentGrantKind.Express)
+         {
+             return OutboundReasonCodes.ConsentTooWeak;
+         }

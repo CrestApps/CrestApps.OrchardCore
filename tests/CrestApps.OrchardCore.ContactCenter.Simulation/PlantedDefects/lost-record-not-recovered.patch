@@ -1,0 +1,15 @@
+A record left in the middle of a call is never picked up again.
+Found by: I12
+
+diff --git a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/OrphanedActivityRecoveryService.cs b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/OrphanedActivityRecoveryService.cs
+--- a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/OrphanedActivityRecoveryService.cs
++++ b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/OrphanedActivityRecoveryService.cs
+@@ -196,7 +196,7 @@ public sealed class OrphanedActivityRecoveryService : IOrphanedActivityRecoveryS
+             .Query<OmnichannelActivity, OmnichannelActivityIndex>(
+                 index => index.Status.IsIn(_intermediateStatuses) &&
+                     index.InteractionType != ActivityInteractionType.Automated &&
+-                    (index.ReservedUtc == null || index.ReservedUtc < cutoff),
++                    index.ReservedUtc == null,
+                 collection: OmnichannelConstants.CollectionName)
+             .OrderBy(index => index.Id)
+             .Take(max)

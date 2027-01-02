@@ -1,0 +1,15 @@
+A message the carrier sends twice is handled twice.
+Found by: I11
+
+diff --git a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.cs b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.cs
+--- a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.cs
++++ b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.cs
+@@ -231,7 +231,7 @@ public sealed partial class ProviderVoiceEventService : IProviderVoiceEventServi
+             providerNameCanonicalized = true;
+         }
+ 
+-        var duplicateEvent = !string.IsNullOrEmpty(providerEvent.IdempotencyKey) &&
++        var duplicateEvent = string.IsNullOrEmpty(providerEvent.IdempotencyKey) &&
+             await _eventStore.ExistsByIdempotencyKeyAsync(providerEvent.IdempotencyKey, cancellationToken);
+ 
+         if (!duplicateEvent &&

@@ -22,11 +22,12 @@ public static class CallScenarioCheck
     /// </summary>
     /// <param name="site">The site to run on.</param>
     /// <param name="onRun">Called after each run.</param>
+    /// <param name="ruleId">The rule whose breaking ends a run. Any rule does when nothing is given.</param>
     /// <returns>The runner.</returns>
-    public static ScenarioRunner<CallScenario> CreateRunner(SimulatedSite site, Action<CallWorld> onRun = null)
+    public static ScenarioRunner<CallScenario> CreateRunner(SimulatedSite site, Action<CallWorld> onRun = null, string ruleId = null)
         => new(Name, Version, async (scenario, cancellationToken) =>
         {
-            var world = await CallWorld.RunAsync(site, scenario, cancellationToken: cancellationToken);
+            var world = await CallWorld.RunAsync(site, scenario, run => run.StopsAt = broken => ruleId is null || broken.RuleId == ruleId, cancellationToken);
             onRun?.Invoke(world);
 
             return world.GetResult();
