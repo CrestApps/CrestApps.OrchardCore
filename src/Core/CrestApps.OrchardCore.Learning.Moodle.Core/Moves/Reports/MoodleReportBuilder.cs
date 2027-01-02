@@ -19,6 +19,8 @@ public sealed class MoodleReportBuilder
         MoodleReasons.LearnerRole,
         MoodleReasons.TeachesCourse,
         MoodleReasons.EnrolledHere,
+        MoodleReasons.NothingHandedIn,
+        MoodleReasons.NoTeamMembers,
     };
 
     private readonly MoodleReportText _text;

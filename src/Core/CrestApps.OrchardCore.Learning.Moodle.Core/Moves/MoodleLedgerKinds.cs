@@ -41,12 +41,22 @@ public static class MoodleLedgerKinds
     public const string PackageHistory = "scorm_history";
 
     /// <summary>
+    /// The work of a team, once for each member. Moodle has it once for the team.
+    /// </summary>
+    public const string TeamWork = "assign_team_work";
+
+    /// <summary>
+    /// The longer time a teacher gave a person who has not handed in yet.
+    /// </summary>
+    public const string ExtensionNotes = "assign_extension_notes";
+
+    /// <summary>
     /// Gets a value indicating whether a kind is no table of Moodle, but work a run does here with what it brought.
     /// </summary>
     /// <param name="kind">The kind.</param>
     /// <returns><see langword="true"/> when Moodle has no such rows.</returns>
     public static bool IsOurs(string kind)
-        => IsNote(kind) || kind is PublishedCourses or CategoryStaff or StaffSiteRoles or Gradebooks;
+        => IsNote(kind) || kind is PublishedCourses or CategoryStaff or StaffSiteRoles or Gradebooks or TeamWork;
 
     /// <summary>
     /// Gets a value indicating whether a kind is a list of things a person should know, and no record at all.
@@ -54,5 +64,5 @@ public static class MoodleLedgerKinds
     /// <param name="kind">The kind.</param>
     /// <returns><see langword="true"/> for notes.</returns>
     public static bool IsNote(string kind)
-        => kind is CourseNotes or GradingNotes;
+        => kind is CourseNotes or GradingNotes or ExtensionNotes;
 }

@@ -123,6 +123,9 @@ public sealed class MoodleComparisonText : IImportLedgerText
             MoodleComparedFields.Totals => S["Number of each answer"],
             MoodleComparedFields.Attempts => S["Attempts"],
             MoodleComparedFields.LastActive => S["Last active"],
+            MoodleComparedFields.HandedInOn => S["Handed in on"],
+            MoodleComparedFields.Text => S["Text"],
+            MoodleComparedFields.Feedback => S["Feedback"],
             _ => field,
         };
 
@@ -135,7 +138,7 @@ public sealed class MoodleComparisonText : IImportLedgerText
 
         return field switch
         {
-            MoodleComparedFields.CompletedOn or MoodleComparedFields.AccessEnds when DateTime.TryParseExact(value, MoodleComparison.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) => date.ToString("G", CultureInfo.CurrentCulture),
+            MoodleComparedFields.CompletedOn or MoodleComparedFields.AccessEnds or MoodleComparedFields.LastActive or MoodleComparedFields.HandedInOn when DateTime.TryParseExact(value, MoodleComparison.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) => date.ToString("G", CultureInfo.CurrentCulture),
             MoodleComparedFields.Grade or MoodleComparedFields.Score when TryReadPercent(value, out var percent) => S["{0}%", percent.ToString("0.#####", CultureInfo.CurrentCulture)],
             MoodleComparedFields.Member or MoodleComparedFields.SignIn or MoodleComparedFields.Access or MoodleComparedFields.State => value switch
             {

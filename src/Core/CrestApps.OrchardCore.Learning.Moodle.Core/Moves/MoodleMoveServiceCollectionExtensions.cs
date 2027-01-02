@@ -70,8 +70,6 @@ public static class MoodleMoveServiceCollectionExtensions
 
         return services
             .AddUnmoved(MoodleTables.Groupings, MoodleStageOrder.CohortMembers)
-            .AddUnmoved(MoodleTables.Submissions, MoodleStageOrder.Attempts)
-            .AddUnmoved(MoodleTables.SubmissionGrades, MoodleStageOrder.Attempts)
             .AddUnmoved(MoodleTables.CertificateIssues, MoodleStageOrder.Certificates)
             .AddUnmoved(MoodleTables.Badges, MoodleStageOrder.Certificates)
             .AddUnmoved(MoodleTables.CourseCompetencies, MoodleStageOrder.Competencies)
@@ -133,7 +131,6 @@ public static class MoodleMoveServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         return services
-            .AddScoped<IMoodleRecordChecker>(_ => new MoodleUnmovedChecker(MoodleTables.Submissions, MoodleStageOrder.Attempts))
             .AddScoped<IMoodleRecordChecker>(_ => new MoodleUnmovedChecker(MoodleTables.CertificateIssues, MoodleStageOrder.Certificates));
     }
 

@@ -126,6 +126,7 @@ internal sealed class LearningSubmissionsRecipeStepSchema : IRecipeStep
                         ("Current", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether it is the learner's latest submission.")),
                         ("Text", Text("The text the learner typed.")),
                         ("Files", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The files: FileId, FileName and Size. The files themselves stay in the protected store of the site they were handed in on.")),
+                        ("FeedbackFiles", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The files that came with the feedback in another learning system: FileId, FileName and Size. They stay in the protected store as well.")),
                         ("SubmittedUtc", Text("When the work was handed in, in UTC.")),
                         ("DueUtc", Text("The due date of the coursework when the work was handed in, in UTC; the late flag and penalty are worked out from it.")),
                         ("Late", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether it came after the due date.")),

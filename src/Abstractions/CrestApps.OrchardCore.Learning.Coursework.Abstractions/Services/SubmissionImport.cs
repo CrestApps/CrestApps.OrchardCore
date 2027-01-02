@@ -17,4 +17,10 @@ public sealed class SubmissionImport
     /// submission names.
     /// </summary>
     public IReadOnlyList<SubmissionFileImport> Files { get; set; }
+
+    /// <summary>
+    /// Gets or sets the files that came with the feedback, in place of those it has, or <see langword="null"/> to keep
+    /// the files the submission names.
+    /// </summary>
+    public IReadOnlyList<SubmissionFileImport> FeedbackFiles { get; set; }
 }

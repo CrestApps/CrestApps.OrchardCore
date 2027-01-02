@@ -94,4 +94,19 @@ public static class MoodleComparedFields
     /// When the person did something last.
     /// </summary>
     public const string LastActive = nameof(LastActive);
+
+    /// <summary>
+    /// When work was handed in.
+    /// </summary>
+    public const string HandedInOn = nameof(HandedInOn);
+
+    /// <summary>
+    /// The text a learner wrote.
+    /// </summary>
+    public const string Text = nameof(Text);
+
+    /// <summary>
+    /// What a grader wrote.
+    /// </summary>
+    public const string Feedback = nameof(Feedback);
 }

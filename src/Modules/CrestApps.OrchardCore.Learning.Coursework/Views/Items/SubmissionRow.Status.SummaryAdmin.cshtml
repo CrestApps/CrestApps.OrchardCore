@@ -10,7 +10,7 @@
 }
 else if (submission.Status == SubmissionStatus.Graded)
 {
-    <span class="badge text-bg-success fw-normal">@T["Graded: {0}%", submission.Score?.ToString("0.##")]</span>
+    <span class="badge text-bg-success fw-normal">@(submission.Score is { } score ? T["Graded: {0}%", score.ToString("0.##")] : T["Looked at, without a grade"])</span>
 }
 else if (submission.Status == SubmissionStatus.Returned)
 {

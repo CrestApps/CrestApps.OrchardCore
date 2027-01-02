@@ -161,6 +161,6 @@ public sealed class MoodleCarryPlan
             TargetVersion = TargetVersion,
             GroupId = GroupId,
             Label = Label,
-            PersonId = PersonId ?? (kind == MoodleTables.Users ? Record.Id : Record.Get("userid") is { Length: > 0 } person ? person : null),
+            PersonId = PersonId ?? (kind == MoodleTables.Users ? Record.Id : Record.Get("userid") is { Length: > 0 } person && person != "0" ? person : null),
         };
 }

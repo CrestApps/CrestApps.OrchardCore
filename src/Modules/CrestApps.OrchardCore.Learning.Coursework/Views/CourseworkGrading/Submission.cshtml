@@ -33,7 +33,7 @@
                 }
                 else if (submission.Status == SubmissionStatus.Graded)
                 {
-                    <span class="badge text-bg-success ms-1">@T["Graded: {0}%", submission.Score?.ToString("0.##")]</span>
+                    <span class="badge text-bg-success ms-1">@(submission.Score is { } score ? T["Graded: {0}%", score.ToString("0.##")] : T["Looked at, without a grade"])</span>
                     @if (submission.AIAssisted)
                     {
                         <span class="badge ta-badge fw-normal ms-1" title="@T["The grader saved this grade after using scoring help."]"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> @T["AI-assisted"]</span>
@@ -74,6 +74,21 @@
 
     @await DisplayAsync(Model.Editor)
 
+    @if (submission.FeedbackFiles.Count > 0)
+    {
+        <div class="card text-bg-theme mb-3">
+            <div class="card-header">@T["Files with the feedback"]</div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    @foreach (var file in submission.FeedbackFiles)
+                    {
+                        <li><i class="fa-solid fa-file me-1" aria-hidden="true"></i><a href="@Model.FileUrls[file.FileId]">@file.FileName</a> <span class="text-secondary small">(@((file.Size / 1024.0).ToString("0.#")) KB)</span></li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+
     @if (submission.History.Count > 0)
     {
         <div class="card text-bg-theme mb-3">
@@ -83,7 +98,8 @@
                 {
                     <li class="list-group-item">
                         <div>
-                            @T["{0}% by {1}", grade.Score?.ToString("0.##"), Model.Names.TryGetValue(grade.GraderId ?? string.Empty, out var grader) ? grader : grade.GraderId]
+                            @{ var grader = Model.Names.TryGetValue(grade.GraderId ?? string.Empty, out var name) && !string.IsNullOrEmpty(name) ? name : string.IsNullOrEmpty(grade.GraderId) ? T["somebody without a user here"].Value : grade.GraderId; }
+                            @(grade.Score is { } earlierScore ? T["{0}% by {1}", earlierScore.ToString("0.##"), grader] : T["No grade, by {0}", grader])
                             @if (grade.AIAssisted)
                             {
                                 <span class="badge ta-badge fw-normal ms-1">@T["AI-assisted"]</span>

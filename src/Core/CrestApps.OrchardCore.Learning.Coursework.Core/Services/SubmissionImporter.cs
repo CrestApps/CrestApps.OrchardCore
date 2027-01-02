@@ -66,6 +66,11 @@ public sealed class SubmissionImporter : ISubmissionImporter
             submission.Files = await SaveFilesAsync(submission.ItemId, import.Files, existing?.Files ?? [], cancellationToken);
         }
 
+        if (import.FeedbackFiles is not null)
+        {
+            submission.FeedbackFiles = await SaveFilesAsync(submission.ItemId, import.FeedbackFiles, existing?.FeedbackFiles ?? [], cancellationToken);
+        }
+
         if (existing is null)
         {
             await _store.CreateAsync(submission, cancellationToken);
@@ -107,7 +112,7 @@ public sealed class SubmissionImporter : ISubmissionImporter
     private static async Task RemoveUnusedAsync(IServiceProvider services, string submissionId, List<string> fileIds)
     {
         var submission = await services.GetRequiredService<SubmissionStore>().FindByIdAsync(submissionId);
-        var used = (submission?.Files ?? []).Select(file => file.FileId).ToHashSet(StringComparer.Ordinal);
+        var used = (submission is null ? [] : submission.Files.Concat(submission.FeedbackFiles)).Select(file => file.FileId).ToHashSet(StringComparer.Ordinal);
         var files = services.GetRequiredService<IProtectedFileStore<CourseworkFiles>>();
 
         foreach (var fileId in fileIds.Where(id => !string.IsNullOrEmpty(id) && !used.Contains(id)))

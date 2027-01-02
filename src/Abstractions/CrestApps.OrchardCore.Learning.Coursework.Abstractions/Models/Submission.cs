@@ -129,6 +129,12 @@ public sealed class Submission : CatalogItem
     public string Feedback { get; set; }
 
     /// <summary>
+    /// Gets or sets the files that came with the feedback, such as a marked copy, kept in the protected file store. They
+    /// come from another learning system: a grader here writes text. The learner sees them with the feedback.
+    /// </summary>
+    public List<SubmissionFile> FeedbackFiles { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the grader.
     /// </summary>
     public string GraderId { get; set; }

@@ -1,6 +1,8 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using CrestApps.OrchardCore.FileStorage;
+using CrestApps.OrchardCore.Learning.Coursework.Core.Services;
+using CrestApps.OrchardCore.Learning.Coursework.Models;
 using CrestApps.OrchardCore.Learning.Packages.Core.Services;
 using CrestApps.OrchardCore.Learning.Packages.Models;
 using OrchardCore.ContentManagement;
@@ -15,13 +17,16 @@ internal sealed class MoodleStoredFiles
 {
     private readonly IMediaFileStore _media;
     private readonly IProtectedFileStore<LearningPackageFiles> _packages;
+    private readonly IProtectedFileStore<CourseworkFiles> _submitted;
 
     public MoodleStoredFiles(
         IMediaFileStore media,
-        IProtectedFileStore<LearningPackageFiles> packages)
+        IProtectedFileStore<LearningPackageFiles> packages,
+        IProtectedFileStore<CourseworkFiles> submitted)
     {
         _media = media;
         _packages = packages;
+        _submitted = submitted;
     }
 
     /// <summary>
@@ -83,6 +88,32 @@ internal sealed class MoodleStoredFiles
         {
             await using var file = await entry.OpenAsync(cancellationToken);
             hashes.Add(await HashAsync(file, cancellationToken));
+        }
+
+        return hashes;
+    }
+
+    /// <summary>
+    /// Hashes the files of a submission and of the feedback on it.
+    /// </summary>
+    /// <param name="submission">The submission.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The hash of each file that is there.</returns>
+    public async Task<IReadOnlyList<string>> HashSubmissionAsync(Submission submission, CancellationToken cancellationToken)
+    {
+        var hashes = new List<string>();
+
+        foreach (var file in submission.Files.Concat(submission.FeedbackFiles))
+        {
+            if (await _submitted.OpenAsync(file.FileId, cancellationToken) is not { } content)
+            {
+                continue;
+            }
+
+            await using (content)
+            {
+                hashes.Add(await HashAsync(content, cancellationToken));
+            }
         }
 
         return hashes;

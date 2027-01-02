@@ -331,6 +331,51 @@ public static class MoodleReasons
     public const string BeginsAnew = "BeginsAnew";
 
     /// <summary>
+    /// Moodle made the work ready, and the person put nothing in it.
+    /// </summary>
+    public const string NothingHandedIn = "NothingHandedIn";
+
+    /// <summary>
+    /// The person wrote a draft and never handed it in.
+    /// </summary>
+    public const string DraftNotHandedIn = "DraftNotHandedIn";
+
+    /// <summary>
+    /// A grade that came over with the work it is for.
+    /// </summary>
+    public const string PartOfSubmission = "PartOfSubmission";
+
+    /// <summary>
+    /// The work of a team, which each member got.
+    /// </summary>
+    public const string PartOfTeamWork = "PartOfTeamWork";
+
+    /// <summary>
+    /// The work of a team nobody is in.
+    /// </summary>
+    public const string NoTeamMembers = "NoTeamMembers";
+
+    /// <summary>
+    /// A grade the teachers had not released. The values hold its points.
+    /// </summary>
+    public const string GradeNotReleased = "GradeNotReleased";
+
+    /// <summary>
+    /// Work whose graders did not see whose it is.
+    /// </summary>
+    public const string GradedBlind = "GradedBlind";
+
+    /// <summary>
+    /// Files the source does not have. The values hold how many.
+    /// </summary>
+    public const string FilesMissing = "FilesMissing";
+
+    /// <summary>
+    /// A longer time for one person. The values hold until when.
+    /// </summary>
+    public const string ExtensionNotBrought = "ExtensionNotBrought";
+
+    /// <summary>
     /// Nothing here takes this kind of record. The value is the kind.
     /// </summary>
     public const string KindNotMoved = "KindNotMoved";

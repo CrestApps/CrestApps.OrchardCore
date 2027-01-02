@@ -50,6 +50,31 @@ public sealed class SubmissionImporterTests
         Assert.Equal(["final.pdf", "notes.txt"], stored.Files.Select(file => file.FileName));
     }
 
+    [Fact]
+    public async Task ImportAsync_FilesOfTheFeedback_AreKeptApartFromTheWork()
+    {
+        // Arrange
+        await using var harness = await CourseworkTestHarness.CreateAsync();
+        harness.Courses.AddCourse("course1");
+        harness.AddCoursework("course1", "essay");
+        var enrollment = await harness.EnrollAsync("learner1", "course1");
+
+        // Act
+        var result = await harness.RunAsync(services => services.GetRequiredService<ISubmissionImporter>().ImportAsync(new SubmissionImport
+        {
+            Submission = Work(enrollment.ItemId),
+            Files = [Give("essay.pdf")],
+            FeedbackFiles = [Give("marked.pdf")],
+        }));
+
+        // Assert
+        var stored = await harness.FindAsync(result.Submission.ItemId);
+        Assert.Equal(("essay.pdf", "marked.pdf"), (Assert.Single(stored.Files).FileName, Assert.Single(stored.FeedbackFiles).FileName));
+    }
+
+    private static SubmissionFileImport Give(string name)
+        => new() { FileName = name, OpenAsync = _ => Task.FromResult<Stream>(new MemoryStream(new byte[3])) };
+
     private static Submission Work(string enrollmentId)
         => new()
         {
@@ -67,6 +92,6 @@ public sealed class SubmissionImporterTests
         => harness.RunAsync(services => services.GetRequiredService<ISubmissionImporter>().ImportAsync(new SubmissionImport
         {
             Submission = submission,
-            Files = [.. files.Select(name => new SubmissionFileImport { FileName = name, OpenAsync = _ => Task.FromResult<Stream>(new MemoryStream(new byte[3])) })],
+            Files = [.. files.Select(Give)],
         }));
 }

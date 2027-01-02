@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
 using CrestApps.OrchardCore.Learning;
 using CrestApps.OrchardCore.Learning.Assessments;
+using CrestApps.OrchardCore.Learning.Coursework;
 using CrestApps.OrchardCore.Learning.Moodle;
 using CrestApps.OrchardCore.Learning.Packages;
 using OrchardCore.Modules.Manifest;
@@ -32,11 +33,12 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = MoodleConstants.MoveFeature,
     Name = "Move from Moodle",
-    Description = "Moves a Moodle site here from course backups made with people: the people, their roles, the course categories and courses, the enrolments, completions and grades, each with its dates. A dry run tells first what would happen, every record gets an outcome in a report, and nobody is told of anything while it runs.",
+    Description = "Moves a Moodle site here from course backups made with people: the people, their roles, the course categories and courses, the enrolments, completions and grades, and the quiz attempts, answers, package attempts and submitted work, each with its dates. A dry run tells first what would happen, every record gets an outcome in a report, and nobody is told of anything while it runs.",
     Category = "Learning",
     Dependencies =
     [
         MoodleConstants.ImportFeature,
+        CourseworkConstants.Feature,
         ImportLedgerConstants.Feature,
     ]
 )]

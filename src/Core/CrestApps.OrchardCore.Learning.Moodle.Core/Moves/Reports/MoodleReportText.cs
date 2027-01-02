@@ -61,6 +61,9 @@ public sealed class MoodleReportText
             MoodleReasons.GradeItemMissing => S["Something that counts in Moodle did not come along, so it does not count here."],
             MoodleReasons.GradeMissing => S["People have no score yet for something that counts. Here it counts as 0."],
             MoodleReasons.GradeOverridden => S["A teacher set the course grade of some people by hand."],
+            MoodleReasons.GradeNotReleased => S["Their grade was not released in Moodle, so they wait for a grader here."],
+            MoodleReasons.FilesMissing => S["Some of their files are not in the backup."],
+            MoodleReasons.ExtensionNotBrought => S["A person had longer to hand in. The due date here is the same for everyone."],
             MoodleReasons.NotImported => S["This site has nothing of that kind."],
             MoodleReasons.NeedsAttention => S["Something in them could not be taken over as it was."],
             _ => _text.DescribeReason(new ImportReason(code, kind))?.Value ?? code,
@@ -104,6 +107,10 @@ public sealed class MoodleReportText
             MoodleReasons.GradeExtraCredit or
             MoodleReasons.GradeFormula or
             MoodleReasons.GradeItemMissing => S["Look at the grading of the course, and change the weights if the difference matters."],
+            MoodleReasons.DraftNotHandedIn => S["Ask these people to hand their work in, in Moodle before the move or here after it."],
+            MoodleReasons.GradeNotReleased => S["Grade each of them here, with the points the record names."],
+            MoodleReasons.FilesMissing => S["Take a new backup of the course, then do the run again. If they are still missing, Moodle has lost them."],
+            MoodleReasons.ExtensionNotBrought => S["Move the due date of the coursework, or tell the grader not to mind that the work of this person is late."],
             MoodleReasons.GradeMissing => S["Grade what is still open, or tell people that it counts as 0 until then."],
             _ => null,
         };
