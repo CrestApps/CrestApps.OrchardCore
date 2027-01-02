@@ -1,0 +1,40 @@
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@model ChildTenantStepViewModel
+
+<div class="mb-3">
+    <label asp-for="SiteTitle" class="form-label ocat-label-required">@T["Site name"]</label>
+    <input asp-for="SiteTitle" class="form-control" maxlength="200" autocomplete="organization" required data-site-name />
+    <span asp-validation-for="SiteTitle" class="text-danger"></span>
+    <div class="form-text">@T["What visitors see. You can change it at any time."]</div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Address" class="form-label ocat-label-required">@T["Address"]</label>
+    <div class="input-group flex-nowrap" dir="ltr">
+        <span class="input-group-text d-none d-sm-flex">@Model.AddressStart</span>
+        <input asp-for="Address" class="form-control" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="site-address-end site-address-hint" data-site-address />
+        <span class="input-group-text text-truncate" id="site-address-end">@Model.AddressEnd</span>
+    </div>
+    <span asp-validation-for="Address" class="text-danger"></span>
+    <div class="form-text" id="site-address-hint">@T["Where people open your site. Use lowercase letters, digits and hyphens."]</div>
+</div>
+
+<hr />
+
+<h2 class="h5">@T["Site administrator"]</h2>
+<p class="text-muted small">@T["The person who runs the site. Once it is ready, we send them an e-mail to choose a password."]</p>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="AdminName" class="form-label">@T["Name"]</label>
+        <input asp-for="AdminName" class="form-control" maxlength="200" autocomplete="name" />
+        <span asp-validation-for="AdminName" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="AdminEmail" class="form-label ocat-label-required">@T["E-mail"]</label>
+        <input asp-for="AdminEmail" type="email" class="form-control" maxlength="254" autocomplete="email" required />
+        <span asp-validation-for="AdminEmail" class="text-danger"></span>
+    </div>
+</div>
+
+<script asp-name="subscription-site-address" at="Foot"></script>

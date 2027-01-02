@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Subscriptions.Core;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.Extensions.Logging;
@@ -28,6 +29,7 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
     private readonly ShellSettings _shellSettings;
     private readonly ITenantProvisioningJobStore _jobStore;
     private readonly ILogger _logger;
+    private readonly SoldChildTenants _children;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantSubscriptionEntitlementApplier"/> class.
@@ -37,18 +39,21 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
     /// <param name="shellSettings">The settings of the tenant this code runs on.</param>
     /// <param name="jobStore">The provisioning jobs, which tell which site a subscription bought.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="children">The child tenants a parent tenant sells.</param>
     public TenantSubscriptionEntitlementApplier(
         IShellHost shellHost,
         IShellSettingsManager shellSettingsManager,
         ShellSettings shellSettings,
         ITenantProvisioningJobStore jobStore,
-        ILogger<TenantSubscriptionEntitlementApplier> logger)
+        ILogger<TenantSubscriptionEntitlementApplier> logger,
+        SoldChildTenants children = null)
     {
         _shellHost = shellHost;
         _shellSettingsManager = shellSettingsManager;
         _shellSettings = shellSettings;
         _jobStore = jobStore;
         _logger = logger;
+        _children = children;
     }
 
     /// <inheritdoc/>
@@ -67,6 +72,13 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
     // nothing left to do, so the site is loaded again as it is stored.
     private async Task SetStateOrForgetItAsync(SubscriptionEntitlementContext context, TenantState state)
     {
+        if (_children is { IsAvailable: true })
+        {
+            await SetChildStateAsync(context, state);
+
+            return;
+        }
+
         try
         {
             await SetStateAsync(context, state);
@@ -76,6 +88,35 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
             await ForgetUnsavedStateAsync(context.Entitlement.Value);
 
             throw;
+        }
+    }
+
+    // In a parent tenant the site is a child tenant. The hierarchy changes it, and tells what billing suspended from what a person did.
+    private async Task SetChildStateAsync(SubscriptionEntitlementContext context, TenantState state)
+    {
+        var tenantName = context?.Entitlement?.Value;
+
+        if (string.IsNullOrEmpty(tenantName) ||
+            await FindOwnJobAsync(context, tenantName) is not { } job ||
+            await _children.FindAsync(job) is not { } child)
+        {
+            return;
+        }
+
+        if (!string.Equals(child.Entry.TenantName, tenantName, StringComparison.OrdinalIgnoreCase) ||
+            (context.Entitlement.Data is not null &&
+                context.Entitlement.Data.TryGetValue(SubscriptionConstants.EntitlementData.TenantId, out var tenantId) &&
+                !string.IsNullOrEmpty(tenantId) &&
+                !string.Equals(tenantId, child.Entry.TenantId, StringComparison.Ordinal)))
+        {
+            _logger.LogWarning("A site entitlement of subscription '{SubscriptionId}' names a site that was replaced since. It was ignored.", context.Subscription?.ItemId);
+
+            return;
+        }
+
+        if (!await _children.SetStateAsync(child, state == TenantState.Running))
+        {
+            _logger.LogWarning("The site '{TenantName}' stays suspended although subscription '{SubscriptionId}' is current, because a person suspended it.", tenantName, context.Subscription?.ItemId);
         }
     }
 

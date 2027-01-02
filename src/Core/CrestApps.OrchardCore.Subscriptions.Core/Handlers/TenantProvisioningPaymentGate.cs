@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Json;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 
@@ -20,6 +21,8 @@ public sealed class TenantProvisioningPaymentGate : ICheckoutPaymentGate
 {
     private readonly ITenantPurchaseRulesProvider _rulesProvider;
     private readonly IShellHost _shellHost;
+    private readonly ISoldSiteAddressHoldService _holds;
+    private readonly ISession _session;
     private readonly DocumentJsonSerializerOptions _jsonOptions;
 
     internal readonly IStringLocalizer S;
@@ -29,16 +32,22 @@ public sealed class TenantProvisioningPaymentGate : ICheckoutPaymentGate
     /// </summary>
     /// <param name="rulesProvider">The rules provider.</param>
     /// <param name="shellHost">The shell host, which knows every tenant.</param>
+    /// <param name="holds">Holds the address while it is paid for.</param>
+    /// <param name="session">The YesSql session.</param>
     /// <param name="jsonOptions">The document serializer options.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public TenantProvisioningPaymentGate(
         ITenantPurchaseRulesProvider rulesProvider,
         IShellHost shellHost,
+        ISoldSiteAddressHoldService holds,
+        ISession session,
         IOptions<DocumentJsonSerializerOptions> jsonOptions,
         IStringLocalizer<TenantProvisioningPaymentGate> stringLocalizer)
     {
         _rulesProvider = rulesProvider;
         _shellHost = shellHost;
+        _holds = holds;
+        _session = session;
         _jsonOptions = jsonOptions.Value;
         S = stringLocalizer;
     }
@@ -81,11 +90,46 @@ public sealed class TenantProvisioningPaymentGate : ICheckoutPaymentGate
 
         if (errors.Count > 0)
         {
-            context.Refuse(errors.Any(error => error.Code is TenantPurchaseErrorCode.FeatureProfileRequired or TenantPurchaseErrorCode.FeatureProfileNotFound)
-                ? S["This plan can't be bought yet: the store hasn't finished setting it up."]
-                : S["The details of your new site are no longer accepted. Go back to the new-site step and check them."]);
+            context.Refuse(GetRefusal(errors));
+
+            return;
+        }
+
+        // What the request saved so far is committed first, so the hold's own scope doesn't wait for it.
+        await _session.SaveChangesAsync(cancellationToken);
+
+        switch (await _holds.TryHoldAsync(session.SessionId, session.OwnerId, request, cancellationToken))
+        {
+            case false:
+                context.Refuse(GetAddressTaken());
+
+                break;
+            case null:
+                context.Refuse(S["We couldn't reserve the address of your site just now. Please try again. You weren't charged."]);
+
+                break;
         }
     }
+
+    private string GetRefusal(IReadOnlyList<TenantPurchaseError> errors)
+    {
+        if (errors.Any(error => error.Code is TenantPurchaseErrorCode.FeatureProfileRequired or TenantPurchaseErrorCode.FeatureProfileNotFound))
+        {
+            return S["This plan can't be bought yet: the store hasn't finished setting it up."];
+        }
+
+        if (errors.Any(error => error.Code == TenantPurchaseErrorCode.StoreFull))
+        {
+            return S["No more sites can be bought right now. You weren't charged."];
+        }
+
+        return errors.Any(error => error.Code == TenantPurchaseErrorCode.NameTaken)
+            ? GetAddressTaken()
+            : S["The details of your new site are no longer accepted. Go back to the new-site step and check them."];
+    }
+
+    private string GetAddressTaken()
+        => S["Somebody else just took the address of your new site. Go back to the new-site step and choose another one. You weren't charged."];
 
     private TenantProvisioningStep ReadSaved(ICheckoutFlowSession session)
     {

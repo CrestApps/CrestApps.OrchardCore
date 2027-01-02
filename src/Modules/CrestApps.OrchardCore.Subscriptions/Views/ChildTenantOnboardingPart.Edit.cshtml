@@ -1,0 +1,25 @@
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+
+@model ChildTenantOnboardingViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="RecipeName">
+    <label asp-for="RecipeName" class="ocat-label ocat-label-required">@T["Site starts from"]</label>
+    <div class="ocat-end">
+        <select asp-for="RecipeName" asp-items="Model.Recipes" class="form-select">
+            <option value="">@T["Choose a setup recipe"]</option>
+        </select>
+        <span asp-validation-for="RecipeName"></span>
+        <span class="hint">@T["What a site bought with this plan has on its first day."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="FeatureProfile">
+    <label asp-for="FeatureProfile" class="ocat-label">@T["Feature profile"]</label>
+    <div class="ocat-end">
+        <select asp-for="FeatureProfile" asp-items="Model.FeatureProfiles" class="form-select">
+            <option value="">@T["Every feature that isn't blocked"]</option>
+        </select>
+        <span asp-validation-for="FeatureProfile"></span>
+        <span class="hint">@T["Limits the features the people of the site can turn on. Your platform administrator makes the profiles."]</span>
+    </div>
+</div>

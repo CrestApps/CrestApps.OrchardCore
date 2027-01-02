@@ -1,0 +1,30 @@
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@model SoldSiteConfirmationViewModel
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h2 class="h5">@Model.SiteTitle</h2>
+        <p class="mb-2">
+            @if (Model.IsReady)
+            {
+                @T["Your site is ready."]
+            }
+            else if (Model.IsAwaitingPayment)
+            {
+                @T["We create your site once your payment arrives."]
+            }
+            else
+            {
+                @T["We're creating your site now. This takes a few minutes."]
+            }
+        </p>
+        @if (!string.IsNullOrEmpty(Model.InvitedEmail) && !Model.IsReady)
+        {
+            <p class="mb-2">@T["Once it is ready, we send {0} an e-mail to choose a password.", Model.InvitedEmail]</p>
+        }
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a asp-route-area="CrestApps.OrchardCore.Subscriptions" asp-controller="MySites" asp-action="Index">@T["Follow it under 'My sites'"]</a>
+        }
+    </div>
+</div>

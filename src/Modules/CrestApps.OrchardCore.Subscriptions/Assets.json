@@ -4,5 +4,11 @@
     "name": "signup-price.js",
     "source": "Assets/js/signup-price.js",
     "dest": "wwwroot/scripts/signup-price.js"
+  },
+  {
+    "action": "vite",
+    "name": "site-address.js",
+    "source": "Assets/js/site-address.js",
+    "dest": "wwwroot/scripts/site-address.js"
   }
 ]

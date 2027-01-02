@@ -95,6 +95,20 @@ public interface IChildTenantProvisioner
     Task<TenantHierarchyResult> EnsureAdministratorInvitedAsync(string entryId, ChildAdministratorRequest administrator, HierarchyActor actor, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns the child tenant a creation key made, with its live state, or <see langword="null"/> when there is none.
+    /// </summary>
+    /// <param name="creationKey">The <see cref="CreateChildTenantRequest.CreationKey"/> it was created with.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<ChildTenantInfo> FindByCreationKeyAsync(string creationKey, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the child tenant with a tenant name, with its live state, or <see langword="null"/> when there is none.
+    /// </summary>
+    /// <param name="tenantName">The tenant name.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<ChildTenantInfo> FindByTenantNameAsync(string tenantName, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Returns the child tenants that belong to a record, with their live state.
     /// </summary>
     /// <param name="owner">The record.</param>

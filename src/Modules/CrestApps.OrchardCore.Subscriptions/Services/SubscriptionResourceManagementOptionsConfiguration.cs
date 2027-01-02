@@ -19,6 +19,12 @@ public sealed class SubscriptionResourceManagementOptionsConfiguration : IConfig
             .DefineScript("subscription-signup-price")
             .SetUrl("~/CrestApps.OrchardCore.Subscriptions/scripts/signup-price.min.js", "~/CrestApps.OrchardCore.Subscriptions/scripts/signup-price.js")
             .SetVersion("1.0.0");
+
+        // Suggests the address of a new site from its name.
+        _manifest
+            .DefineScript("subscription-site-address")
+            .SetUrl("~/CrestApps.OrchardCore.Subscriptions/scripts/site-address.min.js", "~/CrestApps.OrchardCore.Subscriptions/scripts/site-address.js")
+            .SetVersion("1.0.0");
     }
 
     /// <inheritdoc/>

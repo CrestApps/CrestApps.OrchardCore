@@ -30,6 +30,7 @@ public sealed class TenantProvisioningPaymentRelease
     private readonly IPaymentIssueRecorder _issues;
     private readonly SoldSitePayments _payments;
     private readonly IShellHost _shellHost;
+    private readonly SoldChildTenants _children;
     private readonly IClock _clock;
 
     /// <summary>
@@ -44,6 +45,7 @@ public sealed class TenantProvisioningPaymentRelease
     /// <param name="payments">Tells whether anything was paid toward a site that is given up.</param>
     /// <param name="shellHost">The shell host, which holds the sites that exist.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="children">The child tenants a parent tenant sells.</param>
     public TenantProvisioningPaymentRelease(
         ITenantProvisioningJobStore jobStore,
         IEnumerable<ITransactionStore> transactionStores,
@@ -52,7 +54,8 @@ public sealed class TenantProvisioningPaymentRelease
         IPaymentIssueRecorder issues,
         SoldSitePayments payments,
         IShellHost shellHost,
-        IClock clock)
+        IClock clock,
+        SoldChildTenants children = null)
     {
         _jobStore = jobStore;
         _transactionStore = transactionStores.FirstOrDefault();
@@ -61,6 +64,7 @@ public sealed class TenantProvisioningPaymentRelease
         _issues = issues;
         _payments = payments;
         _shellHost = shellHost;
+        _children = children;
         _clock = clock;
     }
 
@@ -138,7 +142,7 @@ public sealed class TenantProvisioningPaymentRelease
             return SiteAbandonResult.NotAllowed;
         }
 
-        if (HasOwnSite(job))
+        if (HasOwnSite(job) || (_children is { IsAvailable: true } && await HasSiteAsync(job, cancellationToken)))
         {
             return SiteAbandonResult.SiteExists;
         }
@@ -442,7 +446,9 @@ public sealed class TenantProvisioningPaymentRelease
     /// <param name="job">The job.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     internal async Task<bool> HasSiteAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
-        => (await FindTenantAsync(job, cancellationToken))?.IsUninitialized() == false;
+        => _children is { IsAvailable: true }
+            ? (await _children.FindAsync(job, cancellationToken))?.HasSite == true
+            : (await FindTenantAsync(job, cancellationToken))?.IsUninitialized() == false;
 
     // Whether the site this job saved is set up.
     private bool HasOwnSite(TenantProvisioningJob job)

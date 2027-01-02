@@ -385,7 +385,7 @@ Every call makes sure of a state instead of making a change, so a caller that cr
 | Method | What it does |
 | --- | --- |
 | `GetRecipeNamesAsync` | Returns the setup recipes the policy allows. |
-| `CheckAsync` | Checks a request and returns its errors and the full address, without reserving anything. |
+| `CheckAsync` | Checks a request and returns its errors and the full address, without reserving anything. A policy with no room for another child is an error under `MaxChildren`. |
 | `EnsureCreatedAsync` | Creates and sets up the child, or finds the one an earlier call made by its `CreationKey`, or by its address and owner. Two calls at once create one child. |
 | `EnsureSuspendedAsync` | Suspends the children of the target. One that is suspended already keeps who suspended it. |
 | `EnsureResumedAsync` | Resumes the children of the target, except those a person suspended. |
@@ -394,6 +394,7 @@ Every call makes sure of a state instead of making a change, so a caller that cr
 | `EnsurePlanAsync` | Gives the children of the target a plan, and returns which features are on that it doesn't include. |
 | `EnsureAdministratorInvitedAsync` | Invites the first administrator of a child by e-mail. Somebody who was sent an invitation that still works, or who accepted one, gets no second e-mail. |
 | `FindByOwnerAsync` | Returns the children of a record with their live state. |
+| `FindByCreationKeyAsync`, `FindByTenantNameAsync` | Return the child made with a `CreationKey`, or with a tenant name, with its live state. |
 
 The contract is registered only in a parent tenant. A module that also runs in other tenants injects `IEnumerable<IChildTenantProvisioner>` and uses the first one, if any.
 

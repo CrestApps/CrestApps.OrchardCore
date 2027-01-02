@@ -15,7 +15,7 @@ Creating a site happens after the purchase, in the background, so a slow or fail
 | --- | --- |
 | **Menu** | **Subscriptions** → **Site Provisioning (administrators)**, **Subscriptions** → **My Sites (customers)** |
 | **Permission** | Manage subscriptions (Site provisioning), Manage own subscriptions (My Sites) |
-| **Feature** | Subscriptions - Sites, available on the main (default) site only |
+| **Feature** | Subscriptions - Sites, on the main (default) site or on a parent site |
 
 <AskYourAdmin />
 
@@ -60,6 +60,24 @@ New sites are created on the database chosen on the **Tenant onboarding** tab of
 | **Database for new sites** | Every site sold is created on this database. **Sqlite (a file per site)**, the default, needs no database server. |
 | **Connection string** | Required for every provider except Sqlite. It is stored encrypted and never shown again: leave it blank to keep the one already saved, unless you change the database. Each site gets its own table prefix, derived from its name. |
 | **Schema** | Optional. Leave blank to use the provider's default. |
+
+### Sell sites from a parent site
+
+When your platform administrator made your site a [parent site](../administration/tenant-hierarchy.md), the sites you sell are its child sites. Selling them is simpler:
+
+- On the plan, **Tenant onboarding** asks what the **Site starts from** and, if you want to limit what its people can turn on, for a **Feature profile**. You choose from what the platform administrator allows.
+- There is no database and no domain to set up under **Settings**. Each site gets an address below your own.
+- The **Your new site** step asks for these fields:
+
+| Field | What it does |
+| --- | --- |
+| **Site name** | What visitors see. It can be changed at any time. |
+| **Address** | The first part of the site's address. It is suggested from the name, and must be free. |
+| **Name**, **E-mail** | Under **Site administrator**: who runs the site. There is no password: once the site is ready, this person gets an e-mail to choose one. |
+
+Your site must be able to send e-mail, or nobody can be invited. If an invitation fails, **Site provisioning** says so and tries again. You can also send it yourself from the site's **Site administrator** page.
+
+Two buyers can't pay for the same address at the same time. The second one is told to choose another address, and isn't charged.
 
 ## My Sites (for customers)
 

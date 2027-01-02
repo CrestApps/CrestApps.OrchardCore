@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
+using CrestApps.OrchardCore.TenantHierarchy.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
@@ -29,6 +30,7 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
     private readonly ITenantProvisioningJobStore _jobStore;
     private readonly IShellSettingsManager _shellSettingsManager;
     private readonly IContentManager _contentManager;
+    private readonly SoldChildTenants _children;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantPurchaseRulesProvider"/> class.
@@ -44,6 +46,7 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
     /// <param name="shellSettingsManager">The host's default tenant settings, which tell whether a sold site shares a
     /// database; without them a shared database is assumed.</param>
     /// <param name="contentManager">The plans, for a site bought before its plan named a feature profile.</param>
+    /// <param name="children">The child tenants a parent tenant sells.</param>
     public TenantPurchaseRulesProvider(
         ISiteService siteService,
         IShellHost shellHost,
@@ -54,9 +57,11 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
         StoreRouteSegments storeRoutes,
         ITenantProvisioningJobStore jobStore,
         IShellSettingsManager shellSettingsManager = null,
-        IContentManager contentManager = null)
+        IContentManager contentManager = null,
+        SoldChildTenants children = null)
     {
         _contentManager = contentManager;
+        _children = children;
         _siteService = siteService;
         _shellHost = shellHost;
         _httpContextAccessor = httpContextAccessor;
@@ -76,6 +81,11 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
         string ignoreTenant = null,
         CancellationToken cancellationToken = default)
     {
+        if (_children is { CanSell: false } or { IsAvailable: true })
+        {
+            return await _children.ValidateAsync(request, ignoreTenant is null ? await _jobStore.GetOpenAsync(cancellationToken) : [], cancellationToken);
+        }
+
         var all = tenants?.ToList() ?? [];
         var owned = await GetOwnedTenantsAsync(request?.OwnerId, all, cancellationToken);
 
@@ -227,6 +237,28 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
             !string.IsNullOrWhiteSpace(onboarding.FeatureProfile)
                 ? onboarding.FeatureProfile
                 : null;
+    }
+
+    /// <inheritdoc/>
+    public async Task<ChildTenantPlan> GetSoldPlanAsync(string checkoutSessionId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(checkoutSessionId) ||
+            await _sessionStore.GetAsync(checkoutSessionId, cancellationToken) is not { } session)
+        {
+            return null;
+        }
+
+        var plan = _contentManager is null || string.IsNullOrEmpty(session.ReferenceId) ? null : await _contentManager.GetAsync(session.ReferenceId);
+        var profile = await GetFeatureProfileNamedSinceAsync(checkoutSessionId, cancellationToken) ?? await GetPlanFeatureProfileAsync(checkoutSessionId, cancellationToken);
+
+        return new ChildTenantPlan
+        {
+            PlanId = session.ReferenceId,
+            PlanVersionId = plan?.ContentItemVersionId,
+            Name = plan?.DisplayText,
+            FeatureProfile = string.IsNullOrWhiteSpace(profile) ? null : profile,
+            ManagedBy = SoldChildTenants.PlanManager,
+        };
     }
 
     // The new-site step's data is written by the server from the plan, never by the buyer.

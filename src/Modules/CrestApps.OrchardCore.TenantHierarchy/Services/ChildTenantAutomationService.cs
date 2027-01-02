@@ -66,7 +66,13 @@ public sealed class ChildTenantAutomationService : IChildTenantProvisioner
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var errors = await _manager.ValidateCreateAsync(request);
+        var errors = new Dictionary<string, string>(await _manager.ValidateCreateAsync(request), StringComparer.Ordinal);
+
+        // Creating it says so too, but a buyer must hear it before they pay.
+        if (_shellSettings.IsParentTenant() && await _entryStore.CountAsync() is var count && _shellSettings.GetParentPolicy().MaxChildren is var maximum && count >= maximum)
+        {
+            errors[nameof(ParentTenantPolicy.MaxChildren)] = S["You have reached the limit of {0} {1}.", maximum, _labelsProvider.GetLabels().ChildrenLower];
+        }
 
         return new ChildTenantRequestCheck(errors, _manager.GetAddress(request.Slug));
     }
@@ -121,6 +127,18 @@ public sealed class ChildTenantAutomationService : IChildTenantProvisioner
     /// <inheritdoc/>
     public Task<TenantHierarchyResult> EnsureAdministratorInvitedAsync(string entryId, ChildAdministratorRequest administrator, HierarchyActor actor, CancellationToken cancellationToken = default)
         => _manager.RunAsAsync(actor, () => _administrators.InviteAsync(entryId, administrator, again: false, cancellationToken));
+
+    /// <inheritdoc/>
+    public async Task<ChildTenantInfo> FindByCreationKeyAsync(string creationKey, CancellationToken cancellationToken = default)
+        => _shellSettings.IsParentTenant() && !string.IsNullOrEmpty(creationKey) && await _entryStore.FindByCreationKeyAsync(creationKey) is { } entry
+            ? await _broker.GetChildAsync(entry.EntryId)
+            : null;
+
+    /// <inheritdoc/>
+    public async Task<ChildTenantInfo> FindByTenantNameAsync(string tenantName, CancellationToken cancellationToken = default)
+        => _shellSettings.IsParentTenant() && !string.IsNullOrEmpty(tenantName) && await _entryStore.FindByTenantNameAsync(tenantName) is { } entry
+            ? await _broker.GetChildAsync(entry.EntryId)
+            : null;
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<ChildTenantInfo>> FindByOwnerAsync(RecordRef owner, CancellationToken cancellationToken = default)

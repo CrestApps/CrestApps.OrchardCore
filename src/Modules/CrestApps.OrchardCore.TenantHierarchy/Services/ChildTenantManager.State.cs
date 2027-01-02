@@ -173,7 +173,7 @@ public sealed partial class ChildTenantManager
         var entry = suspended.Entry;
         entry.Suspension = new ChildTenantSuspension
         {
-            IsByAutomation = _actor is not null,
+            IsByAutomation = _actor is not null && string.IsNullOrEmpty(_actor.UserId),
             ByName = GetActor().UserName,
             Reason = ChildTenantSuspension.NormalizeReason(reason),
             SuspendedUtc = _clock.UtcNow,

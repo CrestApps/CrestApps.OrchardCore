@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Modules.Manifest;
 using Xunit;
 using ModuleFeatureAttribute = OrchardCore.Modules.FeatureAttribute;
@@ -133,7 +134,7 @@ public class SubscriptionsFeatureDependencyTests
         var services = new ServiceCollection();
         new SubscriptionsStartup().ConfigureServices(services);
         new SubscriptionsCheckoutStartup().ConfigureServices(services);
-        new TenantProvisioningStartup().ConfigureServices(services);
+        new TenantProvisioningStartup(new ShellSettings().AsDefaultShell()).ConfigureServices(services);
 
         var handlers = services
             .Where(descriptor => descriptor.ServiceType == typeof(ISubscriptionLifecycleHandler))
@@ -153,12 +154,12 @@ public class SubscriptionsFeatureDependencyTests
         Assert.Equal(SubscriptionConstants.Features.Installments, feature.FeatureName);
     }
 
-    // The services a class can't be created without, those of the concrete classes it takes included.
+    // The services a class can't be created without, those of our own concrete classes it takes included.
     private static IEnumerable<Type> GetRequiredServices(Type type)
         => type.GetConstructors()
             .SelectMany(constructor => constructor.GetParameters())
             .Select(parameter => parameter.ParameterType)
-            .SelectMany(parameter => parameter is { IsClass: true, IsAbstract: false } ? GetRequiredServices(parameter).Prepend(parameter) : [parameter]);
+            .SelectMany(parameter => parameter is { IsClass: true, IsAbstract: false } && parameter.Namespace.StartsWith("CrestApps.", StringComparison.Ordinal) ? GetRequiredServices(parameter).Prepend(parameter) : [parameter]);
 
     private static FeatureAttribute GetSubscriptionsAreaFeature()
     {

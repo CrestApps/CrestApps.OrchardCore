@@ -43,13 +43,38 @@ internal static class SoldSiteStore
     /// Adds the plan, its feature profile and the onboarding settings. The features are enabled first.
     /// </summary>
     /// <param name="host">The host.</param>
-    public static Task SeedAsync(OrchardTestHost host)
+    public static async Task SeedAsync(OrchardTestHost host)
+    {
+        await SeedFeatureProfileAsync(host);
+        await SeedPlanAsync(host, ShellSettings.DefaultShellName);
+    }
+
+    /// <summary>
+    /// Adds the feature profile of the sites that are sold, which only the Default tenant can have.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    public static Task SeedFeatureProfileAsync(OrchardTestHost host)
         => host.RunRecipeAsync(ShellSettings.DefaultShellName, JsonNode.Parse(
+        """
+        {
+          "name": "SoldSiteProfile",
+          "steps": [
+            { "name": "FeatureProfiles", "FeatureProfiles": { "sold-site": { "Id": "sold-site", "Name": "Sold site", "FeatureRules": [ { "Rule": "Exclude", "Expression": "OrchardCore.Tenants*" } ] } } }
+          ]
+        }
+        """).AsObject());
+
+    /// <summary>
+    /// Adds the plan and the onboarding settings to the tenant that sells sites.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="storeName">The name of that tenant.</param>
+    public static Task SeedPlanAsync(OrchardTestHost host, string storeName)
+        => host.RunRecipeAsync(storeName, JsonNode.Parse(
         $$"""
         {
           "name": "SoldSites",
           "steps": [
-            { "name": "FeatureProfiles", "FeatureProfiles": { "sold-site": { "Id": "sold-site", "Name": "Sold site", "FeatureRules": [ { "Rule": "Exclude", "Expression": "OrchardCore.Tenants*" } ] } } },
             { "name": "Settings", "SubscriptionOnboardingSettings": { "AllowPrefixOnStoreHost": true }, "PayLaterSettings": { "Enabled": true } },
             {
               "name": "ContentDefinition",
@@ -88,8 +113,9 @@ internal static class SoldSiteStore
     /// Runs the task that builds the sites that were paid for, once.
     /// </summary>
     /// <param name="host">The host.</param>
-    public static Task RunProvisioningAsync(OrchardTestHost host)
-        => host.InTenantAsync(ShellSettings.DefaultShellName, services => services.GetServices<IBackgroundTask>().Single(task => task.GetType().Name == "TenantProvisioningBackgroundTask")
+    /// <param name="storeName">The name of the tenant that sells the sites.</param>
+    public static Task RunProvisioningAsync(OrchardTestHost host, string storeName = ShellSettings.DefaultShellName)
+        => host.InTenantAsync(storeName, services => services.GetServices<IBackgroundTask>().Single(task => task.GetType().Name == "TenantProvisioningBackgroundTask")
             .DoWorkAsync(services, TestContext.Current.CancellationToken));
 
     /// <summary>
@@ -151,8 +177,9 @@ internal static class SoldSiteStore
     /// </summary>
     /// <param name="host">The host.</param>
     /// <param name="bought">The site's job.</param>
-    public static Task PayUnnoticedAsync(OrchardTestHost host, TenantProvisioningJob bought)
-        => host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+    /// <param name="storeName">The name of the tenant that sells the sites.</param>
+    public static Task PayUnnoticedAsync(OrchardTestHost host, TenantProvisioningJob bought, string storeName = ShellSettings.DefaultShellName)
+        => host.InTenantAsync(storeName, async services =>
         {
             var cancellationToken = TestContext.Current.CancellationToken;
             var transactions = services.GetRequiredService<ITransactionStore>();

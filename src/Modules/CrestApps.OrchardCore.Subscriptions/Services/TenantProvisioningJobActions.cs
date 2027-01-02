@@ -18,7 +18,7 @@ public static class TenantProvisioningJobActions
     public static bool CanRetry(TenantProvisioningJob job)
         => job is not null &&
             job.Status is not (TenantProvisioningStatus.Succeeded or TenantProvisioningStatus.Running or TenantProvisioningStatus.AwaitingPayment) &&
-            !string.IsNullOrEmpty(job.ProtectedAdminPassword);
+            (job.InvitesAdministrator || !string.IsNullOrEmpty(job.ProtectedAdminPassword));
 
     /// <summary>
     /// Whether staff can ask for a job that waits for its payment to be checked again, such as after the payment was
@@ -29,7 +29,7 @@ public static class TenantProvisioningJobActions
     public static bool CanReleasePaid(TenantProvisioningJob job)
         => job is not null &&
             job.Status == TenantProvisioningStatus.AwaitingPayment &&
-            !string.IsNullOrEmpty(job.ProtectedAdminPassword);
+            (job.InvitesAdministrator || !string.IsNullOrEmpty(job.ProtectedAdminPassword));
 
     /// <summary>
     /// Whether staff can give up a job that waits for its payment, such as an order the buyer will never pay, or one whose

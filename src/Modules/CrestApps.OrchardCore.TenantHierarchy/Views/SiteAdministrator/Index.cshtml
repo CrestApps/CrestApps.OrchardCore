@@ -26,12 +26,12 @@
                 </div>
                 <div class="mb-3">
                     <label asp-for="Password" class="form-label ocat-label-required">@T["Password"]</label>
-                    <input asp-for="Password" class="form-control" autocomplete="new-password" required autofocus />
+                    <input asp-for="Password" type="password" data-account-password class="form-control" autocomplete="new-password" required autofocus />
                     <span asp-validation-for="Password" class="text-danger small"></span>
                 </div>
                 <div>
                     <label asp-for="PasswordConfirmation" class="form-label ocat-label-required">@T["Password again"]</label>
-                    <input asp-for="PasswordConfirmation" class="form-control" autocomplete="new-password" required />
+                    <input asp-for="PasswordConfirmation" type="password" data-account-password class="form-control" autocomplete="new-password" required />
                     <span asp-validation-for="PasswordConfirmation" class="text-danger small"></span>
                 </div>
             </div>

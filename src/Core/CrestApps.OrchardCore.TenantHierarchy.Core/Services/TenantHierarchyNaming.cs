@@ -28,13 +28,11 @@ public static class TenantHierarchyNaming
     /// <summary>
     /// The slugs no tenant may use, because they name common infrastructure hosts.
     /// </summary>
-    public static readonly IReadOnlySet<string> BuiltInReservedSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    public static readonly IReadOnlySet<string> BuiltInReservedSlugs = new HashSet<string>(TenantAddresses.ReservedHostLabels, StringComparer.OrdinalIgnoreCase)
     {
-        "admin", "administrator", "api", "app", "apps", "assets", "auth", "autoconfig", "autodiscover", "blog", "cdn",
-        "dashboard", "default", "dev", "dns", "docs", "email", "files", "ftp", "help", "hierarchy", "imap", "localhost",
-        "login", "logout", "mail", "media", "mx", "ns", "ns1", "ns2", "oauth", "platform", "pop", "pop3", "portal",
-        "prod", "root", "sftp", "signin", "signup", "smtp", "sso", "staging", "static", "status", "support", "system",
-        "tenant", "tenants", "test", "webmail", "www",
+        "admin", "administrator", "api", "app", "apps", "assets", "blog", "cdn", "dashboard", "default", "dev", "docs",
+        "files", "help", "hierarchy", "login", "logout", "media", "platform", "portal", "prod", "root", "signin",
+        "signup", "staging", "static", "status", "support", "system", "tenant", "tenants", "test",
     };
 
     /// <summary>
@@ -92,42 +90,7 @@ public static class TenantHierarchyNaming
     /// </summary>
     /// <param name="displayName">The display name.</param>
     public static string SuggestSlug(string displayName)
-    {
-        if (string.IsNullOrWhiteSpace(displayName))
-        {
-            return string.Empty;
-        }
-
-        var builder = new StringBuilder();
-        var pendingHyphen = false;
-
-        foreach (var character in displayName.Normalize(NormalizationForm.FormD))
-        {
-            var lower = char.ToLowerInvariant(character);
-
-            if (lower is (>= 'a' and <= 'z') or (>= '0' and <= '9'))
-            {
-                if (pendingHyphen && builder.Length > 0)
-                {
-                    builder.Append('-');
-                }
-
-                builder.Append(lower);
-                pendingHyphen = false;
-            }
-            else if (char.GetUnicodeCategory(character) != System.Globalization.UnicodeCategory.NonSpacingMark)
-            {
-                pendingHyphen = true;
-            }
-
-            if (builder.Length >= MaxSlugLength)
-            {
-                break;
-            }
-        }
-
-        return builder.ToString().Trim('-');
-    }
+        => TenantAddresses.SuggestLabel(displayName, MaxSlugLength);
 
     /// <summary>
     /// Suggests the slug of a tenant that becomes a parent. When the tenant already lives at

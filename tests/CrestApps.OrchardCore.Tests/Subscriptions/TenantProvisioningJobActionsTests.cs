@@ -43,6 +43,22 @@ public sealed class TenantProvisioningJobActionsTests
     }
 
     /// <summary>
+    /// A job needs its administrator password to be tried again, unless the administrator is invited by e-mail.
+    /// </summary>
+    [Theory]
+    [InlineData(false, null, false)]
+    [InlineData(false, "protected", true)]
+    [InlineData(true, null, true)]
+    public void CanRetry_NeedsAPassword_UnlessTheAdministratorIsInvited(bool invites, string password, bool canRetry)
+    {
+        var job = new TenantProvisioningJob { Status = TenantProvisioningStatus.Abandoned, InvitesAdministrator = invites, ProtectedAdminPassword = password };
+        var unpaid = new TenantProvisioningJob { Status = TenantProvisioningStatus.AwaitingPayment, InvitesAdministrator = invites, ProtectedAdminPassword = password };
+
+        Assert.Equal(canRetry, TenantProvisioningJobActions.CanRetry(job));
+        Assert.Equal(canRetry, TenantProvisioningJobActions.CanReleasePaid(unpaid));
+    }
+
+    /// <summary>
     /// A job closed by hand succeeds now, with no next attempt and no error, and takes the trimmed site address.
     /// </summary>
     [Fact]

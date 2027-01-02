@@ -22,7 +22,7 @@ public sealed class CustomerSiteDisplayDriver : DisplayDriver<CustomerSite>
             && context.Shape is Shape rowShape)
         {
             rowShape.Classes.Add("item");
-            rowShape.Attributes["data-filter-value"] = (string.IsNullOrEmpty(job.TenantTitle) ? job.TenantName : job.TenantTitle)?.ToLowerInvariant() ?? string.Empty;
+            rowShape.Attributes["data-filter-value"] = (string.IsNullOrEmpty(job.TenantTitle) ? job.SiteName : job.TenantTitle)?.ToLowerInvariant() ?? string.Empty;
         }
 
         var results = new List<IDisplayResult>

@@ -199,6 +199,11 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
     // Returns why the site was not created, or a null error when it was, and what becomes of the job then.
     private async Task<(string Error, ProvisioningNext Next)> SetupAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
     {
+        if (_followUp.Children is { CanSell: false })
+        {
+            return ("This site can't create sites: only the Default tenant and a parent tenant can. Make it a parent tenant under 'Tenant hierarchy' in the Default tenant, then retry.", ProvisioningNext.WaitForPerson);
+        }
+
         switch (await _followUp.InspectSiteAsync(job, cancellationToken))
         {
             case SoldSiteState.CreatedByJob:
@@ -211,6 +216,14 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
                 return SiteUnproven(job);
         }
 
+        return _followUp.Children is { IsAvailable: true } children
+            ? await SetupChildAsync(children, job, cancellationToken)
+            : await SetupTenantAsync(job, cancellationToken);
+    }
+
+    // The Default tenant sets up an ordinary tenant itself.
+    private async Task<(string Error, ProvisioningNext Next)> SetupTenantAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+    {
         // A name taken between checkout and provisioning is the one collision that survives the pre-payment
         // check. It cannot be resolved automatically without renaming the customer's site behind their back.
         //
@@ -345,6 +358,23 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         return (setupContext.Errors.Count == 0
             ? null
             : string.Join("; ", setupContext.Errors.Select(error => $"{error.Key}: {error.Value}")), ProvisioningNext.Retry);
+    }
+
+    // A parent tenant sells child tenants. The hierarchy holds them to the parent's policy, so the rules of the Default tenant for
+    // names, prefixes and hosts don't apply, and it finds the child tenant an earlier attempt began.
+    private async Task<(string Error, ProvisioningNext Next)> SetupChildAsync(SoldChildTenants children, TenantProvisioningJob job, CancellationToken cancellationToken)
+    {
+        var planRecipe = await _rulesProvider.GetPlanRecipeNameAsync(job.CheckoutSessionId, cancellationToken);
+
+        if (string.IsNullOrEmpty(planRecipe) || !string.Equals(planRecipe, job.RecipeName, StringComparison.Ordinal))
+        {
+            return ("The setup recipe isn't the one the plan named when this site was bought, so the site was not created.", ProvisioningNext.WaitForPerson);
+        }
+
+        var plan = await _rulesProvider.GetSoldPlanAsync(job.CheckoutSessionId, cancellationToken);
+        job.FeatureProfile = plan?.FeatureProfile;
+
+        return await children.BuildAsync(job, plan, cancellationToken);
     }
 
     // Whether the job waited for a person before this attempt. Staff can create its site by hand meanwhile, and it goes on waiting

@@ -25,7 +25,7 @@ public sealed class TenantProvisioningJobDisplayDriver : DisplayDriver<TenantPro
         if (context.Shape is Shape rowShape)
         {
             rowShape.Classes.Add("item");
-            rowShape.Attributes["data-filter-value"] = job.TenantName?.ToLowerInvariant() ?? string.Empty;
+            rowShape.Attributes["data-filter-value"] = job.SiteName?.ToLowerInvariant() ?? string.Empty;
         }
 
         var results = new List<IDisplayResult>

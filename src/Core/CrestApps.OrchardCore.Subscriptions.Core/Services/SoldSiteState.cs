@@ -26,4 +26,9 @@ internal enum SoldSiteState
     /// setup of the job failed.
     /// </summary>
     Unproven,
+
+    /// <summary>
+    /// A child tenant of this parent, set up by this job, whose administrator was not invited yet: nobody can sign in to it.
+    /// </summary>
+    NotInvited,
 }

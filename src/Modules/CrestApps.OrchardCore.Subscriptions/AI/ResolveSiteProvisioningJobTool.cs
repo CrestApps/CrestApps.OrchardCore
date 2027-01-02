@@ -92,27 +92,27 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
         {
             if (job.Status == TenantProvisioningStatus.Succeeded)
             {
-                return $"Nothing was done: the site '{job.TenantName}' has already been created.";
+                return $"Nothing was done: the site '{job.SiteName}' has already been created.";
             }
 
             if (job.Status == TenantProvisioningStatus.Running)
             {
-                return $"Nothing was done: the site '{job.TenantName}' is being created right now. Check again with listSiteProvisioningJobs in a minute.";
+                return $"Nothing was done: the site '{job.SiteName}' is being created right now. Check again with listSiteProvisioningJobs in a minute.";
             }
 
             if (job.Status == TenantProvisioningStatus.AwaitingPayment)
             {
-                return $"Nothing was done: the site '{job.TenantName}' waits for its payment, and is created once that arrives. Don't create it by hand. If it was paid somewhere the site doesn't see, or won't be, use the job's actions on the Site provisioning page.";
+                return $"Nothing was done: the site '{job.SiteName}' waits for its payment, and is created once that arrives. Don't create it by hand. If it was paid somewhere the site doesn't see, or won't be, use the job's actions on the Site provisioning page.";
             }
 
             if (!TenantProvisioningJobActions.CanRetry(job))
             {
                 if (await services.GetRequiredService<TenantProvisioningFollowUp>().HasUnrecordedSiteAsync(job, cancellationToken))
                 {
-                    return $"Nothing was done: the site '{job.TenantName}' exists already, so don't create it again. It isn't recorded for the customer: {job.LastError} Check the site under Tenants. If it is this customer's site, use action markCreated with its URL.";
+                    return $"Nothing was done: the site '{job.SiteName}' exists already, so don't create it again. It isn't recorded for the customer: {job.LastError} Check the site under Tenants. If it is this customer's site, use action markCreated with its URL.";
                 }
 
-                return $"Nothing was done: the job for '{job.TenantName}' no longer holds the administrator password, so the site can't be created automatically.{(string.IsNullOrEmpty(job.LastError) ? string.Empty : $" It stopped with: {job.LastError}")} If the customer paid for the site, create it by hand with the tenant tools, then use action markCreated with its URL.";
+                return $"Nothing was done: the job for '{job.SiteName}' no longer holds the administrator password, so the site can't be created automatically.{(string.IsNullOrEmpty(job.LastError) ? string.Empty : $" It stopped with: {job.LastError}")} If the customer paid for the site, create it by hand with the tenant tools, then use action markCreated with its URL.";
             }
 
             TenantProvisioningJobActions.PrepareRetry(job);
@@ -129,13 +129,13 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
                 id = job.ItemId,
                 tenantName = job.TenantName,
                 status = "queued",
-                message = $"The job for '{job.TenantName}' was reset and queued. The Tenant Provisioning background task tries to create the site within about a minute; check the outcome with listSiteProvisioningJobs.",
+                message = $"The job for '{job.SiteName}' was reset and queued. The Tenant Provisioning background task tries to create the site within about a minute; check the outcome with listSiteProvisioningJobs.",
             });
         }
 
         if (!TenantProvisioningJobActions.CanMarkCreated(job))
         {
-            return $"Nothing was done: only a job that was abandoned or needs attention can be marked as created, and the job for '{job.TenantName}' is {ToCamel(job.Status.ToString())}.{(TenantProvisioningJobActions.CanRetry(job) ? " Retry it instead." : string.Empty)}";
+            return $"Nothing was done: only a job that was abandoned or needs attention can be marked as created, and the job for '{job.SiteName}' is {ToCamel(job.Status.ToString())}.{(TenantProvisioningJobActions.CanRetry(job) ? " Retry it instead." : string.Empty)}";
         }
 
         var siteUrl = ReadString(arguments, "siteUrl");
@@ -152,7 +152,7 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
 
         if (await followUp.NeedsSiteAddressAsync(job, siteUrl, requestHost, cancellationToken))
         {
-            return $"Nothing was done: a tenant that this job didn't create has that address, or the name '{job.TenantName}'. Give the siteUrl of this customer's own site.";
+            return $"Nothing was done: a tenant that this job didn't create has that address, or the name '{job.SiteName}'. Give the siteUrl of this customer's own site.";
         }
 
         if (await followUp.IsSiteOfAnotherOriginAsync(job, siteUrl, requestHost) &&
@@ -174,12 +174,12 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
         if (link == HandMadeSiteLink.NotSaved)
         {
             // The session of this message was canceled with the save and saves nothing more.
-            return $"The job for '{job.TenantName}' could not be saved, so it {before}. The log has the error. Retry in your next message.";
+            return $"The job for '{job.SiteName}' could not be saved, so it {before}. The log has the error. Retry in your next message.";
         }
 
         var warning = link switch
         {
-            HandMadeSiteLink.SiteNotFound => " No site of this purchase was found at that address, so it isn't linked to the subscription and won't be suspended if the customer stops paying. Tell the user to disable it under Tenants when that happens.",
+            HandMadeSiteLink.SiteNotFound => " No site of this purchase was found at that address, so it isn't linked to the subscription and won't be suspended if the customer stops paying. Tell the user to suspend it yourself when that happens.",
             HandMadeSiteLink.StateNotChanged => " It is linked to the subscription, but it could not be suspended or enabled as the subscription asks. Tell the user to do that under Tenants.",
             HandMadeSiteLink.SiteDisabled => " The site is disabled, and stays off until the user enables it under Tenants.",
             _ => string.Empty,
@@ -192,7 +192,7 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
             status = ToCamel(job.Status.ToString()),
             siteUrl = job.SiteUrl,
             completed = await LocalTimeAsync(services, job.CompletedUtc),
-            message = $"The job for '{job.TenantName}' was marked as created; the customer now sees the site at {job.SiteUrl}.{warning}",
+            message = $"The job for '{job.SiteName}' was marked as created; the customer now sees the site at {job.SiteUrl}.{warning}",
         });
     }
 }

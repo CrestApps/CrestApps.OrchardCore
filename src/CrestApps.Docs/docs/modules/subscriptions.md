@@ -272,7 +272,7 @@ A delayed start (`SubscriptionDayDelay`) is handled the same way. To the money t
 
 <YouTube video="commerce" title="Narrated video of selling a site: the checkout, payment, the site being created, and Site provisioning" start={231} end={305} />
 
-With **Subscriptions - Sites** enabled on the default tenant, a plan can sell a whole Orchard Core site. The customer names their site and its administrator during checkout, and gets a running site once they have paid.
+With **Subscriptions - Sites** enabled on the Default tenant or on a [parent tenant](tenant-hierarchy.md), a plan can sell a whole Orchard Core site. The customer names their site and its administrator during checkout, and gets a running site once they have paid.
 
 The buying and the building are deliberately separate. Creating a tenant is slow, touches a database, and fails for reasons that have nothing to do with the buyer, so doing it inline in the request that completes the checkout means a slow recipe, a brief outage, or a deployment restart leaves somebody who paid with no site and nothing to retry.
 
@@ -341,6 +341,30 @@ A site sold this way carries a `Tenant` entitlement naming it, so the site runs 
 - The entitlement names the job that created the site and the site's tenant id, so after a site is removed and its name sold again, the old subscription can't reach the new site.
 - A subscription canceled at period end is expired by the lifecycle sweep once the paid period ends, which disables the site. Canceling a suspended (paused) subscription, or one still waiting for its first payment, ends access at once, and canceling a past-due one at period end keeps it only until its grace window ends. The sweep reads the lapsed subscriptions a hundred at a time, up to a thousand per run. One whose paid period ended more than seven days before the sweep found it, such as the backlog from before the sweep looked for canceled subscriptions and finished fixed terms, is expired without the **Subscription Expired** workflow event (its lifecycle source is `lapsed-backlog`), so an "expired" e-mail doesn't reach everyone who ever canceled or finished a fixed term.
 - When the tenant can't be saved, the error is logged and the site is loaded again as it is stored, so the subscription's next change disables or enables it. Before, the store took the site for changed, and nothing tried again.
+
+### Selling child tenants from a parent tenant
+
+In a [parent tenant](tenant-hierarchy.md) the sites that are sold are its child tenants, so the platform's policy decides what a site may have, and the sections above about addresses, databases and passwords don't apply. The feature no longer depends on `OrchardCore.Tenants`, which only the Default tenant can enable. A store in the Default tenant that wants the **Tenants** pages, where staff disable a site or remove a leftover one, now enables that feature itself. A store that had it keeps it.
+
+`SoldChildTenants` is the one place that talks to the hierarchy, through `IChildTenantProvisioner`:
+
+| | In the Default tenant | In a parent tenant |
+| --- | --- | --- |
+| New-site step | `TenantProvisioningStepDisplayDriver`: site name, prefix or domains, and the administrator's user name and password | `ChildTenantStepDisplayDriver`: site name, the address below the parent's domain, and who runs the site. It asks for no password. |
+| Recipe and feature profile of the plan | Every setup recipe; a profile is required | The recipes and profiles of the parent's policy; a profile is optional, because the hierarchy blocks what reaches other sites in every child tenant |
+| Creating the site | `TenantProvisioningService` runs Orchard Core's setup | `EnsureCreatedAsync` with the creation key `Checkout:{checkout session id}`, the owner `Subscription:{subscription id}` and the plan, then `EnsureAdministratorInvitedAsync` |
+| A retry after the process stopped | The tenant names its job | The creation key finds the child tenant, and an invitation that was sent isn't sent again |
+| Following the subscription | The tenant is disabled and enabled | `EnsureSuspendedAsync` and `EnsureResumedAsync` as the automation **Subscriptions**. A site that a person suspended stays suspended. |
+
+- The address is checked with `IChildTenantProvisioner.CheckAsync` in the step, before the payment begins and when the site is created. A parent whose policy has no room for another child tenant refuses the sale with *No more sites can be bought right now*.
+- When the site is created, the job's `TenantName` becomes the name of the child tenant, `RequestedName` keeps the address the buyer chose, and the lists show that one (`SiteName`).
+- When the invitation can't be sent, the job is retried and its error says so. The site is there already: staff can send the invitation from the child tenant's **Site administrator** page, and use **Mark as created** once the job is abandoned.
+- In any other tenant nothing is sold: a job waits for a person with an error that says the site must be made a parent tenant.
+- Sites sold from the Default tenant before stay where they are, and keep being suspended and resumed by their subscription.
+
+In both, the addresses of a purchase are held from the moment its payment begins (`ISoldSiteAddressHoldService`): a second buyer who chose the same one is refused before being charged. A hold ends after 30 minutes, or when the same checkout pays for another address. By then the job of a completed purchase holds the address.
+
+The confirmation page of the checkout says when the site is made and who is invited (`SoldSiteConfirmation` shape).
 
 ## Installment plans
 
