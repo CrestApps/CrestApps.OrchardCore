@@ -92,13 +92,14 @@ public sealed partial class MarketplaceService
 
     /// <summary>
     /// Records what each vendor earns on a paid order. An order paid later earns nothing until its money is in: the store
-    /// would otherwise pay vendors for it out of its own. Recording an order twice records nothing more.
+    /// would otherwise pay vendors for it out of its own. A test payment on a live store earns nothing at all. Recording an order twice records nothing more.
     /// </summary>
     public async Task<int> RecordSaleAsync(Order order, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);
 
         if (!order.IsPaymentCollected ||
+            order.IsTestPayment ||
             (await _earnings.ListByOrderAsync(order.ItemId, cancellationToken)).Any(earning => earning.Kind == VendorEarningKind.Sale))
         {
             return 0;

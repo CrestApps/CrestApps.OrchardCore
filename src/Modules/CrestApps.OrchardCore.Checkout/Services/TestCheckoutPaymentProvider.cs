@@ -148,6 +148,7 @@ public sealed class TestCheckoutPaymentProvider :
     /// <inheritdoc/>
     public PaymentProviderCapabilities Capabilities { get; } = new()
     {
+        GatewayMode = GatewayMode.Testing,
         SupportsOneTimePayments = true,
         SupportsRecurringPayments = true,
         SupportsHostedCheckout = false,

@@ -36,4 +36,16 @@ public static class CheckoutPermissions
     public static readonly Permission ManageOwnPaymentMethods = new(
         "ManageOwnPaymentMethods",
         LocalizationSource.Create("Manage the saved payment methods of the parties you pay for", typeof(CheckoutPermissions)));
+
+    /// <summary>
+    /// The permission required to pay with a test payment provider that runs beside the live ones, such as Stripe's test mode
+    /// on a store that takes real cards.
+    /// </summary>
+    /// <remarks>
+    /// Whoever holds it can complete a real order without paying for it, so it is security critical.
+    /// </remarks>
+    public static readonly Permission UseTestPaymentProviders = new(
+        "UseTestPaymentProviders",
+        LocalizationSource.Create("Use test payment providers", typeof(CheckoutPermissions)),
+        isSecurityCritical: true);
 }

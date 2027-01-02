@@ -55,6 +55,9 @@ section (`IsLive`, and `PublishableKey`, `SecretKey` and `WebhookSecret` under `
 settings page and is shown read-only there. The `StripeSettings` recipe step imports the settings and protects any
 clear-text secret, and the **Stripe settings** deployment step exports them without any secret.
 
+With production on and the test keys saved too, people with the **Use test payment providers** permission also see a
+**Test card (Stripe test mode)** method (`StripeTest`), which always uses the test keys. Customers never see it.
+
 ## Documentation
 
 Full documentation: <https://docs.crestapps.com/docs/modules/payments>

@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Stripe.ViewModels;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
-using OrchardCore.Entities;
 
 namespace CrestApps.OrchardCore.Stripe.Drivers;
 
@@ -38,41 +37,9 @@ public sealed class StripeCheckoutPaymentMethodDisplayDriver : DisplayDriver<Che
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(CheckoutFlowPaymentMethod method, BuildEditorContext context)
-        => Initialize<StripeCheckoutPaymentMethodViewModel>("StripeCheckoutPaymentMethod", async model =>
-        {
-            var stripeOptions = _stripeOptions.CurrentValue;
-
-            model.SessionId = method.Flow.Session.SessionId;
-            model.PublishableKey = stripeOptions.PublishableKey;
-            model.IsLive = stripeOptions.IsLive;
-            model.SavePaymentMethod = method.SavePaymentMethod;
-
-            if (method.Flow?.Session is not null && method.Flow.Session.TryGet<CheckoutInvoice>(out var invoice))
-            {
-                model.HasRecurringItems = invoice.GetRecurringGroups().Count > 0;
-
-                var currency = string.IsNullOrEmpty(invoice.Currency) ? method.Flow.Session.Currency : invoice.Currency;
-
-                // A wallet sheet must show what is being paid, so the buttons are offered only when there is a
-                // positive amount due now to show.
-                if (invoice.AmountDue > 0m && !string.IsNullOrEmpty(currency))
-                {
-                    model.WalletAmount = StripeCurrency.ToMinorUnits(invoice.AmountDue, currency);
-                    model.WalletCurrency = currency.ToLowerInvariant();
-                }
-            }
-
-            // A signed-in buyer paying for a one-time purchase can keep the card, or pay with one they kept. A
-            // subscription or installments keep their card for later charges on their own terms.
-            var ownerId = method.Flow?.Session?.OwnerId;
-
-            model.CanUseSavedCards = !string.IsNullOrEmpty(ownerId) && !model.HasRecurringItems && !model.SavePaymentMethod;
-
-            if (model.CanUseSavedCards && !string.IsNullOrEmpty(stripeOptions.PublishableKey))
-            {
-                model.SavedCards = await _walletService.ListCardsAsync(ownerId);
-            }
-        })
+        => Initialize<StripeCheckoutPaymentMethodViewModel>(
+            "StripeCheckoutPaymentMethod",
+            model => StripeCheckoutPaymentPanel.FillAsync(model, method, StripeConstants.ProcessorKey, _stripeOptions.CurrentValue, _walletService))
         .Location("Content")
         .OnGroup(StripeConstants.ProcessorKey);
 }

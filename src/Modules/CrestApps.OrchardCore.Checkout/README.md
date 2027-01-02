@@ -88,6 +88,10 @@ Implement `ICheckoutPaymentProvider`, register it, and add an `IDisplayDriver<Ch
 grouped by your provider key for the panel the customer sees. The framework supplies the ledger,
 reconciliation, idempotency, and compensation.
 
+A test variant that runs beside the live provider is a provider of its own, with its own key and credentials. Set
+`GatewayMode = GatewayMode.Testing` and `RequiresTestPaymentAccess = true` in its capabilities: only people with the
+**Use test payment providers** permission are then offered it or can begin a payment with it.
+
 Declaring a capability you do not implement is refused rather than silently downgraded: a provider that
 claims recurring support without an `ICheckoutRecurringPaymentProvider` cannot be selected for a
 subscription, because the alternative is charging the customer once and never billing them again.

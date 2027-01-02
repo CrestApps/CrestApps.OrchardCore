@@ -112,6 +112,9 @@ public sealed class TestPaymentsEndToEndTests
         var attempt = Assert.Single(await harness.AttemptStore.GetBySessionAsync(SessionId, TestContext.Current.CancellationToken));
 
         Assert.Equal(PaymentAttemptState.Failed, attempt.State);
+
+        // Kept from the start: this payment is never verified.
+        Assert.Equal(GatewayMode.Testing, attempt.GatewayMode);
         Assert.Equal(TransactionStatus.Outstanding, (await harness.TransactionStore.FindByIdAsync(TransactionId, TestContext.Current.CancellationToken)).Status);
     }
 

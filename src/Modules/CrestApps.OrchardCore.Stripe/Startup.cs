@@ -105,24 +105,15 @@ public sealed class Startup : StartupBase
         // Exports and redacts the Stripe customers that hold a person's contact, for access and erasure requests.
         services.AddScoped<ICommercePersonalDataContributor, StripePersonalDataContributor>();
 
-        services.AddScoped(sp =>
-        {
-            var options = sp.GetRequiredService<IOptionsMonitor<StripeOptions>>();
-            var httpClientFactory = sp.GetRequiredService<IHttpClientFactory>();
+        // Built per scope from the current options, so a changed key is used from the next request on.
+        services.AddScoped(sp => sp.CreateStripeClient(sp.GetRequiredService<IOptionsMonitor<StripeOptions>>().CurrentValue));
 
-            // Route Stripe API calls through a named HttpClient so a delegating handler can observe
-            // authentication and connectivity failures and raise the Stripe "request failed" workflow event.
-            // Enable Stripe.net's built-in exponential-backoff retries for transient failures and rate
-            // limiting (HTTP 409/429/5xx). This keeps bulk price synchronization resilient to Stripe's
-            // per-second request limits. Stripe.net reuses the idempotency key across automatic retries,
-            // so retried create calls do not produce duplicate objects.
-            var httpClient = new SystemNetHttpClient(
-                httpClientFactory.CreateClient(StripeConstants.HttpClientName),
-                maxNetworkRetries: 3);
-
-            // Built per scope from the current options, so a changed key is used from the next request on.
-            return new StripeClient(options.CurrentValue.ApiKey, httpClient: httpClient);
-        });
+        // The test keys on a site that charges in live mode: its webhook takes the events of test payments too.
+        services.AddTransient<StripeOptionsConfiguration>();
+        services.AddScoped(sp => new StripeTestGateway(
+            sp.GetRequiredService<IOptionsMonitor<StripeOptions>>(),
+            sp.GetRequiredService<StripeOptionsConfiguration>(),
+            sp.CreateStripeTestProviders));
     }
 
     /// <summary>
@@ -193,7 +184,16 @@ public sealed class CheckoutStartup : StartupBase
         services.AddScoped<IStripeCheckoutCustomerResolver, StripeCheckoutCustomerResolver>();
         services.AddScoped<IStripeWalletService, StripeWalletService>();
         services.AddScoped<ICheckoutGatewayModeProvider, StripeGatewayModeProvider>();
-        services.AddScoped<StripeCheckoutPaymentProvider>();
+        services.AddScoped(sp =>
+        {
+            var provider = ActivatorUtilities.CreateInstance<StripeCheckoutPaymentProvider>(sp);
+
+            provider.Capabilities.GatewayMode = sp.GetRequiredService<IOptionsMonitor<StripeOptions>>().CurrentValue.IsLive
+                ? GatewayMode.Live
+                : GatewayMode.Testing;
+
+            return provider;
+        });
         services.AddScoped<ICheckoutPaymentProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutPaymentRefundProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutSavedPaymentMethodProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
@@ -205,6 +205,15 @@ public sealed class CheckoutStartup : StartupBase
         services.AddScoped<ICheckoutPaymentMethodSetupProvider, StripePaymentMethodSetupProvider>();
         services.AddDisplayDriver<CheckoutFlowPaymentMethod, StripeCheckoutPaymentMethodDisplayDriver>();
         services.AddScoped<ICheckoutPaymentClientConfigurationProvider, StripeCheckoutClientConfigurationProvider>();
+
+        // Stripe's test mode beside the live one, for people who may use test payment providers. It is always registered, so a
+        // payment made with it can still be verified and refunded after the site's mode or keys changed.
+        services.AddScoped<StripeTestCheckoutPaymentProvider>();
+        services.AddScoped<ICheckoutPaymentProvider>(sp => sp.GetRequiredService<StripeTestCheckoutPaymentProvider>());
+        services.AddScoped<ICheckoutPaymentRefundProvider>(sp => sp.GetRequiredService<StripeTestCheckoutPaymentProvider>());
+        services.AddScoped<ICheckoutRecurringPaymentProvider>(sp => sp.GetRequiredService<StripeTestCheckoutPaymentProvider>());
+        services.AddDisplayDriver<CheckoutFlowPaymentMethod, StripeTestCheckoutPaymentMethodDisplayDriver>();
+        services.AddScoped<ICheckoutPaymentClientConfigurationProvider, StripeTestCheckoutClientConfigurationProvider>();
     }
 }
 

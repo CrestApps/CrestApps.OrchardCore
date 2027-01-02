@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Checkout.ViewModels;
+using CrestApps.OrchardCore.Payments;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -23,6 +24,7 @@ namespace CrestApps.OrchardCore.Checkout.Drivers;
 public sealed class PaymentStepCheckoutFlowDisplayDriver : CheckoutFlowDisplayDriver
 {
     private readonly IEnumerable<ICheckoutPaymentProvider> _providers;
+    private readonly ITestPaymentAccess _testPaymentAccess;
     private readonly ISiteService _siteService;
 
     internal readonly IStringLocalizer S;
@@ -31,14 +33,17 @@ public sealed class PaymentStepCheckoutFlowDisplayDriver : CheckoutFlowDisplayDr
     /// Initializes a new instance of the <see cref="PaymentStepCheckoutFlowDisplayDriver"/> class.
     /// </summary>
     /// <param name="providers">The registered payment providers.</param>
+    /// <param name="testPaymentAccess">Says whether the current person may use test providers.</param>
     /// <param name="siteService">The site service used to read the configured default method.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public PaymentStepCheckoutFlowDisplayDriver(
         IEnumerable<ICheckoutPaymentProvider> providers,
+        ITestPaymentAccess testPaymentAccess,
         ISiteService siteService,
         IStringLocalizer<PaymentStepCheckoutFlowDisplayDriver> stringLocalizer)
     {
         _providers = providers;
+        _testPaymentAccess = testPaymentAccess;
         _siteService = siteService;
         S = stringLocalizer;
     }
@@ -65,7 +70,8 @@ public sealed class PaymentStepCheckoutFlowDisplayDriver : CheckoutFlowDisplayDr
                 obligations,
                 flow.Session is CheckoutSession { SettlesExistingBalance: true },
                 savesPaymentMethod),
-            flow.Session);
+            flow.Session,
+            _testPaymentAccess);
 
         var selected = CheckoutPaymentMethodSelector.ResolveDefault(eligible, settings.DefaultPaymentMethod);
 
@@ -80,6 +86,7 @@ public sealed class PaymentStepCheckoutFlowDisplayDriver : CheckoutFlowDisplayDr
                 Key = provider.Key,
                 Title = provider.DisplayName,
                 HasProcessor = CheckoutPaymentMethodSelector.IsGateway(provider),
+                IsTest = provider.Capabilities?.GatewayMode == GatewayMode.Testing,
                 DefersPayment = provider.Capabilities?.DefersPayment == true,
                 IsDefault = string.Equals(provider.Key, selected, StringComparison.OrdinalIgnoreCase),
                 Description = provider is ICheckoutPaymentProviderDescription described && !string.IsNullOrEmpty(described.Description)

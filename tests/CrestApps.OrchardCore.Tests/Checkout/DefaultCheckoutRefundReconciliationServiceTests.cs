@@ -10,6 +10,8 @@ using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
+using CrestApps.Core.Models;
 
 namespace CrestApps.OrchardCore.Tests.Checkout;
 
@@ -463,7 +465,68 @@ public sealed class DefaultCheckoutRefundReconciliationServiceTests
         Assert.Equal(2, (await refundStore.GetAllAsync(TestContext.Current.CancellationToken)).Count);
     }
 
-    private static DefaultCheckoutRefundReconciliationService CreateService(InMemoryPaymentRefundStore refundStore)
+    [Fact]
+    public async Task ReconcileRemoteRefundAsync_ATestRefund_NeverFinishesALiveOneStillOpen()
+    {
+        // Arrange - a live refund waits for its reference; a test event names the same payment and amount.
+        var refundStore = new InMemoryPaymentRefundStore();
+        await refundStore.CreateAsync(new PaymentRefund
+        {
+            ItemId = "refund-1",
+            ProviderKey = "Stripe",
+            GatewayMode = GatewayMode.Live,
+            OriginalTransactionId = TransactionId,
+            Currency = Currency,
+            RefundGrossAmount = 110m,
+            Status = RefundStatus.Pending,
+        }, TestContext.Current.CancellationToken);
+
+        // Act
+        await CreateService(refundStore).ReconcileRemoteRefundAsync(CreateTestRefund(), TestContext.Current.CancellationToken);
+
+        // Assert
+        var local = Assert.Single(await refundStore.GetAllAsync(TestContext.Current.CancellationToken), refund => refund.ItemId == "refund-1");
+        Assert.Equal(RefundStatus.Pending, local.Status);
+        Assert.Null(local.ProviderRefundReference);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task ReconcileRemoteRefundAsync_ATestRefundMadeAtTheGateway_IsKeptOnlyForAPaymentOfThisStore(bool isOurs, int expected)
+    {
+        // Arrange - a staging site shares the gateway's test account with this live store.
+        var provider = new Mock<ICheckoutPaymentProvider>();
+        provider.SetupGet(p => p.Capabilities).Returns(new PaymentProviderCapabilities { RequiresTestPaymentAccess = true });
+        var resolver = new Mock<ICheckoutPaymentProviderResolver>();
+        resolver.Setup(r => r.GetProvider("StripeTest")).Returns(provider.Object);
+        var attempts = new Mock<IPaymentAttemptStore>();
+        attempts
+            .Setup(s => s.PageAsync(1, 1, It.Is<PaymentAttemptQuery>(query => query.ProviderKey == "StripeTest" && query.ProviderReference == TransactionId), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PageResult<PaymentAttempt> { Count = isOurs ? 1 : 0, Entries = isOurs ? [new PaymentAttempt()] : [] });
+        var refundStore = new InMemoryPaymentRefundStore();
+        var services = new ServiceCollection().AddSingleton(resolver.Object).AddSingleton(attempts.Object).BuildServiceProvider();
+
+        // Act
+        await CreateService(refundStore, services).ReconcileRemoteRefundAsync(CreateTestRefund(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, (await refundStore.GetAllAsync(TestContext.Current.CancellationToken)).Count);
+    }
+
+    private static ReconcileRemoteRefundContext CreateTestRefund()
+        => new()
+        {
+            ProviderKey = "StripeTest",
+            GatewayMode = GatewayMode.Testing,
+            OriginalTransactionId = TransactionId,
+            ProviderRefundReference = "re_test",
+            RefundedAmount = 110m,
+            Currency = Currency,
+            Status = RefundStatus.Succeeded,
+        };
+
+    private static DefaultCheckoutRefundReconciliationService CreateService(InMemoryPaymentRefundStore refundStore, IServiceProvider services = null)
     {
         var distributedLock = new Mock<IDistributedLock>();
         distributedLock
@@ -477,7 +540,7 @@ public sealed class DefaultCheckoutRefundReconciliationServiceTests
             refundStore,
             distributedLock.Object,
             clock.Object,
-            new ServiceCollection().BuildServiceProvider(),
+            services ?? new ServiceCollection().BuildServiceProvider(),
             NullLogger<DefaultCheckoutRefundReconciliationService>.Instance);
     }
 

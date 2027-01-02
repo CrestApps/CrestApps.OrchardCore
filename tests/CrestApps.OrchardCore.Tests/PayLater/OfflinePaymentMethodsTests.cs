@@ -112,7 +112,7 @@ public sealed class OfflinePaymentMethodsTests
         var gateway = new FakeCheckoutPaymentProvider("gateway", _ => new PaymentVerificationResult { Status = PaymentStatus.Succeeded });
         var session = new CheckoutSession { SessionId = "session-1", OwnerId = "user-1" };
 
-        var available = await CheckoutPaymentMethodSelector.GetAvailableAsync([gateway, BankTransfer(), CashOnDelivery(), PayLater()], session, TestContext.Current.CancellationToken);
+        var available = await CheckoutPaymentMethodSelector.GetAvailableAsync([gateway, BankTransfer(), CashOnDelivery(), PayLater()], session, Mock.Of<ITestPaymentAccess>(), TestContext.Current.CancellationToken);
 
         Assert.Equal([gateway.Key, PayLaterCheckoutPaymentProvider.ProcessorKey], available.Select(provider => provider.Key));
     }

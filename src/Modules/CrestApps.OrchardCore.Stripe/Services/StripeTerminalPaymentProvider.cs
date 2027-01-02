@@ -52,6 +52,7 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
         _paymentIssues = paymentIssues;
         _logger = logger;
         S = stringLocalizer;
+        Capabilities.GatewayMode = options.CurrentValue?.IsLive == true ? GatewayMode.Live : GatewayMode.Testing;
     }
 
     public string Key

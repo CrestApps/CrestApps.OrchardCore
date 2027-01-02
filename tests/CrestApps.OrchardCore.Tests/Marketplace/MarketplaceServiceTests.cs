@@ -52,6 +52,18 @@ public sealed partial class MarketplaceServiceTests
     }
 
     [Fact]
+    public async Task ATestPayment_OnALiveStore_EarnsTheVendorNothing()
+    {
+        // Arrange: no money came in, so a payout would be the store's own.
+        var service = Create(new MarketplaceSettings { CommissionPercent = 10m, HoldDays = 0 });
+        _order.IsTestPayment = true;
+
+        // Act and assert
+        Assert.Equal(0, await service.RecordSaleAsync(_order, TestContext.Current.CancellationToken));
+        Assert.Empty(_earnings);
+    }
+
+    [Fact]
     public async Task ASalePaidLater_IsRecordedOnceTheMoneyIsIn_WithItsHoldFromThen_AndWhatWasRefundedMeanwhile()
     {
         // Arrange: the buyer owes the order, and was given half of it back before paying the rest.

@@ -185,6 +185,7 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
 
         // A promise to pay completes the checkout with nothing collected, so what delivers instantly waits for the money.
         order.PaymentDeferred = CheckoutPaymentDeferral.IsDeferred(session, _paymentProviderResolver);
+        order.IsTestPayment = CheckoutTestPayments.IsTestPayment(session, _paymentProviderResolver);
         order.ModifiedUtc = now;
         order.CheckoutSessionId = session.SessionId;
         order.Total = invoice.GrandTotal;

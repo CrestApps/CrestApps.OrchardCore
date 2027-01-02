@@ -69,6 +69,11 @@ public sealed class CheckoutPaymentMethodOption
     public bool DefersPayment { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the method takes no real money, so the page marks it as a test.
+    /// </summary>
+    public bool IsTest { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the method is preselected.
     /// </summary>
     public bool IsDefault { get; set; }

@@ -121,6 +121,10 @@ namespace CrestApps.OrchardCore.Payments
         public string GatewayId { get; set; }
         public CrestApps.OrchardCore.Payments.GatewayMode GatewayMode { get; set; }
     }
+    public static class PaymentEventContextExtensions
+    {
+        public static bool IsAbout(this CrestApps.OrchardCore.Payments.PaymentEventContextBase context, string providerKey, CrestApps.OrchardCore.Payments.GatewayMode gatewayMode) { }
+    }
     public sealed class PaymentFailedContext : CrestApps.OrchardCore.Payments.PaymentEventContextBase
     {
         public PaymentFailedContext() { }

@@ -170,6 +170,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public long Id { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderInvoice Invoice { get; set; }
         public bool IsPaymentCollected { get; }
+        public bool IsTestPayment { get; set; }
         public int ItemCount { get; }
         public System.Collections.Generic.List<CrestApps.OrchardCore.Orders.Core.Models.OrderLine> Lines { get; set; }
         public string LocationId { get; set; }

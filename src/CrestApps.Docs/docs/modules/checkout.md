@@ -95,6 +95,21 @@ A gateway implements the first-class **`ICheckoutPaymentProvider`** contract:
 
 Capabilities let the framework select a suitable provider and enforce constraints — for example, refusing to add a separate up-front fee to a provider-hosted page that cannot represent one. A provider that records a promise to pay instead of collecting money sets `DefersPayment`. Such a provider is neither offered nor accepted on a checkout that pays off an existing balance (`CheckoutSession.SettlesExistingBalance`), because it would mark that balance paid with nothing collected. `CheckoutPaymentMethodSelector.GetEligible` applies the rule for both the payment step and the engine.
 
+### Test and live providers together
+
+`Capabilities.GatewayMode` says which environment a provider charges in, `Live` by default. The payment step marks a provider in `Testing` with a **Test** badge, the API lists it with `isTest: true`, and each attempt is stored with the mode from the moment it is created.
+
+A test provider that runs beside a live one on a store that takes real orders also sets `RequiresTestPaymentAccess`, because everyone else would get goods for no money. Then only people with the **Use test payment providers** permission (`CheckoutPermissions.UseTestPaymentProviders`, security critical, given to Administrator) can use it:
+
+- `CheckoutPaymentMethodSelector.GetAvailableAsync` leaves it out of the payment step and the API's list for anyone else. It asks `ITestPaymentAccess`, which checks the person, or the API client, of the current request. In a background task nobody has access.
+- `TestPaymentAccessGate`, an `ICheckoutPaymentGate`, refuses to begin a payment with it, whichever way the request came.
+- `ResolveDefault` never preselects it while another method is available.
+- `GetEligible` leaves it out of a checkout that pays off an existing balance (`SettlesExistingBalance`), and the engine refuses it there.
+
+An order paid with one has `Order.IsTestPayment`, from `CheckoutTestPayments.IsTestPayment`. Whatever turns a sale into money must give nothing for such an order: vendor earnings, loyalty points, referral rewards and gift cards already do.
+
+Verifying, canceling and refunding need no permission, so a payment already made can always be finished. Register the test variant under a key of its own, with its own credentials: the attempt's `ProviderKey` then always leads to the credentials it was made with. Stripe does this with [`StripeTest`](payments.md#test-payments-beside-live-ones). A provider whose only mode is testing, such as [Test payments](#test-payments), or a site switched to test mode as a whole, leaves `RequiresTestPaymentAccess` off and is open to every buyer.
+
 ### Built-in payment providers
 
 - **Pay later** — provided by the standalone **[Pay Later](pay-later.md)** module (`CrestApps.OrchardCore.PayLater`). It records an offline commitment instead of moving money through a gateway. Because it never contacts a processor, its verification reports that it is *not* the authoritative source of a charged amount, so the checkout records the commitment on the strength of a recorded transaction id alone — without an amount cross-check — while still flowing through the exact same durable ledger and reconciliation as a real gateway. This keeps the safety guarantees intact and never fabricates a *paid* record a processor could contradict.
@@ -820,7 +835,7 @@ The **Checkout API** feature (`CrestApps.OrchardCore.Checkout.Api`) maps a check
 
 `CrestApps.OrchardCore.Commerce.Api.Core` holds what every commerce endpoint shares: `MapCommerceApi` (the route group on `MapModuleApi`, with the guest token headers), `AllowGuests`, `ApiMoney`, `ApiPage<T>`, `CommerceProblemCodes` and `ApiAddress`. `ApiProblems`, `WithIdempotency` (the `Idempotency-Key` filter), `IdempotencyPolicy`, `IdempotentOperation` and `MapModuleApi` are shared by every module's API, in `CrestApps.OrchardCore.Api` (`CrestApps.OrchardCore.Core`). `WithIdempotency` keeps an endpoint's final answer for a retry with the same key. An endpoint that answers `409` only because it is busy, having done nothing or undone what it did, sets a `Retry-After` header before it returns, or uses the code `concurrency`, so that the retry runs; any other `409` is kept. `CheckoutApi`, in `CrestApps.OrchardCore.Checkout.Core.Api`, finds the caller's checkout and reads it into `ApiCheckout`, for any module that maps a checkout endpoint.
 
-A client collects a gateway's payment itself, with the provider's SDK. `GET checkout/{id}/payment-methods` lists each method with a `client` dictionary from the provider's **`ICheckoutPaymentClientConfigurationProvider`**, matched by `ProviderKey`; Stripe's gives `publishableKey`, `mode`, and the amount due in minor units with its `currency`. Only values safe to hand any buyer belong there, never a secret. A provider without one lists `client` as `null`.
+A client collects a gateway's payment itself, with the provider's SDK. `GET checkout/{id}/payment-methods` lists each method with a `client` dictionary from the provider's **`ICheckoutPaymentClientConfigurationProvider`**, matched by `ProviderKey`; Stripe's gives `publishableKey`, `mode`, and the amount due in minor units with its `currency`. Only values safe to hand any buyer belong there, never a secret. A provider without one lists `client` as `null`. `isTest` is `true` for a method that takes no real money.
 
 See [Commerce API](commerce-api.md) for the endpoints, the conventions they share, and how apps sign in, and [Headless commerce API](../user-manual/commerce/headless-api.md) in the User Manual for setting it up in the admin.
 

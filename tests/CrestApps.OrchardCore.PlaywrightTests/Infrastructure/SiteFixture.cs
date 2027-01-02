@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Ach;
 using CrestApps.OrchardCore.PlaywrightTests.AI;
 using CrestApps.OrchardCore.PlaywrightTests.Banking;
+using CrestApps.OrchardCore.PlaywrightTests.Checkout;
 using CrestApps.OrchardCore.PlaywrightTests.FollowUps;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.PlaywrightTests.Marketplace;
@@ -81,6 +82,7 @@ public sealed class SiteFixture : IAsyncLifetime
         services => services.AddJourneyVendorPayouts(),
         services => services.AddInterruptedCheckouts(),
         services => services.AddJourneyProviders(),
+        services => services.AddJourneyStripe(),
     ];
 
     // The Blank recipe sets no site theme, and a public page has no layout without one.

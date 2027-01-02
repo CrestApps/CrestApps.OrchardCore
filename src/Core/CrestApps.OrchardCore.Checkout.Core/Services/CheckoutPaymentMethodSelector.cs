@@ -20,7 +20,8 @@ public static class CheckoutPaymentMethodSelector
     /// <param name="obligations">The obligations the invoice must settle.</param>
     /// <param name="settlesExistingBalance">
     /// Whether the checkout pays off a balance that already exists. A provider that only records a promise to pay
-    /// later can't do that, so it is left out.
+    /// later can't do that, so it is left out, and so is a test provider beside the live ones: no money would pay off a
+    /// real debt.
     /// </param>
     /// <param name="savesPaymentMethod">
     /// Whether the checkout keeps the payment method for later charges without the customer present
@@ -36,27 +37,35 @@ public static class CheckoutPaymentMethodSelector
         ArgumentNullException.ThrowIfNull(obligations);
 
         return [.. providers.Where(provider =>
-            (!settlesExistingBalance || !provider.Capabilities.DefersPayment) &&
+            (!settlesExistingBalance || !(provider.Capabilities.DefersPayment || provider.Capabilities.RequiresTestPaymentAccess)) &&
             (!savesPaymentMethod || provider.Capabilities.SupportsSavedPaymentMethods) &&
             IsEligible(provider, obligations))];
     }
 
     /// <summary>
     /// Keeps the providers that are available for this checkout: a provider that implements
-    /// <see cref="ICheckoutPaymentProviderAvailability"/> decides for itself, and any other always is.
+    /// <see cref="ICheckoutPaymentProviderAvailability"/> decides for itself, and any other always is. A test provider that
+    /// runs beside the live ones is kept only for someone who may use it.
     /// </summary>
     /// <param name="providers">The providers that can settle what the checkout owes.</param>
     /// <param name="session">The checkout being paid.</param>
+    /// <param name="testPaymentAccess">Says whether the current person may use test providers.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public static async Task<ICheckoutPaymentProvider[]> GetAvailableAsync(IEnumerable<ICheckoutPaymentProvider> providers, ICheckoutFlowSession session, CancellationToken cancellationToken = default)
+    public static async Task<ICheckoutPaymentProvider[]> GetAvailableAsync(IEnumerable<ICheckoutPaymentProvider> providers, ICheckoutFlowSession session, ITestPaymentAccess testPaymentAccess, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(providers);
         ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(testPaymentAccess);
 
         var available = new List<ICheckoutPaymentProvider>();
 
         foreach (var provider in providers)
         {
+            if (provider.Capabilities?.RequiresTestPaymentAccess == true && !await testPaymentAccess.IsAllowedAsync(cancellationToken))
+            {
+                continue;
+            }
+
             if (await IsAvailableAsync(provider, session, cancellationToken))
             {
                 available.Add(provider);
@@ -82,7 +91,8 @@ public static class CheckoutPaymentMethodSelector
 
     /// <summary>
     /// Returns the provider to preselect: the configured default when it can settle the invoice, otherwise a
-    /// real gateway in preference to an offline commitment, so the common case is one click.
+    /// real gateway in preference to an offline commitment, so the common case is one click. A test provider beside the
+    /// live ones is preselected only when it is all there is, so nobody who may use it pays with it by mistake.
     /// </summary>
     /// <param name="eligible">The providers that may be offered.</param>
     /// <param name="configuredDefault">The site's configured default provider key.</param>
@@ -93,6 +103,13 @@ public static class CheckoutPaymentMethodSelector
         if (eligible.Length == 0)
         {
             return null;
+        }
+
+        var preferred = Array.FindAll(eligible, provider => provider.Capabilities?.RequiresTestPaymentAccess != true);
+
+        if (preferred.Length > 0)
+        {
+            eligible = preferred;
         }
 
         // A configured default that cannot settle this invoice is ignored rather than preselected: the

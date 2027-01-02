@@ -1,6 +1,8 @@
+@using CrestApps.OrchardCore.Checkout.Services
 @using CrestApps.OrchardCore.Orders.Services
 @using CrestApps.OrchardCore.Products.Core.Services
 @model ShapeViewModel<Order>
+@inject IEnumerable<ICheckoutPaymentProvider> PaymentProviders
 @inject OrchardCore.Modules.ILocalClock LocalClock
 @inject Microsoft.Extensions.Localization.IStringLocalizer<OrderDisputeRecorder> S
 
@@ -22,7 +24,7 @@
             <span class="badge text-bg-light border">@OrderDisputeText.Status(S, dispute.Status)</span>
         </div>
         <div class="small mt-1">
-            @T["Opened {0:g} through {1}: {2}.", opened, dispute.Gateway, OrderDisputeText.Reason(S, dispute.Reason)]
+            @T["Opened {0:g} through {1}: {2}.", opened, PaymentProviders.GetPaymentMethodName(dispute.Gateway), OrderDisputeText.Reason(S, dispute.Reason)]
             @if (!dispute.IsClosed)
             {
                 @T["Respond with your evidence from the payment provider's dashboard before its deadline, or the money goes back to the payer."]

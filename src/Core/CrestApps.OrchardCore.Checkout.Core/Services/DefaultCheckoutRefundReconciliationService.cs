@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
 using OrchardCore.Locking.Distributed;
@@ -77,6 +78,11 @@ public sealed class DefaultCheckoutRefundReconciliationService : ICheckoutRefund
                 return await UpdateLocalRefundAsync(local, context, cancellationToken);
             }
 
+            if (await IsForeignTestRefundAsync(context, cancellationToken))
+            {
+                return null;
+            }
+
             return await QuarantineRemoteRefundAsync(context, cancellationToken);
         }
     }
@@ -144,6 +150,7 @@ public sealed class DefaultCheckoutRefundReconciliationService : ICheckoutRefund
         var remoteMinorUnits = CurrencyScale.ToMinorUnits(context.RefundedAmount, context.Currency);
 
         return priorRefunds.FirstOrDefault(r =>
+            IsSameScope(r, context) &&
             string.IsNullOrEmpty(r.ProviderRefundReference) &&
             (r.Status is RefundStatus.Requested or RefundStatus.Pending) &&
             string.Equals(r.Currency, context.Currency, StringComparison.OrdinalIgnoreCase) &&
@@ -212,6 +219,26 @@ public sealed class DefaultCheckoutRefundReconciliationService : ICheckoutRefund
         }
 
         return local;
+    }
+
+    // A gateway's test account is often shared with a staging or a development site. A live store hears of their test
+    // refunds too, and nobody should have to review one of a payment it never took.
+    private async Task<bool> IsForeignTestRefundAsync(ReconcileRemoteRefundContext context, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(context.ProviderKey) ||
+            _serviceProvider.GetService<ICheckoutPaymentProviderResolver>()?.GetProvider(context.ProviderKey)?.Capabilities?.RequiresTestPaymentAccess != true ||
+            _serviceProvider.GetService<IPaymentAttemptStore>() is not { } attempts)
+        {
+            return false;
+        }
+
+        var found = await attempts.PageAsync(1, 1, new PaymentAttemptQuery
+        {
+            ProviderKey = context.ProviderKey,
+            ProviderReference = context.OriginalTransactionId,
+        }, cancellationToken);
+
+        return found.Count == 0;
     }
 
     private async Task<PaymentRefund> QuarantineRemoteRefundAsync(ReconcileRemoteRefundContext context, CancellationToken cancellationToken)

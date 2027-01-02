@@ -15,6 +15,7 @@ internal sealed class CheckoutPermissionsProvider : IPermissionProvider
         CheckoutPermissions.ManageCoupons,
         CheckoutPermissions.ManageCheckoutSettings,
         CheckoutPermissions.ManageOwnPaymentMethods,
+        CheckoutPermissions.UseTestPaymentProviders,
     ];
 
     /// <inheritdoc/>

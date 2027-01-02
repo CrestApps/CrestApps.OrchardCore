@@ -77,7 +77,7 @@ public sealed partial class DefaultCheckoutEngine
         BeginPaymentOptions options,
         CancellationToken cancellationToken)
     {
-        var attempt = CreateAttempt(session, invoice, provider.Key, obligationId, CheckoutPaymentDataKeys.IsSet(options?.ProviderData, CheckoutPaymentDataKeys.OffSession));
+        var attempt = CreateAttempt(session, invoice, provider, obligationId, CheckoutPaymentDataKeys.IsSet(options?.ProviderData, CheckoutPaymentDataKeys.OffSession));
         attempt.CreatedUtc = _clock.UtcNow;
 
         // A caller that charges the same thing from more than one checkout gives its own key, so the provider sees

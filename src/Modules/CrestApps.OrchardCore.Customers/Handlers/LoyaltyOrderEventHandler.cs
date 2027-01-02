@@ -48,7 +48,7 @@ internal sealed class LoyaltyOrderEventHandler : OrderEventHandlerBase
 
     private static Task AwardLater(Order order)
     {
-        if (!order.IsPaymentCollected)
+        if (!order.IsPaymentCollected || order.IsTestPayment)
         {
             return Task.CompletedTask;
         }

@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Payments;
+using CrestApps.OrchardCore.Stripe.Core;
 using CrestApps.OrchardCore.Stripe.Endpoints;
 using CrestApps.OrchardCore.Stripe.Indexes;
 using CrestApps.OrchardCore.Stripe.Models;
@@ -6,6 +7,7 @@ using CrestApps.OrchardCore.Stripe.Services;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.Webhooks;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Modules;
 using YesSql;
@@ -58,13 +60,13 @@ public sealed class StripeWebhookInboxHandlerTests
             // Act
             await using (var session = store.CreateSession())
             {
-                await new StripeWebhookInboxHandler([handler], session, clock.Object).HandleAsync(PaymentIntentSucceeded, TestContext.Current.CancellationToken);
+                await new StripeWebhookInboxHandler([handler], session, clock.Object, Options(isLive: false)).HandleAsync(PaymentIntentSucceeded, TestContext.Current.CancellationToken);
                 await session.SaveChangesAsync(TestContext.Current.CancellationToken);
             }
 
             await using (var session = store.CreateSession())
             {
-                await new StripeWebhookInboxHandler([handler], session, clock.Object).HandleAsync(PaymentIntentSucceeded, TestContext.Current.CancellationToken);
+                await new StripeWebhookInboxHandler([handler], session, clock.Object, Options(isLive: false)).HandleAsync(PaymentIntentSucceeded, TestContext.Current.CancellationToken);
                 await session.SaveChangesAsync(TestContext.Current.CancellationToken);
             }
 
@@ -90,7 +92,7 @@ public sealed class StripeWebhookInboxHandlerTests
     [Fact]
     public void Handler_DeclaresHowItSurvivesARedelivery()
     {
-        var handler = new StripeWebhookInboxHandler([], new Mock<ISession>().Object, new Mock<IClock>().Object);
+        var handler = new StripeWebhookInboxHandler([], new Mock<ISession>().Object, new Mock<IClock>().Object, Options(isLive: false));
 
         Assert.Equal(StripeWebhookInboxHandler.HandlerTechnicalName, handler.TechnicalName);
         Assert.Equal(WebhookHandlerReplaySafety.DeduplicatedByEventId, handler.ReplaySafety);
@@ -108,6 +110,7 @@ public sealed class StripeWebhookInboxHandlerTests
             .AddSingleton(new Mock<IProviderWebhookInbox>().Object)
             .AddSingleton(new Mock<ISession>().Object)
             .AddSingleton(new Mock<IClock>().Object)
+            .AddSingleton(Options(isLive: false))
             .AddScoped<IProviderWebhookInboxHandler, StripeWebhookInboxHandler>()
             .BuildServiceProvider();
 
@@ -117,6 +120,40 @@ public sealed class StripeWebhookInboxHandlerTests
         Assert.True(CreateWebhookEndpoint.TryGetInbox(inboxAndHandler, out var inbox));
         Assert.NotNull(inbox);
     }
+
+    [Theory]
+    [InlineData(true, StripeConstants.TestProcessorKey)]
+    [InlineData(false, StripeConstants.ProcessorKey)]
+    public async Task HandleAsync_ATestEvent_IsAboutTheProviderThatTookIt(bool siteIsLive, string expectedGatewayId)
+    {
+        // Arrange
+        var databasePath = Path.Combine(Path.GetTempPath(), $"stripe-inbox-{Guid.NewGuid():N}.db");
+        var store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={databasePath};Pooling=False"));
+        store.RegisterIndexes([new ProcessedStripeWebhookEventIndexProvider()]);
+        await store.InitializeAsync(TestContext.Current.CancellationToken);
+        await CreateSchemaAsync(store);
+
+        var handler = new CountingPaymentEvent();
+
+        try
+        {
+            // Act
+            await using (var session = store.CreateSession())
+            {
+                await new StripeWebhookInboxHandler([handler], session, new Mock<IClock>().Object, Options(siteIsLive)).HandleAsync(PaymentIntentSucceeded, TestContext.Current.CancellationToken);
+            }
+
+            // Assert
+            Assert.Equal(expectedGatewayId, handler.LastGatewayId);
+        }
+        finally
+        {
+            TemporarySqliteDatabase.DisposeAndDelete(store, databasePath);
+        }
+    }
+
+    private static IOptionsMonitor<StripeOptions> Options(bool isLive)
+        => Mock.Of<IOptionsMonitor<StripeOptions>>(monitor => monitor.CurrentValue == new StripeOptions { IsLive = isLive });
 
     private static async Task CreateSchemaAsync(IStore store)
     {
@@ -134,9 +171,12 @@ public sealed class StripeWebhookInboxHandlerTests
     {
         public int SucceededCount { get; private set; }
 
+        public string LastGatewayId { get; private set; }
+
         public override Task PaymentIntentSucceededAsync(PaymentIntentSucceededContext context, CancellationToken cancellationToken = default)
         {
             SucceededCount++;
+            LastGatewayId = context.GatewayId;
 
             return Task.CompletedTask;
         }

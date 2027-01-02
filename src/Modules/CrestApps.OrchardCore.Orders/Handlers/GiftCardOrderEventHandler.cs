@@ -57,7 +57,10 @@ internal sealed class GiftCardOrderEventHandler : OrderGrantHandlerBase
 
         // An order paid by bank transfer is placed before the money arrives; its cards stay off until staff turn them
         // on, so a card can't be spent before it's paid for.
-        var owed = await _serviceProvider.GetRequiredService<OrderOperationsService>().IsOwedAsync(order, cancellationToken);
+        var owed = !order.IsTestPayment && await _serviceProvider.GetRequiredService<OrderOperationsService>().IsOwedAsync(order, cancellationToken);
+
+        // A test payment took no money, so its card can never be spent.
+        var isOff = owed || order.IsTestPayment;
 
         foreach (var line in lines)
         {
@@ -73,20 +76,24 @@ internal sealed class GiftCardOrderEventHandler : OrderGrantHandlerBase
                         card.OrderNumber = order.OrderNumber;
                         card.RecipientName = order.CustomerName;
                         card.RecipientEmail = order.CustomerEmail;
-                        card.IsEnabled = !owed;
-                        card.Note = owed ? S["Turn it on when the order is paid in full, then email it."].Value : null;
+                        card.IsEnabled = !isOff;
+                        card.Note = order.IsTestPayment
+                            ? S["Bought with a test payment, so leave it off."].Value
+                            : owed ? S["Turn it on when the order is paid in full, then email it."].Value : null;
                     },
                     cancellationToken: cancellationToken);
 
-                var sent = !owed && await emailSender.SendAsync(card, message: null, cancellationToken);
+                var sent = !isOff && await emailSender.SendAsync(card, message: null, cancellationToken);
 
                 await orderService.AddNoteAsync(
                     order,
-                    owed
-                        ? S["Issued gift card ending {0} worth {1}, turned off until the order is paid.", card.LastCharacters, ProductPriceFormatter.Format(card.Balance, card.Currency)]
-                        : sent
-                            ? S["Issued gift card ending {0} worth {1} and emailed it to {2}.", card.LastCharacters, ProductPriceFormatter.Format(card.Balance, card.Currency), card.RecipientEmail]
-                            : S["Issued gift card ending {0} worth {1}. It couldn't be emailed; send it from its page.", card.LastCharacters, ProductPriceFormatter.Format(card.Balance, card.Currency)],
+                    order.IsTestPayment
+                        ? S["Issued gift card ending {0} worth {1}, turned off because the payment was a test.", card.LastCharacters, ProductPriceFormatter.Format(card.Balance, card.Currency)]
+                        : owed
+                            ? S["Issued gift card ending {0} worth {1}, turned off until the order is paid.", card.LastCharacters, ProductPriceFormatter.Format(card.Balance, card.Currency)]
+                            : sent
+                                ? S["Issued gift card ending {0} worth {1} and emailed it to {2}.", card.LastCharacters, ProductPriceFormatter.Format(card.Balance, card.Currency), card.RecipientEmail]
+                                : S["Issued gift card ending {0} worth {1}. It couldn't be emailed; send it from its page.", card.LastCharacters, ProductPriceFormatter.Format(card.Balance, card.Currency)],
                     OrderNoteKind.Event,
                     authorName: null,
                     cancellationToken);

@@ -52,7 +52,7 @@ public sealed class BankDebitsOnlyTests
                 ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
                 ReferenceId = transactionId,
             }, cancellationToken);
-            var chosen = await CheckoutPaymentMethodSelector.GetAvailableAsync(providers, session, cancellationToken);
+            var chosen = await CheckoutPaymentMethodSelector.GetAvailableAsync(providers, session, services.GetRequiredService<ITestPaymentAccess>(), cancellationToken);
 
             return (providers.Select(provider => provider.Key).ToArray(), chosen.Select(provider => provider.Key).ToArray());
         });

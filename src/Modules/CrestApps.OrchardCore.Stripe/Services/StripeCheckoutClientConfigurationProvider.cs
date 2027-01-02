@@ -24,7 +24,11 @@ internal sealed class StripeCheckoutClientConfigurationProvider : ICheckoutPayme
 
     public Task<IReadOnlyDictionary<string, string>> GetAsync(ICheckoutFlowSession session, CancellationToken cancellationToken = default)
     {
-        var options = _options.CurrentValue;
+        return Task.FromResult(Describe(_options.CurrentValue, session));
+    }
+
+    internal static IReadOnlyDictionary<string, string> Describe(StripeOptions options, ICheckoutFlowSession session)
+    {
         var values = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["publishableKey"] = options.PublishableKey,
@@ -42,6 +46,6 @@ internal sealed class StripeCheckoutClientConfigurationProvider : ICheckoutPayme
             }
         }
 
-        return Task.FromResult<IReadOnlyDictionary<string, string>>(values);
+        return values;
     }
 }

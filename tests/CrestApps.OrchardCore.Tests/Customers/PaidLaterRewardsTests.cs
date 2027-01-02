@@ -66,6 +66,20 @@ public sealed class PaidLaterRewardsTests
     }
 
     [Fact]
+    public async Task ATestPayment_OnALiveStore_RewardsNobody()
+    {
+        // Arrange
+        var order = AddOrder("order-1", _now, paidLater: false);
+        order.IsTestPayment = true;
+
+        // Act
+        await RaiseAsync((handler, context) => handler.PaidAsync(context, TestContext.Current.CancellationToken), order);
+
+        // Assert
+        Assert.Equal((0, 0), (Points("buyer"), Points("referrer")));
+    }
+
+    [Fact]
     public async Task AnOrderPaidLater_ThatWasPartlyRefundedWhileOwed_EarnsPointsForTheRest()
     {
         // Arrange: half of the order was given back before the rest was paid.

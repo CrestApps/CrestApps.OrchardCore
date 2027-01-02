@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Core.Throttling;
+using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Throttling;
 using CrestApps.OrchardCore.Checkout.Core.Api;
 using CrestApps.OrchardCore.Checkout.Core.Services;
@@ -151,6 +152,7 @@ internal static class CheckoutApiEndpoints
         HttpContext httpContext,
         ICheckoutSessionStore store,
         IEnumerable<ICheckoutPaymentProvider> providers,
+        ITestPaymentAccess testPaymentAccess,
         ISiteService siteService)
     {
         if (await CheckoutApi.FindOpenAsync(store, id, httpContext.RequestAborted) is not { } session)
@@ -166,6 +168,7 @@ internal static class CheckoutApiEndpoints
         var eligible = await CheckoutPaymentMethodSelector.GetAvailableAsync(
             CheckoutPaymentMethodSelector.GetEligible(providers, obligations, session.SettlesExistingBalance, session.SavePaymentMethod),
             session,
+            testPaymentAccess,
             httpContext.RequestAborted);
         var selected = CheckoutPaymentMethodSelector.ResolveDefault(eligible, settings.DefaultPaymentMethod);
         var clients = httpContext.RequestServices.GetServices<ICheckoutPaymentClientConfigurationProvider>().ToArray();
@@ -182,7 +185,10 @@ internal static class CheckoutApiEndpoints
                 provider is ICheckoutPaymentProviderDescription described && !string.IsNullOrEmpty(described.Description) ? described.Description : null,
                 string.Equals(provider.Key, selected, StringComparison.OrdinalIgnoreCase),
                 isGateway ? "gateway" : "offline",
-                client is null ? null : await client.GetAsync(session, httpContext.RequestAborted)));
+                client is null ? null : await client.GetAsync(session, httpContext.RequestAborted))
+            {
+                IsTest = provider.Capabilities?.GatewayMode == GatewayMode.Testing,
+            });
         }
 
         return TypedResults.Ok<IReadOnlyList<ApiPaymentMethod>>(methods);

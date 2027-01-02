@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Payments;
+
 namespace CrestApps.OrchardCore.Checkout.Services;
 
 /// <summary>
@@ -80,4 +82,18 @@ public sealed class PaymentProviderCapabilities
     /// a customer or the store when they pile up. A card reader, a cash or cheque method, or a promise to pay later is not.
     /// </summary>
     public bool IsCardNotPresent { get; set; }
+
+    /// <summary>
+    /// Gets or sets the environment the provider charges in. A provider in <see cref="GatewayMode.Testing"/> moves no
+    /// money, so the checkout labels it as a test method, and a payment begun with it keeps the mode.
+    /// </summary>
+    public GatewayMode GatewayMode { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether only people who may use test payment providers
+    /// (<see cref="ITestPaymentAccess"/>) can pay with the provider. A test provider that runs beside a live one on a store
+    /// that takes real orders sets it: everyone else would get goods for no money. The payment step and the API leave it out
+    /// for anyone else, and the checkout engine refuses to begin a payment with it.
+    /// </summary>
+    public bool RequiresTestPaymentAccess { get; set; }
 }
