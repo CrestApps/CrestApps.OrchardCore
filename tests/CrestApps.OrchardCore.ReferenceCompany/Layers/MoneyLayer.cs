@@ -302,13 +302,13 @@ internal sealed class MoneyLayer : ReferenceLayer
 
             if (row.Time("submittedAt") is { } submittedAt)
             {
-                yield return (submittedAt, services => RunAsync(services, row, commands => commands.SubmitForApprovalAsync(GetInvoiceId(row.Key), GetStaffName(tables, row["submittedBy"]))));
+                yield return (submittedAt, services => RunAsync(services, row, commands => commands.SubmitForApprovalAsync(GetInvoiceId(row.Key), GetUserName(tables, row["submittedBy"]))));
             }
 
             if (row.Time("issuedAt") is { } issuedAt)
             {
                 yield return (issuedAt, services => RunAsync(services, row, commands => row["approvedBy"] is { } approver
-                    ? commands.ApproveAsync(GetInvoiceId(row.Key), GetStaffName(tables, approver))
+                    ? commands.ApproveAsync(GetInvoiceId(row.Key), GetUserName(tables, approver))
                     : commands.IssueAsync(GetInvoiceId(row.Key))));
 
                 if (row.Flag("remindersPaused"))
@@ -402,12 +402,9 @@ internal sealed class MoneyLayer : ReferenceLayer
     private static string GetInvoiceId(string key)
         => ReferenceId.For("invoice", key);
 
-    private static string GetStaffName(ReferenceTables tables, string key)
-    {
-        var person = tables.Find("staff", key);
-
-        return $"{person["firstName"]} {person["lastName"]}";
-    }
+    // The site keeps the login of who asked and who approved, and compares them.
+    private static string GetUserName(ReferenceTables tables, string key)
+        => tables.Find("staff", key)["userName"];
 
     private static DocumentParty CreateBillTo(ReferenceTables tables, string key)
     {

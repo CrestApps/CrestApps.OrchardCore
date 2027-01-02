@@ -94,7 +94,7 @@ internal sealed class CoreLayer : ReferenceLayer
             new JsonObject
             {
                 ["name"] = StaffConstants.RecipeStepName,
-                ["Staff"] = ReferenceSeedContext.Array(context.Tables["staff"].Select(CreateStaff)),
+                ["Staff"] = ReferenceSeedContext.Array(context.Tables["staff"].Select((row, index) => CreateStaff(context.Tables, row, index))),
             });
 
         await context.RunStepsAsync(
@@ -227,7 +227,7 @@ internal sealed class CoreLayer : ReferenceLayer
         }
     }
 
-    private static JsonObject CreateStaff(ReferenceRow row, int index)
+    private static JsonObject CreateStaff(ReferenceTables tables, ReferenceRow row, int index)
         => new()
         {
             ["itemId"] = ReferenceId.For("staff", row.Key),
@@ -249,6 +249,7 @@ internal sealed class CoreLayer : ReferenceLayer
                 ["teamId"] = ReferenceId.For("team", row["team"]),
                 ["effectiveFrom"] = row["hireDate"],
                 ["isPrimary"] = true,
+                ["role"] = tables["staff"].Any(person => person["manager"] == row.Key) ? "Manager" : "Member",
             }),
         };
 
