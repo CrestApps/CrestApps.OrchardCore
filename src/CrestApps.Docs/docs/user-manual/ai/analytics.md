@@ -131,7 +131,7 @@ Shows how each finished chat scored against the profile's conversion goals.
 
 The video turns the feature on, runs the report, groups the figures, explains the voice figures and builds a usage report in the Report Builder.
 
-Shows what AI used across the whole site: every request sent to an AI service, the completions from chats and chat interactions, and the automated AI phone calls. Use it to see which models and which features your AI budget goes to.
+Shows what AI used across the whole site: every request sent to an AI service, the completions from chats and chat interactions, and the automated AI phone calls. Use it to see which AI agents, which models and which features your AI budget goes to.
 
 <YouTube video="ai-usage-analytics" title="Video of running the AI Usage Analytics report" start={92} end={188} />
 
@@ -175,9 +175,18 @@ Some figures cannot be measured on every kind of call and are left out rather th
 
 When the AI deployments carry their prices (see [Pricing](connections.md#pricing)), the report estimates what the usage cost:
 
-- Above **Metered usage**, **Estimated cost** shows a total for each currency.
+- At the top, **Estimated cost** shows a total for each currency.
+- **Most expensive AI agents** compares the agents that cost the most, up to ten.
+- **Cost by AI agent** lists every AI profile that used AI, the most expensive first, with its **Type**, **Est. cost**, **Share of cost**, **Requests**, **Conversations** and **Tokens**.
 - Each row of **Metered usage**, **Audio usage** and **Chat completions** ends with **Est. cost**. A dash means the deployment of that row has no prices.
 - **Metered usage** also counts **Cache writes**, and **Other usage** for anything else the provider reports, such as web searches.
-- Group the chat completions by **AI profile** to see which assistant costs the most.
+
+How to read **Cost by AI agent**:
+
+- When an assistant calls an agent, the agent's work is on the agent's own row, not on the assistant's. To see what one assistant cost with the agents it called, choose it as the **AI profile** and click **Show**.
+- **No AI agent**, the last row, is what no AI profile used, such as chat interactions, preparing documents for search, and scoring conversations.
+- An asterisk next to a cost means some requests went to a deployment without prices, so the real cost is higher.
+- When the table says there is no cost to show, no deployment has prices yet. Ask your administrator to set them.
+- Agents are told apart from the moment your site got this table. Before that, an agent's work is on the row of the assistant that called it, so choose a recent **Date range** to compare agents.
 
 The estimate uses your prices, not your provider's bill. For a cost report of your own, the AI completion usage data set of the Report Builder has **Estimated cost** and **Cost currency**.

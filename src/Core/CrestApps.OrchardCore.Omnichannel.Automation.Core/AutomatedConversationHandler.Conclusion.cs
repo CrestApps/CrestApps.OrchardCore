@@ -53,6 +53,8 @@ public sealed partial class AutomatedConversationHandler
 
             try
             {
+                using var agentScope = AIAgentUsageScope.Begin(profile);
+
                 await ConcludeAsync(services, channel, activityId, sessionId, profile, flowSettings, hangupRequested);
 
                 // Committed before the lock is released, so the next turn, which takes the lock next, reads the conclusion
