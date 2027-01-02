@@ -152,7 +152,7 @@ public sealed class PayRunsController : Controller
             return Forbid();
         }
 
-        if (await CatalogEntryValidation.ValidateAsync(_runs, run, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
+        if (await CatalogEntryValidation.ValidateAsync(_runs, run, _updateModelAccessor.ModelUpdater, nameof(PayRun)) && ModelState.IsValid)
         {
             await _service.OpenAsync(run, User, HttpContext.RequestAborted);
             await _notifier.SuccessAsync(H["{0} has been added. Enter its inputs, then calculate it.", _names.Run(run)]);

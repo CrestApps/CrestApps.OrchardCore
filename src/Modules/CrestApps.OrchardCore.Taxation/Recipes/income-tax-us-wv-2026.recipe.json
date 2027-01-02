@@ -613,10 +613,10 @@
           "Source": "FlatRate",
           "Method": "Percentage",
           "PayerValue": "Rate",
-          "NewPayerValue": 2.5,
+          "NewPayerValue": 2.511,
           "WageBase": 9500,
-          "SourceId": "us-dol-sigpros-2026-07",
-          "SourcePage": "6",
+          "SourceId": "us-wv-code-21a-1a-28",
+          "SourcePage": "1",
           "Evidence": "Entered"
         }
       ]

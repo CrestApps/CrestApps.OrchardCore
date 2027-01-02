@@ -46,10 +46,11 @@
     "years": {
       "2026": {
         "wageBase": 9500,
-        "source": "us-dol-sigpros-2026-07",
-        "page": 6,
-        "newEmployerRate": 0.025,
-        "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. The publication calls it the base rate: higher rates may apply by industry or for other reasons in state law. It does not show surcharges or assessments collected with the tax."
+        "source": "us-wv-code-21a-1a-28",
+        "page": 1,
+        "newEmployerRate": 0.02511,
+        "rateNote": "From July 1, 2026: 2.7% less the 7% reduction of every rate (section 21A-5-5(d)), worked out here; 2.7% until June 30.",
+        "rateSource": "us-wv-code-21a-5-5"
       },
       "2027": {
         "wageBase": 9500,

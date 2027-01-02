@@ -121,7 +121,7 @@ public sealed class PayProfilesController : Controller
             return Forbid();
         }
 
-        if (await CatalogEntryValidation.ValidateAsync(_manager, profile, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
+        if (await CatalogEntryValidation.ValidateAsync(_manager, profile, _updateModelAccessor.ModelUpdater, nameof(EmployeePayProfile)) && ModelState.IsValid)
         {
             await _manager.CreateAsync(profile);
             await TellAsync(profile);
@@ -182,7 +182,7 @@ public sealed class PayProfilesController : Controller
             return Forbid();
         }
 
-        if (await CatalogEntryValidation.ValidateAsync(_manager, profile, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
+        if (await CatalogEntryValidation.ValidateAsync(_manager, profile, _updateModelAccessor.ModelUpdater, nameof(EmployeePayProfile)) && ModelState.IsValid)
         {
             await _manager.UpdateAsync(profile);
             await TellAsync(profile);

@@ -158,6 +158,37 @@ public sealed class CanadaPayrollJourneyTests
         await Assertions.Expect(page.Page.Locator("tr", new() { HasText = "90000" }).First).ToContainTextAsync("TD1X");
     }
 
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task ThePensionPlansNumber_IsCheckedAndKept_AndTheT4IsPrepared(string viewportName)
+    {
+        // Arrange
+        var ids = await SeedAsync("plan-" + viewportName);
+
+        await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
+
+        // Act: a number of four digits is refused, and one of seven is kept.
+        await PayrollJourney.OpenAsync(page, $"Admin/payroll/employers/edit/{ids.EmployerId}", "canada-plan-empty");
+
+        var number = page.Page.GetByLabel("Pension plan registration number (T4 box 50)");
+
+        await number.FillAsync("1234");
+        await page.SubmitAsync("Save");
+        await Assertions.Expect(page.Page.Locator("[data-valmsg-for$='PensionPlanNumber']")).ToHaveTextAsync("A pension plan's registration number has seven digits.");
+        await PayrollJourney.CheckAsync(page, "canada-plan-refused");
+        await number.FillAsync("1234567");
+        await SaveAsync(page);
+
+        await PayrollJourney.OpenAsync(page, $"Admin/payroll/employers/edit/{ids.EmployerId}", "canada-plan-saved");
+
+        // Assert
+        await Assertions.Expect(number).ToHaveValueAsync("1234567");
+
+        var filingId = await PayrollJourney.PrepareAsync(_site, ids, CanadaTaxForms.FormT4, 2026, 0);
+
+        await PayrollJourney.OpenAsync(page, $"Admin/payroll/filings/{filingId}", "canada-t4");
+    }
+
     // A company in Ontario registered with the CRA, monthly, and a person paid 5,000 in July and in August of 2026.
     private Task<PayrollJourneyIds> SeedAsync(string key)
         => PayrollJourney.SeedAsync(

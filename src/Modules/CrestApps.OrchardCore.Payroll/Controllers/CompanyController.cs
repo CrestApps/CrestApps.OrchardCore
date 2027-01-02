@@ -95,7 +95,7 @@ public sealed class CompanyController : Controller
             Editor = await _displayManager.UpdateEditorAsync(company, _updateModelAccessor.ModelUpdater, isNew),
         };
 
-        if (await CatalogEntryValidation.ValidateAsync(_manager, company, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
+        if (await CatalogEntryValidation.ValidateAsync(_manager, company, _updateModelAccessor.ModelUpdater, nameof(Employer)) && ModelState.IsValid)
         {
             if (isNew)
             {

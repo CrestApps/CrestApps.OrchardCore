@@ -82,6 +82,17 @@ public sealed class StateWageTaxTests
         Assert.Equal(IncomeTaxPayerValueKinds.Rate, rule.PayerValue);
     }
 
+    // The whole rate a new employer pays, as the state publishes it. The U.S. Department of Labor's list has the base rate
+    // of Colorado without its surcharges, and the construction rate of Wisconsin.
+    [Theory]
+    [InlineData("us-co-2026", "US-CO-SUI", 3.05)]
+    [InlineData("us-co-2027", "US-CO-SUI", 1.7)]
+    [InlineData("us-wi-2026", "US-WI-SUI", 3.05)]
+    [InlineData("us-wi-2027", "US-WI-SUI", 3.05)]
+    [InlineData("us-wv-2026", "US-WV-SUI", 2.511)]
+    public void ANewEmployersRate_IsTheStatesWholeRate(string recipe, string taxCode, decimal expected)
+        => Assert.Equal(expected, Assert.Single(ShippedTaxRules.Read(recipe).Rules, rule => rule.TaxCode == taxCode).NewPayerValue ?? 0m, 3);
+
     [Theory]
     [MemberData(nameof(Bases))]
     public async Task AWageBase_TaxesUpToItAndNothingOver(string recipe, string taxCode)

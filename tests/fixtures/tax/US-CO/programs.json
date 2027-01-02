@@ -14,6 +14,19 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-co-introductory-rates-2026",
+      "agency": "Colorado Department of Labor and Employment",
+      "title": "Introductory rates",
+      "edition": "2026",
+      "url": "https://cdle.colorado.gov/ui/employers/requirements/premiums/introductory-rates",
+      "sha256": "5911345de8553c36fe351c16a1d4ee37c8da38d309175b25ddeb727d0abe9fe2",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: 2026 introductory rates: non-construction, general construction and trades: beginning rate 0.0153, support rate 0.0017, surcharge 0.0135, combined rate 0.0305. Heavy construction: 0.0428, 0.0048, 0.01525, combined 0.062850."
+    },
+    {
       "id": "us-co-famli-calculator",
       "agency": "Colorado FAMLI Division",
       "title": "Premium and benefits calculator",
@@ -96,10 +109,10 @@
     "years": {
       "2026": {
         "wageBase": 30600,
-        "source": "us-dol-sigpros-2026-07",
+        "source": "us-co-introductory-rates-2026",
         "page": 1,
-        "newEmployerRate": 0.0153,
-        "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. The publication calls it the base rate: higher rates may apply by industry or for other reasons in state law. It does not show surcharges or assessments collected with the tax."
+        "newEmployerRate": 0.0305,
+        "rateNote": "Combined introductory rate: 1.53% base, 0.17% support and 1.35% solvency surcharge. Heavy construction 6.285%."
       },
       "2027": {
         "wageBase": 32100,

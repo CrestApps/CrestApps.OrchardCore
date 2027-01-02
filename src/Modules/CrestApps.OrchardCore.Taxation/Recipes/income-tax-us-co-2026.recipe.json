@@ -231,9 +231,9 @@
           "Source": "FlatRate",
           "Method": "Percentage",
           "PayerValue": "Rate",
-          "NewPayerValue": 1.53,
+          "NewPayerValue": 3.05,
           "WageBase": 30600,
-          "SourceId": "us-dol-sigpros-2026-07",
+          "SourceId": "us-co-introductory-rates-2026",
           "SourcePage": "1",
           "Evidence": "Entered"
         },

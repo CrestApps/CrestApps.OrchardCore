@@ -140,7 +140,7 @@ public sealed class RecordsOfEmploymentController : Controller
             record.PreparedBy = User.Identity?.Name;
         }
 
-        if (await CatalogEntryValidation.ValidateAsync(_manager, record, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
+        if (await CatalogEntryValidation.ValidateAsync(_manager, record, _updateModelAccessor.ModelUpdater, nameof(RecordOfEmployment)) && ModelState.IsValid)
         {
             await _manager.CreateAsync(record);
             await TellAsync(PayrollActivityKind.RecordOfEmploymentAdded, record);
@@ -192,7 +192,7 @@ public sealed class RecordsOfEmploymentController : Controller
 
         var editor = await _displayManager.UpdateEditorAsync(record, _updateModelAccessor.ModelUpdater, isNew: false);
 
-        if (!await CatalogEntryValidation.ValidateAsync(_manager, record, _updateModelAccessor.ModelUpdater, string.Empty) || !ModelState.IsValid)
+        if (!await CatalogEntryValidation.ValidateAsync(_manager, record, _updateModelAccessor.ModelUpdater, nameof(RecordOfEmployment)) || !ModelState.IsValid)
         {
             return View(await ModelAsync(record, editor));
         }
@@ -291,7 +291,7 @@ public sealed class RecordsOfEmploymentController : Controller
         record.French = issued.French;
         record.PreparedBy = User.Identity?.Name;
 
-        if (!await CatalogEntryValidation.ValidateAsync(_manager, record, _updateModelAccessor.ModelUpdater, string.Empty))
+        if (!await CatalogEntryValidation.ValidateAsync(_manager, record, _updateModelAccessor.ModelUpdater, nameof(RecordOfEmployment)))
         {
             // There is no form to show the reasons on: they are the same whatever the amended record says.
             foreach (var error in ModelState.Values.SelectMany(state => state.Errors))

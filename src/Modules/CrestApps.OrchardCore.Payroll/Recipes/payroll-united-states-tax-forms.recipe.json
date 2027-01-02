@@ -966,7 +966,7 @@
           "RecipientCondition": null,
           "MissingTaxIdNote": "{0}: no tax id on file.",
           "Enabled": true,
-          "FilingInstructions": "Forms W-2 are filed with the Social Security Administration, with the W-3 totals. The EFW2 file Payroll writes follows the agency's specification for tax year 2026. It is refused when a statement has an amount the file has no field for, such as box 11: type those statements on the agency's site. Check a file with AccuWage Online before you upload it.",
+          "FilingInstructions": "Forms W-2 are filed with the Social Security Administration, with the W-3 totals. The EFW2 file Payroll writes follows the agency's specification for tax year 2026. It is refused when a statement has an amount the file has no field for, such as box 11 without its kind of plan (enter it in 11A or 11B): type those statements on the agency's site. Check a file with AccuWage Online before you upload it.",
           "FilingUrl": "https://www.ssa.gov/employer/",
           "Values": [],
           "Checks": [

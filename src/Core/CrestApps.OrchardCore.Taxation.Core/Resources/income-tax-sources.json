@@ -217,6 +217,13 @@
     "url": "https://www.greenwoodvillage.com/1220/Occupational-Privilege-Tax-OPT"
   },
   {
+    "id": "us-co-introductory-rates-2026",
+    "agency": "Colorado Department of Labor and Employment",
+    "title": "Introductory rates",
+    "edition": "2026",
+    "url": "https://cdle.colorado.gov/ui/employers/requirements/premiums/introductory-rates"
+  },
+  {
     "id": "us-co-premium-rates-2027",
     "agency": "Colorado Department of Labor and Employment",
     "title": "Unemployment premium rates and introductory rates",
@@ -1804,6 +1811,13 @@
     "title": "2027 Tax Rate Schedule for Employers",
     "edition": "2027",
     "url": "https://dwd.wisconsin.gov/ui/employers/taxrates/"
+  },
+  {
+    "id": "us-wi-uct-1-e-2026",
+    "agency": "Wisconsin Department of Workforce Development",
+    "title": "2026 Wisconsin Employer Report (Form UCT-1-E)",
+    "edition": "R. 01/2026",
+    "url": "https://dwd.wi.gov/dwd/forms/ui/pdf/uct-1-e-2026.pdf"
   },
   {
     "id": "us-wi-w166-2026",

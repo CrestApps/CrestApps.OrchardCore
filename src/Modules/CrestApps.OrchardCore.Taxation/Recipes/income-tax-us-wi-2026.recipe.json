@@ -164,10 +164,10 @@
           "Source": "FlatRate",
           "Method": "Percentage",
           "PayerValue": "Rate",
-          "NewPayerValue": 2.5,
+          "NewPayerValue": 3.05,
           "WageBase": 14000,
-          "SourceId": "us-dol-sigpros-2026-07",
-          "SourcePage": "6",
+          "SourceId": "us-wi-uct-1-e-2026",
+          "SourcePage": "1",
           "Evidence": "Entered"
         }
       ]

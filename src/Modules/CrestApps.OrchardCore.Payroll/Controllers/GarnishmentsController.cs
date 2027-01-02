@@ -144,7 +144,7 @@ public sealed class GarnishmentsController : Controller
             ModelState.AddModelError(string.Empty, S["You can't add an order to your own pay: ask someone else to do it."]);
         }
 
-        if (await CatalogEntryValidation.ValidateAsync(_manager, order, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
+        if (await CatalogEntryValidation.ValidateAsync(_manager, order, _updateModelAccessor.ModelUpdater, nameof(GarnishmentOrder)) && ModelState.IsValid)
         {
             await _manager.CreateAsync(order);
             await _notifier.SuccessAsync(H["The garnishment has been added."]);
@@ -200,7 +200,7 @@ public sealed class GarnishmentsController : Controller
         // An order stays with its person: what it withheld is theirs.
         order.ProfileId = profileId;
 
-        if (await CatalogEntryValidation.ValidateAsync(_manager, order, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
+        if (await CatalogEntryValidation.ValidateAsync(_manager, order, _updateModelAccessor.ModelUpdater, nameof(GarnishmentOrder)) && ModelState.IsValid)
         {
             await _manager.UpdateAsync(order);
             await _notifier.SuccessAsync(H["The garnishment has been updated."]);
@@ -259,7 +259,7 @@ public sealed class GarnishmentsController : Controller
         order.EndDate ??= DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
 
         // The order's rules run as on any save, so a release can't leave it in a state a recipe would refuse.
-        if (!await CatalogEntryValidation.ValidateAsync(_manager, order, _updateModelAccessor.ModelUpdater, string.Empty))
+        if (!await CatalogEntryValidation.ValidateAsync(_manager, order, _updateModelAccessor.ModelUpdater, nameof(GarnishmentOrder)))
         {
             foreach (var error in ModelState.Values.SelectMany(value => value.Errors))
             {
