@@ -1,11 +1,8 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using CrestApps.Core;
-using CrestApps.OrchardCore.ContentTransfer;
-using CrestApps.OrchardCore.ContentTransfer.Ledger;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using Microsoft.Extensions.Options;
-using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using YesSql;
 
@@ -16,15 +13,10 @@ namespace CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 /// </summary>
 public sealed class MoodleSourceService : IMoodleSourceService
 {
-    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(5);
-
     private readonly IMoodleSourceStore _sources;
-    private readonly IImportRunStore _runs;
-    private readonly IMoodleRunStore _work;
+    private readonly MoodleSourceGuard _guard;
     private readonly MoodleSourceWorkspaces _workspaces;
-    private readonly IContentTransferFileStore _files;
-    private readonly IDistributedLock _locks;
+    private readonly MoodleSourceFiles _files;
     private readonly ISession _session;
     private readonly IClock _clock;
     private readonly MoodleMoveOptions _options;
@@ -33,31 +25,25 @@ public sealed class MoodleSourceService : IMoodleSourceService
     /// Initializes a new instance of the <see cref="MoodleSourceService"/> class.
     /// </summary>
     /// <param name="sources">The sources.</param>
-    /// <param name="runs">The runs in the ledger.</param>
-    /// <param name="work">The work of the runs.</param>
+    /// <param name="guard">Lets one change at a time be made.</param>
     /// <param name="workspaces">The extracted backups.</param>
-    /// <param name="files">Where the backups are stored.</param>
-    /// <param name="locks">Keeps two changes of one source apart.</param>
-    /// <param name="session">The YesSql session.</param>
+    /// <param name="files">The stored backups.</param>
+    /// <param name="session">The database session.</param>
     /// <param name="clock">The clock.</param>
-    /// <param name="options">The options.</param>
+    /// <param name="options">The options of the move.</param>
     public MoodleSourceService(
         IMoodleSourceStore sources,
-        IImportRunStore runs,
-        IMoodleRunStore work,
+        MoodleSourceGuard guard,
         MoodleSourceWorkspaces workspaces,
-        IContentTransferFileStore files,
-        IDistributedLock locks,
+        MoodleSourceFiles files,
         ISession session,
         IClock clock,
         IOptions<MoodleMoveOptions> options)
     {
         _sources = sources;
-        _runs = runs;
-        _work = work;
+        _guard = guard;
         _workspaces = workspaces;
         _files = files;
-        _locks = locks;
         _session = session;
         _clock = clock;
         _options = options.Value;
@@ -100,7 +86,7 @@ public sealed class MoodleSourceService : IMoodleSourceService
         }
 
         var file = new MoodleSourceFile { Id = fileId, Name = Path.GetFileName(name), Size = content.Length, Hash = hash };
-        var result = await ChangeAsync(sourceId, source => AddAsync(source, file, content), cancellationToken);
+        var result = await _guard.ChangeAsync(sourceId, source => AddAsync(source, file, content), cancellationToken);
 
         if (!result.Succeeded)
         {
@@ -112,7 +98,7 @@ public sealed class MoodleSourceService : IMoodleSourceService
 
     /// <inheritdoc/>
     public Task<MoodleSourceResult> RemoveFileAsync(string sourceId, string fileId, CancellationToken cancellationToken = default)
-        => ChangeAsync(
+        => _guard.ChangeAsync(
             sourceId,
             async source =>
             {
@@ -123,16 +109,8 @@ public sealed class MoodleSourceService : IMoodleSourceService
 
                 source.Files.Remove(file);
 
-                if (source.Files.Count == 0)
-                {
-                    // The next backup says which site it is, which may be another one.
-                    source.SiteKey = null;
-                    source.WwwRoot = null;
-                    source.Release = null;
-                }
-
-                await SaveAsync(source, cancellationToken);
-                await _files.TryDeleteFileAsync(file.StoredPath);
+                await _guard.SaveAsync(source, cancellationToken);
+                await _files.DeleteAsync(file.StorageKey);
                 _workspaces.Remove(sourceId, fileId);
 
                 return new MoodleSourceResult { File = file };
@@ -141,18 +119,14 @@ public sealed class MoodleSourceService : IMoodleSourceService
 
     /// <inheritdoc/>
     public Task<MoodleSourceResult> DeleteAsync(string sourceId, CancellationToken cancellationToken = default)
-        => ChangeAsync(
+        => _guard.ChangeAsync(
             sourceId,
             async source =>
             {
                 await _sources.DeleteAsync(source, cancellationToken);
                 await _session.SaveChangesAsync(cancellationToken);
 
-                foreach (var file in source.Files)
-                {
-                    await _files.TryDeleteFileAsync(file.StoredPath);
-                }
-
+                await _files.DeleteAsync(source);
                 _workspaces.Remove(sourceId);
 
                 return new MoodleSourceResult();
@@ -161,6 +135,11 @@ public sealed class MoodleSourceService : IMoodleSourceService
 
     private async Task<MoodleSourceResult> AddAsync(MoodleSource source, MoodleSourceFile file, Stream content)
     {
+        if (source.Packages.Count > 0)
+        {
+            return new MoodleSourceResult { Error = MoodleSourceErrors.HasPackages };
+        }
+
         if (source.Files.Count >= _options.MaximumFiles)
         {
             return new MoodleSourceResult { Error = MoodleSourceErrors.TooManyFiles, ErrorDetail = _options.MaximumFiles.ToString(CultureInfo.InvariantCulture) };
@@ -191,62 +170,18 @@ public sealed class MoodleSourceService : IMoodleSourceService
         }
 
         content.Position = 0;
-        file.StoredPath = await _files.CreateFileFromStreamAsync($"moodle/{source.ItemId}/{file.Id}.mbz", content);
+        file.StorageKey = $"{source.ItemId}/{file.Id}";
+        await _files.SaveAsync(file.StorageKey, content);
 
         source.SiteKey = backup.SiteKey;
         source.WwwRoot = backup.WwwRoot;
         source.Release = backup.Release;
         source.Title = string.IsNullOrEmpty(source.Title) ? backup.WwwRoot : source.Title;
         source.Files.Add(file);
+        source.FilesDeletedUtc = null;
 
-        await SaveAsync(source, CancellationToken.None);
+        await _guard.SaveAsync(source, CancellationToken.None);
 
         return new MoodleSourceResult { File = file };
-    }
-
-    private async Task SaveAsync(MoodleSource source, CancellationToken cancellationToken)
-    {
-        source.ModifiedUtc = _clock.UtcNow;
-
-        await _sources.UpdateAsync(source, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
-    }
-
-    private async Task<MoodleSourceResult> ChangeAsync(string sourceId, Func<MoodleSource, Task<MoodleSourceResult>> change, CancellationToken cancellationToken)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(sourceId);
-
-        // Starting a run takes the same lock, so a run never begins while its source changes.
-        var (locker, locked) = await _locks.TryAcquireLockAsync(MoodleRunService.LockName, _lockTimeout, _lockExpiration);
-
-        if (!locked)
-        {
-            return new MoodleSourceResult { Error = MoodleSourceErrors.InUse };
-        }
-
-        await using (locker)
-        {
-            if (await _sources.FindByIdAsync(sourceId, cancellationToken) is not { } source)
-            {
-                return new MoodleSourceResult { Error = MoodleSourceErrors.NotFound };
-            }
-
-            return await IsInUseAsync(sourceId, cancellationToken)
-                ? new MoodleSourceResult { Error = MoodleSourceErrors.InUse }
-                : await change(source);
-        }
-    }
-
-    private async Task<bool> IsInUseAsync(string sourceId, CancellationToken cancellationToken)
-    {
-        foreach (var run in (await _runs.GetOpenAsync(MoodleConstants.Importer, cancellationToken)).Concat(await _runs.GetOpenAsync(MoodleConstants.ComparisonImporter, cancellationToken)))
-        {
-            if ((await _work.FindAsync(run.ItemId, cancellationToken))?.SourceId == sourceId)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

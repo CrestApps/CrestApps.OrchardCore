@@ -320,6 +320,11 @@ has to accept a single oversized request. The assembled file is validated agains
 before processing, and abandoned temporary upload files are purged automatically based on
 `TemporaryFileLifetime`.
 
+When a chunk does not arrive, the page sends it again, up to ten times with a longer pause each time. A page that
+wants to go on with a file after it was closed gives `window.chunkedUpload.send` its own `uploadId` and a `received`
+function that asks the server how much it has. The server answers with
+`IContentTransferChunkFileUploadService.GetReceivedLength`. **Move from Moodle** works this way.
+
 ### Overriding the upload limits
 
 `MaxUploadFileSize` defaults to **1 GB**. The default is not a hard limit — it is a 64-bit byte value bound

@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Reports;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.WorkQueues;
 using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -30,7 +31,19 @@ public static class MoodleMoveServiceCollectionExtensions
         services.AddIndexProvider<MoodleMappingIndexProvider>();
         services.AddIndexProvider<MoodleReviewIndexProvider>();
         services.AddIndexProvider<MoodleAcceptanceIndexProvider>();
+        services.AddTenantFileStore(
+            MoodleConstants.MoveFolderName,
+            MoodleConstants.MoveStorageConfigurationSection,
+            (serviceProvider, fileStore) => new MoodleSourceFiles(fileStore, serviceProvider.GetRequiredService<IDataProtectionProvider>()),
+            removeOnTenantRemoval: true,
+            blobStorageIsOptional: true);
+        services.AddSingleton<MoodleServerPackages>();
+        services.AddSingleton<MoodlePackagePreparer>();
         services.AddSingleton<MoodleSourceWorkspaces>();
+        services.AddScoped<MoodleSourceGuard>();
+        services.AddScoped<MoodleSourceCleaner>();
+        services.AddScoped<MoodleCourseBackups>();
+        services.AddScoped<IMoodlePackageService, MoodlePackageService>();
         services.AddScoped<IMoodleSourceStore, MoodleSourceStore>();
         services.AddScoped<IMoodleSourceService, MoodleSourceService>();
         services.AddScoped<IMoodleMappingService, MoodleMappingService>();

@@ -55,7 +55,7 @@ internal sealed class MoodleJourney : IAsyncDisposable
     public async Task UploadAsync(params string[] courses)
     {
         await Page.Page.GetByLabel("Course backups").SetInputFilesAsync(courses.Select(course => Path.Combine(AppContext.BaseDirectory, "moodle-lab", "5.3", course + ".mbz")));
-        await Page.Page.GetByRole(AriaRole.Button, new() { Name = "Upload" }).ClickAsync();
+        await Page.Page.Locator("form[data-moodle-upload] button[type=submit]").ClickAsync();
         await Expect(Page.Page.GetByRole(AriaRole.Heading, new() { Name = "1. Course backups" })).ToBeVisibleAsync(new() { Timeout = RunTimeout });
         await Page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }

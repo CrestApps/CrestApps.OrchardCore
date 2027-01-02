@@ -2,18 +2,18 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 
-namespace CrestApps.OrchardCore.Telephony.Services;
+namespace CrestApps.OrchardCore.Core.FileStorage;
 
 /// <summary>
 /// A read-only stream that lazily encrypts a plaintext source into the
-/// <see cref="RecordingMediaCryptoFormat"/> chunked container as it is consumed. Reading pulls at most one
+/// <see cref="EncryptedContentFormat"/> chunked container as it is consumed. Reading pulls at most one
 /// plaintext chunk from the source, encrypts it into a single authenticated frame, and serves that frame, so
-/// peak memory stays bounded to a small multiple of <see cref="RecordingMediaCryptoFormat.ChunkSizeBytes"/>
-/// no matter how large the recording is. The container header (magic, version, wrapped data key, nonce prefix)
+/// peak memory stays bounded to a small multiple of <see cref="EncryptedContentFormat.ChunkSizeBytes"/>
+/// no matter how large the file is. The container header (magic, version, wrapped data key, nonce prefix)
 /// is emitted before the first frame. The plaintext source is never disposed by this stream; its owner keeps
 /// responsibility for it.
 /// </summary>
-internal sealed class ChunkedAeadEncryptingReadStream : Stream
+internal sealed class EncryptingContentStream : Stream
 {
     private readonly Stream _plaintext;
     private readonly AesGcm _aesGcm;
@@ -33,30 +33,30 @@ internal sealed class ChunkedAeadEncryptingReadStream : Stream
     private bool _disposed;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="ChunkedAeadEncryptingReadStream"/> class.
+    /// Initializes a new instance of the <see cref="EncryptingContentStream"/> class.
     /// </summary>
-    /// <param name="plaintext">The readable plaintext recording stream. Ownership is retained by the caller.</param>
-    /// <param name="protector">The data protector used to wrap the per-recording data key.</param>
+    /// <param name="plaintext">The readable plaintext file stream. Ownership is retained by the caller.</param>
+    /// <param name="protector">The data protector used to wrap the per-file data key.</param>
     /// <param name="cancellationToken">
     /// The operation token enforced while the plaintext source is consumed. It is honored on every read because
     /// the file store's copy loop does not surface a token to this stream.
     /// </param>
-    public ChunkedAeadEncryptingReadStream(
+    public EncryptingContentStream(
         Stream plaintext,
         IDataProtector protector,
         CancellationToken cancellationToken)
     {
         _plaintext = plaintext;
         _cancellationToken = cancellationToken;
-        _noncePrefix = RandomNumberGenerator.GetBytes(RecordingMediaCryptoFormat.NoncePrefixSizeBytes);
-        _plaintextChunk = new byte[RecordingMediaCryptoFormat.ChunkSizeBytes];
-        _frameBuffer = new byte[RecordingMediaCryptoFormat.FrameHeaderSizeBytes + RecordingMediaCryptoFormat.ChunkSizeBytes];
+        _noncePrefix = RandomNumberGenerator.GetBytes(EncryptedContentFormat.NoncePrefixSizeBytes);
+        _plaintextChunk = new byte[EncryptedContentFormat.ChunkSizeBytes];
+        _frameBuffer = new byte[EncryptedContentFormat.FrameHeaderSizeBytes + EncryptedContentFormat.ChunkSizeBytes];
 
-        var dataKey = RandomNumberGenerator.GetBytes(RecordingMediaCryptoFormat.KeySizeBytes);
+        var dataKey = RandomNumberGenerator.GetBytes(EncryptedContentFormat.KeySizeBytes);
 
         try
         {
-            _aesGcm = new AesGcm(dataKey, RecordingMediaCryptoFormat.TagSizeBytes);
+            _aesGcm = new AesGcm(dataKey, EncryptedContentFormat.TagSizeBytes);
             _header = BuildHeader(protector.Protect(dataKey), _noncePrefix);
         }
         finally
@@ -256,24 +256,24 @@ internal sealed class ChunkedAeadEncryptingReadStream : Stream
     private int AssembleFrame(int plaintextLength)
     {
         var isFinal = plaintextLength < _plaintextChunk.Length;
-        var flags = isFinal ? RecordingMediaCryptoFormat.FinalFrameFlag : (byte)0;
+        var flags = isFinal ? EncryptedContentFormat.FinalFrameFlag : (byte)0;
 
-        Span<byte> nonce = stackalloc byte[RecordingMediaCryptoFormat.NonceSizeBytes];
-        RecordingMediaCryptoFormat.BuildNonce(_noncePrefix, _counter, nonce);
+        Span<byte> nonce = stackalloc byte[EncryptedContentFormat.NonceSizeBytes];
+        EncryptedContentFormat.BuildNonce(_noncePrefix, _counter, nonce);
 
-        Span<byte> associatedData = stackalloc byte[RecordingMediaCryptoFormat.AssociatedDataSizeBytes];
-        RecordingMediaCryptoFormat.BuildAssociatedData(flags, plaintextLength, _counter, associatedData);
+        Span<byte> associatedData = stackalloc byte[EncryptedContentFormat.AssociatedDataSizeBytes];
+        EncryptedContentFormat.BuildAssociatedData(flags, plaintextLength, _counter, associatedData);
 
         _frameBuffer[0] = flags;
         BinaryPrimitives.WriteInt32LittleEndian(_frameBuffer.AsSpan(1, 4), plaintextLength);
 
-        var tag = _frameBuffer.AsSpan(5, RecordingMediaCryptoFormat.TagSizeBytes);
-        var ciphertext = _frameBuffer.AsSpan(RecordingMediaCryptoFormat.FrameHeaderSizeBytes, plaintextLength);
+        var tag = _frameBuffer.AsSpan(5, EncryptedContentFormat.TagSizeBytes);
+        var ciphertext = _frameBuffer.AsSpan(EncryptedContentFormat.FrameHeaderSizeBytes, plaintextLength);
 
         _aesGcm.Encrypt(nonce, _plaintextChunk.AsSpan(0, plaintextLength), ciphertext, tag, associatedData);
         _counter++;
 
-        var frameLength = RecordingMediaCryptoFormat.FrameHeaderSizeBytes + plaintextLength;
+        var frameLength = EncryptedContentFormat.FrameHeaderSizeBytes + plaintextLength;
         SetSegment(_frameBuffer, frameLength, isFinal);
 
         return frameLength;
@@ -289,13 +289,13 @@ internal sealed class ChunkedAeadEncryptingReadStream : Stream
 
     private static byte[] BuildHeader(byte[] wrappedKey, byte[] noncePrefix)
     {
-        var header = new byte[RecordingMediaCryptoFormat.Magic.Length + 1 + 4 + wrappedKey.Length + noncePrefix.Length];
+        var header = new byte[EncryptedContentFormat.Magic.Length + 1 + 4 + wrappedKey.Length + noncePrefix.Length];
         var offset = 0;
 
-        RecordingMediaCryptoFormat.Magic.CopyTo(header.AsSpan(offset));
-        offset += RecordingMediaCryptoFormat.Magic.Length;
+        EncryptedContentFormat.Magic.CopyTo(header.AsSpan(offset));
+        offset += EncryptedContentFormat.Magic.Length;
 
-        header[offset] = RecordingMediaCryptoFormat.Version;
+        header[offset] = EncryptedContentFormat.Version;
         offset += 1;
 
         BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(offset, 4), wrappedKey.Length);

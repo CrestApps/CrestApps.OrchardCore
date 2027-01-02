@@ -352,7 +352,7 @@ public sealed class MoodleExporterTests : IAsyncLifetime
         var manifest = (await SitePackageReader.ReadManifestAsync(stream, TestContext.Current.CancellationToken)).Manifest;
         var key = passphrase is null ? null : SitePackageKey.Open(manifest.Encryption, passphrase);
 
-        Assert.Equal(default, MoodleSitePackageArchive.Extract(manifest, key, volume => File.OpenRead(Path.Combine(package, volume.Name)), folder, new MoodleSitePackageLimits(), TestContext.Current.CancellationToken));
+        Assert.Equal(default, MoodleSitePackageArchive.Extract(manifest, key, volume => File.OpenRead(Path.Combine(package, volume.Name)), folder, new MoodleSitePackageLimits(), cancellationToken: TestContext.Current.CancellationToken));
 
         return manifest;
     }

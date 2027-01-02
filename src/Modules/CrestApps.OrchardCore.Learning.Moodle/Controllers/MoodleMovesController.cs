@@ -105,11 +105,19 @@ public sealed class MoodleMovesController : Controller
     /// <summary>
     /// Shows the upload form of a new move.
     /// </summary>
+    /// <param name="packages">What the page shows of packages.</param>
     /// <returns>The form.</returns>
     [HttpGet]
     [Admin("learning/moodle/new", "LearningMoodleMovesCreate")]
-    public async Task<IActionResult> Create()
-        => await AuthorizeAsync() ? View(CreateUpload(null)) : Forbid();
+    public async Task<IActionResult> Create([FromServices] MoodlePackagePages packages)
+        => await AuthorizeAsync()
+            ? View(new MoodleNewMoveViewModel
+            {
+                Package = packages.BuildUpload(null),
+                ServerPackages = await packages.BuildServerPackagesAsync(null, HttpContext.RequestAborted),
+                Courses = CreateUpload(null),
+            })
+            : Forbid();
 
     /// <summary>
     /// Takes one course backup, or a part of it. The first backup of a new move makes the move.
@@ -135,10 +143,12 @@ public sealed class MoodleMovesController : Controller
     /// </summary>
     /// <param name="id">The source.</param>
     /// <param name="pages">Gathers what the page shows.</param>
+    /// <param name="packages">What the page shows of packages.</param>
+    /// <param name="cleaner">Says when the uploaded files are deleted.</param>
     /// <returns>The page.</returns>
     [HttpGet]
     [Admin("learning/moodle/{id}", "LearningMoodleMovesDetails")]
-    public async Task<IActionResult> Details(string id, [FromServices] MoodleMovePages pages)
+    public async Task<IActionResult> Details(string id, [FromServices] MoodleMovePages pages, [FromServices] MoodlePackagePages packages, [FromServices] MoodleSourceCleaner cleaner)
     {
         if (!await AuthorizeAsync())
         {
@@ -152,6 +162,8 @@ public sealed class MoodleMovesController : Controller
 
         var model = await pages.BuildMoveAsync(source, MaximumRuns, HttpContext.RequestAborted);
         model.Upload = CreateUpload(source.ItemId);
+        model.DeletionUtc = await cleaner.GetDeletionTimeAsync(source, HttpContext.RequestAborted);
+        await packages.AddAsync(model, HttpContext.RequestAborted);
 
         return View(model);
     }
@@ -205,7 +217,7 @@ public sealed class MoodleMovesController : Controller
 
         if (result.Succeeded)
         {
-            await _notifier.SuccessAsync(H["The course backups were deleted. What was carried from them stays."]);
+            await _notifier.SuccessAsync(H["The uploaded files were deleted. What was carried from them stays."]);
         }
         else
         {

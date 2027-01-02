@@ -10,8 +10,8 @@ namespace CrestApps.OrchardCore.Telephony.Services;
 /// tenant-scoped file store, encrypting every recording at rest with the data protection provider. Recordings
 /// are addressed by a deterministic storage key so a read or a right-to-erasure delete never needs any state
 /// beyond the key the orchestration layer already holds. The bytes on disk are always the protected
-/// ciphertext, and both writes and reads stream the recording through a chunked authenticated-encryption
-/// container (<see cref="RecordingMediaCryptoFormat"/>) so a whole recording is never buffered in memory.
+/// ciphertext, and both writes and reads stream the recording through the chunked encryption of
+/// <see cref="EncryptedFileStore"/>, so a whole recording is never buffered in memory.
 /// </summary>
 public sealed class LocalEncryptedRecordingMediaStore : IRecordingMediaStore, ISupportsTenantMediaPurge
 {
@@ -36,38 +36,14 @@ public sealed class LocalEncryptedRecordingMediaStore : IRecordingMediaStore, IS
         ArgumentException.ThrowIfNullOrEmpty(request.StorageKey);
         ArgumentNullException.ThrowIfNull(request.Content);
 
-        // The plaintext recording is encrypted a fixed chunk at a time as the file store reads the wrapping
-        // stream, so a large recording is never materialized in memory as a whole plaintext or ciphertext copy.
-        await using var encryptingStream = RecordingMediaCryptoFormat.CreateEncryptingReadStream(request.Content, _store.Protector, cancellationToken);
-        await _store.WriteCiphertextAsync(request.StorageKey, encryptingStream);
+        await _store.WriteStreamAsync(request.StorageKey, request.Content, cancellationToken);
 
         return request.StorageKey;
     }
 
     /// <inheritdoc/>
-    public async Task<Stream> OpenReadAsync(string storageReference, CancellationToken cancellationToken = default)
-    {
-        // The returned stream decrypts a fixed chunk at a time and takes ownership of the underlying file
-        // stream, so reading back a recording never buffers the whole plaintext in memory. Both the file system and
-        // blob stores return seekable streams, so the decrypting stream seeks too and decrypts only the frames read.
-        var fileStream = await _store.OpenCiphertextAsync(storageReference);
-
-        if (fileStream is null)
-        {
-            return null;
-        }
-
-        try
-        {
-            return await RecordingMediaCryptoFormat.OpenDecryptingReadStreamAsync(fileStream, _store.Protector, cancellationToken);
-        }
-        catch
-        {
-            await fileStream.DisposeAsync();
-
-            throw;
-        }
-    }
+    public Task<Stream> OpenReadAsync(string storageReference, CancellationToken cancellationToken = default)
+        => _store.OpenReadAsync(storageReference, cancellationToken);
 
     /// <inheritdoc/>
     public Task<bool> DeleteAsync(string storageReference, CancellationToken cancellationToken = default)

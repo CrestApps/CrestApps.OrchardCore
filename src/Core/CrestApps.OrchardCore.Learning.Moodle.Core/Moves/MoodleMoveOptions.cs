@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Learning.Moodle.Core.SitePackages;
+
 namespace CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 
 /// <summary>
@@ -39,4 +41,30 @@ public sealed class MoodleMoveOptions
     /// Gets or sets how long extracted backups stay on this computer after a run last read them.
     /// </summary>
     public TimeSpan WorkspaceLifetime { get; set; } = TimeSpan.FromHours(2);
+
+    /// <summary>
+    /// Gets or sets how long uploaded backups and packages are kept after the last run read them, or after they were added.
+    /// </summary>
+    public TimeSpan FileLifetime { get; set; } = TimeSpan.FromDays(30);
+
+    /// <summary>
+    /// Gets or sets how long a page waits for a package that is still being read before it says so.
+    /// </summary>
+    public TimeSpan PreparationWait { get; set; } = TimeSpan.FromSeconds(20);
+
+    /// <summary>
+    /// Gets or sets the most packages of one site.
+    /// </summary>
+    public int MaximumPackages { get; set; } = 20;
+
+    /// <summary>
+    /// Gets or sets how much a package may hold once it is extracted.
+    /// </summary>
+    public MoodleSitePackageLimits PackageLimits { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets a folder of the server with a folder for each site, named as the site, whose packages can be moved
+    /// without uploading them. Only the host's configuration can name it; without it, packages are only uploaded.
+    /// </summary>
+    public string PackageFolder { get; set; }
 }

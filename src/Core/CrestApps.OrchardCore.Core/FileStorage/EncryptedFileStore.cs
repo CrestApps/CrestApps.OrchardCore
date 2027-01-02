@@ -10,9 +10,8 @@ namespace CrestApps.OrchardCore.Core.FileStorage;
 /// </summary>
 /// <remarks>
 /// The key is hashed into the file name, so no key can name a path outside the store and two keys never share a file.
-/// Small files are protected in one piece with <see cref="WriteAsync(string, ReadOnlyMemory{byte})"/>; a caller that
-/// streams a large file through its own encrypting format writes and reads the ciphertext with
-/// <see cref="WriteCiphertextAsync"/> and <see cref="OpenCiphertextAsync"/>, using <see cref="Protector"/>.
+/// Small files are protected in one piece with <see cref="WriteAsync(string, ReadOnlyMemory{byte})"/>; files of any size
+/// are encrypted as they are copied with <see cref="WriteStreamAsync"/> and read back with <see cref="OpenReadAsync"/>.
 /// </remarks>
 public sealed class EncryptedFileStore
 {
@@ -22,6 +21,7 @@ public sealed class EncryptedFileStore
     public const string ProtectedFileExtension = ".protected";
 
     private readonly IFileStore _fileStore;
+    private readonly IDataProtector _protector;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EncryptedFileStore"/> class.
@@ -36,13 +36,8 @@ public sealed class EncryptedFileStore
         ArgumentException.ThrowIfNullOrEmpty(purpose);
 
         _fileStore = fileStore;
-        Protector = dataProtectionProvider.CreateProtector(purpose);
+        _protector = dataProtectionProvider.CreateProtector(purpose);
     }
-
-    /// <summary>
-    /// Gets the protector the files are encrypted with.
-    /// </summary>
-    public IDataProtector Protector { get; }
 
     /// <summary>
     /// Gets the name of the file a key is kept in.
@@ -64,7 +59,7 @@ public sealed class EncryptedFileStore
     /// <returns>A task that completes when the file is written.</returns>
     public async Task WriteAsync(string key, ReadOnlyMemory<byte> content)
     {
-        using var stream = new MemoryStream(Protector.Protect(content.ToArray()), writable: false);
+        using var stream = new MemoryStream(_protector.Protect(content.ToArray()), writable: false);
 
         await _fileStore.CreateFileFromStreamAsync(ResolvePath(key), stream, overwrite: true);
     }
@@ -93,7 +88,7 @@ public sealed class EncryptedFileStore
 
         try
         {
-            return Protector.Unprotect(buffer.ToArray());
+            return _protector.Unprotect(buffer.ToArray());
         }
         catch (CryptographicException)
         {
@@ -103,38 +98,49 @@ public sealed class EncryptedFileStore
     }
 
     /// <summary>
-    /// Writes ciphertext the caller has already produced under a key, replacing what the key held.
+    /// Encrypts content piece by piece and writes it under a key, replacing what the key held. Content of any size is
+    /// never held in memory as a whole.
     /// </summary>
     /// <param name="key">The key.</param>
-    /// <param name="ciphertext">The encrypted content, read to its end.</param>
+    /// <param name="content">The plaintext, read to its end. The caller disposes it.</param>
+    /// <param name="cancellationToken">A token to cancel the write.</param>
     /// <returns>A task that completes when the file is written.</returns>
-    public async Task WriteCiphertextAsync(string key, Stream ciphertext)
+    public async Task WriteStreamAsync(string key, Stream content, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(ciphertext);
+        ArgumentNullException.ThrowIfNull(content);
+
+        await using var ciphertext = EncryptedContentFormat.CreateEncryptingReadStream(content, _protector, cancellationToken);
 
         await _fileStore.CreateFileFromStreamAsync(ResolvePath(key), ciphertext, overwrite: true);
     }
 
     /// <summary>
-    /// Opens the ciphertext kept under a key.
+    /// Opens the content written under a key with <see cref="WriteStreamAsync"/>. It is decrypted as it is read, and it
+    /// seeks when the file store's own streams do.
     /// </summary>
     /// <param name="key">The key.</param>
-    /// <returns>The ciphertext stream, which the caller disposes, or <see langword="null"/> when the key holds nothing.</returns>
-    public async Task<Stream> OpenCiphertextAsync(string key)
+    /// <param name="cancellationToken">A token to cancel the opening.</param>
+    /// <returns>The plaintext stream, which the caller disposes, or <see langword="null"/> when the key holds nothing.</returns>
+    public async Task<Stream> OpenReadAsync(string key, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(key))
+        var ciphertext = await OpenCiphertextAsync(key);
+
+        if (ciphertext is null)
         {
             return null;
         }
 
-        var path = ResolvePath(key);
-
-        if (await _fileStore.GetFileInfoAsync(path) is null)
+        try
         {
-            return null;
+            // The returned stream takes ownership of the ciphertext.
+            return await EncryptedContentFormat.OpenDecryptingReadStreamAsync(ciphertext, _protector, cancellationToken);
         }
+        catch
+        {
+            await ciphertext.DisposeAsync();
 
-        return await _fileStore.GetFileStreamAsync(path);
+            throw;
+        }
     }
 
     /// <summary>
@@ -182,5 +188,17 @@ public sealed class EncryptedFileStore
         }
 
         return purged;
+    }
+
+    private async Task<Stream> OpenCiphertextAsync(string key)
+    {
+        if (string.IsNullOrEmpty(key))
+        {
+            return null;
+        }
+
+        var path = ResolvePath(key);
+
+        return await _fileStore.GetFileInfoAsync(path) is null ? null : await _fileStore.GetFileStreamAsync(path);
     }
 }

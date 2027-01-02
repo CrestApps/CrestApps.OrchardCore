@@ -1,18 +1,18 @@
 using System.Security.Cryptography;
-using CrestApps.OrchardCore.Telephony.Services;
+using CrestApps.OrchardCore.Core.FileStorage;
 using Microsoft.AspNetCore.DataProtection;
 
-namespace CrestApps.OrchardCore.Tests.Telephony;
+namespace CrestApps.OrchardCore.Tests.Core.FileStorage;
 
-public sealed class RecordingMediaCryptoFormatTests
+public sealed class EncryptedContentFormatTests
 {
-    private const int Chunk = RecordingMediaCryptoFormat.ChunkSizeBytes;
-    private const int FrameHeader = RecordingMediaCryptoFormat.FrameHeaderSizeBytes;
+    private const int Chunk = EncryptedContentFormat.ChunkSizeBytes;
+    private const int FrameHeader = EncryptedContentFormat.FrameHeaderSizeBytes;
     private const int FullFrame = FrameHeader + Chunk;
 
-    private readonly IDataProtector _protector = new EphemeralDataProtectionProvider().CreateProtector("recording-media-tests");
+    private readonly IDataProtector _protector = new EphemeralDataProtectionProvider().CreateProtector("encrypted-content-tests");
 
-    public static TheoryData<int> RecordingLengths =>
+    public static TheoryData<int> FileLengths =>
     [
         0,
         1,
@@ -24,7 +24,7 @@ public sealed class RecordingMediaCryptoFormatTests
     ];
 
     [Theory]
-    [MemberData(nameof(RecordingLengths))]
+    [MemberData(nameof(FileLengths))]
     public async Task OpenDecryptingReadStreamAsync_WhenSourceSeeks_ReportsLengthAndReadsInOrder(int length)
     {
         // Arrange
@@ -43,7 +43,7 @@ public sealed class RecordingMediaCryptoFormatTests
     }
 
     [Theory]
-    [MemberData(nameof(RecordingLengths))]
+    [MemberData(nameof(FileLengths))]
     public async Task OpenDecryptingReadStreamAsync_WhenSourceCannotSeek_ReadsForwardOnly(int length)
     {
         // Arrange
@@ -170,10 +170,10 @@ public sealed class RecordingMediaCryptoFormatTests
     }
 
     [Fact]
-    public async Task Read_WhenRecordingIsAnExactMultipleOfTheChunk_EndsOnTheEmptyFinalFrame()
+    public async Task Read_WhenFileIsAnExactMultipleOfTheChunk_EndsOnTheEmptyFinalFrame()
     {
         // Arrange
-        // A recording that fills its frames exactly ends with an empty final frame.
+        // A file that fills its frames exactly ends with an empty final frame.
         var plaintext = CreatePlaintext(Chunk * 2);
         var container = await EncryptAsync(plaintext);
         var lastBytes = new byte[10];
@@ -262,12 +262,12 @@ public sealed class RecordingMediaCryptoFormatTests
     {
         // Arrange
         // Keep two authentic full frames and end the container with a frame header's worth of bytes, so the length
-        // implies a complete recording with an empty final frame. The forged final frame does not authenticate.
+        // implies a complete file with an empty final frame. The forged final frame does not authenticate.
         var container = await EncryptAsync(CreatePlaintext((Chunk * 4) + 50));
         var keep = HeaderLength(container) + (FullFrame * 2);
         var forged = new byte[keep + FrameHeader];
         container.AsSpan(0, keep).CopyTo(forged);
-        forged[keep] = RecordingMediaCryptoFormat.FinalFrameFlag;
+        forged[keep] = EncryptedContentFormat.FinalFrameFlag;
 
         // Act & Assert
         await Assert.ThrowsAnyAsync<CryptographicException>(() => OpenAsync(forged));
@@ -364,7 +364,7 @@ public sealed class RecordingMediaCryptoFormatTests
 
     private async Task<byte[]> EncryptAsync(byte[] plaintext)
     {
-        await using var encrypting = RecordingMediaCryptoFormat.CreateEncryptingReadStream(
+        await using var encrypting = EncryptedContentFormat.CreateEncryptingReadStream(
             new MemoryStream(plaintext, writable: false),
             _protector,
             TestContext.Current.CancellationToken);
@@ -382,7 +382,7 @@ public sealed class RecordingMediaCryptoFormatTests
 
     private Task<Stream> OpenAsync(Stream source)
     {
-        return RecordingMediaCryptoFormat.OpenDecryptingReadStreamAsync(source, _protector, TestContext.Current.CancellationToken);
+        return EncryptedContentFormat.OpenDecryptingReadStreamAsync(source, _protector, TestContext.Current.CancellationToken);
     }
 
     private static async Task<byte[]> ReadToEndAsync(Stream stream)
@@ -404,9 +404,9 @@ public sealed class RecordingMediaCryptoFormatTests
     private static int HeaderLength(byte[] container)
     {
         // Magic, version, wrapped key length, wrapped key, nonce prefix.
-        var wrappedKeyLength = BitConverter.ToInt32(container, RecordingMediaCryptoFormat.Magic.Length + 1);
+        var wrappedKeyLength = BitConverter.ToInt32(container, EncryptedContentFormat.Magic.Length + 1);
 
-        return RecordingMediaCryptoFormat.Magic.Length + 1 + 4 + wrappedKeyLength + RecordingMediaCryptoFormat.NoncePrefixSizeBytes;
+        return EncryptedContentFormat.Magic.Length + 1 + 4 + wrappedKeyLength + EncryptedContentFormat.NoncePrefixSizeBytes;
     }
 
     private sealed class NonSeekableStream(byte[] content) : MemoryStream(content, writable: false)

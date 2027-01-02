@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace CrestApps.OrchardCore.Learning.Moodle.SitePackages;
 
 /// <summary>
@@ -79,4 +81,11 @@ public sealed class SitePackageManifest
     /// Gets or sets the volumes, in their order.
     /// </summary>
     public IList<SitePackageVolume> Volumes { get; set; } = [];
+
+    /// <summary>
+    /// Writes the manifest as a file holds it.
+    /// </summary>
+    /// <returns>The JSON.</returns>
+    public byte[] ToJson()
+        => JsonSerializer.SerializeToUtf8Bytes(this, SitePackageJson.Readable.SitePackageManifest);
 }

@@ -29,7 +29,7 @@ public sealed class MoodleRunJourneyTests
         // Act 1: the backups.
         await journey.Page.GotoAsync("Admin/learning/moodle");
         await journey.CheckAsync("moodle-moves-empty");
-        await journey.ClickAsync("Add course backups");
+        await journey.ClickAsync("New move");
         await journey.CheckAsync("moodle-move-create");
         await journey.UploadAsync("FORK-1", "FIRE");
         await Expect(page.GetByText("Forklift basics").First).ToBeVisibleAsync();

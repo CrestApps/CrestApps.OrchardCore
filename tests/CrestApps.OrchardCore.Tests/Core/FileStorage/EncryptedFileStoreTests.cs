@@ -64,6 +64,27 @@ public sealed class EncryptedFileStoreTests : IDisposable
         Assert.Empty(Directory.GetFiles(_folder));
     }
 
+    [Fact]
+    public async Task AStreamedFile_ReadsBackAndIsCiphertextOnDisk()
+    {
+        // Arrange
+        var content = new byte[200_000];
+        new Random(7).NextBytes(content);
+
+        // Act
+        await _store.WriteStreamAsync("volume", new MemoryStream(content), TestContext.Current.CancellationToken);
+
+        // Assert
+        await using var read = await _store.OpenReadAsync("volume", TestContext.Current.CancellationToken);
+        using var copy = new MemoryStream();
+        await read.CopyToAsync(copy, TestContext.Current.CancellationToken);
+        Assert.Equal(content, copy.ToArray());
+        Assert.Equal(content.Length, read.Length);
+        var stored = await File.ReadAllBytesAsync(Assert.Single(Directory.GetFiles(_folder)), TestContext.Current.CancellationToken);
+        Assert.Equal(-1, stored.AsSpan().IndexOf(content.AsSpan(0, 32)));
+        Assert.Null(await _store.OpenReadAsync("missing", TestContext.Current.CancellationToken));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_folder))

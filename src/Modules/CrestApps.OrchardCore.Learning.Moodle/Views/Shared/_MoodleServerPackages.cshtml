@@ -1,0 +1,24 @@
+@model MoodleServerPackagesViewModel
+
+<div class="card mb-3">
+    <h2 class="card-header h6">@T["Packages on the server"]</h2>
+    <ul class="list-group list-group-flush">
+        @foreach (var package in Model.Packages)
+        {
+            <li class="list-group-item d-flex flex-wrap gap-2 align-items-center">
+                <div class="me-auto">
+                    <div>@package.Site.WwwRoot</div>
+                    <div class="text-body-secondary small">
+                        @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(package.SnapshotUtc, DateTimeKind.Utc), Format: "g"))
+                        · @T.Plural(package.Courses.Count(course => course.Size > 0), "1 course", "{0} courses")
+                        · @FileSizeText.Format(package.Volumes.Sum(volume => volume.Size))
+                    </div>
+                </div>
+                <form asp-controller="MoodlePackages" asp-action="AddFromServer" asp-route-packageId="@package.PackageId" method="post">
+                    <input type="hidden" name="sourceId" value="@Model.SourceId" />
+                    <button type="submit" class="btn btn-secondary btn-sm" aria-label="@T["Use the package of {0}", package.Site.WwwRoot]">@T["Use"]</button>
+                </form>
+            </li>
+        }
+    </ul>
+</div>

@@ -38,4 +38,16 @@ public sealed class MoodleSourceStore : DocumentCatalog<MoodleSource, MoodleSour
 
         return (count, [.. sources]);
     }
+
+    /// <inheritdoc/>
+    public async Task<MoodleSource> FindForPackagesAsync(string siteKey, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(siteKey);
+
+        var sources = await Session.Query<MoodleSource, MoodleSourceIndex>(index => index.SiteKey == siteKey, collection: CollectionName)
+            .OrderByDescending(index => index.CreatedUtc)
+            .ListAsync(cancellationToken);
+
+        return sources.FirstOrDefault(source => source.Files.Count == 0);
+    }
 }

@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
-using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
+using CrestApps.OrchardCore.Learning.Moodle.SitePackages;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Environment.Shell;
@@ -19,7 +19,8 @@ public sealed class MoodleSourceWorkspaces : IDisposable
     private const string FolderName = "CrestAppsMoodleMoves";
     private const string ReadyFileName = ".ready";
 
-    private readonly IContentTransferFileStore _files;
+    private readonly MoodleSourceFiles _files;
+    private readonly MoodlePackagePreparer _packages;
     private readonly ITempDirectoryProvider _tempDirectories;
     private readonly IOptions<MoodleMoveOptions> _options;
     private readonly MoodleBackupLimits _limits;
@@ -32,6 +33,7 @@ public sealed class MoodleSourceWorkspaces : IDisposable
     /// Initializes a new instance of the <see cref="MoodleSourceWorkspaces"/> class.
     /// </summary>
     /// <param name="files">Where the backups are stored.</param>
+    /// <param name="packages">Extracts the packages of whole sites.</param>
     /// <param name="tempDirectories">Says where files may be extracted.</param>
     /// <param name="limits">The limits of a backup.</param>
     /// <param name="options">The options.</param>
@@ -39,7 +41,8 @@ public sealed class MoodleSourceWorkspaces : IDisposable
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public MoodleSourceWorkspaces(
-        IContentTransferFileStore files,
+        MoodleSourceFiles files,
+        MoodlePackagePreparer packages,
         ITempDirectoryProvider tempDirectories,
         MoodleBackupLimits limits,
         IOptions<MoodleMoveOptions> options,
@@ -48,6 +51,7 @@ public sealed class MoodleSourceWorkspaces : IDisposable
         ILogger<MoodleSourceWorkspaces> logger)
     {
         _files = files;
+        _packages = packages;
         _tempDirectories = tempDirectories;
         _limits = limits;
         _options = options;
@@ -62,9 +66,24 @@ public sealed class MoodleSourceWorkspaces : IDisposable
     /// <param name="source">The source.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The records, or why they can't be read.</returns>
-    public async Task<MoodleRecordSourceResult> OpenAsync(MoodleSource source, CancellationToken cancellationToken = default)
+    public Task<MoodleRecordSourceResult> OpenAsync(MoodleSource source, CancellationToken cancellationToken = default)
+        => OpenAsync(source, _options.Value.PreparationWait, cancellationToken);
+
+    /// <summary>
+    /// Opens the records of a source, and extracts first what isn't extracted on this server.
+    /// </summary>
+    /// <param name="source">The source.</param>
+    /// <param name="wait">How long to wait for a package that is extracted.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The records, or why they can't be read, such as <see cref="MoodleSourceErrors.Preparing"/>.</returns>
+    public async Task<MoodleRecordSourceResult> OpenAsync(MoodleSource source, TimeSpan wait, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
+
+        if (source.GetPackage() is { } package)
+        {
+            return await OpenPackageAsync(source, package, wait, cancellationToken);
+        }
 
         var folders = new List<string>();
 
@@ -72,9 +91,9 @@ public sealed class MoodleSourceWorkspaces : IDisposable
         {
             var folder = GetFolder(source.ItemId, file.Id);
 
-            if (!File.Exists(Path.Combine(folder, ReadyFileName)))
+            if (!IsReady(folder))
             {
-                await using var archive = await _files.GetFileStreamAsync(file.StoredPath);
+                await using var archive = await _files.OpenAsync(file.StorageKey, cancellationToken);
 
                 if (archive is null)
                 {
@@ -112,7 +131,7 @@ public sealed class MoodleSourceWorkspaces : IDisposable
 
         try
         {
-            if (File.Exists(Path.Combine(folder, ReadyFileName)))
+            if (IsReady(folder))
             {
                 return null;
             }
@@ -159,6 +178,21 @@ public sealed class MoodleSourceWorkspaces : IDisposable
         => Delete(fileId is null ? Path.Combine(GetRoot(), Safe(sourceId)) : GetFolder(sourceId, fileId));
 
     /// <summary>
+    /// Begins to extract the package a run would read, when this server doesn't have it yet.
+    /// </summary>
+    /// <param name="source">The source.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Why it can't be read yet, which is <see cref="MoodleSourceErrors.Preparing"/> while the work goes on, or <see langword="null"/>.</returns>
+    public async Task<(string Error, string Detail)> PrepareAsync(MoodleSource source, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        return source.GetPackage() is { } package
+            ? (await PrepareAsync(source, package, TimeSpan.Zero, cancellationToken)).Refused
+            : default;
+    }
+
+    /// <summary>
     /// Deletes the extracted backups nothing read for a while.
     /// </summary>
     public void Purge()
@@ -174,7 +208,7 @@ public sealed class MoodleSourceWorkspaces : IDisposable
 
         foreach (var folder in Directory.GetDirectories(root).SelectMany(Directory.GetDirectories))
         {
-            if (Directory.GetLastWriteTimeUtc(folder) < before)
+            if (Directory.GetLastWriteTimeUtc(folder) < before && !_packages.IsPreparing(folder))
             {
                 Delete(folder);
             }
@@ -184,6 +218,59 @@ public sealed class MoodleSourceWorkspaces : IDisposable
     /// <inheritdoc/>
     public void Dispose()
         => _extracting.Dispose();
+
+    private async Task<MoodleRecordSourceResult> OpenPackageAsync(MoodleSource source, MoodleSourcePackage package, TimeSpan wait, CancellationToken cancellationToken)
+    {
+        var (refused, folders) = await PrepareAsync(source, package, wait, cancellationToken);
+
+        if (refused.Error is not null)
+        {
+            return new MoodleRecordSourceResult { Error = refused.Error, ErrorDetail = refused.Detail };
+        }
+
+        await using var stored = await _files.OpenAsync(package.ManifestKey, cancellationToken);
+
+        return stored is null || (await SitePackageReader.ReadManifestAsync(stored, cancellationToken)).Manifest is not { } manifest
+            ? new MoodleRecordSourceResult { Error = SitePackageErrors.NotAManifest }
+            : MoodleSitePackageRecordSource.Open(manifest, folders[0], folders[1..], _limits);
+    }
+
+    // The folder of the package, and those of the earlier ones that have files it only names.
+    private async Task<((string Error, string Detail) Refused, List<string> Folders)> PrepareAsync(MoodleSource source, MoodleSourcePackage package, TimeSpan wait, CancellationToken cancellationToken)
+    {
+        var folders = new List<string>();
+
+        foreach (var id in package.BasedOn.Prepend(package.Id).Distinct(StringComparer.Ordinal))
+        {
+            if (source.Packages.FirstOrDefault(other => other.Id == id) is not { } needed || !needed.IsUsable())
+            {
+                return ((SitePackageErrors.EarlierPackageMissing, id), folders);
+            }
+
+            var folder = GetFolder(source.ItemId, id);
+
+            if (needed != package && !IsReady(folder))
+            {
+                folder = GetFolder(source.ItemId, id + "-files");
+            }
+
+            if (!IsReady(folder) && await _packages.PrepareAsync(needed, folder, filesOnly: needed != package, wait, MarkReady, cancellationToken) is { Error: not null } refused)
+            {
+                return (refused, folders);
+            }
+
+            Touch(folder);
+            folders.Add(folder);
+        }
+
+        return (default, folders);
+    }
+
+    private static bool IsReady(string folder)
+        => File.Exists(Path.Combine(folder, ReadyFileName));
+
+    private static void MarkReady(string folder)
+        => File.WriteAllText(Path.Combine(folder, ReadyFileName), string.Empty);
 
     private string GetRoot()
         => Path.Combine(_tempDirectories.GetRootDirectory(), FolderName, Safe(_tenantName));

@@ -1,0 +1,127 @@
+@model MoodleMoveViewModel
+
+@{
+    var source = Model.Source;
+    var contents = Model.PackageContents;
+}
+
+<admin-list name="LearningMoodlePackages" context="Model.Packages"
+            show-select-all="false"
+            empty-message="@T["<strong>No package.</strong> Upload one below."]">
+    <admin-list-list item-css-class="list-group-item" />
+    <admin-list-grid>
+        <admin-list-column name="Name" position="20" title="@T["Package"]" />
+        <admin-list-column name="Files" position="30" title="@T["Files"]" width="auto" />
+        <admin-list-column name="Courses" position="40" title="@T["Courses"]" width="auto" />
+        <admin-list-column type="Actions" title="@T["Actions"]" />
+    </admin-list-grid>
+</admin-list>
+
+@if (Model.PackageState is { } state)
+{
+    <div class="mt-3" data-moodle-run="@(state.State == MoodlePackageStateViewModel.Preparing ? Url.Action("State", "MoodlePackages", new { area = "CrestApps.OrchardCore.Learning.Moodle", id = source.ItemId }) : null)">
+        <partial name="_MoodlePackageState" model="state" />
+    </div>
+}
+
+@if (!Model.IsInUse)
+{
+    foreach (var package in source.Packages.Where(package => package.NeedsPassphrase()))
+    {
+        <div class="card mt-3">
+            <h3 class="card-header h6">@T["Passphrase"]</h3>
+            <form class="card-body" asp-controller="MoodlePackages" asp-action="SetPassphrase" asp-route-id="@source.ItemId" asp-route-packageId="@package.Id" method="post">
+                <div class="mb-3">
+                    <label class="form-label" for="passphrase-@package.Id">@T["Passphrase of the package"]</label>
+                    <input type="password" id="passphrase-@package.Id" name="passphrase" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" required aria-describedby="passphrase-@(package.Id)-hint" />
+                    <span class="hint" id="passphrase-@(package.Id)-hint">@T["It was chosen when the exporter ran. Without it nobody can read the package."]</span>
+                </div>
+                <button type="submit" class="btn btn-primary">@T["Save"]</button>
+            </form>
+        </div>
+    }
+
+    foreach (var package in source.Packages.Where(package => !package.IsComplete()))
+    {
+        var missing = package.Volumes.Where(volume => volume.StorageKey is null).ToList();
+
+        <div class="card mt-3">
+            <h3 class="card-header h6">@T.Plural(missing.Count, "1 file is still missing", "{0} files are still missing")</h3>
+            <div class="card-body">
+                <ul class="list-unstyled text-body-secondary small text-break">
+                    @foreach (var volume in missing.Take(10))
+                    {
+                        <li>@volume.Name · @FileSizeText.Format(volume.Size)</li>
+                    }
+                    @if (missing.Count > 10)
+                    {
+                        <li>@T["and {0} more", missing.Count - 10]</li>
+                    }
+                </ul>
+                <partial name="_MoodlePackageUpload" model="new MoodlePackageUploadViewModel { SourceId = source.ItemId, Package = package, MaxFileSize = Model.PackageUpload.MaxFileSize, MaxChunkSize = Model.PackageUpload.MaxChunkSize }" />
+            </div>
+        </div>
+    }
+}
+
+@if (contents is not null)
+{
+    <div class="card mt-3">
+        <h3 class="card-header h6">@T["What the package has"]</h3>
+        <div class="card-body">
+            <p>
+                @T.Plural((int)Math.Min(contents.People, int.MaxValue), "1 account", "{0} accounts"),
+                @T.Plural(Model.Source.CountCourses(), "1 course", "{0} courses"),
+                @T["{0:N0} records and {1:N0} files.", contents.Records, contents.Manifest.Files.Count + contents.Manifest.Files.Earlier]
+                @if (contents.Manifest.ActiveSinceUtc is { } since)
+                {
+                    <span>@T["Only people who were active since"] </span>@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(since, DateTimeKind.Utc), Format: "d"))<span>.</span>
+                }
+            </p>
+            @if (contents.CoursesWithoutContent.Count > 0 || contents.Left.Count > 0 || contents.Manifest.Files.Missing > 0)
+            {
+                <details>
+                    <summary>@T["What stays in Moodle"]</summary>
+                    <ul class="mt-2 mb-0">
+                        @foreach (var left in contents.Left)
+                        {
+                            <li>@left.Key: @left.Value.ToString("N0")</li>
+                        }
+                        @if (contents.Manifest.Files.Missing > 0)
+                        {
+                            <li>@T.Plural((int)Math.Min(contents.Manifest.Files.Missing, int.MaxValue), "1 file that Moodle names and has lost", "{0} files that Moodle names and has lost")</li>
+                        }
+                        @foreach (var course in contents.CoursesWithoutContent.Take(50))
+                        {
+                            <li>@T["The content of the course '{0}'", course.FullName]@(string.IsNullOrEmpty(course.Failure) ? string.Empty : ": " + course.Failure)</li>
+                        }
+                        @if (contents.CoursesWithoutContent.Count > 50)
+                        {
+                            <li>@T["The content of {0} more courses", contents.CoursesWithoutContent.Count - 50]</li>
+                        }
+                    </ul>
+                </details>
+            }
+        </div>
+    </div>
+}
+
+@if (!Model.IsInUse)
+{
+    <details class="mt-3">
+        <summary>@T["Add a newer package"]</summary>
+        <div class="card mt-2">
+            <div class="card-body">
+                <p>@T["A later package has the records as they are then, and only the files that are new. A run with it brings what has changed."]</p>
+                <partial name="_MoodlePackageUpload" model="Model.PackageUpload" />
+            </div>
+        </div>
+    </details>
+
+    @if (Model.ServerPackages.Packages.Count > 0)
+    {
+        <div class="mt-3">
+            <partial name="_MoodleServerPackages" model="Model.ServerPackages" />
+        </div>
+    }
+}

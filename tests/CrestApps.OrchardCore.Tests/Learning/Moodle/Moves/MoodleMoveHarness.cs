@@ -12,7 +12,9 @@ using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Environment.Shell;
@@ -42,6 +44,11 @@ internal sealed class MoodleMoveHarness : IAsyncDisposable
 
     public TestClock Clock { get; }
 
+    /// <summary>
+    /// Gets the folder everything of the site is in.
+    /// </summary>
+    public string Folder => _folder.Path;
+
     public static async Task<MoodleMoveHarness> CreateAsync(IEnumerable<StubCarrierScript> scripts = null, Action<IServiceCollection> configure = null, Action<MoodleMoveOptions> options = null, Func<ISchemaBuilder, Task> createSchema = null, IIndexProvider[] indexProviders = null, string[] collections = null)
     {
         var folder = new TempFolder();
@@ -60,6 +67,8 @@ internal sealed class MoodleMoveHarness : IAsyncDisposable
                 services.AddSingleton(new MoodleBackupLimits());
                 services.AddSingleton(new ShellSettings { Name = "Default" });
                 services.AddSingleton(Mock.Of<ITempDirectoryProvider>(provider => provider.GetRootDirectory() == Path.Combine(folder.Path, "temp")));
+                services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+                services.Replace(ServiceDescriptor.Singleton(provider => new MoodleSourceFiles(new FileSystemStore(Path.Combine(folder.Path, "stored"), NullLogger<FileSystemStore>.Instance), provider.GetRequiredService<IDataProtectionProvider>())));
                 services.AddSingleton<IContentTransferFileStore>(new ContentTransferFileStore(new FileSystemStore(Path.Combine(folder.Path, "files"), NullLogger<FileSystemStore>.Instance)));
 
                 foreach (var script in scripts ?? [])

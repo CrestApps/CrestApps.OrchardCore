@@ -1,23 +1,23 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 
-namespace CrestApps.OrchardCore.Telephony.Services;
+namespace CrestApps.OrchardCore.Core.FileStorage;
 
 /// <summary>
-/// A read-only stream that lazily decrypts a <see cref="RecordingMediaCryptoFormat"/> chunked container as it
+/// A read-only stream that lazily decrypts a <see cref="EncryptedContentFormat"/> chunked container as it
 /// is consumed. Reading pulls at most one authenticated frame from the source, verifies and decrypts it, and
 /// serves the plaintext, so peak memory stays bounded to a small multiple of
-/// <see cref="RecordingMediaCryptoFormat.ChunkSizeBytes"/> regardless of the recording size. Each frame's tag
+/// <see cref="EncryptedContentFormat.ChunkSizeBytes"/> regardless of the file size. Each frame's tag
 /// and associated data are verified, so a tampered, reordered, or truncated container is rejected rather than
 /// yielding altered or partial audio. The stream owns and disposes the underlying container source.
 /// </summary>
 /// <remarks>
 /// <para>
 /// When the source can seek, so can this stream. Every frame but the last holds exactly
-/// <see cref="RecordingMediaCryptoFormat.ChunkSizeBytes"/> of plaintext, so frame <c>i</c> starts at a fixed
+/// <see cref="EncryptedContentFormat.ChunkSizeBytes"/> of plaintext, so frame <c>i</c> starts at a fixed
 /// offset and the plaintext length follows from the container length. A read at any position seeks the source
 /// to the frame that holds it and decrypts only that frame, which lets an HTTP range request be served without
-/// decrypting the whole recording. Each frame is checked against the layout the container length implies (only
+/// decrypting the whole file. Each frame is checked against the layout the container length implies (only
 /// the last frame may be final, and it must have the implied length), and the final frame is authenticated as
 /// soon as the stream opens, so a truncated or extended container is rejected and <see cref="Length"/> can be
 /// trusted.
@@ -27,9 +27,9 @@ namespace CrestApps.OrchardCore.Telephony.Services;
 /// it has read the frame explicitly marked final, with nothing after it.
 /// </para>
 /// </remarks>
-internal sealed class ChunkedAeadDecryptingReadStream : Stream
+internal sealed class DecryptingContentStream : Stream
 {
-    private const int FullFrameSizeBytes = RecordingMediaCryptoFormat.FrameHeaderSizeBytes + RecordingMediaCryptoFormat.ChunkSizeBytes;
+    private const int FullFrameSizeBytes = EncryptedContentFormat.FrameHeaderSizeBytes + EncryptedContentFormat.ChunkSizeBytes;
 
     private readonly Stream _ciphertext;
     private readonly AesGcm _aesGcm;
@@ -56,23 +56,23 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
     private bool _disposed;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="ChunkedAeadDecryptingReadStream"/> class.
+    /// Initializes a new instance of the <see cref="DecryptingContentStream"/> class.
     /// </summary>
     /// <param name="ciphertext">
     /// The container stream positioned at the first frame. The stream takes ownership. When it can seek, its
     /// current position is taken as the offset of the first frame and its length as the end of the container.
     /// </param>
     /// <param name="aesGcm">The AES-GCM instance keyed with the unwrapped data key. The stream takes ownership.</param>
-    /// <param name="noncePrefix">The recording's random nonce prefix read from the container header.</param>
+    /// <param name="noncePrefix">The file's random nonce prefix read from the container header.</param>
     /// <exception cref="CryptographicException">The seekable container is too short to end with a frame.</exception>
-    public ChunkedAeadDecryptingReadStream(Stream ciphertext, AesGcm aesGcm, byte[] noncePrefix)
+    public DecryptingContentStream(Stream ciphertext, AesGcm aesGcm, byte[] noncePrefix)
     {
         _ciphertext = ciphertext;
         _aesGcm = aesGcm;
         _noncePrefix = noncePrefix;
-        _frameHeader = new byte[RecordingMediaCryptoFormat.FrameHeaderSizeBytes];
-        _cipherBuffer = new byte[RecordingMediaCryptoFormat.ChunkSizeBytes];
-        _plaintextBuffer = new byte[RecordingMediaCryptoFormat.ChunkSizeBytes];
+        _frameHeader = new byte[EncryptedContentFormat.FrameHeaderSizeBytes];
+        _cipherBuffer = new byte[EncryptedContentFormat.ChunkSizeBytes];
+        _plaintextBuffer = new byte[EncryptedContentFormat.ChunkSizeBytes];
         _canSeek = ciphertext.CanSeek;
 
         if (!_canSeek)
@@ -89,13 +89,13 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
 
         // The final frame holds less than a full chunk (possibly nothing), so it always leaves a remainder of at
         // least one frame header. Anything shorter means the container ends mid-frame or without its final frame.
-        if (finalFrameSize < RecordingMediaCryptoFormat.FrameHeaderSizeBytes)
+        if (finalFrameSize < EncryptedContentFormat.FrameHeaderSizeBytes)
         {
-            throw new CryptographicException("The recording media container is truncated: no final frame was found.");
+            throw new CryptographicException("The encrypted file is truncated: no final frame was found.");
         }
 
-        _finalFrameLength = (int)(finalFrameSize - RecordingMediaCryptoFormat.FrameHeaderSizeBytes);
-        _length = (_finalFrameIndex * RecordingMediaCryptoFormat.ChunkSizeBytes) + _finalFrameLength;
+        _finalFrameLength = (int)(finalFrameSize - EncryptedContentFormat.FrameHeaderSizeBytes);
+        _length = (_finalFrameIndex * EncryptedContentFormat.ChunkSizeBytes) + _finalFrameLength;
     }
 
     /// <inheritdoc/>
@@ -119,8 +119,8 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
 
     /// <summary>
     /// Authenticates the final frame of a seekable container, proving the container has exactly the frames its
-    /// length implies, so <see cref="Length"/> can be trusted before any range of the recording is read. The
-    /// decrypted frame stays buffered, which also serves a player's first request for the end of the recording.
+    /// length implies, so <see cref="Length"/> can be trusted before any range of the file is read. The
+    /// decrypted frame stays buffered, which also serves a first request for the end of the file.
     /// </summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that completes once the final frame is verified.</returns>
@@ -150,7 +150,7 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
                 return 0;
             }
 
-            var frameIndex = _position / RecordingMediaCryptoFormat.ChunkSizeBytes;
+            var frameIndex = _position / EncryptedContentFormat.ChunkSizeBytes;
 
             if (frameIndex != _bufferedFrameIndex)
             {
@@ -180,7 +180,7 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
                 return 0;
             }
 
-            var frameIndex = _position / RecordingMediaCryptoFormat.ChunkSizeBytes;
+            var frameIndex = _position / EncryptedContentFormat.ChunkSizeBytes;
 
             if (frameIndex != _bufferedFrameIndex)
             {
@@ -246,7 +246,7 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
     private int ServeAtPosition(Span<byte> buffer, long frameIndex)
     {
         // The position is before the end, so it falls inside the buffered frame's plaintext.
-        var frameOffset = (int)(_position - (frameIndex * RecordingMediaCryptoFormat.ChunkSizeBytes));
+        var frameOffset = (int)(_position - (frameIndex * EncryptedContentFormat.ChunkSizeBytes));
         var toCopy = Math.Min(buffer.Length, _plaintextLength - frameOffset);
         _plaintextBuffer.AsSpan(frameOffset, toCopy).CopyTo(buffer);
         _position += toCopy;
@@ -266,7 +266,7 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
         }
         catch (EndOfStreamException ex)
         {
-            throw new CryptographicException("The recording media container is truncated: a frame is incomplete.", ex);
+            throw new CryptographicException("The encrypted file is truncated: a frame is incomplete.", ex);
         }
 
         DecryptFrameAt(frameIndex, plaintextLength);
@@ -284,7 +284,7 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
         }
         catch (EndOfStreamException ex)
         {
-            throw new CryptographicException("The recording media container is truncated: a frame is incomplete.", ex);
+            throw new CryptographicException("The encrypted file is truncated: a frame is incomplete.", ex);
         }
 
         DecryptFrameAt(frameIndex, plaintextLength);
@@ -292,7 +292,7 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
 
     private int ExpectedFrameLength(long frameIndex)
     {
-        return frameIndex == _finalFrameIndex ? _finalFrameLength : RecordingMediaCryptoFormat.ChunkSizeBytes;
+        return frameIndex == _finalFrameIndex ? _finalFrameLength : EncryptedContentFormat.ChunkSizeBytes;
     }
 
     private void SeekToFrame(long frameIndex)
@@ -312,13 +312,13 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
 
         var flags = _frameHeader[0];
         var plaintextLength = BinaryPrimitives.ReadInt32LittleEndian(_frameHeader.AsSpan(1, 4));
-        var isFinal = (flags & RecordingMediaCryptoFormat.FinalFrameFlag) != 0;
+        var isFinal = (flags & EncryptedContentFormat.FinalFrameFlag) != 0;
 
         // The container length fixes which frame is final and how long every frame is. A frame that disagrees
         // means the container was truncated or extended, even if the frame itself is authentic.
         if (isFinal != (frameIndex == _finalFrameIndex) || plaintextLength != expectedLength)
         {
-            throw new CryptographicException("The recording media container does not match its length: it was truncated or extended.");
+            throw new CryptographicException("The encrypted file does not match its length: it was truncated or extended.");
         }
 
         DecryptFrame((ulong)frameIndex, flags, plaintextLength);
@@ -351,7 +351,7 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
 
         if (headerRead == 0)
         {
-            throw new CryptographicException("The recording media container is truncated: no final frame was found.");
+            throw new CryptographicException("The encrypted file is truncated: no final frame was found.");
         }
 
         var plaintextLength = ParseFrameHeader(headerRead, out var flags);
@@ -362,7 +362,7 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
         }
         catch (EndOfStreamException ex)
         {
-            throw new CryptographicException("The recording media container is truncated: a frame body is incomplete.", ex);
+            throw new CryptographicException("The encrypted file is truncated: a frame body is incomplete.", ex);
         }
 
         DecryptNextFrame(flags, plaintextLength);
@@ -391,7 +391,7 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
 
         if (headerRead == 0)
         {
-            throw new CryptographicException("The recording media container is truncated: no final frame was found.");
+            throw new CryptographicException("The encrypted file is truncated: no final frame was found.");
         }
 
         var plaintextLength = ParseFrameHeader(headerRead, out var flags);
@@ -402,7 +402,7 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
         }
         catch (EndOfStreamException ex)
         {
-            throw new CryptographicException("The recording media container is truncated: a frame body is incomplete.", ex);
+            throw new CryptographicException("The encrypted file is truncated: a frame body is incomplete.", ex);
         }
 
         DecryptNextFrame(flags, plaintextLength);
@@ -423,7 +423,7 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
         // even a consumer that stops at the first end-of-stream still detects the trailing data.
         if (_ciphertext.ReadByte() != -1)
         {
-            throw new CryptographicException("The recording media container has unexpected data after the final frame.");
+            throw new CryptographicException("The encrypted file has unexpected data after the final frame.");
         }
     }
 
@@ -433,23 +433,23 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
 
         if (trailing != 0)
         {
-            throw new CryptographicException("The recording media container has unexpected data after the final frame.");
+            throw new CryptographicException("The encrypted file has unexpected data after the final frame.");
         }
     }
 
     private int ParseFrameHeader(int headerRead, out byte flags)
     {
-        if (headerRead < RecordingMediaCryptoFormat.FrameHeaderSizeBytes)
+        if (headerRead < EncryptedContentFormat.FrameHeaderSizeBytes)
         {
-            throw new CryptographicException("The recording media container is corrupt: an incomplete frame header was read.");
+            throw new CryptographicException("The encrypted file is corrupt: an incomplete frame header was read.");
         }
 
         flags = _frameHeader[0];
         var plaintextLength = BinaryPrimitives.ReadInt32LittleEndian(_frameHeader.AsSpan(1, 4));
 
-        if (plaintextLength is < 0 || plaintextLength > RecordingMediaCryptoFormat.ChunkSizeBytes)
+        if (plaintextLength is < 0 || plaintextLength > EncryptedContentFormat.ChunkSizeBytes)
         {
-            throw new CryptographicException("The recording media container declares an invalid frame length.");
+            throw new CryptographicException("The encrypted file declares an invalid frame length.");
         }
 
         return plaintextLength;
@@ -462,7 +462,7 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
         _counter++;
         _plaintextOffset = 0;
 
-        if ((flags & RecordingMediaCryptoFormat.FinalFrameFlag) != 0)
+        if ((flags & EncryptedContentFormat.FinalFrameFlag) != 0)
         {
             _finalFrameConsumed = true;
         }
@@ -470,13 +470,13 @@ internal sealed class ChunkedAeadDecryptingReadStream : Stream
 
     private void DecryptFrame(ulong counter, byte flags, int plaintextLength)
     {
-        Span<byte> nonce = stackalloc byte[RecordingMediaCryptoFormat.NonceSizeBytes];
-        RecordingMediaCryptoFormat.BuildNonce(_noncePrefix, counter, nonce);
+        Span<byte> nonce = stackalloc byte[EncryptedContentFormat.NonceSizeBytes];
+        EncryptedContentFormat.BuildNonce(_noncePrefix, counter, nonce);
 
-        Span<byte> associatedData = stackalloc byte[RecordingMediaCryptoFormat.AssociatedDataSizeBytes];
-        RecordingMediaCryptoFormat.BuildAssociatedData(flags, plaintextLength, counter, associatedData);
+        Span<byte> associatedData = stackalloc byte[EncryptedContentFormat.AssociatedDataSizeBytes];
+        EncryptedContentFormat.BuildAssociatedData(flags, plaintextLength, counter, associatedData);
 
-        var tag = _frameHeader.AsSpan(5, RecordingMediaCryptoFormat.TagSizeBytes);
+        var tag = _frameHeader.AsSpan(5, EncryptedContentFormat.TagSizeBytes);
 
         _aesGcm.Decrypt(
             nonce,

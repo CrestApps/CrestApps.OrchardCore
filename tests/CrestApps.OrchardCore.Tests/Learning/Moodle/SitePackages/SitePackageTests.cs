@@ -30,7 +30,7 @@ public sealed class SitePackageTests : IDisposable
         await using var stream = File.OpenRead(path);
         var manifest = (await SitePackageReader.ReadManifestAsync(stream, TestContext.Current.CancellationToken)).Manifest;
         var key = isEncrypted ? SitePackageKey.Open(manifest.Encryption, SitePackageTestPackage.Passphrase) : null;
-        var (error, _) = MoodleSitePackageArchive.Extract(manifest, key, _package.Open, _extracted.Path, new MoodleSitePackageLimits(), TestContext.Current.CancellationToken);
+        var (error, _) = MoodleSitePackageArchive.Extract(manifest, key, _package.Open, _extracted.Path, new MoodleSitePackageLimits(), cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Null(error);
@@ -113,7 +113,7 @@ public sealed class SitePackageTests : IDisposable
 
             // Act
             using var folder = new TempFolder();
-            var extracted = MoodleSitePackageArchive.Extract(package.Manifest, package.Key, package.Open, folder.Path, new MoodleSitePackageLimits(), TestContext.Current.CancellationToken);
+            var extracted = MoodleSitePackageArchive.Extract(package.Manifest, package.Key, package.Open, folder.Path, new MoodleSitePackageLimits(), cancellationToken: TestContext.Current.CancellationToken);
 
             // Assert
             if (damage == "swapped")
@@ -164,7 +164,7 @@ public sealed class SitePackageTests : IDisposable
 
         // Assert
         Assert.Null(key);
-        Assert.Equal(SitePackageErrors.PassphraseMissing, MoodleSitePackageArchive.Extract(_package.Manifest, null, _package.Open, _extracted.Path, new MoodleSitePackageLimits(), TestContext.Current.CancellationToken).Error);
+        Assert.Equal(SitePackageErrors.PassphraseMissing, MoodleSitePackageArchive.Extract(_package.Manifest, null, _package.Open, _extracted.Path, new MoodleSitePackageLimits(), cancellationToken: TestContext.Current.CancellationToken).Error);
         Assert.DoesNotContain("Ada", await File.ReadAllTextAsync(_package.PathOf(0), Encoding.Latin1, TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
@@ -196,7 +196,7 @@ public sealed class SitePackageTests : IDisposable
         await _package.WriteAsync();
 
         // Act
-        var (error, _) = MoodleSitePackageArchive.Extract(_package.Manifest, null, _package.Open, _extracted.Path, new MoodleSitePackageLimits { MaxExpandedBytes = 1024 * 1024 }, TestContext.Current.CancellationToken);
+        var (error, _) = MoodleSitePackageArchive.Extract(_package.Manifest, null, _package.Open, _extracted.Path, new MoodleSitePackageLimits { MaxExpandedBytes = 1024 * 1024 }, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(MoodleBackupErrors.UnsafeArchive, error);
@@ -300,7 +300,7 @@ public sealed class SitePackageTests : IDisposable
     }
 
     private (string Error, string Detail) Extract()
-        => MoodleSitePackageArchive.Extract(_package.Manifest, _package.Key, _package.Open, _extracted.Path, new MoodleSitePackageLimits(), TestContext.Current.CancellationToken);
+        => MoodleSitePackageArchive.Extract(_package.Manifest, _package.Key, _package.Open, _extracted.Path, new MoodleSitePackageLimits(), cancellationToken: TestContext.Current.CancellationToken);
 
     private static Task<SitePackageManifestResult> ReadAsync(string json)
         => SitePackageReader.ReadManifestAsync(new MemoryStream(Encoding.UTF8.GetBytes(json)), TestContext.Current.CancellationToken);

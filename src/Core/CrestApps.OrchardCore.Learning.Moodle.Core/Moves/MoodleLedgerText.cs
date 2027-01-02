@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
+using CrestApps.OrchardCore.Learning.Moodle.SitePackages;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
@@ -196,11 +197,29 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleBackupErrors.InvalidXml => S["The file '{0}' in the backup can't be read. Make the backup again in Moodle.", detail],
             MoodleBackupErrors.NotACourse => S["This is the backup of one activity or section. Make the backup of the whole course."],
             MoodleBackupErrors.SeveralSites => S["This backup is from another Moodle site ({0}). One move has the backups of one site.", detail],
-            MoodleSourceErrors.AlreadyAdded => S["This backup was added before, as '{0}'.", detail],
+            MoodleSourceErrors.AlreadyAdded => S["It was added before, as '{0}'.", detail],
             MoodleSourceErrors.Anonymized => S["The backup of '{0}' was made with 'Anonymize user information' on, so its records belong to nobody. Make it again with that setting off.", detail],
-            MoodleSourceErrors.TooManyFiles => S["A move has up to {0} backups.", detail],
+            MoodleSourceErrors.TooManyFiles => S["A move has up to {0} of them.", detail],
             MoodleSourceErrors.InUse => S["A run is reading these backups. Wait until it has ended, or cancel it."],
             MoodleSourceErrors.NotFound => S["The backups were deleted."],
+            MoodleSourceErrors.HasBackups => S["This move has course backups. Begin another one for the package of a whole site."],
+            MoodleSourceErrors.HasPackages => S["This move has the package of a whole site. Begin another one for course backups."],
+            MoodleSourceErrors.PackageNeeded => S["A later package has only the files that are new since this one, so this one is still needed. Remove the later one first."],
+            MoodleSourceErrors.Preparing => S["The package is being read. That takes a few minutes for a large site. Try again in a while."],
+            MoodleSourceErrors.NoRoom => S["The server has no room for the content of the package, which needs {0}. Free some, or ask the person who runs the server.", detail],
+            MoodleSourceErrors.PreparationFailed => S["The package could not be read. Try again. If it happens again, the log of the server says why."],
+            SitePackageErrors.NotAManifest => S["The file is not the manifest of a package. The exporter gives it the ending .moodle.json."],
+            SitePackageErrors.NewerVersion => S["The package was made by a newer exporter than this site knows. Update the site, or use the exporter that came with it."],
+            SitePackageErrors.VolumeMissing => S["The file '{0}' of the package is missing.", detail],
+            SitePackageErrors.VolumeUnknown => S["The file '{0}' does not belong to this package.", detail],
+            SitePackageErrors.VolumeMisplaced => S["The file is '{0}' of the package under another name. Give it its own name back.", detail],
+            SitePackageErrors.VolumeTruncated => S["The file '{0}' is not whole. Copy it again from the Moodle server.", detail],
+            SitePackageErrors.VolumeTooLarge => S["The file '{0}' is larger than the exporter wrote it. Copy it again from the Moodle server.", detail],
+            SitePackageErrors.VolumeAltered => S["The file '{0}' was changed since the exporter wrote it. Copy it again from the Moodle server.", detail],
+            SitePackageErrors.PassphraseMissing => S["The package is encrypted. Enter its passphrase first."],
+            SitePackageErrors.PassphraseWrong => S["That is not the passphrase of the package."],
+            SitePackageErrors.PartMissing => S["The package says it has '{0}', and that is missing. Make the package again.", detail],
+            SitePackageErrors.EarlierPackageMissing => S["This package has only the files that are new since the package {0}. Add that one first.", detail],
             _ => S["The backup can't be read."],
         };
 
@@ -216,7 +235,7 @@ public sealed class MoodleLedgerText : IImportLedgerText
         return result.Error switch
         {
             MoodleRunErrors.AnotherRun => S["Another run has not ended yet. Wait until it has, or cancel it."],
-            MoodleRunErrors.EmptySource => S["Add a course backup first."],
+            MoodleRunErrors.EmptySource => S["Add a course backup or a whole package first."],
             MoodleRunErrors.UnreadableSource => DescribeBackupError(result.ErrorDetail, null),
             MoodleRunErrors.Unanswered => S["{0} questions have no answer yet. Answer them, then start the run.", result.ErrorDetail],
             MoodleRunErrors.NothingMoved => S["Nothing came over from these backups yet, so there is nothing to compare. Do a run first."],

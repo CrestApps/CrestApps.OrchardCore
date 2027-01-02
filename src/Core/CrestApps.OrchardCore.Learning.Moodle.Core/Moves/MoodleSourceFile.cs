@@ -18,9 +18,9 @@ public sealed class MoodleSourceFile
     public string Name { get; set; }
 
     /// <summary>
-    /// Gets or sets the path it is stored under.
+    /// Gets or sets the key it is stored under.
     /// </summary>
-    public string StoredPath { get; set; }
+    public string StorageKey { get; set; }
 
     /// <summary>
     /// Gets or sets its size in bytes.

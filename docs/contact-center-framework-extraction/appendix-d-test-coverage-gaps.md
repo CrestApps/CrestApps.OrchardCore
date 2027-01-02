@@ -275,13 +275,10 @@ Rule for P0.1: a class may move in Phase 1 only when it has (a) a named unit tes
 ## Modules/CrestApps.OrchardCore.ContactCenter/Hubs
 - ContactCenterHub
 ## Modules/CrestApps.OrchardCore.Telephony/Services
-- ChunkedAeadDecryptingReadStream
-- ChunkedAeadEncryptingReadStream
 - DefaultOutboundCallScreeningService
 - DefaultTelephonyCommandExecutor
 - DefaultTelephonyInteractionStore
 - PhoneFieldDialerShapeTableProvider
-- RecordingMediaCryptoFormat
 - ResourceManagementOptionsConfiguration
 - SoftPhoneCountries
 - SoftPhoneWidgetPresenter

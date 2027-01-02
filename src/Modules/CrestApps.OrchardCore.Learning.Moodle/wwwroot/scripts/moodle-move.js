@@ -97,6 +97,104 @@
 				}
 			});
 		}
+		function initializePackageUpload(form) {
+			const config = readConfig(form);
+			const messages = config.messages || {};
+			const input = form.querySelector("input[type=\"file\"]");
+			const list = form.querySelector("[data-moodle-upload-files]");
+			const error = form.querySelector("[data-moodle-upload-error]");
+			const button = form.querySelector("button[type=\"submit\"]");
+			const next = form.querySelector("[data-moodle-upload-continue]");
+			const isManifest = (file) => file.name.toLowerCase().endsWith(".json");
+			const warn = (event) => event.preventDefault();
+			function tell(text) {
+				error.textContent = text || "";
+				error.classList.toggle("d-none", !text);
+			}
+			async function readAnswer(response) {
+				const answer = response.redirected ? null : await response.json().catch(() => null);
+				if (!response.ok || !answer) throw new Error(answer?.error || messages.failed);
+				return answer;
+			}
+			const readState = async (url) => readAnswer(await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } }));
+			async function sendManifest(file) {
+				const body = new FormData(form);
+				body.set(input.name, file, file.name);
+				return readAnswer(await fetch(form.action, {
+					method: "POST",
+					body
+				}));
+			}
+			const find = (state, file) => state.volumes.find((volume) => volume.name === file.name);
+			function sendVolume(state, file, say) {
+				return new Promise((resolve) => {
+					window.chunkedUpload.send({
+						form,
+						file,
+						fieldName: input.name,
+						url: state.uploadUrl,
+						maxChunkSize: config.maxChunkSize,
+						uploadId: find(state, file).uploadId,
+						received: async () => find(await readState(state.stateUrl), file).received,
+						onProgress: (percent) => say(percent < 100 ? format(messages.uploading, percent) : messages.checking),
+						onInterrupted: () => say(messages.interrupted, "warning"),
+						onSuccess: () => {
+							say(messages.added, "success");
+							resolve();
+						},
+						onError: async (xhr) => {
+							const isStored = await readState(state.stateUrl).then((now) => find(now, file).isStored, () => false);
+							say(isStored ? messages.added : messageOf(xhr, messages), isStored ? "success" : "danger");
+							resolve();
+						}
+					});
+				});
+			}
+			async function upload(files) {
+				const manifests = files.filter(isManifest);
+				const volumes = files.filter((file) => !isManifest(file));
+				if (manifests.length > 1) throw new Error(messages.oneManifest);
+				if (!manifests.length && !config.stateUrl) throw new Error(messages.noManifest);
+				let state = manifests.length ? await sendManifest(manifests[0]) : await readState(config.stateUrl);
+				const lines = volumes.map((file) => addLine(list, file.name));
+				lines.forEach((say) => say(messages.waiting));
+				for (const [index, file] of volumes.entries()) {
+					const volume = find(state, file);
+					if (!volume) lines[index](messages.otherPackage, "danger");
+					else if (volume.isStored) lines[index](messages.added, "success");
+					else if (config.maxFileSize > 0 && file.size > config.maxFileSize) lines[index](messages.tooLarge, "danger");
+					else await sendVolume(state, file, lines[index]);
+				}
+				state = await readState(state.stateUrl);
+				const missing = state.volumes.filter((volume) => !volume.isStored).length;
+				if (!missing) {
+					window.removeEventListener("beforeunload", warn);
+					window.location.assign(state.url);
+					return;
+				}
+				tell(format(messages.missing, missing).replace("{1}", state.volumes.length));
+				next.href = state.url;
+				next.classList.remove("d-none");
+				next.focus();
+			}
+			form.addEventListener("submit", async (event) => {
+				event.preventDefault();
+				const files = [...input.files];
+				if (!files.length) return;
+				list.replaceChildren();
+				next.classList.add("d-none");
+				tell("");
+				button.disabled = true;
+				window.addEventListener("beforeunload", warn);
+				try {
+					await upload(files);
+				} catch (exception) {
+					tell(exception instanceof TypeError ? messages.failed : exception.message);
+				}
+				window.removeEventListener("beforeunload", warn);
+				button.disabled = false;
+			});
+		}
 		function initializeRun(container) {
 			const url = container.dataset.moodleRun;
 			if (!url) return;
@@ -162,6 +260,7 @@
 		}
 		function initialize() {
 			document.querySelectorAll("[data-moodle-upload]").forEach(initializeUpload);
+			document.querySelectorAll("[data-moodle-package-upload]").forEach(initializePackageUpload);
 			document.querySelectorAll("[data-moodle-run]").forEach(initializeRun);
 			document.querySelectorAll("[data-moodle-question]").forEach(initializeQuestion);
 			document.querySelectorAll("[data-moodle-todos]").forEach(initializeTodos);

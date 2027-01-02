@@ -2,12 +2,15 @@
 
 @{
     var source = Model.Source;
-    var hasFiles = source.Files.Count > 0;
-    var canStart = hasFiles && Model.OpenRun is null;
+    var hasFiles = source.HasRecords();
+    var hasPackages = source.Packages.Count > 0;
+    var isReady = Model.PackageState is null or { State: MoodlePackageStateViewModel.Ready };
+    var showRuns = hasFiles || source.FilesDeletedUtc is not null;
+    var canStart = hasFiles && isReady && Model.OpenRun is null;
 }
 
 <zone Name="Title">
-    <breadcrumb name="LearningMoodleMovesDetails" title="@(source.Title is null ? T["Course backups"] : T["{0}", source.Title])">
+    <breadcrumb name="LearningMoodleMovesDetails" title="@(source.Title is null ? T["New move"] : T["{0}", source.Title])">
         <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
     </breadcrumb>
 </zone>
@@ -18,37 +21,63 @@
         <span class="me-auto">
             @if (Model.IsInUse)
             {
-                @T["A run or comparison is reading these backups. They can't change until it has ended."]
+                @T["A run or comparison is reading these files. They can't change until it has ended."]
             }
             else
             {
-                @T["A run of other backups has not ended. One run at a time is possible."]
+                @T["A run of another move has not ended. One run at a time is possible."]
             }
         </span>
         <a class="btn btn-sm btn-primary" asp-controller="MoodleRuns" asp-action="Details" asp-route-runId="@open.Run.ItemId">@T["Show the run"]</a>
     </div>
 }
 
+@if (source.FilesDeletedUtc is { } deleted)
+{
+    <div class="alert alert-info">
+        @T["The uploaded files were deleted on"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(deleted, DateTimeKind.Utc), Format: "d")), @T["because no run had read them for a while. What was carried stays. Upload them again to do another run."]
+    </div>
+}
+
 <section class="mb-4" aria-labelledby="moodle-files-title">
-    <h2 class="h5" id="moodle-files-title">@T["1. Course backups"]</h2>
-    <admin-list name="LearningMoodleFiles" context="Model.Files"
-                show-select-all="false"
-                empty-message="@T["<strong>No backups.</strong> Upload a course backup below."]">
-        <admin-list-list item-css-class="list-group-item" />
-        <admin-list-grid>
-            <admin-list-column name="Name" position="20" title="@T["Course"]" />
-            <admin-list-column name="People" position="30" title="@T["People"]" width="auto" />
-            <admin-list-column name="Taken" position="40" title="@T["Backup made"]" width="auto" />
-            <admin-list-column type="Actions" title="@T["Actions"]" />
-        </admin-list-grid>
-    </admin-list>
-    @if (!Model.IsInUse)
+    <h2 class="h5" id="moodle-files-title">@(hasPackages ? T["1. Package of the site"] : T["1. Course backups"])</h2>
+    @if (hasPackages)
     {
-        <div class="card mt-3">
-            <div class="card-body">
-                <partial name="_MoodleUpload" model="Model.Upload" />
+        <partial name="_MoodlePackages" model="Model" />
+    }
+    else
+    {
+        <admin-list name="LearningMoodleFiles" context="Model.Files"
+                    show-select-all="false"
+                    empty-message="@T["<strong>No backups.</strong> Upload a course backup below."]">
+            <admin-list-list item-css-class="list-group-item" />
+            <admin-list-grid>
+                <admin-list-column name="Name" position="20" title="@T["Course"]" />
+                <admin-list-column name="People" position="30" title="@T["People"]" width="auto" />
+                <admin-list-column name="Taken" position="40" title="@T["Backup made"]" width="auto" />
+                <admin-list-column type="Actions" title="@T["Actions"]" />
+            </admin-list-grid>
+        </admin-list>
+        @if (!Model.IsInUse)
+        {
+            <div class="card mt-3">
+                <div class="card-body">
+                    <partial name="_MoodleUpload" model="Model.Upload" />
+                </div>
             </div>
-        </div>
+            @if (source.FilesDeletedUtc is not null)
+            {
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <partial name="_MoodlePackageUpload" model="Model.PackageUpload" />
+                    </div>
+                </div>
+            }
+        }
+    }
+    @if (Model.DeletionUtc is { } deletion)
+    {
+        <p class="text-body-secondary small mt-3 mb-0">@T["The uploaded files are kept encrypted, and deleted on"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(deletion, DateTimeKind.Utc), Format: "d")) @T["unless a run reads them before."]</p>
     }
 </section>
 
@@ -68,9 +97,15 @@
                 @T["Nobody has answered yet. A dry run takes the suggested answers, and a run asks for those that have none."]
             }
         </p>
-        <a class="btn btn-secondary" asp-controller="MoodleQuestions" asp-action="Edit" asp-route-id="@source.ItemId">@(Model.Mapping is null ? T["Answer the questions"] : T["Change the answers"])</a>
+        @if (isReady)
+        {
+            <a class="btn btn-secondary" asp-controller="MoodleQuestions" asp-action="Edit" asp-route-id="@source.ItemId">@(Model.Mapping is null ? T["Answer the questions"] : T["Change the answers"])</a>
+        }
     </section>
+}
 
+@if (showRuns)
+{
     <section class="mb-4" aria-labelledby="moodle-runs-title">
         <h2 class="h5" id="moodle-runs-title">@T["3. Runs"]</h2>
         <p>@T["A dry run writes nothing and tells what a run would do with every record. A run can be repeated: it updates what it brought before and never doubles it. Nobody gets an email or a notification from either."]</p>
@@ -92,7 +127,7 @@
     {
         <section class="mb-4" aria-labelledby="moodle-comparison-title">
             <h2 class="h5" id="moodle-comparison-title">@T["4. Comparison"]</h2>
-            <p>@T["Checks record by record that this site has what the backups have. It changes nothing. When no difference is open, somebody can sign the move off."]</p>
+            <p>@T["Checks record by record that this site has what Moodle had. It changes nothing. When no difference is open, somebody can sign the move off."]</p>
             @if (Model.Comparison is { Run.Status: ImportRunStatus.Completed } comparison)
             {
                 <partial name="_MoodleComparisonState" model="comparison" />
@@ -116,11 +151,11 @@
         @if (canStart)
         {
             <a class="btn btn-primary" role="button" asp-controller="MoodleRuns" asp-action="Start" asp-route-id="@source.ItemId" asp-route-isDryRun="true" data-url-af="UnsafeUrl">@T["Start dry run"]</a>
-            <a class="btn btn-secondary" role="button" asp-controller="MoodleRuns" asp-action="Start" asp-route-id="@source.ItemId" asp-route-isDryRun="false" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Start run"]" data-message="@T["Bring the records of {0} to this site now? Courses stay unpublished until you publish them.", T.Plural(source.Files.Count, "1 course", "{0} courses").Value]">@T["Start run"]</a>
+            <a class="btn btn-secondary" role="button" asp-controller="MoodleRuns" asp-action="Start" asp-route-id="@source.ItemId" asp-route-isDryRun="false" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Start run"]" data-message="@T["Bring the records of {0} to this site now? Courses stay unpublished until you publish them.", T.Plural(source.CountCourses(), "1 course", "{0} courses").Value]">@T["Start run"]</a>
         }
         @if (!Model.IsInUse)
         {
-            <a class="btn btn-outline-danger action-bar-secondary" role="button" asp-action="Delete" asp-route-id="@source.ItemId" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete"]" data-message="@T["Delete these course backups? What runs carried from them stays."]">@T["Delete the backups"]</a>
+            <a class="btn btn-outline-danger action-bar-secondary" role="button" asp-action="Delete" asp-route-id="@source.ItemId" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete"]" data-message="@T["Delete this move and its uploaded files? What runs carried from them stays."]">@T["Delete"]</a>
         }
         <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back"]</a>
     </div>

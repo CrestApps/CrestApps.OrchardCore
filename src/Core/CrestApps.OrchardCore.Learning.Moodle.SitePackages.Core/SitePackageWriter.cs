@@ -1,6 +1,5 @@
 using System.Formats.Tar;
 using System.IO.Compression;
-using System.Text.Json;
 
 namespace CrestApps.OrchardCore.Learning.Moodle.SitePackages;
 
@@ -76,7 +75,7 @@ public static class SitePackageWriter
         manifest.Version = SitePackageFormat.Version;
 
         var path = Path.Combine(folder, manifest.PackageId + SitePackageFormat.ManifestExtension);
-        await File.WriteAllBytesAsync(path + SitePackageVolumeWriter.PartialExtension, JsonSerializer.SerializeToUtf8Bytes(manifest, SitePackageJson.Readable.SitePackageManifest), cancellationToken);
+        await File.WriteAllBytesAsync(path + SitePackageVolumeWriter.PartialExtension, manifest.ToJson(), cancellationToken);
         File.Move(path + SitePackageVolumeWriter.PartialExtension, path, overwrite: true);
 
         return path;

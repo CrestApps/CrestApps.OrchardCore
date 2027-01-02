@@ -62,6 +62,14 @@ public interface IMoodleRecordSource : IAsyncDisposable
     Task<MoodleBackupReadResult> ReadCourseAsync(string courseId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Opens the backup of a course as Moodle wrote it.
+    /// </summary>
+    /// <param name="courseId">The id of the course in Moodle.</param>
+    /// <returns>The backup, or <see langword="null"/> when the source keeps only what was in it.</returns>
+    Stream OpenCourseBackup(string courseId)
+        => null;
+
+    /// <summary>
     /// Opens a file by its content hash, as the <see cref="MoodleTables.Files"/> rows name it.
     /// </summary>
     /// <param name="contentHash">The hash.</param>

@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using CrestApps.OrchardCore.ContentTransfer.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -28,6 +29,16 @@ public interface IContentTransferChunkFileUploadService
         Func<Guid, IFormFile, ContentRangeHeaderValue, Task<IActionResult>> chunkAsync,
         Func<IEnumerable<IFormFile>, Task<IActionResult>> completedAsync,
         Func<ContentTransferUploadError, Task<IActionResult>> invalidAsync);
+
+    /// <summary>
+    /// Gets how much of a file has arrived, so an upload that was interrupted goes on from there. What arrived is kept
+    /// for <see cref="ContentImportOptions.TemporaryFileLifetime"/> after the last chunk.
+    /// </summary>
+    /// <param name="uploadId">The id of the upload, which every chunk of it is sent with.</param>
+    /// <param name="fileName">The name of the file, as the chunks give it.</param>
+    /// <param name="fieldName">The name of the form field the file is sent in.</param>
+    /// <returns>The number of bytes, or zero when nothing of the file is kept.</returns>
+    long GetReceivedLength(Guid uploadId, string fileName, string fieldName);
 
     /// <summary>
     /// Removes temporary chunk files for this tenant that are older than the configured lifetime.

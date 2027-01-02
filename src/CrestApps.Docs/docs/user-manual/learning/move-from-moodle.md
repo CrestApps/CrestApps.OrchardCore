@@ -6,7 +6,7 @@ technical_manual:
   - modules/learning-moodle
 ---
 
-**Move from Moodle** brings a training site over with its history: the people, their roles, the courses in their categories, who is enrolled where, what everybody completed and when, and their grades. It works from course backups you make in Moodle **with people**. You see what would happen before anything is written, every record of the backups ends up in a report, and at the end the site is compared with Moodle record by record.
+**Move from Moodle** brings a training site over with its history: the people, their roles, the courses in their categories, who is enrolled where, what everybody completed and when, and their grades. It works from a **package of the whole site**, which a small program writes on the Moodle server, or from course backups you make in Moodle **with people**. You see what would happen before anything is written, every record ends up in a report, and at the end the site is compared with Moodle record by record.
 
 To bring only the content of a few courses, without people, use [Moving courses from Moodle](moodle-import.md) instead.
 
@@ -24,7 +24,22 @@ To bring only the content of a few courses, without people, use [Moving courses 
 - Start on a copy of your site or a new one if you can. You can move again on the live site with the same answers.
 - Nobody is told anything while a run works: no emails, text messages, notifications or workflows. People get no password either; tell them when you are ready, and let them use **Forgot your password?**.
 
-## 1. Make the backups in Moodle
+## 1. Get the data out of Moodle
+
+| | Package of the whole site | Course backups |
+| --- | --- | --- |
+| **Who makes it** | Somebody with access to the Moodle server, or with a copy of its database | Anybody who may back up a course in Moodle |
+| **What it has** | Every person, every course, and who received each badge and competency | The courses you choose, with the people in them |
+| **Later changes** | A later package brings the newest records and only the files that are new | Make the backups of the changed courses again |
+
+Use the package when you can. Backups are for a few courses, or for a Moodle whose server nobody can reach.
+
+### Make a package
+
+1. Ask whoever runs the Moodle server to run the **Moodle exporter** of CrestApps. It is one program, needs no installation, and only reads. [Its guide](https://github.com/CrestApps/CrestApps.OrchardCore/tree/main/utilities/CrestApps.OrchardCore.MoodleExporter) has the commands, also for a hoster who gives you nothing but a copy of the database.
+2. You get a file that ends in `.moodle.json`, the manifest, and one or more that end in `.moodle.vol`. If a passphrase was chosen, you need it too. Have it told to you in another way than the files.
+
+### Make course backups
 
 1. In Moodle, open the course and go to **Course reuse** → **Backup**.
 2. Keep **Include enrolled users** on and **Anonymize user information** off. Keep every activity, and keep **Include user completion details** and **Include groups and groupings** on.
@@ -34,10 +49,20 @@ Backups of Moodle 4.1, 4.5 and 5.3 are tested; other 3.x, 4.x and 5.x versions h
 
 ## 2. Upload them
 
-1. Go to **Learning** → **Move from Moodle** and select **Add course backups**.
-2. Choose one or more `.mbz` files of the same Moodle site and select **Upload**. Each file shows how far it is.
+1. Go to **Learning** → **Move from Moodle** and select **New move**.
+2. Choose the files and select **Upload**. Each file shows how far it is.
+   - Under **The whole site**, choose the manifest and all files of the package at once.
+   - Under **Single courses**, choose one or more `.mbz` files of the same Moodle site.
 
-Each course is listed with the day its backup was made and whether it has people in it. A backup of another Moodle site, one that was added before, and one without real people are refused, with the reason.
+**A package** is large, so you don't have to finish in one go. When the connection breaks, the upload goes on by itself where it stopped. If you close the page, open the move again: it lists the files that are still missing, and you choose only those. A file is checked when it arrives, and a damaged one is refused with its name. If the package has a passphrase, the page asks for it once all files are there. The site then reads the package, which can take a while for a large one; you can leave the page meanwhile.
+
+If your administrator put the package in a folder of the server, it is listed under **Packages on the server**, and there is nothing to upload.
+
+**Course backups** are listed with the day each was made and whether it has people in it. A backup of another Moodle site, one that was added before, and one without real people are refused, with the reason.
+
+### Add a newer package
+
+When people went on working in Moodle, have another package made and select **Add a newer package** on the page of the move. Runs read the newest one. Keep the earlier one: a later package has only the files that are new, and takes the rest from it.
 
 ## 3. Answer the questions
 
@@ -87,11 +112,11 @@ A run can be repeated, with the same or newer backups. It recognizes what it bro
 | Forums, glossaries, wikis, databases, books, lessons and folders | The **Moodle archive**, which the staff of a course can read and search. |
 | Groups | Cohorts, when you chose so. |
 
-Course backups leave two things out. They don't say who received a badge, and they name competencies by a number only. The report lists what could not come over because of it.
+Course backups leave two things out that a package has. They don't say who received a badge, and they name competencies by a number only. The report lists what could not come over because of it.
 
 ### What stays in Moodle
 
-Drafts that were never handed in, grades the teachers had not released, learning plans made for one person, and comments on submitted work are not carried. Each of them is in the report with that reason. Private messages, blogs, chats, answers in lessons and the work of workshops are in no report: course backups don't have them or nothing here reads them. Keep Moodle, or a copy of its database and files, for as long as you may need them.
+Drafts that were never handed in, grades the teachers had not released, learning plans made for one person, and comments on submitted work are not carried. Each of them is in the report with that reason. Private messages, blogs, chats, answers in lessons and the work of workshops are in no report, because nothing here reads them. For a package, **What stays in Moodle** counts them on the page of the move. Keep Moodle, or a copy of its database and files, for as long as you may need them.
 
 ### The Moodle archive
 
@@ -121,17 +146,21 @@ Two things are not compared: pictures of people, and what was added here that Mo
 
 After a new run or new backups, compare again: an older comparison can't be signed any more.
 
-## Delete the backups
+## Delete the uploaded files
 
-Course backups hold the personal data of everybody in them. Select **Delete the backups** once the move is signed off. What came over, the reports and the signed document stay.
+Packages and backups hold the personal data of everybody in them. They are kept encrypted, and the site deletes them by itself 30 days after the last run read them; the page says on which day. Once the move is signed off, **Delete** removes them at once. What came over, the reports and the signed document stay.
 
-When somebody asks to be forgotten, their name and values are removed from the reports too. If the backups are still on the site, the request says so: delete them, because a later run would bring the person back.
+When somebody asks to be forgotten, their name and values are removed from the reports too. If the uploaded files are still on the site, the request says so: delete them, because a later run would bring the person back.
 
 ## If something is wrong
 
 | You see | What to do |
 | --- | --- |
 | **This backup is from another Moodle site** | One move has the backups of one site. Upload them as a new move. |
+| Files are still missing | Open the move and choose the files it lists. |
+| **That is not the passphrase of the package** | Ask for it again from whoever made the package. Nobody can read the package without it. |
+| **The package is being read** | Wait a few minutes. A run that was started goes on by itself when it is ready. |
+| **The server has no room for the content of the package** | Ask your administrator for more disk space; the page says how much is needed. |
 | **The backup was made with 'Anonymize user information' on** | Make it again with that setting off. |
 | **Questions have no answer yet** | Answer them. Only a dry run goes without. |
 | A person is missing | Look for them in the report. Without a valid email in Moodle nobody gets a user here. |

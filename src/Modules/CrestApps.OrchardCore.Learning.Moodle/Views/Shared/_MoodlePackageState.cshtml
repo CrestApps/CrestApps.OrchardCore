@@ -1,0 +1,15 @@
+@model MoodlePackageStateViewModel
+
+<div data-moodle-run-state="@Model.State">
+    @if (Model.State == MoodlePackageStateViewModel.Preparing)
+    {
+        <div class="alert alert-info d-flex gap-2 align-items-center" role="status">
+            <span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></span>
+            <span>@T["The package is being read. That takes a few minutes for a large site, and goes on when you leave this page."]</span>
+        </div>
+    }
+    else if (Model.State == MoodlePackageStateViewModel.Failed)
+    {
+        <div class="alert alert-danger" role="alert">@Model.Error</div>
+    }
+</div>

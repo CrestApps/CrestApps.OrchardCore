@@ -49,7 +49,7 @@ public sealed class MoodleReportJourneyTests
         // Act 2: the records behind a number, and their file.
         await page.Locator("[data-moodle-kind='quiz_attempts'] a").ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await Expect(page.GetByText("The answers of the attempt stay in Moodle.").First).ToBeVisibleAsync();
+        await Expect(page.Locator(".badge[title=Kind]").First).ToHaveTextAsync("Quiz attempts");
         await journey.CheckAsync("moodle-records", _selects);
         Assert.Contains("quiz_attempts", await File.ReadAllTextAsync(await journey.DownloadAsync("Download as CSV file"), TestContext.Current.CancellationToken), StringComparison.Ordinal);
 

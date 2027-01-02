@@ -4,7 +4,7 @@
     <breadcrumb name="LearningMoodleMoves" title="@T["Move from Moodle"]" />
 </zone>
 
-<p class="text-body-secondary">@T["Bring courses from a Moodle site with their people, enrolments, completions and grades. You need a backup of each course, which Moodle makes on the course's 'Backup' page."]</p>
+<p class="text-body-secondary">@T["Bring a Moodle site with its courses, people, enrolments, completions and grades. You need the package that the exporter writes of the whole site, or a backup of each course."]</p>
 
 @* The form gives the delete buttons their antiforgery token. *@
 <form method="post" class="no-multisubmit">
@@ -12,7 +12,7 @@
         <div class="card-body">
             <div class="row gx-2 justify-content-end">
                 <div class="col-auto">
-                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add course backups"]</a>
+                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["New move"]</a>
                 </div>
             </div>
         </div>
@@ -20,7 +20,7 @@
 
     <admin-list name="LearningMoodleMoves" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here yet.</strong> Add the course backups of a Moodle site to begin."]">
+                empty-message="@T["<strong>Nothing here yet.</strong> Begin a move with the package of a Moodle site, or with course backups."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Moodle site"]" />

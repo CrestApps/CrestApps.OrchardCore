@@ -33,6 +33,16 @@ public sealed class MoodleSource : CatalogItem
     public IList<MoodleSourceFile> Files { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the packages of the whole site. A move has either these or course backups.
+    /// </summary>
+    public IList<MoodleSourcePackage> Packages { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets when the backups and packages were deleted because nobody used them any more, in UTC.
+    /// </summary>
+    public DateTime? FilesDeletedUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets the id of the user who made it.
     /// </summary>
     public string UserId { get; set; }
@@ -53,4 +63,25 @@ public sealed class MoodleSource : CatalogItem
     /// <returns>The source system, or <see langword="null"/> before the first backup is read.</returns>
     public string GetSourceSystem()
         => string.IsNullOrEmpty(SiteKey) ? null : MoodleConstants.Importer + "/" + SiteKey;
+
+    /// <summary>
+    /// Gets the package a run reads: the newest of those that can be read.
+    /// </summary>
+    /// <returns>The package, or <see langword="null"/> when there is none.</returns>
+    public MoodleSourcePackage GetPackage()
+        => Packages.Where(package => package.IsUsable()).MaxBy(package => package.SnapshotUtc);
+
+    /// <summary>
+    /// Gets whether there is anything a run can read.
+    /// </summary>
+    /// <returns><see langword="true"/> with a course backup or a package that can be read.</returns>
+    public bool HasRecords()
+        => Files.Count > 0 || GetPackage() is not null;
+
+    /// <summary>
+    /// Counts the courses a run can read.
+    /// </summary>
+    /// <returns>The number of courses.</returns>
+    public int CountCourses()
+        => GetPackage()?.CourseCount ?? Files.Count;
 }

@@ -74,7 +74,7 @@ internal sealed class MoodlePersonalDataContributor : IPersonalDataContributor
 
         var systems = people.Select(person => person.System).ToHashSet(StringComparer.Ordinal);
 
-        if (systems.Count > 0 && (await _sources.GetAllAsync(cancellationToken)).Any(source => source.Files.Count > 0 && systems.Contains(source.GetSourceSystem())))
+        if (systems.Count > 0 && (await _sources.GetAllAsync(cancellationToken)).Any(source => (source.Files.Count > 0 || source.Packages.Count > 0) && systems.Contains(source.GetSourceSystem())))
         {
             context.Result.Warnings.Add("Course backups of the person's Moodle site are still on this site and may hold their data. Delete them under Learning > Move from Moodle; a run that reads them again would bring the person back.");
         }

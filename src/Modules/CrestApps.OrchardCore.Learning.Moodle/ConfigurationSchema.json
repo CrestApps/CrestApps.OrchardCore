@@ -85,6 +85,70 @@
                       "pattern": "^(\\d+\\.)?\\d{1,2}:\\d{2}:\\d{2}$",
                       "default": "02:00:00",
                       "description": "How long extracted backups stay on the disk of a server after they were last read."
+                    },
+                    "FileLifetime": {
+                      "type": "string",
+                      "pattern": "^(\\d+\\.)?\\d{1,2}:\\d{2}:\\d{2}$",
+                      "default": "30.00:00:00",
+                      "description": "How long uploaded backups and packages are kept after the last run read them, or after they were added."
+                    },
+                    "PreparationWait": {
+                      "type": "string",
+                      "pattern": "^(\\d+\\.)?\\d{1,2}:\\d{2}:\\d{2}$",
+                      "default": "00:00:20",
+                      "description": "How long a page waits for a package that is still being read before it says so."
+                    },
+                    "MaximumPackages": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 20,
+                      "description": "The most packages one move may have."
+                    },
+                    "PackageLimits": {
+                      "type": "object",
+                      "description": "How much a package may hold once it is extracted. A package over one of them is refused.",
+                      "additionalProperties": false,
+                      "properties": {
+                        "MaxEntries": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "default": 5000000,
+                          "description": "The most files."
+                        },
+                        "MaxExpandedBytes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "default": 536870912000,
+                          "description": "The most bytes."
+                        }
+                      }
+                    },
+                    "PackageFolder": {
+                      "type": "string",
+                      "description": "A folder of the server with a folder for each site, named as the site. Packages in it can be moved without uploading them. They are only read, and never deleted by the site."
+                    },
+                    "AzureBlob": {
+                      "type": "object",
+                      "description": "Keeps the uploaded backups and packages in an Azure Blob Storage container instead of the tenant's application data. They are encrypted in both.",
+                      "properties": {
+                        "ConnectionString": {
+                          "type": "string",
+                          "description": "The storage account's connection string."
+                        },
+                        "ContainerName": {
+                          "type": "string",
+                          "description": "The container; Liquid such as {{ ShellSettings.Name }} is allowed."
+                        },
+                        "BasePath": {
+                          "type": "string",
+                          "description": "The folder inside the container; Liquid is allowed."
+                        },
+                        "CreateContainer": {
+                          "type": "boolean",
+                          "default": true,
+                          "description": "Whether the container is created when the tenant starts."
+                        }
+                      }
                     }
                   }
                 }

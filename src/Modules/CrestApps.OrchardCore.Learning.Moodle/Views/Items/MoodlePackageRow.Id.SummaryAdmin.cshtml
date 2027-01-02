@@ -1,0 +1,3 @@
+@model ShapeViewModel<MoodlePackageRow>
+
+<div class="admin-list-secondary text-break">@Model.Value.Package.Id · @(Model.Value.Package.IsOnServer ? T["in the folder of the server"] : Model.Value.Package.IsEncrypted ? T["encrypted by the exporter"] : T["not encrypted by the exporter"])</div>

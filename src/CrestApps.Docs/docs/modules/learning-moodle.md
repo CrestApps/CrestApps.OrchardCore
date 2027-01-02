@@ -74,14 +74,14 @@ The web-services path (`core_course_get_contents`); pictures in questions; secti
 
 ## Move from Moodle
 
-**Move from Moodle** (`CrestApps.OrchardCore.Learning.Moodle.Move`) carries a site from course backups made with people. Its pages are under **Learning** → **Move from Moodle** (permission `MoveFromMoodle`, security critical, in no role by default). The [user manual](../user-manual/learning/move-from-moodle.md) describes the steps.
+**Move from Moodle** (`CrestApps.OrchardCore.Learning.Moodle.Move`) carries a site from the package of a whole Moodle site, or from course backups made with people. Its pages are under **Learning** → **Move from Moodle** (permission `MoveFromMoodle`, security critical, in no role by default). The [user manual](../user-manual/learning/move-from-moodle.md) describes the steps.
 
 ### How a move is built
 
 | Part | What it is |
 | --- | --- |
-| Source (`MoodleSource`) | The uploaded backups of one Moodle site. `IMoodleSourceService` checks each file (readable, same site, not added before, not anonymized) and keeps it in the protected file store of Content Transfer. |
-| Record source (`IMoodleRecordSource`) | Gives the rows of Moodle by the name of their table, one at a time, whatever they come from. `MoodleBackupRecordSource` reads backups: `MoodleBackupTables` says in which file and element each table is, and a record that several backups hold, such as a person, is given once. |
+| Source (`MoodleSource`) | The uploaded files of one Moodle site: packages (`IMoodlePackageService`) or course backups (`IMoodleSourceService`). Each file is checked when it arrives and kept encrypted in `MoodleSourceFiles`. |
+| Record source (`IMoodleRecordSource`) | Gives the rows of Moodle by the name of their table, one at a time, whatever they come from. `MoodleSitePackageRecordSource` reads a package, which has the tables as they are. `MoodleBackupRecordSource` reads backups: `MoodleBackupTables` says in which file and element each table is, and a record that several backups hold, such as a person, is given once. |
 | Questions (`IMoodleMappingSection`) | Each part of the move asks what it can't decide. `IMoodleMappingService` collects the questions and keeps the answers by site, as versions. |
 | Carrier (`IMoodleRecordCarrier`) | Carries one kind of record. `PlanAsync` decides what happens to each record of a batch and writes nothing, so a dry run is the same code as a run; `CarryAsync` writes what the plan says. |
 | Run (`MoodleRun`) | The stages in order, with the position in each. A leased background work item (`LeasedWorkRunner`) works for a time slice, saves each batch with its outcomes in one transaction, and goes on from there after a restart or on another server. |
@@ -97,6 +97,16 @@ services.AddMoodleRecordChecker<MyChecker>();       // IMoodleRecordChecker: com
 A kind without a carrier is registered with `AddMoodleUnmovedRecords`, so its records are in the report as left in Moodle.
 
 Learning records are written through `ILearnerRecordImporter`, which keeps the dates of Moodle and sends nothing. A run works inside `QuietWork.Begin()`: emails, text messages, notifications and workflows ask `QuietWork.IsActive` and stay silent.
+
+### The package of a whole site
+
+The [exporter](https://github.com/CrestApps/CrestApps.OrchardCore/tree/main/utilities/CrestApps.OrchardCore.MoodleExporter) runs on the Moodle server, reads its database and files, and writes a manifest (`.moodle.json`) and volumes of at most 1 GB (`.moodle.vol`). The [format](https://github.com/CrestApps/CrestApps.OrchardCore/blob/main/docs/engineering/learning/moodle-site-package.md) is described with a JSON schema.
+
+- **Uploading.** The page sends the manifest first and then each volume in chunks. A chunk that fails is sent again up to ten times, and a page opened later goes on where the file stopped, for as long as Content Transfer keeps unfinished uploads (`TemporaryFileLifetime`, one hour). After that the volume it was at starts again; complete volumes stay. Each volume is checked against the size and hash in the manifest.
+- **From the server.** With `PackageFolder` set, packages in `{PackageFolder}/{tenant name}` are listed on the page. They are read where they are and never deleted by the site. Only the host's configuration can name the folder.
+- **Reading it.** A package is extracted to the temporary folder of the server once, one at a time, after a check that the disk has room. Pages wait `PreparationWait` and then say that it is being read; a run waits without failing.
+- **Later packages.** A package made with `--after` has all records and only the files that are new. It goes into the same move, the newest complete package is the one that runs read, and an earlier one it is based on can't be removed.
+- **Deleting.** Uploaded files are deleted `FileLifetime` after the last run or comparison that read them, or with **Delete**. The passphrase is kept protected by the keys of the site and goes with the package.
 
 ### What people did in activities
 
@@ -123,7 +133,7 @@ Past work is written through the importer of the feature that owns it, which kee
 Each kind of certificate or badge is a question: make a certification of it, use one that is here, or leave it out. What people received is written through `ICertificateImporter` of [Skills](skills.md#certificates-another-system-issued) with its dates and its old code, so the verification page (feature **Issued Certificates**) still answers for a certificate printed years ago. A certificate without a last day expires by the validity of its certification. The issuer is the one of the badge, and otherwise the host name of the Moodle site.
 
 - The custom certificate plug-in (`customcert`) keeps no PDF, so there is none to bring, and the old one is not made again. Its table layout is read from the source of the plug-in; a backup of a real site with it was not available to test.
-- A course backup holds the badges of the course and not who received them. Each badge can still become a certification and, with **Digital Credentials** on, a credential to issue from now on. Badges are not signed again, and their pictures don't come along.
+- The package of a whole site has who received each badge. A course backup holds the badges of the course and not who received them. Each badge can still become a certification and, with **Digital Credentials** on, a credential to issue from now on. Badges are not signed again, and their pictures don't come along.
 - Another certificate plug-in is read by an `IMoodleCertificateReader`: it says which tables hold its certificates, and the rest of the move is the same.
 
 ### Competencies and learning plans
@@ -191,7 +201,15 @@ The names in the reports and the values of a comparison are personal data. `Mood
           "MinimumFailures": 20,
           "MaximumFailureRate": 0.1,
           "MaximumFiles": 500,
-          "WorkspaceLifetime": "02:00:00"
+          "WorkspaceLifetime": "02:00:00",
+          "FileLifetime": "30.00:00:00",
+          "PreparationWait": "00:00:20",
+          "MaximumPackages": 20,
+          "PackageLimits": {
+            "MaxEntries": 5000000,
+            "MaxExpandedBytes": 536870912000
+          },
+          "PackageFolder": ""
         }
       }
     }
@@ -206,4 +224,10 @@ The names in the reports and the values of a comparison are personal data. `Mood
 | `Lease` | How long a server may take over one batch before another server takes the run over. |
 | `MinimumFailures`, `MaximumFailureRate` | A run stops itself when more records failed than the first, and more than this share of all. |
 | `MaximumFiles` | The most backups one move holds. |
-| `WorkspaceLifetime` | How long extracted backups stay on the server after they were last read. |
+| `WorkspaceLifetime` | How long extracted backups and packages stay on the server after they were last read. |
+| `FileLifetime` | How long uploaded backups and packages are kept after the last run read them. |
+| `PreparationWait` | How long a page waits for a package that is being extracted before it says so. |
+| `MaximumPackages` | The most packages one move holds. |
+| `PackageLimits` | How many files and bytes a package may have once it is extracted. |
+| `PackageFolder` | A folder of the server with a folder for each site, whose packages can be used without uploading them. |
+| `AzureBlob` | Keeps the uploaded files in Azure Blob Storage instead of the site's folder (`ConnectionString`, `ContainerName`, `BasePath`). They are encrypted in both. |

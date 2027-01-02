@@ -42,6 +42,16 @@ public static class MoodleConstants
     public const string MoveConfigurationSection = "CrestApps:Learning:MoodleMove";
 
     /// <summary>
+    /// The configuration section that keeps the uploaded backups and packages of the move in Azure Blob Storage.
+    /// </summary>
+    public const string MoveStorageConfigurationSection = MoveConfigurationSection + ":AzureBlob";
+
+    /// <summary>
+    /// The folder of the site's application data the uploaded backups and packages are kept in, encrypted.
+    /// </summary>
+    public const string MoveFolderName = "MoodleMoves";
+
+    /// <summary>
     /// The importer of the runs, as the import ledger keeps it.
     /// </summary>
     public const string Importer = "Moodle";

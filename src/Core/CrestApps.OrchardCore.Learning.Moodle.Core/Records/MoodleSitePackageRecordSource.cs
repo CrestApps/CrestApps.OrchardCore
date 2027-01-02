@@ -157,6 +157,12 @@ public sealed class MoodleSitePackageRecordSource : IMoodleRecordSource
     }
 
     /// <inheritdoc />
+    public Stream OpenCourseBackup(string courseId)
+        => Courses.Any(course => course.Id == courseId)
+            ? new FileStream(GetCoursePath(courseId), FileMode.Open, FileAccess.Read, FileShare.Read)
+            : null;
+
+    /// <inheritdoc />
     public async Task<Stream> OpenFileAsync(string contentHash, CancellationToken cancellationToken = default)
     {
         if (!SitePackageFormat.IsContentHash(contentHash))

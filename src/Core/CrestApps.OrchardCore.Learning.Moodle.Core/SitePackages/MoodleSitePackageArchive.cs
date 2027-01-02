@@ -17,6 +17,7 @@ public static partial class MoodleSitePackageArchive
     /// <param name="open">Opens a volume, or gives <see langword="null"/> when it is not there.</param>
     /// <param name="folder">The empty folder to extract into.</param>
     /// <param name="limits">The limits.</param>
+    /// <param name="filesOnly">Whether only the files of Moodle are wanted, and no records or courses.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The error and the part it is about. The error is <see langword="null"/> when everything was extracted.</returns>
     public static (string Error, string Detail) Extract(
@@ -25,6 +26,7 @@ public static partial class MoodleSitePackageArchive
         Func<SitePackageVolume, Stream> open,
         string folder,
         MoodleSitePackageLimits limits,
+        bool filesOnly = false,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(limits);
@@ -36,6 +38,7 @@ public static partial class MoodleSitePackageArchive
                 archive,
                 folder,
                 new PackageArchiveLimits { MaxEntries = limits.MaxEntries, MaxExpandedBytes = limits.MaxExpandedBytes },
+                filesOnly ? path => path.StartsWith(SitePackageFormat.FilesFolder + "/", StringComparison.Ordinal) : null,
                 cancellationToken);
 
             if (!extracted.Succeeded)

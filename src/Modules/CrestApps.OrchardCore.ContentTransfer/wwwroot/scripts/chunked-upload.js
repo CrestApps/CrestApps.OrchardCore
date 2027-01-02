@@ -7,6 +7,10 @@
 	window.chunkedUpload = (function() {
 		"use strict";
 		const uploadIdFieldName = "__chunkedFileUploadId";
+		const maximumTries = 10;
+		const longestWait = 3e4;
+		const isPassing = (xhr) => xhr.status === 0 || xhr.status === 408 || xhr.status === 429 || xhr.status >= 500;
+		const wait = (milliseconds) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 		function post(options, file, prepare, onProgress, onSuccess) {
 			const data = new FormData(options.form);
 			const xhr = new XMLHttpRequest();
@@ -37,18 +41,45 @@
 			const size = options.file.size;
 			const chunkSize = options.maxChunkSize > 0 ? options.maxChunkSize : size;
 			const report = (done) => options.onProgress?.(Math.round(Math.min(done, 1) * 100));
-			if (size <= chunkSize) {
+			const resumes = typeof options.received === "function";
+			if (size <= chunkSize && !resumes) {
 				post(options, options.file, () => {}, report, options.onSuccess);
 				return;
 			}
-			const uploadId = crypto.randomUUID();
-			(function sendFrom(start) {
+			const uploadId = options.uploadId || crypto.randomUUID();
+			let tries = 0;
+			function sendFrom(start) {
 				const end = Math.min(start + chunkSize, size);
-				post(options, options.file.slice(start, end, options.file.type), (xhr, data) => {
+				post({
+					...options,
+					onError: resumes ? goOn : options.onError
+				}, options.file.slice(start, end, options.file.type), (xhr, data) => {
 					data.set(uploadIdFieldName, uploadId);
 					xhr.setRequestHeader("Content-Range", `bytes ${start}-${end - 1}/${size}`);
-				}, (part) => report((start + part * (end - start)) / size), (response) => end < size ? sendFrom(end) : options.onSuccess(response));
-			})(0);
+				}, (part) => report((start + part * (end - start)) / size), (response) => {
+					tries = 0;
+					if (end < size) sendFrom(end);
+					else options.onSuccess(response);
+				});
+			}
+			const resume = async () => sendFrom(Math.max(0, Math.min(await options.received(), size - 1)));
+			async function goOn(xhr) {
+				while (isPassing(xhr) && tries < maximumTries) {
+					options.onInterrupted?.();
+					await wait(Math.min(1e3 * 2 ** tries, longestWait));
+					tries++;
+					try {
+						await resume();
+						return;
+					} catch {}
+				}
+				options.onError(xhr);
+			}
+			if (resumes) resume().catch(() => goOn({
+				status: 0,
+				responseText: ""
+			}));
+			else sendFrom(0);
 		}
 		return { send };
 	})();

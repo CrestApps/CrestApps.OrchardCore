@@ -22,6 +22,16 @@ public sealed class MoodleSourceResult
     public MoodleSourceFile File { get; init; }
 
     /// <summary>
+    /// Gets the source the change was made to.
+    /// </summary>
+    public MoodleSource Source { get; init; }
+
+    /// <summary>
+    /// Gets the package that was added, or that was there already.
+    /// </summary>
+    public MoodleSourcePackage Package { get; init; }
+
+    /// <summary>
     /// Gets whether the change was made.
     /// </summary>
     public bool Succeeded

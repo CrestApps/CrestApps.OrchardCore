@@ -1,0 +1,13 @@
+@model ShapeViewModel<MoodlePackageRow>
+
+@if (Model.Value.CanRemove)
+{
+    <a asp-controller="MoodlePackages"
+       asp-action="Remove"
+       asp-route-id="@Model.Value.SourceId"
+       asp-route-packageId="@Model.Value.Package.Id"
+       class="btn btn-danger btn-sm"
+       data-url-af="RemoveUrl UnsafeUrl"
+       data-title="@T["Remove"]"
+       data-message="@T["Remove this package? What runs carried from it stays."]">@T["Remove"]</a>
+}

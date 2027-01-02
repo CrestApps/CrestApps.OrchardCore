@@ -1,0 +1,15 @@
+@model ShapeViewModel<MoodlePackageRow>
+
+@{
+    var package = Model.Value.Package;
+    var size = FileSizeText.Format(package.Volumes.Sum(volume => volume.Size));
+}
+
+@if (package.IsComplete())
+{
+    <span class="badge ta-badge fw-normal" title="@T["Files"]"><i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>@T.Plural(package.Volumes.Count, "1 file, {1}", "{0} files, {1}", size)</span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal" title="@T["Files"]"><i class="fa-solid fa-hourglass-half text-warning me-1" aria-hidden="true"></i>@T["{0} of {1} files are here", package.Volumes.Count(volume => volume.StorageKey is not null), package.Volumes.Count]</span>
+}

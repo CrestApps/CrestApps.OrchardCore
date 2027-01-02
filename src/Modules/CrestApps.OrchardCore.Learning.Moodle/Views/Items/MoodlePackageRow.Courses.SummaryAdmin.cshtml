@@ -1,0 +1,3 @@
+@model ShapeViewModel<MoodlePackageRow>
+
+<span class="badge ta-badge fw-normal" title="@T["Courses"]"><i class="fa-solid fa-book text-secondary me-1" aria-hidden="true"></i>@T.Plural(Model.Value.Package.CourseCount, "1 course", "{0} courses")</span>

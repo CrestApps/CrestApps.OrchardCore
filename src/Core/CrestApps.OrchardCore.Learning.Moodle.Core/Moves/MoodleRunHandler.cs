@@ -98,7 +98,12 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
         }
 
         var source = await _sources.FindByIdAsync(work.SourceId, cancellationToken);
-        var opened = source is null ? null : await _workspaces.OpenAsync(source, cancellationToken);
+        var opened = source is null ? null : await _workspaces.OpenAsync(source, _options.TimeSlice, cancellationToken);
+
+        if (opened?.Error == MoodleSourceErrors.Preparing)
+        {
+            return LeasedWorkOutcome.Wait("The package is still being extracted.");
+        }
 
         if (opened?.Source is null)
         {

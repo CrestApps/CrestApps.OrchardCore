@@ -59,18 +59,25 @@ public sealed class MoodleMoveTests
         // Arrange: one course is here already, as somebody brought it with Bulk Import.
         await using var site = await MoodleMoveSite.StartAsync("moodle-adopt");
         var source = await site.AddSourceAsync("4.5", "ALL", "FIRE", "SUB");
-        var files = source.Files.ToDictionary(file => file.Course.ShortName, file => file.StoredPath, StringComparer.Ordinal);
-        var byHand = await site.RunAsync(services => services.GetRequiredService<IContentTransferImporter>().ImportAsync(
-            new ContentTransferImportRequest { ImportId = "by-hand", ContentType = LearningConstants.ContentTypes.Course, StoredFileName = files["FIRE"], UserId = site.AdminId },
-            TestContext.Current.CancellationToken));
+        var files = source.Files.ToDictionary(file => file.Course.ShortName, file => file.StorageKey, StringComparer.Ordinal);
+        var byHand = await site.RunAsync(async services =>
+        {
+            await using var backup = File.OpenRead(MoodleLabBackups.PathOf("4.5", "FIRE"));
+            var stored = await services.GetRequiredService<IContentTransferFileStore>().CreateFileFromStreamAsync("by-hand.mbz", backup);
+
+            return await services.GetRequiredService<IContentTransferImporter>().ImportAsync(
+                new ContentTransferImportRequest { ImportId = "by-hand", ContentType = LearningConstants.ContentTypes.Course, StoredFileName = stored, UserId = site.AdminId },
+                TestContext.Current.CancellationToken);
+        });
         Assert.True(byHand.IsCompleted, byHand.Error);
         var (_, adopted, _) = await FindCourseAsync(site, "FIRE");
 
         await site.RunAsync(async services =>
         {
             using var broken = new MemoryStream("This is no backup any more."u8.ToArray());
+            await services.GetRequiredService<MoodleSourceFiles>().SaveAsync(files["ALL"], broken, TestContext.Current.CancellationToken);
 
-            return await services.GetRequiredService<IContentTransferFileStore>().CreateFileFromStreamAsync(files["ALL"], broken, overwrite: true);
+            return true;
         });
 
         // Act

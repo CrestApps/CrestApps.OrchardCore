@@ -56,12 +56,15 @@ public sealed class MoveStartup : StartupBase
         services.AddDataMigration<MoodleMoveMigrations>();
         services.AddPermissionProvider<MoodlePermissionProvider>();
         services.AddSingleton<IBackgroundTask, MoodleMoveBackgroundTask>();
+        services.AddSingleton<IBackgroundTask, MoodleSourceCleanupBackgroundTask>();
         services.AddScoped<MoodleMovePages>();
+        services.AddScoped<MoodlePackagePages>();
         services.AddScoped<MoodleReportPages>();
         services.AddScoped<MoodleComparisonPages>();
         services.AddPersonalDataContributor<MoodlePersonalDataContributor>();
         services.AddNavigationProvider<MoodleAdminMenu>();
         services.AddDisplayDriver<MoodleSource, MoodleSourceDisplayDriver>();
+        services.AddDisplayDriver<MoodlePackageRow, MoodlePackageRowDisplayDriver>();
         services.AddDisplayDriver<MoodleFileRow, MoodleFileRowDisplayDriver>();
         services.AddDisplayDriver<MoodleRunRow, MoodleRunRowDisplayDriver>();
         services.AddDisplayDriver<MoodleRecordRow, MoodleRecordRowDisplayDriver>();

@@ -52,4 +52,34 @@ public class MoodleMoveViewModel
     /// Gets or sets the last comparison, or <see langword="null"/>.
     /// </summary>
     public MoodleComparisonViewModel Comparison { get; set; }
+
+    /// <summary>
+    /// Gets or sets the packages of the whole site.
+    /// </summary>
+    public AdminListContext Packages { get; set; }
+
+    /// <summary>
+    /// Gets or sets the form for a new package.
+    /// </summary>
+    public MoodlePackageUploadViewModel PackageUpload { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the package a run would read is ready, or <see langword="null"/> when there is none.
+    /// </summary>
+    public MoodlePackageStateViewModel PackageState { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the package a run would read has.
+    /// </summary>
+    public MoodlePackageContentsViewModel PackageContents { get; set; }
+
+    /// <summary>
+    /// Gets or sets the packages in the folder of the server that the move doesn't have.
+    /// </summary>
+    public MoodleServerPackagesViewModel ServerPackages { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the uploaded files are deleted, in UTC.
+    /// </summary>
+    public DateTime? DeletionUtc { get; set; }
 }

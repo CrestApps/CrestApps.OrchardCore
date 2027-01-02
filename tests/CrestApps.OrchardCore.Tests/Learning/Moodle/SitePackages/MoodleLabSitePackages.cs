@@ -24,7 +24,7 @@ internal static class MoodleLabSitePackages
         await using var stream = File.OpenRead(Directory.GetFiles(FolderOf(version), "*" + SitePackageFormat.ManifestExtension).Single());
         var manifest = (await SitePackageReader.ReadManifestAsync(stream, TestContext.Current.CancellationToken)).Manifest;
 
-        Assert.Equal(default, MoodleSitePackageArchive.Extract(manifest, null, volume => File.OpenRead(Path.Combine(FolderOf(version), volume.Name)), folder, new MoodleSitePackageLimits(), TestContext.Current.CancellationToken));
+        Assert.Equal(default, MoodleSitePackageArchive.Extract(manifest, null, volume => File.OpenRead(Path.Combine(FolderOf(version), volume.Name)), folder, new MoodleSitePackageLimits(), cancellationToken: TestContext.Current.CancellationToken));
 
         var opened = MoodleSitePackageRecordSource.Open(manifest, folder, [], new MoodleBackupLimits());
         Assert.Null(opened.Error);

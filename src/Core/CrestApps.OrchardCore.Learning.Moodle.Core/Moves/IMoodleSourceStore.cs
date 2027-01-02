@@ -15,4 +15,12 @@ public interface IMoodleSourceStore : ICatalog<MoodleSource>
     /// <param name="cancellationToken">A token to cancel the query.</param>
     /// <returns>How many there are, and the page of them.</returns>
     Task<(int Count, IReadOnlyList<MoodleSource> Items)> PageNewestAsync(int skip, int take, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the move that the packages of a Moodle site go in: one that has some, or whose files were deleted.
+    /// </summary>
+    /// <param name="siteKey">The key of the Moodle site.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The newest such move, or <see langword="null"/>.</returns>
+    Task<MoodleSource> FindForPackagesAsync(string siteKey, CancellationToken cancellationToken = default);
 }

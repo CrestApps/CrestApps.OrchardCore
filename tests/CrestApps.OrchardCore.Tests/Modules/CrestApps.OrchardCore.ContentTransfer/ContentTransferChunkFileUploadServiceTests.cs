@@ -443,6 +443,37 @@ public sealed class ContentTransferChunkFileUploadServiceTests
         }
     }
 
+    [Fact]
+    public async Task GetReceivedLength_SaysWhereAnInterruptedUploadGoesOn_ForThatUploadAlone()
+    {
+        // Arrange
+        var service = CreateService(new ContentImportOptions { MaxUploadChunkSize = 1024, MaxUploadFileSize = 1_000_000 });
+        var uploadId = Guid.NewGuid();
+        var first = CreateFormFile("hello");
+        string content = null;
+
+        // Act
+        var before = service.GetReceivedLength(uploadId, first.FileName, first.Name);
+        await service.ProcessRequestAsync(CreateContext("bytes 0-4/10", uploadId, first).Request, (_, _, _) => Ok(), _ => Invalid(), _ => Invalid());
+        var received = service.GetReceivedLength(uploadId, first.FileName, first.Name);
+        var ofAnother = service.GetReceivedLength(Guid.NewGuid(), first.FileName, first.Name);
+        await service.ProcessRequestAsync(
+            CreateContext("bytes 5-9/10", uploadId, CreateFormFile("world")).Request,
+            (_, _, _) => Invalid(),
+            files =>
+            {
+                content = ReadContent(files.Single());
+
+                return Ok();
+            },
+            _ => Invalid());
+
+        // Assert
+        Assert.Equal((0, 5, 0), (before, received, ofAnother));
+        Assert.Equal("helloworld", content);
+        Assert.Equal(0, service.GetReceivedLength(uploadId, first.FileName, first.Name));
+    }
+
     // A refused upload may already have removed its file, and on Linux deleting a file whose folder is gone throws.
     private static void DeleteIfExists(FileInfo file)
     {

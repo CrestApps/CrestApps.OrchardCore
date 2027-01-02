@@ -2,22 +2,19 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 
-namespace CrestApps.OrchardCore.Telephony.Services;
+namespace CrestApps.OrchardCore.Core.FileStorage;
 
 /// <summary>
-/// Defines the streaming, chunked authenticated-encryption format used by
-/// <see cref="LocalEncryptedRecordingMediaStore"/> to encrypt conversation recordings at rest without ever
-/// holding a whole recording in memory. The format is envelope encryption: a fresh random data key encrypts
-/// the media as a sequence of independently authenticated AES-GCM frames, and that data key is itself wrapped
-/// by the data protection provider so key management (tenant isolation, rotation) stays with data protection
-/// while the bulk media is streamed a fixed chunk at a time. Every frame binds its ordinal position and the
-/// end-of-stream marker into the authenticated associated data, so a tampered, reordered, or truncated file is
-/// rejected on read rather than silently returning altered audio.
+/// The format <see cref="EncryptedFileStore"/> keeps files of any size in, such as call recordings and uploaded site
+/// packages, without ever holding a whole file in memory. A fresh random data key encrypts the file as a sequence of
+/// independently authenticated AES-GCM frames, and the data protection provider wraps that key, so the management of
+/// keys (tenant isolation, rotation) stays with data protection. Every frame binds its position and the end of the file
+/// into the authenticated data, so a file that was changed, reordered or cut off is rejected when it is read.
 /// </summary>
-internal static class RecordingMediaCryptoFormat
+internal static class EncryptedContentFormat
 {
     /// <summary>
-    /// The file magic identifying a chunked recording-media container (<c>CCR1</c>).
+    /// The file magic that every encrypted file starts with (<c>CCR1</c>).
     /// </summary>
     internal static ReadOnlySpan<byte> Magic => "CCR1"u8;
 
@@ -33,7 +30,7 @@ internal static class RecordingMediaCryptoFormat
 
     /// <summary>
     /// The size, in bytes, of the random nonce prefix that, combined with the per-frame counter, forms a unique
-    /// AES-GCM nonce for every frame in a recording.
+    /// AES-GCM nonce for every frame in a file.
     /// </summary>
     internal const int NoncePrefixSizeBytes = 4;
 
@@ -49,12 +46,12 @@ internal static class RecordingMediaCryptoFormat
 
     /// <summary>
     /// The plaintext size, in bytes, of a single encrypted frame. Read and write peak memory is bounded to a
-    /// small multiple of this value regardless of the total recording size.
+    /// small multiple of this value regardless of the total file size.
     /// </summary>
     internal const int ChunkSizeBytes = 64 * 1024;
 
     /// <summary>
-    /// The frame-flags bit that marks the final frame of a recording, allowing truncation to be detected on read.
+    /// The frame-flags bit that marks the final frame of a file, allowing truncation to be detected on read.
     /// </summary>
     internal const byte FinalFrameFlag = 0x01;
 
@@ -78,8 +75,8 @@ internal static class RecordingMediaCryptoFormat
     /// Creates a readable stream that lazily encrypts <paramref name="plaintext"/> into the chunked container
     /// format as it is read, so the encrypted bytes can be streamed straight to storage.
     /// </summary>
-    /// <param name="plaintext">The readable plaintext recording stream. The caller retains ownership of it.</param>
-    /// <param name="protector">The data protector used to wrap the per-recording data key.</param>
+    /// <param name="plaintext">The readable plaintext file stream. The caller retains ownership of it.</param>
+    /// <param name="protector">The data protector used to wrap the per-file data key.</param>
     /// <param name="cancellationToken">
     /// The operation token honored on every source read; the file store's copy loop does not surface a token to
     /// the returned stream, so this token is what cancels the encryption while the source is being consumed.
@@ -90,7 +87,7 @@ internal static class RecordingMediaCryptoFormat
         IDataProtector protector,
         CancellationToken cancellationToken)
     {
-        return new ChunkedAeadEncryptingReadStream(plaintext, protector, cancellationToken);
+        return new EncryptingContentStream(plaintext, protector, cancellationToken);
     }
 
     /// <summary>
@@ -100,9 +97,9 @@ internal static class RecordingMediaCryptoFormat
     /// and its final frame is authenticated before it is returned, so a truncated container fails here.
     /// </summary>
     /// <param name="ciphertext">The readable container stream. The returned stream takes ownership and disposes it.</param>
-    /// <param name="protector">The data protector used to unwrap the per-recording data key.</param>
+    /// <param name="protector">The data protector used to unwrap the per-file data key.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>A readable stream over the decrypted recording bytes.</returns>
+    /// <returns>A readable stream over the decrypted file bytes.</returns>
     internal static async Task<Stream> OpenDecryptingReadStreamAsync(
         Stream ciphertext,
         IDataProtector protector,
@@ -113,21 +110,21 @@ internal static class RecordingMediaCryptoFormat
 
         if (!header.AsSpan(0, Magic.Length).SequenceEqual(Magic))
         {
-            throw new CryptographicException("The recording media container magic is invalid.");
+            throw new CryptographicException("The encrypted file magic is invalid.");
         }
 
         var version = header[Magic.Length];
 
         if (version != Version)
         {
-            throw new CryptographicException($"The recording media container version '{version}' is not supported.");
+            throw new CryptographicException($"The encrypted file version '{version}' is not supported.");
         }
 
         var wrappedKeyLength = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(Magic.Length + 1, 4));
 
         if (wrappedKeyLength is <= 0 or > MaxWrappedKeyLength)
         {
-            throw new CryptographicException("The recording media container declares an invalid data-key length.");
+            throw new CryptographicException("The encrypted file declares an invalid data-key length.");
         }
 
         var wrappedKey = new byte[wrappedKeyLength];
@@ -142,14 +139,14 @@ internal static class RecordingMediaCryptoFormat
         {
             if (dataKey.Length != KeySizeBytes)
             {
-                throw new CryptographicException("The recording media container data key has an unexpected length.");
+                throw new CryptographicException("The encrypted file data key has an unexpected length.");
             }
 
             var aesGcm = new AesGcm(dataKey, TagSizeBytes);
 
             try
             {
-                var stream = new ChunkedAeadDecryptingReadStream(ciphertext, aesGcm, noncePrefix);
+                var stream = new DecryptingContentStream(ciphertext, aesGcm, noncePrefix);
 
                 // A seekable container reports its length from its size; authenticating the final frame up front
                 // proves that length before a caller seeks or serves a range from it.
@@ -172,10 +169,10 @@ internal static class RecordingMediaCryptoFormat
     }
 
     /// <summary>
-    /// Builds the 12-byte AES-GCM nonce for a frame from the recording's random nonce prefix and the frame's
+    /// Builds the 12-byte AES-GCM nonce for a frame from the file's random nonce prefix and the frame's
     /// monotonic counter, guaranteeing a unique nonce per frame under one data key.
     /// </summary>
-    /// <param name="noncePrefix">The recording's random nonce prefix.</param>
+    /// <param name="noncePrefix">The file's random nonce prefix.</param>
     /// <param name="counter">The zero-based frame counter.</param>
     /// <param name="destination">The span that receives the nonce; it must be <see cref="NonceSizeBytes"/> long.</param>
     internal static void BuildNonce(ReadOnlySpan<byte> noncePrefix, ulong counter, Span<byte> destination)

@@ -6,10 +6,12 @@ using CrestApps.OrchardCore.Learning.Moodle;
 using CrestApps.OrchardCore.Learning.Moodle.Core;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
+using CrestApps.OrchardCore.Learning.Moodle.SitePackages;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Learning.Moodle;
 using CrestApps.OrchardCore.Tests.Learning.Moodle.Moves;
+using CrestApps.OrchardCore.Tests.Learning.Moodle.SitePackages;
 using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -125,6 +127,36 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
         }
 
         return await RunAsync(services => services.GetRequiredService<IMoodleSourceStore>().FindByIdAsync(source.ItemId, TestContext.Current.CancellationToken).AsTask());
+    }
+
+    /// <summary>
+    /// Makes a source with the package of a whole site of the lab, as a browser uploads it.
+    /// </summary>
+    public async Task<MoodleSource> AddPackageAsync(string version)
+    {
+        var folder = MoodleLabSitePackages.FolderOf(version);
+        var added = await RunAsync(async services =>
+        {
+            await using var manifest = File.OpenRead(Directory.GetFiles(folder, "*" + SitePackageFormat.ManifestExtension).Single());
+
+            return await services.GetRequiredService<IMoodlePackageService>().AddAsync(null, manifest, AdminId, TestContext.Current.CancellationToken);
+        });
+
+        Assert.True(added.Succeeded, added.Error);
+
+        foreach (var volume in added.Package.Volumes)
+        {
+            added = await RunAsync(async services =>
+            {
+                await using var content = File.OpenRead(Path.Combine(folder, volume.Name));
+
+                return await services.GetRequiredService<IMoodlePackageService>().AddVolumeAsync(added.Source.ItemId, added.Package.Id, volume.Name, content, TestContext.Current.CancellationToken);
+            });
+
+            Assert.True(added.Succeeded, added.Error);
+        }
+
+        return await RunAsync(services => services.GetRequiredService<IMoodleSourceStore>().FindByIdAsync(added.Source.ItemId, TestContext.Current.CancellationToken).AsTask());
     }
 
     /// <summary>

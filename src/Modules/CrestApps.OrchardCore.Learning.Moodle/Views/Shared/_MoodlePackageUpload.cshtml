@@ -1,0 +1,52 @@
+@using System.Text.Json
+
+@model MoodlePackageUploadViewModel
+
+@{
+    var id = Model.Package is null ? "moodle-package" : "moodle-package-" + Model.Package.Id;
+    var largest = Model.MaxFileSize <= 0 ? null : FileSizeText.Format(Model.MaxFileSize);
+    var config = new
+    {
+        stateUrl = Model.Package is null ? null : Url.Action("Volumes", "MoodlePackages", new { area = "CrestApps.OrchardCore.Learning.Moodle", id = Model.SourceId, packageId = Model.Package.Id }),
+        maxChunkSize = Model.MaxChunkSize,
+        maxFileSize = Model.MaxFileSize,
+        messages = new
+        {
+            waiting = T["Waiting"].Value,
+            uploading = T["Uploading, {0}%"].Value,
+            checking = T["Checking the file"].Value,
+            interrupted = T["The connection was lost. Trying again"].Value,
+            added = T["Here"].Value,
+            noManifest = T["Choose the manifest as well. It is the file that ends in .moodle.json."].Value,
+            oneManifest = T["Choose the files of one package at a time. There is more than one manifest among them."].Value,
+            otherPackage = T["It does not belong to this package."].Value,
+            tooLarge = T.GetString("The file is larger than this site takes: {0}. Make the package again with smaller files, or ask the person who runs the server to allow more.", largest ?? "-").Value,
+            missing = T["Not all files are here yet. {0} of {1} are missing. Upload them now or later."].Value,
+            failed = T["The file could not be added. Try again."].Value,
+        },
+    };
+}
+
+<form asp-controller="MoodlePackages" asp-action="Add" method="post" enctype="multipart/form-data" data-moodle-package-upload data-config="@JsonSerializer.Serialize(config, JOptions.CamelCase)">
+    <input type="hidden" name="sourceId" value="@Model.SourceId" />
+    <div class="mb-3">
+        <label class="form-label" for="@id">@(Model.Package is null ? T["Files of the package"] : T["Files that are still missing"])</label>
+        <input type="file" id="@id" name="file" class="form-control" accept=".json,.vol" multiple required aria-describedby="@(id)-hint" />
+        <span class="hint" id="@(id)-hint">
+            @if (Model.Package is null)
+            {
+                @T["Choose all of them at once: the manifest (.moodle.json) and the files that end in .moodle.vol."]
+            }
+            else
+            {
+                @T["An upload that was interrupted goes on where it stopped."]
+            }
+        </span>
+    </div>
+    <ul class="list-unstyled mb-3" data-moodle-upload-files aria-live="polite"></ul>
+    <div class="alert alert-warning d-none" role="alert" data-moodle-upload-error></div>
+    <button type="submit" class="btn btn-primary">@T["Upload"]</button>
+    <a class="btn btn-secondary d-none" data-moodle-upload-continue href="#">@T["Continue"]</a>
+</form>
+
+<script asp-name="moodle-move" at="Foot"></script>

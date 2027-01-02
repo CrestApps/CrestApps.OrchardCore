@@ -28,7 +28,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
     private const int ImportIdLength = 26;
 
     private readonly IContentTransferImporter _importer;
-    private readonly IMoodleSourceStore _sources;
+    private readonly MoodleCourseBackups _backups;
     private readonly MoodleCourseItems _items;
     private readonly IContentManager _contentManager;
     private readonly ISession _session;
@@ -42,7 +42,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
     /// Initializes a new instance of the <see cref="MoodleCourseCarrier"/> class.
     /// </summary>
     /// <param name="importer">Runs Bulk Import.</param>
-    /// <param name="sources">The sources.</param>
+    /// <param name="backups">The backups of the courses.</param>
     /// <param name="items">Finds what the importer made.</param>
     /// <param name="contentManager">The content manager.</param>
     /// <param name="session">The session.</param>
@@ -52,7 +52,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
     /// <param name="stringLocalizer">The localizer of the importer's messages.</param>
     public MoodleCourseCarrier(
         IContentTransferImporter importer,
-        IMoodleSourceStore sources,
+        MoodleCourseBackups backups,
         MoodleCourseItems items,
         IContentManager contentManager,
         ISession session,
@@ -62,7 +62,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
         IStringLocalizer<MoodleFileFormatProvider> stringLocalizer)
     {
         _importer = importer;
-        _sources = sources;
+        _backups = backups;
         _items = items;
         _contentManager = contentManager;
         _session = session;
@@ -106,10 +106,10 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
     private async Task<MoodleCarryPlan> PlanAsync(MoodleCarryContext context, MoodleRecord record, CancellationToken cancellationToken)
     {
         var plan = new MoodleCarryPlan(record) { Label = record.Get("fullname") ?? record.Get("shortname") };
-        var file = await FindFileAsync(context, record.Id, cancellationToken);
+        var hash = await _backups.FindHashAsync(context, record.Id, cancellationToken);
         var read = await context.Source.ReadCourseAsync(record.Id, cancellationToken);
 
-        if (file is null || read?.Backup is null)
+        if (hash is null || read?.Backup is null)
         {
             return plan.Fail(MoodleReasons.SourceUnreadable, read?.Error ?? MoodleBackupErrors.NoBackupFile);
         }
@@ -119,7 +119,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
         var found = await _items.FindAsync(rows.Where(row => row.ModuleId is not null).Select(row => backup.ActivitySource(row.ModuleId)).Append(backup.CourseSource), cancellationToken);
         var entry = (await context.FindAsync(Kind, [record.Id], cancellationToken)).GetValueOrDefault(record.Id);
 
-        plan.SourceHash = file.Hash;
+        plan.SourceHash = hash;
 
         if (entry is { Target.IsEmpty: false })
         {
@@ -147,7 +147,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
             plan.Settle(ImportOutcome.Created);
         }
 
-        plan.State = plan.IsWrite ? new MoodleCourseWork(backup, file, rows, await GetCategoryIdAsync(context, record, cancellationToken)) : null;
+        plan.State = plan.IsWrite ? new MoodleCourseWork(backup, rows, await GetCategoryIdAsync(context, record, cancellationToken)) : null;
         plan.GroupId = record.Id;
         AddParts(plan, backup, rows, found, new Dictionary<int, string>());
 
@@ -184,15 +184,19 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
         await _session.SaveChangesAsync(cancellationToken);
 
         var existed = plan.Outcome == ImportOutcome.Updated;
-        var result = await _importer.ImportAsync(
-            new ContentTransferImportRequest
-            {
-                ImportId = MoodleHash.Of(context.Run.ItemId, plan.Record.Id)[..ImportIdLength],
-                ContentType = LearningConstants.ContentTypes.Course,
-                StoredFileName = work.File.StoredPath,
-                UserId = context.Run.UserId,
-                Configure = entry => entry.Put(new MoodleImportCategory { CategoryId = work.CategoryId }),
-            },
+        var result = await _backups.LendAsync(
+            context,
+            plan.Record.Id,
+            storedFileName => _importer.ImportAsync(
+                new ContentTransferImportRequest
+                {
+                    ImportId = MoodleHash.Of(context.Run.ItemId, plan.Record.Id)[..ImportIdLength],
+                    ContentType = LearningConstants.ContentTypes.Course,
+                    StoredFileName = storedFileName,
+                    UserId = context.Run.UserId,
+                    Configure = entry => entry.Put(new MoodleImportCategory { CategoryId = work.CategoryId }),
+                },
+                cancellationToken),
             cancellationToken);
 
         plan.Parts.Clear();
@@ -284,9 +288,4 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
         => record.Get("category") is { Length: > 0 } category
             ? (await context.FindTargetsAsync(MoodleTables.CourseCategories, [category], cancellationToken)).GetValueOrDefault(category).Id
             : null;
-
-    private async Task<MoodleSourceFile> FindFileAsync(MoodleCarryContext context, string courseId, CancellationToken cancellationToken)
-        => (await _sources.FindByIdAsync(context.SourceId, cancellationToken))?.Files
-            .Where(file => file.Course?.Id == courseId)
-            .MaxBy(file => file.Course.TakenUtc);
 }

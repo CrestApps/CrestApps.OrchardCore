@@ -205,7 +205,7 @@ public sealed class MoodleQuestionsController : Controller
             return NotFound();
         }
 
-        var opened = source.Files.Count == 0 ? null : await _workspaces.OpenAsync(source, HttpContext.RequestAborted);
+        var opened = !source.HasRecords() ? null : await _workspaces.OpenAsync(source, HttpContext.RequestAborted);
 
         if (opened?.Source is null)
         {

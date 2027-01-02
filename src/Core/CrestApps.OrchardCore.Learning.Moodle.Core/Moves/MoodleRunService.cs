@@ -273,7 +273,7 @@ public sealed class MoodleRunService : IMoodleRunService
                 return Refuse(MoodleRunErrors.NotFound);
             }
 
-            if (source.Files.Count == 0)
+            if (!source.HasRecords())
             {
                 return Refuse(MoodleRunErrors.EmptySource);
             }
