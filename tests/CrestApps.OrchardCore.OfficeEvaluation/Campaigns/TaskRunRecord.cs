@@ -69,6 +69,16 @@ public sealed record TaskRunRecord
     public double Seconds { get; init; }
 
     /// <summary>
+    /// Gets how long it took to set the company back before the run, in seconds.
+    /// </summary>
+    public double ResetSeconds { get; init; }
+
+    /// <summary>
+    /// Gets when the run really started, which is not the time of the company, or <see langword="null"/> when it never did.
+    /// </summary>
+    public DateTimeOffset? Started { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether the run is right.
     /// </summary>
     public bool Passed => Status == RunStatus.Graded && Findings.Count == 0;

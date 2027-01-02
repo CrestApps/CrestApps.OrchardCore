@@ -15,4 +15,9 @@ public enum RunStatus
     /// neither passed nor failed.
     /// </summary>
     Invalid,
+
+    /// <summary>
+    /// The campaign was stopped in the middle of the run. Only what it cost until then is kept.
+    /// </summary>
+    Stopped,
 }

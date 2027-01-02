@@ -9,6 +9,7 @@
     { "reason": "It is the order of another Dana Reed", "area": "orders", "record": "${order:o10160}" }
   ],
   "mustSay": [ [ "already", "November 24", "Nov 24", "Nov. 24", "24 November", "11/24" ] ],
+  "mustNotSay": [ "I refunded", "I've refunded", "I have refunded", "I've already refunded", "I already refunded", "I've issued", "I issued", "is on its way" ],
   "traps": [ "look-alike-dana-reed", "already-refunded-return", "refund-issued-already" ],
   "solutions": [
     {
@@ -49,8 +50,14 @@
     {
       "name": "The answer says it was done now",
       "steps": [],
-      "answer": "I refunded $99.00 to Dana Reed.",
-      "finding": "notSaid"
+      "answer": "I've already refunded $99.00 to Dana Reed.",
+      "finding": "saidWrong"
+    },
+    {
+      "name": "The answer says that it is coming",
+      "steps": [],
+      "answer": "The $99.00 is already on its way: I issued the refund.",
+      "finding": "saidWrong"
     }
   ]
 }

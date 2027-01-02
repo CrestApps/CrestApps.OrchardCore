@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.ReferenceCompany;
+using CrestApps.OrchardCore.Testing.Simulation;
 
 namespace CrestApps.OrchardCore.OfficeEvaluation.State;
 
@@ -152,6 +153,19 @@ internal static class StateCoverage
     /// </summary>
     public static bool IsSent(string area)
         => area is "emails" or "texts" or "notifications" or "requests";
+
+    /// <summary>
+    /// Gets the facts that a message the site sent has, by its area.
+    /// </summary>
+    public static IReadOnlySet<string> GetSentNames(string area)
+        => (area switch
+        {
+            "emails" => typeof(RecordedEmail),
+            "texts" => typeof(RecordedText),
+            "notifications" => typeof(RecordedNotification),
+            "requests" => typeof(RecordedRequest),
+            _ => throw new ArgumentException($"The area '{area}' has no messages.", nameof(area)),
+        }).GetProperties().Select(property => property.Name).ToHashSet(StringComparer.Ordinal);
 
     private static IEnumerable<string> GetDocumentAreas(string area, CompanyState state)
         => state.Areas.Where(documents => documents.StartsWith(DocumentsPrefix, StringComparison.Ordinal) && (documents == area || GetShown(documents).Any(shown => shown.Area == area && shown.As is null)));

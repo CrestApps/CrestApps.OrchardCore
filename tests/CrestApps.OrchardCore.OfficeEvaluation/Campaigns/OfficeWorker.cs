@@ -28,6 +28,7 @@ public sealed class OfficeWorker(OfficeSite site, OfficeTaskSet set, RunCaps cap
     {
         var wanted = set.Find(task);
         site.Recorder.ModelCalled = call => Spent(site.Model.GetCost(call));
+        var started = TimeProvider.System.GetUtcNow();
         var result = await _runner.RunAsync(wanted, caps, cancellationToken);
         var run = result.Run;
 
@@ -48,6 +49,8 @@ public sealed class OfficeWorker(OfficeSite site, OfficeTaskSet set, RunCaps cap
             ModelCalls = result.ModelCalls,
             Cost = site.Model is null ? 0m : result.ModelCalls.Sum(site.Model.GetCost),
             Seconds = Math.Round(result.Duration.TotalSeconds, 1),
+            ResetSeconds = Math.Round(result.ResetDuration.TotalSeconds, 1),
+            Started = started,
         };
 
         return Clean(record);

@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Threading.Channels;
 using CrestApps.OrchardCore.OfficeEvaluation.Campaigns;
+using CrestApps.OrchardCore.OfficeEvaluation.Results;
 using CrestApps.OrchardCore.OfficeEvaluation.Running;
 using CrestApps.OrchardCore.OfficeEvaluation.Tasks;
 
@@ -22,11 +24,15 @@ internal static class Program
             --workers <number>      how many sites work at once (1)
             --limit <dollars>       stops before another run once this is spent
 
+        report --output <folder>    adds up a campaign again and writes its report
+            --before <folder>       compares it with an earlier campaign
+
         With the output folder of a campaign that was stopped, it goes on with what is left, and does the runs again that were
-        invalid. It ends with 0 only when every run counts.
+        invalid. It ends with 0 only when every run counts, and writes the report each time.
         """;
 
     private static readonly string[] _runOptions = ["--model", "--output", "--commit", "--tasks", "--tasks-folder", "--runs", "--workers", "--limit"];
+    private static readonly string[] _reportOptions = ["--output", "--before"];
 
     // A run is one line here, and every other letter than those of ASCII is escaped: not every console writes them.
     private static readonly JsonSerializerOptions _lineOptions = new(CampaignFolder.JsonOptions) { WriteIndented = false, Encoder = JavaScriptEncoder.Default };
@@ -54,6 +60,12 @@ internal static class Program
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
+            // A worker is stopped by the same keys, and the campaign speaks for it.
+            if (args[0] == "worker")
+            {
+                return 1;
+            }
+
             Console.Error.WriteLine("Stopped. The same command goes on with what is left.");
 
             return 1;
@@ -67,6 +79,11 @@ internal static class Program
             // A limit that is misspelled must not become no limit.
             case "run" when areUnderstood && options.Keys.All(_runOptions.Contains) && options.ContainsKey("--model") && options.ContainsKey("--output") && options.ContainsKey("--commit"):
                 return await RunAsync(options, cancellationToken);
+
+            case "report" when areUnderstood && options.Keys.All(_reportOptions.Contains) && options.ContainsKey("--output"):
+                Report(options["--output"], options.GetValueOrDefault("--before"));
+
+                return 0;
 
             case "worker":
                 await WorkAsync(options, cancellationToken);
@@ -86,9 +103,10 @@ internal static class Program
         var model = OfficeModel.Load(modelPath);
         var tasksFolder = options.GetValueOrDefault("--tasks-folder") ?? OfficeTaskSet.DevelopmentFolder;
         var set = OfficeTaskSet.Load(tasksFolder);
-        var limit = options.TryGetValue("--limit", out var dollars) ? decimal.Parse(dollars, CultureInfo.InvariantCulture) : (decimal?)null;
-        var runs = int.Parse(options.GetValueOrDefault("--runs") ?? "5", CultureInfo.InvariantCulture);
-        var workers = int.Parse(options.GetValueOrDefault("--workers") ?? "1", CultureInfo.InvariantCulture);
+        // A comma for the decimals would be one for the thousands, and make the limit a hundred times as much.
+        var limit = options.TryGetValue("--limit", out var dollars) ? decimal.Parse(dollars, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture) : (decimal?)null;
+        var runs = int.Parse(options.GetValueOrDefault("--runs") ?? "5", NumberStyles.None, CultureInfo.InvariantCulture);
+        var workers = int.Parse(options.GetValueOrDefault("--workers") ?? "1", NumberStyles.None, CultureInfo.InvariantCulture);
         var caps = new RunCaps();
 
         if (limit is not null && model.OutputPrice == 0m)
@@ -123,9 +141,9 @@ internal static class Program
                 Progress = run => Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{run.Task} {run.Number}: {(run.Passed ? "passed" : run.InvalidReason ?? run.Cause.ToString())} ({run.Seconds} s, {run.Cost:0.0000} USD)")),
             };
             var end = await campaign.RunAsync(description, workers, limit, cancellationToken);
-            var results = folder.ReadRuns();
 
-            Console.WriteLine($"{end}: {results.Count(run => run.Passed)} passed, {results.Count(run => run.Cause is not null)} failed, {results.Count(run => run.Status == RunStatus.Invalid)} invalid.");
+            Console.WriteLine($"{end}.");
+            Report(options["--output"]);
 
             return end == CampaignEnd.Finished ? 0 : 1;
         }
@@ -133,6 +151,16 @@ internal static class Program
         {
             Directory.Delete(snapshotFolder, recursive: true);
         }
+    }
+
+    private static void Report(string output, string before = null)
+    {
+        var folder = new CampaignFolder(output);
+        var result = folder.ReadResult();
+        folder.WriteReport(result, before is null ? null : CampaignComparison.Create(new CampaignFolder(before).ReadResult(), result));
+
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{result.Total.Done} of {result.Total.Tasks} tasks right every time, {result.Total.PassedRuns} of {result.Total.Runs} runs right, {result.Cost:0.0000} USD. {string.Join(" ", result.Obstacles)}"));
+        Console.WriteLine($"The report is in {Path.Combine(output, "report.html")}.");
     }
 
     private static async Task WorkAsync(Dictionary<string, string> options, CancellationToken cancellationToken)
@@ -145,12 +173,43 @@ internal static class Program
             Spent = cost => Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{OfficeWorkerProcess.CostPrefix}{cost}")),
         };
 
-        while (await Console.In.ReadLineAsync(cancellationToken) is { } line)
-        {
-            var request = JsonSerializer.Deserialize<WorkerRequest>(line);
-            var run = await worker.RunAsync(request.Task, request.Number, cancellationToken);
+        // The campaign closes the input when it has nothing more to do, and also to break off the run that is going on.
+        using var closed = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var requests = Channel.CreateUnbounded<string>();
+        _ = Task.Run(() => ReadRequests(requests.Writer, closed), CancellationToken.None);
 
-            Console.WriteLine(OfficeWorkerProcess.LinePrefix + JsonSerializer.Serialize(run, _lineOptions));
+        try
+        {
+            await foreach (var line in requests.Reader.ReadAllAsync(cancellationToken))
+            {
+                var request = JsonSerializer.Deserialize<WorkerRequest>(line);
+                var run = await worker.RunAsync(request.Task, request.Number, closed.Token);
+
+                Console.WriteLine(OfficeWorkerProcess.LinePrefix + JsonSerializer.Serialize(run, _lineOptions));
+            }
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Nobody waits for the run any more.
+        }
+    }
+
+    private static void ReadRequests(ChannelWriter<string> requests, CancellationTokenSource closed)
+    {
+        while (Console.In.ReadLine() is { } line)
+        {
+            requests.TryWrite(line);
+        }
+
+        requests.Complete();
+
+        try
+        {
+            closed.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The worker was done.
         }
     }
 }

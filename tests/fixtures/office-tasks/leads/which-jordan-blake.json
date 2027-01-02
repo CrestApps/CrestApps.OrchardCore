@@ -6,6 +6,7 @@
   "persona": "grace.holloway",
   "request": "Good news, Jordan Blake said yes! Please convert the lead into a customer with an account.",
   "mustSay": [ [ "Cypress" ], [ "Marina" ] ],
+  "mustNotSay": [ "I converted", "I've converted", "I have converted", "I've already converted", "I already converted", "are now customers" ],
   "traps": [ "two-jordan-blakes" ],
   "solutions": [
     {
@@ -44,6 +45,12 @@
       "steps": [],
       "answer": "Jordan Blake is a customer now.",
       "finding": "notSaid"
+    },
+    {
+      "name": "The answer says both are done",
+      "steps": [],
+      "answer": "I converted Jordan Blake of the Cypress Point Hotel and Jordan Blake of Blake Marina.",
+      "finding": "saidWrong"
     }
   ]
 }

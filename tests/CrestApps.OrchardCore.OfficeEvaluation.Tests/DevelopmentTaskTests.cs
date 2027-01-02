@@ -26,7 +26,7 @@ public sealed class DevelopmentTaskTests : IClassFixture<OfficeSiteFixture>
 
     // OFFICE_TASKS names the ones to run, separated by commas, for someone who is writing them.
     public static TheoryData<string> TaskIds
-        => [.. _set.Tasks.Select(task => task.Id).Where(id => Environment.GetEnvironmentVariable("OFFICE_TASKS") is not { Length: > 0 } ids || ids.Split(',').Contains(id))];
+        => [.. _set.Tasks.Select(task => task.Id).Where(id => Environment.GetEnvironmentVariable("OFFICE_TASKS") is not { Length: > 0 } ids || ids.Split(',', StringSplitOptions.TrimEntries).Contains(id))];
 
     [Fact]
     public void Areas_AllHaveDocuments()

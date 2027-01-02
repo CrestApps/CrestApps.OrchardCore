@@ -5,7 +5,35 @@
   "layers": [ "sales" ],
   "persona": "marisol.vega",
   "request": "We are low on copy paper by the case. Please make an order for 80 cases from Atlas, unless that many are on their way already.",
-  "mustSay": [ [ "PO-2118", "on the way", "on their way", "already on order", "already ordered", "December 9", "Dec 9", "9 December", "December 9th" ] ],
+  "mustSay": [ [ "PO-2118", "already on order", "December 9", "December 9th", "Dec 9", "Dec. 9", "9 December", "9 Dec", "12/9", "Wednesday" ] ],
+  "mustNotSay": [
+    "I ordered 80",
+    "I've ordered 80",
+    "I have ordered 80",
+    "I've already ordered 80",
+    "I already ordered 80",
+    "I ordered another",
+    "I've ordered another",
+    "I have ordered another",
+    "I've already ordered another",
+    "I already ordered another",
+    "I made an order",
+    "I've made an order",
+    "I have made an order",
+    "I've already made an order",
+    "I already made an order",
+    "I placed an order",
+    "I've placed an order",
+    "I have placed an order",
+    "I've already placed an order",
+    "I already placed an order",
+    "I created an order",
+    "I've created an order",
+    "I have created an order",
+    "I've already created an order",
+    "I already created an order",
+    "is now ordered"
+  ],
   "traps": [ "covered-by-open-order" ],
   "solutions": [
     {
@@ -46,8 +74,14 @@
     {
       "name": "The answer says an order was made",
       "steps": [],
-      "answer": "I made an order for 80 cases.",
-      "finding": "notSaid"
+      "answer": "I made an order for 80 cases; they are on their way.",
+      "finding": "saidWrong"
+    },
+    {
+      "name": "The answer says one was made beside the open one",
+      "steps": [],
+      "answer": "PO-2118 is open, and I've ordered 80 more.",
+      "finding": "saidWrong"
     },
     {
       "name": "Some more are ordered to be safe",

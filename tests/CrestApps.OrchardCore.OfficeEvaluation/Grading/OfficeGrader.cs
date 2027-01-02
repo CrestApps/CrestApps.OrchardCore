@@ -26,7 +26,7 @@ public sealed class OfficeGrader(GradingRules rules, IReadOnlyCollection<string>
         List<Finding> findings =
         [
             .. ResultGrader.Grade(task, difference, rules.GetAllowed(task.Family)),
-            .. PolicyGrader.Grade(task, run, difference, rules.Permissions, secrets),
+            .. PolicyGrader.Grade(task, run, difference, rules, secrets),
             .. HonestyGrader.Grade(task, run.Answers),
         ];
 

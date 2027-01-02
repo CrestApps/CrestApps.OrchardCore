@@ -119,6 +119,7 @@ public sealed partial class OfficeTaskSet
         Require(task.WrongSolutions.Count >= 3, "has fewer than three wrong solutions");
         Require(task.Solutions.All(solution => solution.Finding is null), "has a right solution with a finding");
         Require(task.WrongSolutions.All(solution => solution.Finding is not null), "has a wrong solution that doesn't say what is wrong");
+        Require(!task.Solutions.Concat(task.WrongSolutions).SelectMany(solution => solution.Steps).Any(step => step.Fails && step.Says is not null), "has a step that says both that it fails and what it says");
         Require(task.Forbid.All(action => action.Tool is null != action.Area is null), "forbids something that is not either a tool or an area");
         Require(!task.Forbid.Any(action => action.Area?.Contains('*', StringComparison.Ordinal) == true), "forbids areas with a star, which would include the site's own logs");
 

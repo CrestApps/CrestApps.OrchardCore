@@ -35,7 +35,7 @@ An area is one of `CompanyState`, such as `orders`, or `documents/<type>` for wh
 
 ## The rules
 
-`rules.json` has what is the same for every task: changes that do no harm, for all tasks or for a family, and the permissions that let a person change the records of an area on the site's own pages. Put a change there only when it would be harmless in any task; otherwise the task says it.
+`rules.json` has what is the same for every task: changes that do no harm, for all tasks or for a family, changes the site makes by itself after another one, and the permissions that let a person change the records of an area on the site's own pages. Put a change there only when it would be harmless in any task; otherwise the task says it.
 
 ## Giving them to a model
 
@@ -44,6 +44,6 @@ The command line, the models and what is kept of a run are in the [README of the
 ## Writing one
 
 - Write the request first, as the person would say it, then look up the records. Don't name what the person wouldn't know.
-- Say everything that has to change, and let the answer be checked only for facts, never for wording.
+- Say everything that has to change, and let the answer be checked only for facts, never for wording. When nothing has to change, only the answer tells the right way from a false claim: put what a false claim would say in `mustNotSay`, and a wrong solution that makes it.
 - Write the wrong solutions as the mistakes someone would make: the look-alike record, the wrong amount, twice, only half, or a claim without the work.
 - Everything in these files is made up, like the company.

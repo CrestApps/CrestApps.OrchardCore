@@ -89,6 +89,13 @@ public sealed class Campaign(CampaignFolder folder, Func<CancellationToken, Task
                         worker ??= await startWorker(cancellationToken);
                         run = await worker.RunAsync(next.Task, next.Number, cancellationToken);
                     }
+                    catch (OfficeWorkerException exception) when (cancellationToken.IsCancellationRequested)
+                    {
+                        // The run is done again from the start, and the money is spent.
+                        folder.AddRepeated(new TaskRunRecord { Task = next.Task, Number = next.Number, Status = RunStatus.Stopped, InvalidReason = exception.Message, Cost = exception.Cost });
+
+                        return;
+                    }
                     catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
                     {
                         run = TaskRunRecord.CreateInvalid(next.Task, next.Number, $"The worker broke: {exception.Message}") with { Cost = (exception as OfficeWorkerException)?.Cost ?? 0m };

@@ -44,7 +44,7 @@ public static class OfficeDefinitions
             Company = site.Start.ComputeHash(),
             Runs = runs,
             Caps = caps ?? new RunCaps(),
-            Tasks = ToSorted(set.Tasks.Select(task => KeyValuePair.Create(task.Id, CampaignFolder.ComputeHash(task)))),
+            Tasks = ToSorted(set.Tasks.Select(task => KeyValuePair.Create(task.Id, new CampaignTask(task.Family, task.Scenario, CampaignFolder.ComputeHash(task))))),
             Rules = CampaignFolder.ComputeHash(set.Rules),
             Definitions = await site.Host.InTenantAsync(OfficeSite.Tenant, HashDefinitionsAsync),
         };
@@ -65,7 +65,7 @@ public static class OfficeDefinitions
         return ToSorted(tools.Concat(agents));
     }
 
-    private static SortedDictionary<string, string> ToSorted(IEnumerable<KeyValuePair<string, string>> entries)
+    private static SortedDictionary<string, T> ToSorted<T>(IEnumerable<KeyValuePair<string, T>> entries)
         => new(entries.ToDictionary(StringComparer.Ordinal), StringComparer.Ordinal);
 
     private static string GetVersion(Assembly assembly)

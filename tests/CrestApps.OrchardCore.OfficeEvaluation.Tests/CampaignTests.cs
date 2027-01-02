@@ -55,6 +55,32 @@ public sealed class CampaignTests : IDisposable
     }
 
     [Fact]
+    public async Task RunThatWasStopped_IsDoneAgain_AndItsMoneyIsSpent()
+    {
+        using var stop = new CancellationTokenSource();
+        _run = (_, _, _) =>
+        {
+            stop.Cancel();
+
+            throw new OfficeWorkerException("It was stopped.", 2m);
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => RunAsync(NewDescription(), stop: stop));
+
+        var folder = new CampaignFolder(_path);
+        Assert.Empty(folder.ReadRuns());
+        Assert.Equal((RunStatus.Stopped, 2m), folder.ReadRepeatedRuns().Select(run => (run.Status, run.Cost)).Single());
+
+        _run = (task, number, _) => Task.FromResult(Passed(task, number));
+
+        Assert.Equal(CampaignEnd.ReachedLimit, await RunAsync(NewDescription(), limit: 2m));
+        Assert.Equal(CampaignEnd.Finished, await RunAsync(NewDescription(), limit: 3m));
+
+        // It says nothing against the provider or the site.
+        Assert.Equal((0d, 2m), (folder.ReadResult().InvalidShare, folder.ReadResult().Cost));
+    }
+
+    [Fact]
     public async Task HalfWrittenResult_IsNoResult()
     {
         await RunAsync(NewDescription());
@@ -180,7 +206,7 @@ public sealed class CampaignTests : IDisposable
         => new() { Task = task, Number = number, Status = RunStatus.Graded };
 
     private static CampaignDescription NewDescription(int runs = 1)
-        => new() { Model = "scripted", Commit = "abc", Runs = runs, Tasks = new Dictionary<string, string> { ["b"] = "2", ["a"] = "1" }, Definitions = new Dictionary<string, string> { ["refundOrder"] = "1" } };
+        => new() { Model = "scripted", Commit = "abc", Runs = runs, Tasks = new Dictionary<string, CampaignTask> { ["b"] = new("refunds", "second", "2"), ["a"] = new("refunds", "first", "1") }, Definitions = new Dictionary<string, string> { ["refundOrder"] = "1" } };
 
     private sealed class Worker(CampaignTests test) : IOfficeWorker
     {

@@ -190,7 +190,8 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
 
             await using var worker = OfficeWorkerProcess.Start(_fixture.Site.SnapshotFolder, path, OfficeTaskSet.DevelopmentFolder, new RunCaps());
 
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => worker.RunAsync(_refund.Id, 1, stop.Token));
+            var exception = await Assert.ThrowsAsync<OfficeWorkerException>(() => worker.RunAsync(_refund.Id, 1, stop.Token));
+            Assert.Equal("It was stopped.", exception.Message);
             await Assert.ThrowsAsync<OfficeWorkerException>(() => worker.RunAsync(_refund.Id, 2, TestContext.Current.CancellationToken));
         }
         finally

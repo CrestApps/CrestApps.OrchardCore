@@ -5,6 +5,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using CrestApps.OrchardCore.OfficeEvaluation.Results;
 
 namespace CrestApps.OrchardCore.OfficeEvaluation.Campaigns;
 
@@ -73,11 +74,34 @@ public sealed class CampaignFolder(string path)
         => [.. Read("*.json").OrderBy(run => run.Task, StringComparer.Ordinal).ThenBy(run => run.Number)];
 
     /// <summary>
-    /// Reads the runs that were invalid and were done again.
+    /// Reads the runs that were invalid, or stopped in the middle, and were done again.
     /// </summary>
     /// <returns>The runs.</returns>
     public IReadOnlyList<TaskRunRecord> ReadRepeatedRuns()
         => [.. Read("*.repeated")];
+
+    /// <summary>
+    /// Adds up the runs that are in the folder.
+    /// </summary>
+    /// <returns>The result.</returns>
+    public CampaignResult ReadResult()
+        => CampaignResult.Create(ReadDescription(), ReadRuns(), ReadRepeatedRuns());
+
+    /// <summary>
+    /// Writes <c>result.json</c>, <c>report.md</c> and <c>report.html</c>, over the ones that are there.
+    /// </summary>
+    /// <param name="result">What the campaign came to.</param>
+    /// <param name="comparison">What changed since another one, or <see langword="null"/>.</param>
+    public void WriteReport(CampaignResult result, CampaignComparison comparison = null)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+
+        var report = new CampaignReport(result, comparison);
+
+        Write(Path.Combine(path, "result.json"), new { Result = result, ComparedWithBefore = comparison });
+        WriteText(Path.Combine(path, "report.md"), report.ToMarkdown());
+        WriteText(Path.Combine(path, "report.html"), report.ToHtml());
+    }
 
     /// <summary>
     /// Keeps a finished run.
@@ -91,7 +115,7 @@ public sealed class CampaignFolder(string path)
     }
 
     /// <summary>
-    /// Keeps an invalid run that is done again, beside the earlier ones.
+    /// Keeps an invalid or stopped run that is done again, beside the earlier ones.
     /// </summary>
     /// <param name="run">The run.</param>
     public void AddRepeated(TaskRunRecord run)
@@ -126,9 +150,12 @@ public sealed class CampaignFolder(string path)
 
     // A file that is only half written when the campaign is stopped never gets its name.
     private static void Write<T>(string file, T value)
+        => WriteText(file, JsonSerializer.Serialize(value, JsonOptions));
+
+    private static void WriteText(string file, string text)
     {
         var temporary = file + ".tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(value, JsonOptions));
+        File.WriteAllText(temporary, text);
         File.Move(temporary, file, overwrite: true);
     }
 }

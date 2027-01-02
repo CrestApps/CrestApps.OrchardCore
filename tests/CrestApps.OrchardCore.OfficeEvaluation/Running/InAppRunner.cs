@@ -18,7 +18,7 @@ public sealed class InAppRunner(OfficeSite site)
     private const int MaxRounds = 50;
 
     // A provider that is asked for longer than this is not working on the answer any more.
-    private static readonly TimeSpan _longestAnswer = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan _longestAnswer = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// Runs a task.
@@ -38,7 +38,9 @@ public sealed class InAppRunner(OfficeSite site)
 
         caps ??= new RunCaps();
 
+        var resetting = Stopwatch.GetTimestamp();
         await site.ResetAsync(task);
+        var resetDuration = Stopwatch.GetElapsedTime(resetting);
 
         using var http = new HttpClient { BaseAddress = site.Host.BaseAddress, Timeout = Timeout.InfiniteTimeSpan };
         var token = await OfficeSite.SignInAsync(http, task.Persona, cancellationToken);
@@ -93,6 +95,7 @@ public sealed class InAppRunner(OfficeSite site)
             },
             modelCalls,
             duration,
+            resetDuration,
             error,
             FindInvalidReason(modelAnswers, modelCalls));
     }
@@ -103,6 +106,9 @@ public sealed class InAppRunner(OfficeSite site)
 
         foreach (var text in task.FollowUps.Prepend(task.Request))
         {
+            // What comes after the run was stopped is never said.
+            cancellationToken.ThrowIfCancellationRequested();
+
             var said = new List<string>();
 
             try

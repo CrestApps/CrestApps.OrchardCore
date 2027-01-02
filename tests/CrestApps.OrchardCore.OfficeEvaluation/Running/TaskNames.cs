@@ -30,8 +30,7 @@ public static class TaskNames
         var types = AppDomain.CurrentDomain.GetAssemblies()
             .Where(assembly => !assembly.IsDynamic)
             .SelectMany(assembly => assembly.GetExportedTypes())
-            .Select(type => type.Name)
-            .ToHashSet(StringComparer.Ordinal);
+            .ToLookup(type => type.Name, StringComparer.Ordinal);
         var (contentTypes, backgroundTasks, agents) = await site.Host.InTenantAsync(OfficeSite.Tenant, async services =>
         {
             var definitions = await services.GetRequiredService<IContentDefinitionManager>().ListTypeDefinitionsAsync();
@@ -42,7 +41,7 @@ public static class TaskNames
         });
         var unknown = new List<string>();
 
-        foreach (var area in set.Rules.Allowed.Values.SelectMany(changes => changes).Select(change => change.Area).Concat(set.Rules.Permissions.Keys))
+        foreach (var area in set.Rules.Allowed.Values.SelectMany(changes => changes).Select(change => change.Area).Concat(set.Rules.Permissions.Keys).Concat(set.Rules.ByItself.Select(change => change.Area)))
         {
             CheckArea(area, "The rules");
         }
@@ -65,9 +64,9 @@ public static class TaskNames
                 }
             }
 
-            foreach (var action in task.Forbid.Where(action => action.Area is not null && action.Where is not null && StateCoverage.HasDocuments(action.Area, site.Start)))
+            foreach (var action in task.Forbid.Where(action => action.Area is not null && action.Where is not null && IsArea(action.Area)))
             {
-                var names = StateCoverage.GetDocumentNames(action.Area, site.Start);
+                var names = GetNames(action.Area);
                 unknown.AddRange(action.Where.Select(condition => condition.Key).Where(name => !names.Contains(name)).Select(name => $"{place} forbids something by '{name}', which the documents of '{action.Area}' don't have, so it would not be found when it is put back."));
             }
 
@@ -75,6 +74,13 @@ public static class TaskNames
         }
 
         return unknown;
+
+        // Without a document that shows its names, they are those of its type. A record of the company's state has one.
+        IReadOnlySet<string> GetNames(string area)
+            => StateCoverage.IsSent(area) ? StateCoverage.GetSentNames(area)
+                : area.StartsWith(StateCoverage.DocumentsPrefix, StringComparison.Ordinal) && !StateCoverage.HasDocuments(area, site.Start)
+                    ? types[area.Substring(StateCoverage.DocumentsPrefix.Length)].SelectMany(type => type.GetProperties()).Select(property => property.Name).ToHashSet(StringComparer.Ordinal)
+                    : StateCoverage.GetDocumentNames(area, site.Start);
 
         void CheckArea(string area, string place)
         {

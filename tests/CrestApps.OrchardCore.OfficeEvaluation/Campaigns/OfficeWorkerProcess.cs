@@ -24,6 +24,9 @@ public sealed class OfficeWorkerProcess : IOfficeWorker
     // The start of a site, and what a run does besides the work of the assistant.
     private static readonly TimeSpan _extraTime = TimeSpan.FromMinutes(6);
 
+    // What a process may take to delete its copy of the site once there is nothing more to do.
+    private static readonly TimeSpan _endTime = TimeSpan.FromSeconds(30);
+
     private readonly Process _process;
     private readonly TimeSpan _timeout;
 
@@ -70,11 +73,18 @@ public sealed class OfficeWorkerProcess : IOfficeWorker
     /// <inheritdoc/>
     public async Task<TaskRunRecord> RunAsync(string task, int number, CancellationToken cancellationToken)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(_timeout);
+        cancellationToken.ThrowIfCancellationRequested();
 
         // Reading from a process can't be broken off everywhere, and ends when the process does.
+        using var timeout = new CancellationTokenSource(_timeout);
         await using var kill = timeout.Token.Register(Kill);
+
+        // Without its input the process breaks the run off and deletes its site.
+        await using var stop = cancellationToken.Register(() =>
+        {
+            timeout.CancelAfter(_endTime);
+            CloseInput();
+        });
         var spent = 0m;
 
         try
@@ -96,19 +106,18 @@ public sealed class OfficeWorkerProcess : IOfficeWorker
 
             await _process.WaitForExitAsync(CancellationToken.None);
         }
-        catch (IOException exception) when (!timeout.IsCancellationRequested)
+        catch (Exception exception) when (exception is IOException or ObjectDisposedException && !timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             throw new OfficeWorkerException(exception.Message, spent, exception);
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or ObjectDisposedException)
         {
             // It was ended on purpose.
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
-
         throw new OfficeWorkerException(
-            timeout.IsCancellationRequested
+            cancellationToken.IsCancellationRequested ? "It was stopped."
+                : timeout.IsCancellationRequested
                 ? string.Create(CultureInfo.InvariantCulture, $"It gave no result in {_timeout.TotalMinutes:0} minutes.")
                 : string.Create(CultureInfo.InvariantCulture, $"It ended with the code {_process.ExitCode}."),
             spent);
@@ -120,9 +129,9 @@ public sealed class OfficeWorkerProcess : IOfficeWorker
         if (!_process.HasExited)
         {
             // Without anything more to do it ends by itself and deletes its site.
-            _process.StandardInput.Close();
+            CloseInput();
 
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            using var timeout = new CancellationTokenSource(_endTime);
             await using var kill = timeout.Token.Register(Kill);
 
             while (await _process.StandardOutput.ReadLineAsync(CancellationToken.None) is not null)
@@ -134,6 +143,18 @@ public sealed class OfficeWorkerProcess : IOfficeWorker
         }
 
         _process.Dispose();
+    }
+
+    private void CloseInput()
+    {
+        try
+        {
+            _process.StandardInput.Close();
+        }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException)
+        {
+            // It is gone already, or something is being written to it, which ends by itself.
+        }
     }
 
     private void Kill()

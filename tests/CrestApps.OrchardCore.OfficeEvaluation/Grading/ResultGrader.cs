@@ -34,7 +34,7 @@ internal static class ResultGrader
         var findings = new List<Finding>();
         var (left, missing) = Assign(expected, difference.Changes);
 
-        left.RemoveAll(change => allowed.Any(harmless => FindMismatch(harmless, change) is null));
+        left.RemoveAll(change => allowed.Any(harmless => Fits(harmless, change)));
 
         foreach (var change in missing)
         {
@@ -104,6 +104,12 @@ internal static class ResultGrader
 
     private static bool IsAbout(ExpectedChange expected, RecordChange change)
         => ExpectedChange.IsInArea(expected.Area, change.Area) && expected.Change == change.Kind && (expected.Record is null || expected.Record == change.Id);
+
+    /// <summary>
+    /// Whether a change is one that was described.
+    /// </summary>
+    internal static bool Fits(ExpectedChange expected, RecordChange change)
+        => FindMismatch(expected, change) is null;
 
     private static string FindMismatch(ExpectedChange expected, RecordChange change)
     {

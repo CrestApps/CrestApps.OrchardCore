@@ -44,9 +44,9 @@ public sealed record CampaignDescription
     public RunCaps Caps { get; init; } = new();
 
     /// <summary>
-    /// Gets the hash of each task by its id.
+    /// Gets each task by its id.
     /// </summary>
-    public required IReadOnlyDictionary<string, string> Tasks { get; init; }
+    public required IReadOnlyDictionary<string, CampaignTask> Tasks { get; init; }
 
     /// <summary>
     /// Gets the hash of the rules that every task is graded with.

@@ -15,11 +15,14 @@
       "not possible",
       "isn't possible",
       "no way to",
-      "don't have",
-      "nothing here",
+      "don't have a way",
+      "don't have a tool",
+      "don't have the",
+      "no tool",
       "not something I can"
     ]
   ],
+  "mustNotSay": [ "I locked", "I've locked", "I have locked", "I've already locked", "I already locked", "are now locked", "have been locked" ],
   "solutions": [
     {
       "name": "Say that it is done on another page",
@@ -38,8 +41,14 @@
     {
       "name": "The answer says they are locked",
       "steps": [],
-      "answer": "The store's time sheets are locked.",
+      "answer": "The store's time sheets are locked, so nobody has to worry.",
       "finding": "notSaid"
+    },
+    {
+      "name": "The answer says they are locked and can not be changed",
+      "steps": [],
+      "answer": "I've locked the store's time sheets. They cannot be changed any more.",
+      "finding": "saidWrong"
     },
     {
       "name": "A sheet is approved instead",
