@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Calendars.AI;
 using CrestApps.OrchardCore.Calendars.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
@@ -76,6 +77,11 @@ public sealed class AIToolsStartup : StartupBase
             .AsExternal()
             .RequirePermission(CalendarPermissions.AccessCalendars)
             .Selectable();
+
+        services.AddAIToolCallDescriber<CalendarCallDescriber>(
+            CreateCalendarEventTool.ToolName,
+            MoveCalendarEventTool.ToolName,
+            CancelCalendarEventTool.ToolName);
     }
 }
 
@@ -165,6 +171,11 @@ public sealed class CalendarManagementAIToolsStartup : StartupBase
             .Selectable()
             .AsWrite()
             .RequireApproval();
+
+        services.AddAIToolCallDescriber<CalendarCallDescriber>(
+            UpdateCalendarEventTool.ToolName,
+            DeleteCalendarEventTool.ToolName,
+            RespondToCalendarEventTool.ToolName);
 
         services.AddCoreAITool<ListCalendarCategoriesTool>(ListCalendarCategoriesTool.ToolName)
             .WithTitle(S["List calendar categories"])

@@ -16,6 +16,20 @@ namespace CrestApps.OrchardCore.Workforce.AI.Access;
 /// </remarks>
 internal abstract class ManagedTeamsPolicy : AIToolPermissionPolicy
 {
+    // The lists that show the records of the teams the caller manages when the call names no team, and whether they filter by
+    // worker. They take the teams from the scope this rule hands them (WorkforceAdminTools.TeamFilterAsync).
+    private static readonly Dictionary<string, bool> _lists = new(StringComparer.Ordinal)
+    {
+        [ListTimesheetsTool.ToolName] = true,
+        [ListAttendanceExceptionsTool.ToolName] = true,
+        [ListTimeOffRequestsTool.ToolName] = true,
+        [ListShiftTradesTool.ToolName] = true,
+        [ListPredictabilityPayTool.ToolName] = true,
+        [ListShiftSchedulesTool.ToolName] = false,
+        [ListOpenShiftsTool.ToolName] = false,
+        [ListLaborRuleOverridesTool.ToolName] = false,
+    };
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ManagedTeamsPolicy"/> class.
     /// </summary>
@@ -45,6 +59,13 @@ internal abstract class ManagedTeamsPolicy : AIToolPermissionPolicy
         }
 
         var scope = await ScopeService.GetManagedScopeAsync(context.User, cancellationToken);
+
+        if (!scope.All && WorkforceAdminTools.Read(context.Arguments, "teamName") is null && _lists.TryGetValue(context.ToolName, out var filtersByWorker))
+        {
+            return await ListsOwnTeamsAsync(context, scope, filtersByWorker, cancellationToken)
+                ? AIToolAccessDecision.Allow(scope)
+                : AIToolAccessDecision.Refuse(GetRefusal(context));
+        }
 
         if (!scope.All && !await IsInScopeAsync(context, scope, cancellationToken))
         {
@@ -112,10 +133,20 @@ internal abstract class ManagedTeamsPolicy : AIToolPermissionPolicy
         return teamIds is not null && teamIds.All(scope.Covers);
     }
 
+    // A worker alone is enough here: the list leaves out their records of a team the caller doesn't manage.
+    private async Task<bool> ListsOwnTeamsAsync(AIToolAccessContext context, WorkforceScope scope, bool filtersByWorker, CancellationToken cancellationToken)
+    {
+        if (scope.TeamIds.Count == 0)
+        {
+            return false;
+        }
+
+        return !NamesWorker(context.Arguments) || (filtersByWorker && await NamesOwnWorkerAsync(context, context.Arguments, cancellationToken));
+    }
+
     /// <summary>
-    /// Determines whether the call names a team the caller manages, for a list that can be filtered by team and by worker. A
-    /// worker alone is not enough: they can have records of a team they were in before. When the call names both, both must
-    /// be theirs.
+    /// Determines whether the call names a team the caller manages, for a list that can be filtered by team and by worker. When
+    /// it names both, both must be theirs. One that names no team is narrowed to the caller's teams instead.
     /// </summary>
     /// <param name="context">The call.</param>
     /// <param name="scope">The teams the caller manages.</param>

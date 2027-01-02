@@ -327,7 +327,7 @@ internal abstract class InventoryAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
         => ReadJson(arguments, name) is { } element ? ToText(element) : null;
 
     /// <summary>

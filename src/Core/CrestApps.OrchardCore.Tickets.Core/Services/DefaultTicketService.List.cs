@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -104,7 +105,17 @@ public sealed partial class DefaultTicketService
             // A value no ticket ever has, so an empty list matches nothing in an IN clause.
             string[] people = [.. query.Requesters, "\u0000"];
             string[] accounts = [.. query.Requesters.Select(AccountIdOf).Where(accountId => accountId is not null), "\u0000"];
-            tickets = tickets.Where(index => index.Requester.IsIn(people) || index.AccountId.IsIn(accounts));
+            Expression<Func<TicketIndex, bool>> asked = index => index.Requester.IsIn(people) || index.AccountId.IsIn(accounts);
+            Expression<Func<TicketIndex, bool>> named = null;
+
+            foreach (var word in SearchWords.SplitAsTyped(query.RequesterName))
+            {
+                Expression<Func<TicketIndex, bool>> hasWord = index => index.RequesterName.Contains(word);
+
+                named = IndexPredicates.AndAlso(named, hasWord);
+            }
+
+            tickets = tickets.Where(named is null ? asked : IndexPredicates.OrElse(asked, named));
         }
 
         if (!string.IsNullOrEmpty(filter.AccountId))

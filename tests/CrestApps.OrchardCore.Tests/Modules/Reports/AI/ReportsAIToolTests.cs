@@ -154,6 +154,26 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ListReports_FindsReportsByTheirWords_AndTheClosestOnesWhenNoneHasThemAll()
+    {
+        // Arrange
+        await _harness.Designs.CreateAsync(ReportToolHarness.Report("r2", "Overdue invoices by region"), TestContext.Current.CancellationToken);
+        var services = _harness.Build();
+
+        // Act
+        var all = AgentToolTestContext.ReadJson(await InvokeAsync(ListReportsTool.TheName, services, new() { ["query"] = "region invoices" }));
+        var closest = AgentToolTestContext.ReadJson(await InvokeAsync(ListReportsTool.TheName, services, new() { ["query"] = "region invoices today" }));
+        var none = AgentToolTestContext.ReadJson(await InvokeAsync(ListReportsTool.TheName, services, new() { ["query"] = "zebra" }));
+
+        // Assert
+        Assert.Equal("r2", Assert.Single(all.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
+        Assert.False(all.TryGetProperty("message", out _));
+        Assert.Equal("r2", Assert.Single(closest.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
+        Assert.Contains("most of them", closest.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Equal(0, none.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
     public async Task GetReport_DescribesABuiltInReportsPeriodAndExportFormats()
     {
         // Arrange

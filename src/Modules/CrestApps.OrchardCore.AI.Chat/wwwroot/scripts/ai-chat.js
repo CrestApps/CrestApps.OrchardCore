@@ -400,6 +400,7 @@
 				name: call.name || "",
 				displayText: call.displayText || "",
 				arguments: call.arguments || "",
+				approvalSummary: call.approvalSummary || "",
 				result: call.result || "",
 				status: normalizeToolCallStatus(call.status),
 				interruptId: call.interruptId || call.approvalRequestId || null,
@@ -504,8 +505,8 @@
 					icon = "fa-solid fa-hand";
 					state = defaultConfig.aguiWaitingLabel;
 				}
-				let details = "";
-				if (call.detailsOmitted) details = "<div class=\"ai-chat-agui-tool-section\" role=\"status\">" + escapeHtmlText(call.detailsFailed ? defaultConfig.aguiDetailsFailedLabel : defaultConfig.aguiLoadingDetailsLabel) + "</div>";
+				let details = call.approvalSummary ? "<div class=\"ai-chat-agui-tool-section ai-chat-agui-tool-approval-summary\">" + escapeHtmlText(call.approvalSummary) + "</div>" : "";
+				if (call.detailsOmitted) details += "<div class=\"ai-chat-agui-tool-section\" role=\"status\">" + escapeHtmlText(call.detailsFailed ? defaultConfig.aguiDetailsFailedLabel : defaultConfig.aguiLoadingDetailsLabel) + "</div>";
 				else if (call.arguments && call.arguments !== "{}") {
 					const inputLimit = status === "awaitingApproval" ? 1e400 : 2e3;
 					const fields = formatToolFields(call.arguments, inputLimit);
@@ -2403,6 +2404,7 @@
 									name: evt.toolCallName,
 									displayText: "",
 									arguments: "",
+									approvalSummary: "",
 									result: "",
 									status: "requested",
 									interruptId: null,
@@ -2447,6 +2449,7 @@
 											call.status = "awaitingApproval";
 											call.interruptId = interrupt.id;
 											const metadata = interrupt.metadata || {};
+											call.approvalSummary = metadata.approvalSummary || "";
 											if (metadata.agentName) {
 												const agentCall = run.toolCalls[metadata.agentToolCallId];
 												call.agentName = metadata.agentName;

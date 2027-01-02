@@ -631,6 +631,8 @@
 | `payrollPayRunChanges` | Payroll | Read | Policy `ViewPayRunPolicy`, and the person's password again |
 | `postIntradayOffer` | Workforce.ContactCenter | Write | Permission `ManageWorkforceForecasts` |
 | `postOpenShift` | Workforce | Write | Policy `TeamShiftExchangePolicy` |
+| `prepareInvoiceBatch` | Invoicing | Read | Permission `ManageInvoices` |
+| `prepareTicketReplies` | Tickets | Read | Policy `TicketRepliesPolicy` |
 | `prepareTimesheets` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
 | `pressKeys` | Omnichannel.Voice.Core | Write | Anyone |
 | `previewActivityBatch` | Omnichannel.Managements | Read | Permission `ManageActivityBatches` |
@@ -834,6 +836,7 @@
 | `sendSmsMessage` | AI.Agent | External | Anyone |
 | `sendTestEmail` | AI.Agent | External | Permission `ManageEmailSettings` |
 | `sendTestSms` | AI.Agent | External | Permission `ManageSmsSettings` |
+| `sendTicketReplies` | Tickets | External | Policy `TicketRepliesPolicy` |
 | `sendTransactionNotice` | Transactions | External | Permission `ManageTransactions` |
 | `sendWebhookDelivery` | Webhooks | External | Permission `ManageCommerceWebhooks` |
 | `setAIDeploymentPricing` | AI.Agent | Write | Permission `ManageAIDeployments` |

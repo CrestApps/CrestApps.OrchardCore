@@ -68,7 +68,7 @@ internal sealed class TeamTimeOffPolicy : ManagedTeamsPolicy
     {
         return context.ToolName switch
         {
-            ListTimeOffRequestsTool.ToolName => "The current user sees the time-off requests of the teams they manage. Name one of those teams (teamName). One worker in it (workerId or workerName) narrows the list.",
+            ListTimeOffRequestsTool.ToolName => "The current user sees the time-off requests of the teams they manage. Leave teamName out for all of those teams, or name one of them, and name only workers of those teams (workerId, or a workerName only one person has).",
             DecideTimeOffRequestTool.ToolName => "Nothing was decided: the current user does not manage the team of every time-off request with these IDs. Use listTimeOffRequests with a team they manage to find the right ones.",
             _ => "The current user manages no such worker. Name one worker of a team they manage by workerId, or by a workerName only one person has.",
         };

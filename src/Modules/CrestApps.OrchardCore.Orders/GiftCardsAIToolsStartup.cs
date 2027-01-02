@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Orders.AI;
 using CrestApps.OrchardCore.Orders.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,6 +72,8 @@ public sealed class GiftCardsAIToolsStartup : StartupBase
             .AsExternal()
             .RequirePermission(OrderPermissions.ManageGiftCards)
             .Selectable();
+
+        services.AddAIToolCallDescriber<GiftCardCallDescriber>(IssueGiftCardTool.TheName, AdjustGiftCardBalanceTool.TheName, EmailGiftCardTool.TheName);
 
         services.AddCoreAITool<EmailGiftCardTool>(EmailGiftCardTool.TheName)
             .WithTitle(S["Email gift card"])

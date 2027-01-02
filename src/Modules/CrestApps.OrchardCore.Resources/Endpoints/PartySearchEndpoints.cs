@@ -42,18 +42,8 @@ internal static class PartySearchEndpoints
         IStringLocalizerFactory localizerFactory,
         CancellationToken cancellationToken)
     {
-        var searchable = new List<PartyKindDescriptor>();
-
-        foreach (var kind in SplitKinds(kinds, directory))
-        {
-            if (directory.GetSource(kind) is not null
-                && options.Value.Kinds.TryGetValue(kind, out var descriptor)
-                && descriptor.SearchPermission is not null
-                && await authorizationService.AuthorizeAsync(httpContext.User, descriptor.SearchPermission))
-            {
-                searchable.Add(descriptor);
-            }
-        }
+        var provided = SplitKinds(kinds, directory).Where(kind => directory.GetSource(kind) is not null);
+        var searchable = (await authorizationService.GetSearchableKindsAsync(options.Value, httpContext.User, provided)).ConvertAll(kind => options.Value.Kinds[kind]);
 
         if (searchable.Count == 0)
         {

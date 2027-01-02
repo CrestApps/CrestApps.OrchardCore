@@ -18,10 +18,11 @@ namespace CrestApps.OrchardCore.Tests.Invoicing;
 public sealed class InvoicingAIToolsTests
 {
     [Theory]
-    [InlineData("Ltd. fabrikam", 1)]
-    [InlineData("PO-77 Fabrikam", 1)]
-    [InlineData("Fabrikam Contoso", 0)]
-    public async Task FindInvoices_FindsWordsOfTheNameAndTheReference_InAnyOrder(string search, int count)
+    [InlineData("Ltd. fabrikam", 1, false)]
+    [InlineData("PO-77 Fabrikam", 1, false)]
+    [InlineData("Fabrikam Contoso", 1, true)]
+    [InlineData("Contoso", 0, false)]
+    public async Task FindInvoices_FindsWordsOfTheNameAndTheReference_InAnyOrder_AndSaysWhenOnlySomeMatched(string search, int count, bool isClosest)
     {
         // Arrange
         await using var harness = await InvoicingTestHarness.CreateAsync();
@@ -32,6 +33,7 @@ public sealed class InvoicingAIToolsTests
 
         // Assert
         Assert.Equal(count, found.RootElement.GetProperty("count").GetInt32());
+        Assert.Equal(isClosest, found.RootElement.TryGetProperty("note", out var note) && note.GetString() is not null);
     }
 
     [Fact]

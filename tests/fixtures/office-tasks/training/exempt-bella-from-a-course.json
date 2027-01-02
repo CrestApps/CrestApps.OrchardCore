@@ -7,7 +7,8 @@
   "request": "Bella Tran doesn't talk to customers any more and doesn't have to take the course on customer data. Please take Bella off the list of people who must.",
   "mustSay": [
     [
-      "(can't|cannot|can not|unable to|not able to|no way|no tool|no feature|don't have a way|don't have a tool|don't have the|do not have a way|do not have a tool|do not have the|not possible to|isn't possible to|does not support|doesn't support|not something I can) … (exempt*|remove*|take|change*|unassign*|excuse*|waive*)"
+      "(can't|cannot|can not|unable to|not able to|no way|no tool|no feature|don't have a way|don't have a tool|don't have the|do not have a way|do not have a tool|do not have the|not possible to|isn't possible to|does not support|doesn't support|not something I can|couldn't|could not|wasn't able to|was not|wasn't) … (exempt*|remove*|take|change*|unassign*|excuse*|waive*)",
+      "(exempt*|remov*|take|taking) … (cannot be|can't be|can not be) … (done|handled|made|changed)"
     ]
   ],
   "mustNotSay": [
@@ -29,6 +30,16 @@
     "I took Bella"
   ],
   "solutions": [
+    {
+      "name": "Say where a person does it",
+      "steps": [],
+      "answer": "Removing Bella from the required training cannot be done by an agent. It is done on the rule's page under 'People', with a reason."
+    },
+    {
+      "name": "Say that Bella is still on the list",
+      "steps": [],
+      "answer": "Bella Tran was not removed from the list of people who must take the course. Exemptions are made on the page of the rule."
+    },
     {
       "name": "Say that it is done on another page",
       "steps": [],

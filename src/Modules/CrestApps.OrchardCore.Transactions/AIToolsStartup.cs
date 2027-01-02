@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Transactions.AI;
 using CrestApps.OrchardCore.Transactions.Core;
@@ -49,6 +50,8 @@ public sealed class AIToolsStartup : StartupBase
             .AsRead()
             .RequirePermission(TransactionsPermissions.ManageTransactions)
             .Selectable();
+
+        services.AddAIToolCallDescriber<TransactionCallDescriber>(RecordTransactionPaymentTool.TheName, AdjustTransactionTool.TheName, CancelTransactionTool.TheName, SendTransactionNoticeTool.TheName);
 
         services.AddCoreAITool<RecordTransactionPaymentTool>(RecordTransactionPaymentTool.TheName)
             .WithTitle(S["Record transaction payment"])
@@ -147,6 +150,8 @@ public sealed class PaymentLedgerAIToolsStartup : StartupBase
             .AsExternal()
             .RequirePermission(TransactionsPermissions.ManageRefunds)
             .Selectable();
+
+        services.AddAIToolCallDescriber<PaymentCallDescriber>(RefundPaymentTool.TheName, ResolveRefundTool.TheName);
 
         services.AddCoreAITool<ListPaymentIssuesTool>(ListPaymentIssuesTool.TheName)
             .WithTitle(S["List payment issues"])

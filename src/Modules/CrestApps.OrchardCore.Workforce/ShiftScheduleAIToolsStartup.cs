@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Workforce.AI;
 using CrestApps.OrchardCore.Workforce.AI.Access;
@@ -104,6 +105,10 @@ public sealed class ShiftScheduleAIToolsStartup : StartupBase
             .RequirePolicy<TeamSchedulesPolicy>()
             .Selectable()
             .AsDestructive();
+        services.AddAIToolCallDescriber<ScheduleCallDescriber>(
+            PublishShiftScheduleTool.ToolName,
+            ChangePublishedShiftTool.ToolName,
+            DeleteShiftScheduleTool.ToolName);
     }
 }
 
@@ -153,6 +158,8 @@ public sealed class LaborRulesAIToolsStartup : StartupBase
             .RequirePolicy<TeamLaborRulesPolicy>()
             .Selectable()
             .AsExternal();
+
+        services.AddAIToolCallDescriber<ScheduleCallDescriber>(DecidePredictabilityPayTool.ToolName);
 
         services.AddAIRecordKind<LaborRuleSet>("laborRuleSet", kind => kind
             .WithTitle(S["Labor rule set"])

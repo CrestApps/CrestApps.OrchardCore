@@ -1,14 +1,18 @@
 using System.Text.Json;
 using CrestApps.Core;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.ServiceLevels.Services;
+using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.AI;
+using CrestApps.OrchardCore.Tickets.AI.Access;
+using CrestApps.OrchardCore.Tickets.AI.Batches;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
@@ -18,8 +22,11 @@ using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Tickets.AI;
@@ -31,6 +38,71 @@ namespace CrestApps.OrchardCore.Tests.Tickets.AI;
 public sealed class TicketToolsTests
 {
     private static readonly DateTime _now = CalendarTestHarness.Now;
+
+    [Fact]
+    public async Task TheApprovalCard_NamesTheTicketAndWhoReadsTheReply()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var broken = await OpenAsync(kit, "Broken printer", "lee@example.com");
+        var same = await OpenAsync(kit, "Printer again", "lee@example.com");
+        var (number, other) = ((await PartAsync(kit, broken)).Number, (await PartAsync(kit, same)).Number);
+        var reply = new ToolCallSentence<TicketCallDescriber>(AddTicketReplyTool.TheName);
+
+        // Act
+        var answered = await CallAsync(kit, reply, new { ticket = broken, text = "Try again" });
+        var noted = await CallAsync(kit, reply, new { ticket = number, text = "Old model", @internal = true });
+        var merged = await CallAsync(kit, new ToolCallSentence<TicketCallDescriber>(MergeTicketsTool.TheName), new { ticket = same, intoTicket = broken });
+        var decided = await CallAsync(kit, new ToolCallSentence<TicketCallDescriber>(DecideTicketApprovalTool.TheName), new { ticket = broken, approve = true });
+        var unknown = await CallAsync(kit, reply, new { ticket = "T-none", text = "Try again" });
+
+        // Assert
+        Assert.Equal($"Send Lee a public reply on ticket {number} 'Broken printer'. It can't be taken back.", answered);
+        Assert.Equal($"Add an internal note to ticket {number} 'Broken printer'. Only staff can read it.", noted);
+        Assert.Equal($"Merge ticket {other} 'Printer again' into ticket {number} 'Broken printer'. Ticket {other} is closed for good.", merged);
+        Assert.Equal($"This will be refused: ticket {number} waits for no approval.", decided);
+        Assert.Equal("This will be refused: no ticket has the id or number 'T-none'.", unknown);
+    }
+
+    [Fact]
+    public async Task AListOfReplies_IsSentOnce_WithoutTheTicketSomebodyWroteOnSince()
+    {
+        // Arrange
+        await using var kit = await CreateAsync(configureServices: services => services
+            .AddDistributedMemoryCache()
+            .AddSingleton<IDistributedLock>(new LocalLock(NullLogger<LocalLock>.Instance)));
+        var first = await OpenAsync(kit, "Broken printer", "lee@example.com");
+        var second = await OpenAsync(kit, "Slow laptop", "lee@example.com");
+        var third = await OpenAsync(kit, "Lost badge", "lee@example.com");
+        var (firstNumber, secondNumber) = ((await PartAsync(kit, first)).Number, (await PartAsync(kit, second)).Number);
+
+        // Act
+        var prepared = JsonElement.Parse(await CallAsync(kit, new PrepareTicketRepliesTool(), new
+        {
+            replies = new object[]
+            {
+                new { ticket = first, body = "A new one is on its way.", setStatusId = TicketKit.Solved.ItemId },
+                new { ticket = secondNumber, body = "Please restart it." },
+                new { ticket = second, body = "And once more." },
+                new { ticket = third, body = "Not theirs." },
+            },
+        }, first, second, secondNumber));
+        var token = prepared.GetProperty("previewToken").GetString();
+        var card = await CallAsync(kit, new ToolCallSentence<TicketCallDescriber>(SendTicketRepliesTool.TheName), new { previewToken = token });
+        await CallAsync(kit, new AddTicketReplyTool(), new { ticket = second, body = "I already called them." });
+        var sent = JsonElement.Parse(await CallAsync(kit, new SendTicketRepliesTool(), new { previewToken = token }, first, second));
+        var again = await CallAsync(kit, new SendTicketRepliesTool(), new { previewToken = token }, first, second);
+
+        // Assert
+        Assert.Equal([secondNumber, firstNumber], prepared.GetProperty("replies").EnumerateArray().Select(reply => reply.GetProperty("ticket").GetString()).OrderByDescending(number => number == secondNumber));
+        Assert.Equal([second, third], prepared.GetProperty("leftOut").EnumerateArray().Select(left => left.GetProperty("ticket").GetString()));
+        Assert.Equal($"Send public replies on 2 tickets. They can't be taken back. • {firstNumber} 'Broken printer', to Lee: A new one is on its way. • {secondNumber} 'Slow laptop', to Lee: Please restart it.", card);
+        Assert.Equal((2, 1), (sent.GetProperty("asked").GetInt32(), sent.GetProperty("sent").GetInt32()));
+        Assert.Equal((secondNumber, "somebody wrote on it or changed it since the list was shown"), (Assert.Single(sent.GetProperty("leftOut").EnumerateArray()).GetProperty("ticket").GetString(), sent.GetProperty("leftOut")[0].GetProperty("why").GetString()));
+        Assert.Equal(TicketStatusCategory.Solved, (await PartAsync(kit, first)).StatusCategory);
+        Assert.StartsWith("Nothing was sent: the previewToken is not one prepareTicketReplies issued to you", again, StringComparison.Ordinal);
+        Assert.Equal(1, (await kit.EntriesAsync(first)).Count(entry => entry.Kind == TicketsConstants.EntryKinds.Reply && entry.Body.Contains("A new one", StringComparison.Ordinal)));
+    }
 
     [Fact]
     public async Task ASearchByDueTime_ListsTheTicketsThatMissATargetThen_SoonestFirst()
@@ -122,7 +194,8 @@ public sealed class TicketToolsTests
 
         // Act & Assert
         Assert.Equal(["Chair wheels do not roll"], Subjects(await JsonAsync(kit, new SearchTicketsTool(), new { query = "wheels  chair" })));
-        Assert.Empty(Subjects(await JsonAsync(kit, new SearchTicketsTool(), new { query = "chair printer" })));
+        Assert.Equal(2, Subjects(await JsonAsync(kit, new SearchTicketsTool(), new { query = "chair printer" })).Length);
+        Assert.Empty(Subjects(await JsonAsync(kit, new SearchTicketsTool(), new { query = "desk printer" })));
         Assert.Equal(["Chair wheels do not roll"], Subjects(await JsonAsync(kit, new SearchTicketsTool(), new { requester = "lee@example.com" })));
         Assert.Empty(Subjects(await JsonAsync(kit, new SearchTicketsTool(), new { requester = "ana@example.com" })));
     }
@@ -381,6 +454,24 @@ public sealed class TicketToolsTests
             var values = JsonSerializer.SerializeToElement(arguments).EnumerateObject().ToDictionary(value => value.Name, value => (object)value.Value);
 
             return (await tool.InvokeAsync(new AIFunctionArguments(values) { Services = services }, TestContext.Current.CancellationToken))?.ToString();
+        });
+
+    // As the rule hands the tool the tickets of a list the user may reply on.
+    private static Task<string> CallAsync(TicketKit kit, AIFunction tool, object arguments, params string[] tickets)
+        => kit.RunAsync(async services =>
+        {
+            var values = JsonSerializer.SerializeToElement(arguments).EnumerateObject().ToDictionary(value => value.Name, value => (object)value.Value);
+            var call = new AIFunctionArguments(values) { Services = services };
+            var targets = new Dictionary<string, ContentItem>();
+
+            foreach (var key in tickets)
+            {
+                targets[key] = await TicketAITool.FindAsync(services.GetRequiredService<ITicketService>(), key);
+            }
+
+            call.SetAuthorizedRecord(new TicketReplyTargets(targets));
+
+            return (await tool.InvokeAsync(call, TestContext.Current.CancellationToken))?.ToString();
         });
 
     private static string Local(DateTime utc)

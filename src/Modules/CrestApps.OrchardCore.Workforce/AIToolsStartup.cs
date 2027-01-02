@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Workforce.AI;
 using CrestApps.OrchardCore.Workforce.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
@@ -171,6 +172,8 @@ public sealed class TimeOffAdminAIToolsStartup : StartupBase
             .Selectable()
             .AsExternal();
 
+        services.AddAIToolCallDescriber<WorkforceCallDescriber>(DecideTimeOffRequestTool.ToolName, AdjustTimeOffBalanceTool.ToolName);
+
         services.AddCoreAITool<GetWorkerTimeOffTool>(GetWorkerTimeOffTool.ToolName)
             .WithTitle(S["Get worker time off"])
             .WithDescription(S["Gets a worker's time-off picture: the policies assigned, the balance of each (earned, booked, pending, available) and the recent ledger entries."])
@@ -278,6 +281,14 @@ public sealed class TimeClockAdminAIToolsStartup : StartupBase
             .Selectable()
             .AsWrite()
             .RequireApproval();
+
+        services.AddAIToolCallDescriber<WorkforceCallDescriber>(
+            DecideTimesheetTool.ToolName,
+            SaveTimesheetPunchTool.ToolName,
+            AddTimesheetLineTool.ToolName,
+            RemoveTimesheetLineTool.ToolName,
+            RemoveTimesheetPunchTool.ToolName,
+            DecidePunchCorrectionTool.ToolName);
 
         services.AddCoreAITool<RemoveTimesheetLineTool>(RemoveTimesheetLineTool.ToolName)
             .WithTitle(S["Remove timesheet line"])

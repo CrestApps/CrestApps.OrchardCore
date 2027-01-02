@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Transactions.AI;
@@ -45,6 +46,8 @@ public sealed class TransactionActionsAIToolsStartup : StartupBase
             .AsRead()
             .RequirePermission(TransactionsPermissions.ManageTransactions)
             .Selectable();
+
+        services.AddAIToolCallDescriber<TransactionCallDescriber>(ReverseTransactionEntryTool.TheName, CancelTransactionAutoChargeTool.TheName);
 
         services.AddCoreAITool<ReverseTransactionEntryTool>(ReverseTransactionEntryTool.TheName)
             .WithTitle(S["Reverse transaction entry"])
@@ -121,6 +124,8 @@ public sealed class TransactionCreditAIToolsStartup : StartupBase
             .AsExternal()
             .RequirePermission(TransactionsPermissions.ManageTransactions)
             .Selectable();
+
+        services.AddAIToolCallDescriber<PaymentCallDescriber>(ApplyTransactionCreditTool.TheName);
     }
 }
 

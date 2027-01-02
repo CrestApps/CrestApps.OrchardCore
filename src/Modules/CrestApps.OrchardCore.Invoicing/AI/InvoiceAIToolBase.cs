@@ -104,7 +104,7 @@ internal abstract class InvoiceAIToolBase : InvoicingToolBase
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns><see langword="null"/> when the change can go ahead, or the sentence that says why not.</returns>
-    protected static async Task<string> WriteEarlierWorkAsync(IServiceProvider services, CancellationToken cancellationToken)
+    protected internal static async Task<string> WriteEarlierWorkAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         if (services.GetService<InvoicingToolScope>()?.SessionClosed == true)
         {

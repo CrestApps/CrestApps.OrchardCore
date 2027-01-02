@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.Agent;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -35,6 +36,30 @@ public sealed class SchedulingAdminAIToolTests
     private static readonly string _view = SchedulingPermissions.ViewAppointments.Name;
     private static readonly string _manageAppointments = SchedulingPermissions.ManageAppointments.Name;
     private static readonly string _manageScheduling = SchedulingPermissions.ManageScheduling.Name;
+
+    [Fact]
+    public async Task TheApprovalCard_NamesTheAppointmentTheCustomerAndTheTime()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var resource = await AddResourceAsync(harness, "Dr. Lee");
+        var type = await AddTypeAsync(harness, [resource.ItemId], t => t.Name = "Cleaning");
+        var booked = await BookAsync(harness, Request(type, Day.AddHours(10), "Maria Lopez", "maria@contoso.com"));
+        var manager = CalendarTestHarness.User("frontdesk", _manageAppointments);
+
+        Task<object> SayAsync(string id, string status)
+            => InvokeToolAsync(harness, manager, _ => new ToolCallSentence<AppointmentCallDescriber>(SetAppointmentStatusTool.ToolName), new() { ["appointmentId"] = id, ["status"] = status });
+
+        // Act
+        var confirm = await SayAsync(booked.Appointment.ItemId, "Confirmed");
+        var missed = await SayAsync(booked.Appointment.ItemId, "NoShow");
+        var unknown = await SayAsync("missing", "Confirmed");
+
+        // Assert
+        Assert.StartsWith("Confirm the appointment 'Cleaning' of Maria Lopez on ", Assert.IsType<string>(confirm), StringComparison.Ordinal);
+        Assert.EndsWith(" as missed: the customer didn't come.", Assert.IsType<string>(missed), StringComparison.Ordinal);
+        Assert.Equal("This will be refused: no appointment has the id 'missing'.", unknown);
+    }
 
     [Fact]
     public async Task GetAppointmentType_RunsForSomeoneWhoIsNotSignedIn()
@@ -121,7 +146,8 @@ public sealed class SchedulingAdminAIToolTests
         Assert.Equal("Consultation", all.GetProperty("items")[0].GetProperty("appointmentType").GetString());
         Assert.Equal("Maria Lopez", Assert.Single(search.GetProperty("items").EnumerateArray()).GetProperty("customerName").GetString());
         Assert.Equal("Maria Lopez", Assert.Single(byWords.GetProperty("items").EnumerateArray()).GetProperty("customerName").GetString());
-        Assert.Equal(0, ofTwoPeople.GetProperty("total").GetInt32());
+        Assert.Equal(1, ofTwoPeople.GetProperty("total").GetInt32());
+        Assert.StartsWith("Nothing has every word of", ofTwoPeople.GetProperty("note").GetString(), StringComparison.Ordinal);
         Assert.Equal(0, later.GetProperty("total").GetInt32());
         Assert.StartsWith("The status must be", Assert.IsType<string>(badStatus), StringComparison.Ordinal);
         Assert.StartsWith("The fromDate must be", Assert.IsType<string>(badDate), StringComparison.Ordinal);

@@ -85,6 +85,8 @@ public sealed class AIAgentStartup : StartupBase
             agent.Instructions = """
                 You work with the store's payments, refunds, store credit, loyalty points, gift cards and Stripe.
                 - To refund an order, find it with listOrders (it takes an order number, the customer's name or email, or what they bought) and read it with getOrder, call previewRefund with the amount, currency and options, then call refundOrder with the previewToken it returns, the same values and a new idempotency key. A refund can't be undone.
+                - The money for a returned item is refunded with the return's number as returnId; getOrder lists the order's returns. When an order or its return was refunded already, refund nothing: say when and how much.
+                - Several customers can have the same name. Take the order of the one in the city or with the product the job names, never another one's because it can still be refunded.
                 - refundPayment is only for a payment that is not an order's, such as a subscription or booking payment; find it with listPayments.
                 - Settle a refund with resolveRefund only when the job says the customer was actually paid back outside the site, and give its reference. resolvePaymentIssue only closes an issue from listPaymentIssues; it moves no money.
                 - Read the gift card with listGiftCards or getGiftCard before you change it. updateGiftCard never changes the balance; adjustGiftCardBalance does, with a reason and a new idempotency key. A card's full code is never shown.

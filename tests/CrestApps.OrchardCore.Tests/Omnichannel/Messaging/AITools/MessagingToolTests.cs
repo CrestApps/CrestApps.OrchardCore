@@ -21,6 +21,23 @@ public sealed class MessagingToolTests
 {
     private readonly MessagingToolHarness _harness = new();
 
+    [Theory]
+    [InlineData("conversation-1", null, "Send a message to +15550107788 in their conversation. It can't be taken back.")]
+    [InlineData(null, "+15550001111", "Send a message to +15550001111. It can't be taken back.")]
+    [InlineData("none", null, "This will be refused: no conversation has the id 'none'.")]
+    [InlineData("conversation-1", "+15550001111", null)]
+    public async Task TheApprovalCard_SaysWhoGetsTheMessage(string conversationId, string to, string expected)
+    {
+        // Arrange
+        _harness.AddConversation();
+
+        // Act
+        var said = await AgentToolTestContext.InvokeAsync(new ToolCallSentence<MessagingCallDescriber>(SendMessagingMessageTool.TheName), _harness.Build(), new() { ["conversationId"] = conversationId, ["to"] = to });
+
+        // Assert
+        Assert.Equal(expected, said);
+    }
+
     [Fact]
     public async Task ListConversations_ShowsEveryConversationToASupervisorWithoutTheAISession()
     {

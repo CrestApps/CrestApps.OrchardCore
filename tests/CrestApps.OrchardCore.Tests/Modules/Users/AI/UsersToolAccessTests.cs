@@ -81,8 +81,9 @@ public sealed class UsersToolAccessTests
     [InlineData("Customer", "SearchUsers", false)]
     [InlineData("User", "SomethingElse", false)]
     [InlineData(null, "SearchUsers,ViewCustomers,ListContent,ViewStaff", true)]
-    [InlineData(null, "SearchUsers,ViewCustomers,ListContent", false)]
-    public async Task SearchingPeople_NeedsThePermissionOfEveryKindTheCallSearches(string kind, string held, bool expected)
+    [InlineData(null, "ViewStaff", true)]
+    [InlineData(null, "SomethingElse", false)]
+    public async Task SearchingPeople_NeedsThePermissionOfTheKindTheCallNames_OrOfAnyKind(string kind, string held, bool expected)
     {
         // Arrange
         var arguments = new Dictionary<string, object> { ["query"] = "north" };
@@ -103,12 +104,12 @@ public sealed class UsersToolAccessTests
     public async Task SearchingPeople_TellsWhichKindsTheCallerMaySearch()
     {
         // Act
-        var decision = await DecideAsync(FindPartyTool.TheName, new() { ["query"] = "north" }, (permission, _) => permission.Name is "SearchUsers" or "ViewStaff");
+        var decision = await DecideAsync(FindPartyTool.TheName, new() { ["query"] = "north", ["kind"] = "Customer" }, (permission, _) => permission.Name is "SearchUsers" or "ViewStaff");
 
         // Assert
         Assert.False(decision.IsAllowed);
         Assert.Contains("User, Staff", decision.Reason, StringComparison.Ordinal);
-        Assert.DoesNotContain("Customer", decision.Reason, StringComparison.Ordinal);
+        Assert.DoesNotContain("Account", decision.Reason, StringComparison.Ordinal);
     }
 
     [Theory]

@@ -146,7 +146,7 @@ public sealed class OrderSalesReport : OrderReportBase, IReport
                 new ReportMetric(S["Discounts"].Value, Money(totals.Discounts, currency)),
                 new ReportMetric(S["Shipping"].Value, Money(totals.Shipping, currency)),
                 new ReportMetric(S["Tax"].Value, Money(totals.Tax, currency)),
-                new ReportMetric(S["Total charged"].Value, Money(totals.Total, currency)),
+                new ReportMetric(S["Total charged"].Value, Money(totals.Total, currency), S["What the customers were asked to pay, before refunds."].Value),
                 new ReportMetric(S["Refunded"].Value, Money(totals.Refunded, currency), S["Given back for these orders, whenever it was."].Value),
                 new ReportMetric(S["Net"].Value, Money(totals.Net, currency)),
             ]));

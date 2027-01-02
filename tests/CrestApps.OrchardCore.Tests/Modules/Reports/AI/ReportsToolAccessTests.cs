@@ -4,6 +4,7 @@ using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.AI;
+using CrestApps.OrchardCore.Reports.AI.Access;
 using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.Reports.Designer.Services;
@@ -57,23 +58,29 @@ public sealed class ReportsToolAccessTests : IAsyncLifetime
         => await _harness.DisposeAsync();
 
     [Theory]
-    [InlineData(null, null, false)]
-    [InlineData("builtIn", "ViewSalesTestReport", true)]
-    [InlineData("builtIn", "ExportSalesTestReport", false)]
-    [InlineData("designed", "ViewSalesTestReport", false)]
-    [InlineData(null, "ViewSalesTestReport", false)]
-    [InlineData(null, "ViewAllReportDesigns", true)]
-    public async Task ListingReports_NeedsToViewEveryDesignedReport_UnlessOnlyTheBuiltInOnesAreListed(string kind, string permission, bool expected)
+    [InlineData(null, null)]
+    [InlineData("ExportSalesTestReport", null)]
+    [InlineData("ViewSalesTestReport", "sales-test-report|own")]
+    [InlineData("ViewAllReportDesigns", "own|others")]
+    public async Task ListingReports_ShowsTheOnesTheCallerMayOpen(string permission, string expected)
     {
         // Arrange
         string[] granted = permission is null ? [] : [permission];
-        var arguments = new Dictionary<string, object> { ["kind"] = kind };
 
         // Act
-        var decision = await DecideAsync(ListReportsTool.TheName, arguments, granted);
+        var decision = await DecideAsync(ListReportsTool.TheName, new(), granted);
 
         // Assert
-        Assert.Equal(expected, decision.IsAllowed);
+        Assert.Equal(expected is not null, decision.IsAllowed);
+
+        if (expected is null)
+        {
+            return;
+        }
+
+        var ids = expected.Split('|').Select(id => id switch { "own" => OwnReport, "others" => OthersReport, _ => SalesTestReport.Name });
+
+        Assert.Equal(ids.Order(StringComparer.Ordinal), Assert.IsType<OpenableReports>(decision.Record).Ids.Order(StringComparer.Ordinal));
     }
 
     [Theory]

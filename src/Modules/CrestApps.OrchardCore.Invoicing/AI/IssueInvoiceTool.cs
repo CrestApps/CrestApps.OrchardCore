@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Invoicing.AI.Batches;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -32,9 +33,9 @@ internal sealed class IssueInvoiceTool : InvoiceAIToolBase
           "properties": {
             "invoice": { "type": "string", "description": "The draft's id, from draftInvoice or findInvoices with status draft." },
             "send": { "type": "boolean", "description": "Also e-mail the issued invoice, with its PDF and pay link, to the customer's billing address and copy addresses. False when not given." },
-            "submitForApproval": { "type": "boolean", "description": "When the draft's total needs approval, submit it for approval instead of issuing it; someone else then approves it, which issues it. False when not given." }
+            "submitForApproval": { "type": "boolean", "description": "When the draft's total needs approval, submit it for approval instead of issuing it; someone else then approves it, which issues it. False when not given." },
+            "previewToken": { "type": "string", "description": "Instead of invoice: the token of a list of drafts from prepareInvoiceBatch. Give nothing else then." }
           },
-          "required": ["invoice"],
           "additionalProperties": false
         }
         """);
@@ -43,7 +44,7 @@ internal sealed class IssueInvoiceTool : InvoiceAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Issues a draft invoice: gives it its number and posts what it totals to the ledger as owed. It can't be undone, only voided. With send it also e-mails the invoice to the customer's billing address. A draft whose total needs approval is not issued: call again with submitForApproval to submit it. Drafts that charge the customer's saved payment method or that revise another invoice are issued on the invoice's page.";
+    public override string Description => "Issues a draft invoice: gives it its number and posts what it totals to the ledger as owed. It can't be undone, only voided. With send it also e-mails the invoice to the customer's billing address. A draft whose total needs approval is not issued: call again with submitForApproval to submit it. For more than one draft, call prepareInvoiceBatch first and give only its previewToken. Drafts that charge the customer's saved payment method or that revise another invoice are issued on the invoice's page.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _schema;
@@ -51,6 +52,13 @@ internal sealed class IssueInvoiceTool : InvoiceAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
+        if (Read(arguments, "previewToken") is { } token)
+        {
+            return arguments.Any(argument => argument.Key != "previewToken" && argument.Value is not null)
+                ? "Nothing was issued: with the previewToken of a list, give no other argument."
+                : await WriteEarlierWorkAsync(services, cancellationToken) ?? await InvoiceBatches.RunAsync(services, token, Name, cancellationToken);
+        }
+
         var send = ReadBool(arguments, "send") == true;
         var submit = ReadBool(arguments, "submitForApproval") == true;
 
@@ -71,12 +79,12 @@ internal sealed class IssueInvoiceTool : InvoiceAIToolBase
             return $"Nothing was issued: invoice {invoice.Number} is already issued ({ToCamel(invoice.Status.ToString())}).";
         }
 
-        if (invoice.AutoCharge)
+        if (InvoiceActionRules.ForIssue(invoice) == InvoiceActionProblem.ChargesWhenIssued)
         {
             return "Nothing was issued: this draft charges the customer's saved payment method when it is issued, so issuing it moves money. Issue it from the invoice's page.";
         }
 
-        if (!string.IsNullOrEmpty(invoice.RevisionOfId))
+        if (InvoiceActionRules.ForIssue(invoice) == InvoiceActionProblem.RevisesAnother)
         {
             var revised = await services.GetRequiredService<IInvoiceManager>().FindByIdAsync(invoice.RevisionOfId, cancellationToken);
 

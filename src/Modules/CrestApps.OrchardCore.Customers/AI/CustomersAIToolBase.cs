@@ -119,7 +119,7 @@ internal abstract class CustomersAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The customer, or the sentence that says it was not found.</returns>
-    protected static async Task<(Customer Customer, string Error)> FindCustomerAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
+    internal static async Task<(Customer Customer, string Error)> FindCustomerAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         var customerId = ReadString(arguments, "customerId");
         var customer = customerId is null ? null : await services.GetRequiredService<ICustomerStore>().FindByIdAsync(customerId, cancellationToken);
@@ -127,6 +127,18 @@ internal abstract class CustomersAIToolBase : AIFunction
         return customer is null
             ? (null, $"Nothing was done: no customer has the id '{customerId}'. Use listCustomers to find it.")
             : (customer, null);
+    }
+
+    /// <summary>
+    /// Gets the name a customer is shown by.
+    /// </summary>
+    /// <param name="customer">The customer.</param>
+    /// <returns>The display name, else the company, the person's name or the e-mail address.</returns>
+    internal static string NameOf(Customer customer)
+    {
+        string[] names = [customer.DisplayName, customer.CompanyName, $"{customer.FirstName} {customer.LastName}".Trim(), customer.Email];
+
+        return names.FirstOrDefault(name => !string.IsNullOrWhiteSpace(name));
     }
 
     /// <summary>
@@ -347,7 +359,7 @@ internal abstract class CustomersAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (ReadJson(arguments, name) is not { } element)
         {
@@ -374,7 +386,7 @@ internal abstract class CustomersAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The number, or <see langword="null"/> when it is missing or not a whole number.</returns>
-    protected static int? ReadInt(AIFunctionArguments arguments, string name)
+    protected internal static int? ReadInt(AIFunctionArguments arguments, string name)
         => int.TryParse(ReadString(arguments, name), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null;
 
     /// <summary>
@@ -383,7 +395,7 @@ internal abstract class CustomersAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The number, or <see langword="null"/> when it is missing or not a number.</returns>
-    protected static decimal? ReadDecimal(AIFunctionArguments arguments, string name)
+    protected internal static decimal? ReadDecimal(AIFunctionArguments arguments, string name)
     {
         if (ReadJson(arguments, name) is not { } element)
         {

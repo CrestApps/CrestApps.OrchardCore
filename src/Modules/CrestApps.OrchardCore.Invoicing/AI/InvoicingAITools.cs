@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Invoicing.AI.Access;
+using CrestApps.OrchardCore.Invoicing.AI.Batches;
 using CrestApps.OrchardCore.Invoicing.AI.Calls;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
@@ -51,6 +52,14 @@ public sealed class InvoicingAIToolsStartup : StartupBase
             WriteOffInvoiceTool.TheName,
             RecordInvoicePaymentTool.TheName,
             SendInvoiceReminderTool.ToolName);
+
+        services.AddCoreAITool<PrepareInvoiceBatchTool>(PrepareInvoiceBatchTool.TheName)
+            .WithTitle(S["Prepare a list of invoices"])
+            .WithDescription(S["Lists the invoices to send reminders of, or the drafts to issue, so that one question covers them all. It changes nothing."])
+            .WithCategory(S["Invoicing"])
+            .AsRead()
+            .RequirePermission(InvoicingPermissions.ManageInvoices)
+            .Selectable();
 
         services.AddCoreAITool<FindInvoicesTool>(FindInvoicesTool.ToolName).WithTitle(S["Find invoices"]).WithDescription(S["Finds invoices by status, customer or number, with what each still owes."]).WithCategory(S["Invoicing"]).AsRead()
             .RequirePermission(InvoicingPermissions.ViewInvoices)
@@ -211,7 +220,7 @@ public sealed class FindInvoicesTool : InvoicingToolBase
         var services = arguments.Services;
 
         var today = await TodayAsync(services);
-        var query = new InvoiceQuery { Search = Read(arguments, "search") };
+        var query = new InvoiceQuery();
 
         switch (Read(arguments, "status")?.ToLowerInvariant())
         {
@@ -225,12 +234,23 @@ public sealed class FindInvoicesTool : InvoicingToolBase
         }
 
         var take = int.TryParse(Read(arguments, "take"), out var count) ? Math.Clamp(count, 1, 25) : 10;
-        var page = await services.GetRequiredService<IInvoiceManager>().PageAsync(1, take, query, cancellationToken);
+        var manager = services.GetRequiredService<IInvoiceManager>();
+        var (page, note) = await ClosestSearch.RunAsync(Read(arguments, "search"), async words =>
+        {
+            query.Search = words;
+
+            return await manager.PageAsync(1, take, query, cancellationToken);
+        }, found => found.Count);
         var result = new JsonObject
         {
             ["count"] = page.Count,
             ["invoices"] = new JsonArray([.. page.Entries.Select(invoice => (JsonNode)Describe(invoice, today))]),
         };
+
+        if (note is not null)
+        {
+            result["note"] = note;
+        }
 
         return result.ToJsonString(JsonOptions);
     }
@@ -458,16 +478,16 @@ public sealed class SendInvoiceReminderTool : InvoicingToolBase
         {
           "type": "object",
           "properties": {
-            "invoice": { "type": "string", "description": "The invoice's number, such as INV-1001, or its id." }
+            "invoice": { "type": "string", "description": "The invoice's number, such as INV-1001, or its id." },
+            "previewToken": { "type": "string", "description": "Instead of invoice: the token of a list of reminders from prepareInvoiceBatch. Give nothing else then." }
           },
-          "required": ["invoice"],
           "additionalProperties": false
         }
         """);
 
     public override string Name => ToolName;
 
-    public override string Description => "Reminds a customer of an open invoice that still owes something: e-mails them a reminder of what is due, with the invoice's PDF and pay link. Give the invoice's number or id.";
+    public override string Description => "Reminds a customer of an open invoice that still owes something: e-mails them a reminder of what is due, with the invoice's PDF and pay link. Give the invoice's number or id. For more than one invoice, call prepareInvoiceBatch first and give only its previewToken.";
 
     public override JsonElement JsonSchema => _schema;
 
@@ -476,6 +496,14 @@ public sealed class SendInvoiceReminderTool : InvoicingToolBase
         var services = arguments.Services;
 
         var key = Read(arguments, "invoice");
+
+        if (Read(arguments, "previewToken") is { } token)
+        {
+            return key is null
+                ? await InvoiceAIToolBase.WriteEarlierWorkAsync(services, cancellationToken) ?? await InvoiceBatches.RunAsync(services, token, Name, cancellationToken)
+                : "Nothing was sent: give either the invoice or the previewToken of a list, not both.";
+        }
+
         var invoices = services.GetRequiredService<IInvoiceManager>();
         var invoice = key is null ? null : await invoices.FindByNumberAsync(key, cancellationToken) ?? await invoices.FindByIdAsync(key, cancellationToken);
 

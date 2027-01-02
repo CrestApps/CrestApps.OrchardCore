@@ -26,7 +26,7 @@ public sealed class FindAppointmentSlotsTool : SchedulingAIToolBase
       "properties": {
         "appointmentTypeId": { "type": "string" },
         "from": { "type": "string", "description": "The first day or time, as yyyy-MM-dd or yyyy-MM-ddTHH:mm in the site's time zone." },
-        "to": { "type": "string", "description": "The last day or time, in the same form; a day counts to its end. At most 14 days after from." }
+        "to": { "type": "string", "description": "The last day, or the latest time it may start, in the same form; a day counts to its end. The same time as from asks whether that time is open. At most 14 days after from." }
       },
       "required": ["appointmentTypeId", "from", "to"],
       "additionalProperties": false
@@ -37,7 +37,7 @@ public sealed class FindAppointmentSlotsTool : SchedulingAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc />
-    public override string Description => "Finds open times for a kind of appointment. Offer the customer two or three of them.";
+    public override string Description => "Finds open times for a kind of appointment, or tells whether one time is open. Offer the customer two or three of them. When nothing is open then, it gives the next open times.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
@@ -65,16 +65,45 @@ public sealed class FindAppointmentSlotsTool : SchedulingAIToolBase
             return "No time is open that far ahead. Give an earlier day.";
         }
 
+        if (to < from)
+        {
+            return "Give a to that is not before from.";
+        }
+
         // Fourteen days after the first one, that last day included.
-        var latest = from.AddDays(15);
-        var slots = await arguments.Services.GetRequiredService<ISchedulingAvailabilityService>().FindSlotsAsync(type, from, to > latest ? latest : to, maxResults: 20, cancellationToken: cancellationToken);
+        var latest = from.Date.AddDays(15);
+        to = to > latest ? latest : to;
+
+        // A time is the latest start, so what starts then has to fit too.
+        if (Read(arguments, "to").Contains('T', StringComparison.OrdinalIgnoreCase))
+        {
+            to = to.AddMinutes(type.DurationMinutes);
+        }
+
+        var result = await FindAsync(arguments.Services, type, from, to, 20, cancellationToken);
+
+        if (result.Count == 0)
+        {
+            var next = await FindAsync(arguments.Services, type, from, latest, 5, cancellationToken);
+
+            return next.Count == 0
+                ? "No time is open then, nor in the 14 days after from."
+                : JsonSerializer.Serialize(new { message = "No time is open then. These are the next open times.", next }, JsonOptions);
+        }
+
+        return JsonSerializer.Serialize(result, JsonOptions);
+    }
+
+    private static async Task<List<object>> FindAsync(IServiceProvider services, AppointmentType type, DateTime from, DateTime to, int maxResults, CancellationToken cancellationToken)
+    {
+        var slots = await services.GetRequiredService<ISchedulingAvailabilityService>().FindSlotsAsync(type, from, to, maxResults: maxResults, cancellationToken: cancellationToken);
         var result = new List<object>();
 
         foreach (var slot in slots)
         {
-            result.Add(new { start = await LocalAsync(arguments.Services, slot.StartUtc), startUtc = slot.StartUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) });
+            result.Add(new { start = await LocalAsync(services, slot.StartUtc), startUtc = slot.StartUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) });
         }
 
-        return JsonSerializer.Serialize(result, JsonOptions);
+        return result;
     }
 }

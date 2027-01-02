@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Scheduling.Core.Services;
 using CrestApps.OrchardCore.Scheduling.Models;
@@ -67,11 +68,14 @@ internal sealed class ListAppointmentsTool : SchedulingAdminToolBase
         }
 
         var (page, pageSize) = SchedulingToolSupport.ReadPaging(arguments);
-        var (total, appointments) = await services.GetRequiredService<AppointmentStore>()
-            .PageAsync(status, SchedulingToolSupport.Read(arguments, "search"), fromUtc, (page - 1) * pageSize, pageSize);
+        var store = services.GetRequiredService<AppointmentStore>();
+        var ((total, appointments), note) = await ClosestSearch.RunAsync(
+            SchedulingToolSupport.Read(arguments, "search"),
+            words => store.PageAsync(status, words, fromUtc, (page - 1) * pageSize, pageSize),
+            found => found.Item1);
         var types = (await services.GetRequiredService<AppointmentTypeStore>().ListAsync()).ToDictionary(type => type.ItemId, StringComparer.Ordinal);
         var items = appointments.Select(appointment => SchedulingToolResults.AppointmentSummary(appointment, types, siteZone)).ToList();
 
-        return SchedulingToolSupport.Json(SchedulingToolSupport.Paged(items, total, page, pageSize));
+        return SchedulingToolSupport.Json(SchedulingToolSupport.Paged(items, total, page, pageSize, note: note));
     }
 }

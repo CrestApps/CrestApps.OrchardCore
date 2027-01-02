@@ -291,7 +291,7 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
 
         foreach (var part in invoice.Schedule.Where(part => !string.IsNullOrEmpty(part.TransactionId)).OrderBy(part => part.DueDate))
         {
-            if (await transactions.FindByIdAsync(part.TransactionId, cancellationToken) is { Status: TransactionStatus.Outstanding, OutstandingAmount: > 0m } payment)
+            if (await transactions.FindByIdAsync(part.TransactionId, cancellationToken) is { Status: TransactionStatus.Outstanding or TransactionStatus.PartiallyPaid, OutstandingAmount: > 0m } payment)
             {
                 return payment;
             }

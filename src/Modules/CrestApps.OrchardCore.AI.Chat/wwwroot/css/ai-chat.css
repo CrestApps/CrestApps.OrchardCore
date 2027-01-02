@@ -63,6 +63,14 @@
     font-weight: 600;
 }
 
+/* What a call that asks for an approval does, in the tool's own words. */
+.ai-chat-agui-tool-approval-summary {
+    color: var(--bs-body-color, #212529);
+    font-size: 0.875rem;
+    font-weight: 600;
+    word-break: break-word;
+}
+
 .ai-chat-agui-tool-section pre,
 .ai-chat-agui-reasoning-text {
     max-height: 12rem;

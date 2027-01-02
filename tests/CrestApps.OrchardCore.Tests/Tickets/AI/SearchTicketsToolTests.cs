@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Parties.Models;
@@ -11,11 +12,15 @@ using CrestApps.OrchardCore.Tickets.AI;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
+using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.Tickets.AI;
 
@@ -44,11 +49,11 @@ public sealed class SearchTicketsToolTests
     {
         // Act
         var (asked, _) = await SearchAsync("""
-            {"query":"chair wheels","status":"new, On Hold","deskId":"support","teamId":"tier-1","assignee":"Unassigned","requester":"Contact:c1","sort":"Priority","page":3,"take":5}
+            {"query":"wheels","status":"new, On Hold","deskId":"support","teamId":"tier-1","assignee":"Unassigned","requester":"Contact:c1","sort":"Priority","page":3,"take":5}
             """);
 
         // Assert
-        Assert.Equal("chair wheels", asked.Query.Search);
+        Assert.Equal("wheels", asked.Query.Search);
         Assert.Equal([TicketStatusCategory.New, TicketStatusCategory.OnHold], asked.Query.Categories);
         Assert.Equal(["support"], asked.Query.DeskIds);
         Assert.Equal(["tier-1"], asked.Query.TeamIds);
@@ -80,8 +85,19 @@ public sealed class SearchTicketsToolTests
         // Assert
         Assert.Equal(["Contact:c7", "Account:a7"], asked.Requesters);
         Assert.Null(asked.Query.Requester);
-        Assert.Null(notAsked);
-        Assert.StartsWith("No ticket was found: no person or business is called 'Nobody'.", answer, StringComparison.Ordinal);
+        Assert.Empty(notAsked.Requesters);
+        Assert.Equal("Nobody", notAsked.RequesterName);
+        Assert.Contains("No ticket of somebody called 'Nobody' was found.", JsonElement.Parse(answer).GetProperty("note").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ANameAsTheRequester_IsLookedUpOnlyAmongWhoTheUserMaySearch()
+    {
+        // Act: the user may search contacts, not accounts.
+        var (asked, _) = await SearchAsync("""{"requester":"Lakeline"}""", mayNotSearch: PartyKinds.Account);
+
+        // Assert
+        Assert.Equal(["Contact:c7"], asked.Requesters);
     }
 
     [Theory]
@@ -135,7 +151,7 @@ public sealed class SearchTicketsToolTests
         Assert.Contains(note, result.GetProperty("note").GetString(), StringComparison.Ordinal);
     }
 
-    private static async Task<(TicketScopedQuery Asked, string Answer)> SearchAsync(string json, int withTarget = 0)
+    private static async Task<(TicketScopedQuery Asked, string Answer)> SearchAsync(string json, int withTarget = 0, string mayNotSearch = null)
     {
         // Every ticket misses its target a second after the one before it.
         var timers = Enumerable.Range(0, withTarget)
@@ -156,7 +172,20 @@ public sealed class SearchTicketsToolTests
         directory.Setup(value => value.SearchAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
         directory.Setup(value => value.SearchAsync(PartyKinds.Contact, "Lakeline", It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([new PartyOption("c7", "Lakeline front desk")]);
         directory.Setup(value => value.SearchAsync(PartyKinds.Account, "Lakeline", It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([new PartyOption("a7", "Lakeline Hotels")]);
+        var authorization = new Mock<IAuthorizationService>();
+        authorization.Setup(value => value.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
+            .ReturnsAsync((ClaimsPrincipal _, object _, IEnumerable<IAuthorizationRequirement> requirements) =>
+                requirements.OfType<PermissionRequirement>().Any(requirement => requirement.Permission.Name == mayNotSearch) ? AuthorizationResult.Failed() : AuthorizationResult.Success());
         await using var services = new ServiceCollection()
+            .Configure<PartySourceOptions>(options =>
+            {
+                foreach (var kind in new[] { PartyKinds.Account, PartyKinds.Contact })
+                {
+                    options.Kinds[kind] = new PartyKindDescriptor { Kind = kind, SearchPermission = new Permission(kind) };
+                }
+            })
+            .AddSingleton(authorization.Object)
+            .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = CalendarTestHarness.User("ana") } })
             .AddSingleton(tickets.Object)
             .AddSingleton(directory.Object)
             .AddSingleton(clock.Object)

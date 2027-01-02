@@ -59,6 +59,11 @@ internal sealed class RecurringPlanCallDescriber : IAIToolCallDescriber
         var name = plan.Name;
         var customer = InvoiceCallText.Customer(plan.BillTo);
 
+        if (toolName != RunRecurringPlanNowTool.TheName && RecurringPlanCommandToolBase.IsManagedElsewhere(arguments.Services, plan))
+        {
+            return S["This will be refused: the recurring plan '{0}' belongs to another record, such as an agreement, and is changed there.", name];
+        }
+
         switch (toolName)
         {
             case SaveRecurringInvoicePlanTool.TheName:

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -58,7 +59,7 @@ internal sealed class ListPurchaseOrdersTool : PurchaseOrderAIToolBase
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         var status = ReadString(arguments, "status") ?? "open";
-        var query = new PurchaseOrderQuery { Search = ReadString(arguments, "search") };
+        var query = new PurchaseOrderQuery();
 
         if (string.Equals(status, "all", StringComparison.OrdinalIgnoreCase))
         {
@@ -74,7 +75,13 @@ internal sealed class ListPurchaseOrdersTool : PurchaseOrderAIToolBase
         }
 
         var (page, pageSize) = ReadPaging(arguments);
-        var (total, orders) = await services.GetRequiredService<IPurchaseOrderStore>().PageAsync(query, (page - 1) * pageSize, pageSize, cancellationToken);
+        var store = services.GetRequiredService<IPurchaseOrderStore>();
+        var ((total, orders), note) = await ClosestSearch.RunAsync(ReadString(arguments, "search"), words =>
+        {
+            query.Search = words;
+
+            return store.PageAsync(query, (page - 1) * pageSize, pageSize, cancellationToken);
+        }, found => found.Item1);
         var locations = await services.GetRequiredService<IInventoryLocationService>().GetLocationsAsync();
         var items = new List<object>();
 
@@ -87,6 +94,7 @@ internal sealed class ListPurchaseOrdersTool : PurchaseOrderAIToolBase
         {
             items,
             total,
+            note,
             page,
             pageSize,
             truncated = total > page * pageSize,

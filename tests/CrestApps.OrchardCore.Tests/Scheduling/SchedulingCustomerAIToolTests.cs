@@ -501,6 +501,34 @@ public sealed class SchedulingCustomerAIToolTests
     }
 
     [Fact]
+    public async Task FindAppointmentSlots_TellsWhetherOneTimeIsOpen_AndTheNextOnesWhenItIsNot()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var type = await AddOnlineTypeAsync(harness);
+        var day = Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        Task<object> FindAsync(string from, string to)
+            => InvokeAsync(harness, _staff, new FindAppointmentSlotsTool(), new() { ["appointmentTypeId"] = type.ItemId, ["from"] = day + from, ["to"] = day + to });
+
+        // Act
+        var open = JsonElement.Parse(Assert.IsType<string>(await FindAsync("T14:00", "T14:00")));
+        var night = JsonElement.Parse(Assert.IsType<string>(await FindAsync("T02:00", "T02:00")));
+        var backwards = await FindAsync("T14:00", "T10:00");
+
+        // Assert
+        Assert.Equal(Utc(Day.AddHours(14)), Start(open[0]));
+        Assert.Equal(1, open.GetArrayLength());
+        Assert.Equal("No time is open then. These are the next open times.", night.GetProperty("message").GetString());
+        Assert.Equal(5, night.GetProperty("next").GetArrayLength());
+        Assert.Equal(Day.Date, TimeZoneInfo.ConvertTimeFromUtc(Start(night.GetProperty("next")[0]), TimeZoneInfo.FindSystemTimeZoneById("America/New_York")).Date);
+        Assert.Equal("Give a to that is not before from.", backwards);
+
+        static DateTime Start(JsonElement slot)
+            => DateTime.Parse(slot.GetProperty("startUtc").GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal);
+    }
+
+    [Fact]
     public async Task ChangeAppointment_ForACustomer_KeepsToTheCancelNotice()
     {
         // Arrange: the appointment is inside the type's cancel notice.

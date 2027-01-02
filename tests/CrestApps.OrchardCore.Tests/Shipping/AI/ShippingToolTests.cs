@@ -150,6 +150,38 @@ public sealed class ShippingToolTests
     }
 
     [Fact]
+    public async Task TheApprovalCard_NamesTheOrderTheItemsAndThePriceOfTheLabel()
+    {
+        // Arrange
+        var services = await BuildWithQuoteAsync();
+
+        _order.OrderNumber = "1051";
+        _shipmentService.Setup(service => service.GetRemainingAsync(_order, It.IsAny<CancellationToken>())).ReturnsAsync(new Dictionary<string, int> { ["line-1"] = 2, ["line-2"] = 1 });
+
+        Task<string> SayAsync(string tool, Dictionary<string, object> arguments)
+            => AgentToolTestContext.InvokeAsync(new ToolCallSentence<ShipmentCallDescriber>(tool), services, arguments);
+
+        // Act
+        var ship = await SayAsync(ShipShipmentTool.TheName, new() { ["shipmentId"] = "shipment-1", ["carrier"] = "UPS", ["trackingNumber"] = "1Z999" });
+        var rest = await SayAsync(ShipShipmentTool.TheName, new() { ["orderId"] = "order-1" });
+        var label = await SayAsync(BuyShipmentLabelTool.TheName, Buy("quote-1", "rate-1", 9.85m));
+        var otherPrice = await SayAsync(BuyShipmentLabelTool.TheName, Buy("quote-1", "rate-1", 5m));
+        var delete = await SayAsync(DeleteShipmentTool.TheName, new() { ["shipmentId"] = "shipment-1" });
+        var unknown = await SayAsync(DeleteShipmentTool.TheName, new() { ["shipmentId"] = "missing" });
+        _shipment.Status = ShipmentStatus.Shipped;
+        var left = await SayAsync(DeleteShipmentTool.TheName, new() { ["shipmentId"] = "shipment-1" });
+
+        // Assert
+        Assert.Equal("Mark shipment 1 of order 1051 as shipped with UPS, tracking number 1Z999. The buyer is told when shipped e-mails are on.", ship);
+        Assert.Equal("Ship the 3 items left of order 1051. The buyer is told when shipped e-mails are on.", rest);
+        Assert.Equal("Buy a UPS Ground label for shipment 1 of order 1051, for $9.85 USD.", label);
+        Assert.Equal("This will be refused: the price given for the label of shipment 1 is not one the carrier quoted.", otherPrice);
+        Assert.Equal("Remove shipment 1 of order 1051. Its items are again among those to ship.", delete);
+        Assert.Equal("This will be refused: the shipment was not found.", unknown);
+        Assert.Equal("This will be refused: shipment 1 of order 1051 has already left.", left);
+    }
+
+    [Fact]
     public async Task DeleteShipment_RefusesWhileALabelIsBeingBought()
     {
         // Arrange

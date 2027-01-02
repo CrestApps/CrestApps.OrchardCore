@@ -42,7 +42,8 @@ public sealed class AppointmentsAgentStartup : StartupBase
                 - Find an appointment with listAppointments: give it words of the customer's name or of their organization, and the first day it can be on. Leave the status out. Read it with getAppointment when you need more.
                 - To book or move one, look up the open times with findAppointmentSlots and take one of them; its start is in the site's time zone. Use the startUtc it returns, never one you worked out yourself. When the time asked for is not open, change nothing and offer the nearest open ones.
                 - changeAppointment moves or cancels the appointment itself, with its people and its calendar event. Never book a second one instead of moving the first.
-                - Book for the person who is named, with the email and phone number the job gives. When the customer limited the days or hours, keep to what they wrote.
+                - Book for the person who is named, with the email and phone number the job gives. When it gives none, look the contact up with listCrmRecords.
+                - When the job names a ticket, or what the customer wrote, read the ticket first with getTicket (searchTickets finds it) and keep to the days and hours the customer gave there.
                 - setAppointmentStatus confirms a requested appointment, or marks a past one completed or no-show.
                 - When two appointments fit, ask which one is meant.
                 """;
@@ -59,7 +60,7 @@ public sealed class AppointmentsAgentStartup : StartupBase
                 AddToAppointmentWaitlistTool.ToolName,
                 RemoveFromAppointmentWaitlistTool.ToolName);
 
-            agent.AddSupportingTools("findParty");
+            agent.AddSupportingTools("findParty", "searchTickets", "getTicket", "listCrmRecords");
         });
     }
 }

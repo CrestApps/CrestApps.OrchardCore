@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
@@ -192,7 +193,7 @@ internal static class WorkforceAdminTools
 
     /// <summary>
     /// Reads the team filter (<c>teamName</c>, a team's name or ID) and returns the teams to look in: the named team and
-    /// its sub-teams, or every team (<see langword="null"/>).
+    /// its sub-teams, or without one the teams the access rule narrowed the call to, or every team (<see langword="null"/>).
     /// </summary>
     public static async Task<(IReadOnlyCollection<string> TeamIds, string Error)> TeamFilterAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
@@ -200,7 +201,7 @@ internal static class WorkforceAdminTools
 
         if (teamName is null)
         {
-            return (null, null);
+            return (arguments.GetAuthorizedRecord<WorkforceScope>() is { All: false } scope ? [.. scope.TeamIds] : null, null);
         }
 
         var teamManager = services.GetRequiredService<ITeamManager>();

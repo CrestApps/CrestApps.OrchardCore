@@ -95,6 +95,27 @@ public sealed class PurchaseOrderToolTests : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
+    [Fact]
+    public async Task TheApprovalCardOfACancellation_NamesTheOrderAndTheSupplier()
+    {
+        // Arrange
+        var orderId = await CreateDraftAsync(("mug", 10));
+        var number = (await FindAsync(orderId)).Number;
+        var sentence = new ToolCallSentence<PurchaseOrderCallDescriber>(CancelPurchaseOrderTool.TheName);
+
+        // Act
+        var said = await AgentToolTestContext.InvokeAsync(sentence, Build(), new() { ["purchaseOrderId"] = orderId });
+        await InvokeAsync(CancelPurchaseOrderTool.TheName, Build(), new() { ["purchaseOrderId"] = orderId });
+        var again = await AgentToolTestContext.InvokeAsync(sentence, Build(), new() { ["purchaseOrderId"] = orderId });
+        var unknown = await AgentToolTestContext.InvokeAsync(sentence, Build(), new() { ["purchaseOrderId"] = "none" });
+
+        // Assert
+        Assert.StartsWith($"Cancel purchase order {number} to Acme Supplies of ", said, StringComparison.Ordinal);
+        Assert.EndsWith("What hasn't arrived is no longer expected. The supplier is not told.", said, StringComparison.Ordinal);
+        Assert.Equal($"This will be refused: purchase order {number} was received or canceled already.", again);
+        Assert.Equal("This will be refused: no purchase order has the id 'none'.", unknown);
+    }
+
     [Theory]
     [MemberData(nameof(Tools))]
     public async Task Tool_ChecksNoPermission_ForACallerWhoIsNotSignedIn(string toolName)

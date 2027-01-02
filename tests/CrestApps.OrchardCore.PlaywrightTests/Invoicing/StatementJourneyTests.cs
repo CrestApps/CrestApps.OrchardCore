@@ -68,6 +68,11 @@ public sealed class StatementJourneyTests
         var address = await page.Page.Locator("[name='SendTo']").BoundingBoxAsync();
         Assert.True(address.Width >= 150, $"The address box is {address.Width} pixels wide.");
 
+        // The totals stand below the lines, so a phone shows them without scrolling the table sideways.
+        var total = await page.Page.Locator("table.w-auto.ms-auto tr").Last.BoundingBoxAsync();
+        Assert.NotNull(total);
+        Assert.True(total.X >= 0 && total.X + total.Width <= page.Page.ViewportSize.Width, $"The last total ends at {total.X + total.Width} on a screen of {page.Page.ViewportSize.Width} pixels.");
+
         var accessibility = await page.CheckAccessibilityAsync();
         var ux = await page.CheckUxAsync();
         await page.ScreenshotAsync("statement-of-a-period");

@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.AI;
 using CrestApps.OrchardCore.Tickets.AI.Access;
+using CrestApps.OrchardCore.Tickets.AI.Batches;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
@@ -96,6 +97,31 @@ public sealed class TicketToolAccessTests
 
         // Assert
         Assert.Equal(expected, decision.IsAllowed);
+    }
+
+    [Fact]
+    public async Task AListOfReplies_KeepsOnlyTheTicketsTheUserMayReplyOn()
+    {
+        // Arrange
+        string[] held = [Name(TicketOperation.ViewAll, _support), Name(TicketOperation.Reply, _support)];
+        var both = Replies("""[{"ticket":"t-support","body":"Hello"},{"ticket":"t-hr","body":"Hello"}]""");
+
+        // Act
+        var some = await DecideAsync(PrepareTicketRepliesTool.TheName, both, held);
+        var moving = await DecideAsync(PrepareTicketRepliesTool.TheName, Replies("""[{"ticket":"t-support","body":"Hello","setStatusId":"solved"}]"""), held);
+        var others = await DecideAsync(PrepareTicketRepliesTool.TheName, Replies("""[{"ticket":"t-hr","body":"Hello"}]"""), held);
+        var viewOnly = await DecideAsync(PrepareTicketRepliesTool.TheName, both, held[0]);
+        var nothing = await DecideAsync(SendTicketRepliesTool.TheName, new() { ["previewToken"] = "x" }, "SomethingElse");
+
+        // Assert
+        Assert.True(some.IsAllowed);
+        Assert.Equal(["t-support"], Assert.IsType<TicketReplyTargets>(some.Record).Tickets.Keys);
+        Assert.False(moving.IsAllowed);
+        Assert.False(others.IsAllowed);
+        Assert.False(viewOnly.IsAllowed);
+        Assert.False(nothing.IsAllowed);
+
+        static Dictionary<string, object> Replies(string json) => new() { ["replies"] = JsonElement.Parse(json) };
     }
 
     [Fact]

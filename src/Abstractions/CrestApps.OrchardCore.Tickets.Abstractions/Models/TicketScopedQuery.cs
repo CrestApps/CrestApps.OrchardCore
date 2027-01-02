@@ -47,4 +47,10 @@ public sealed class TicketScopedQuery
     /// search by name found. An account stands for everyone at it.
     /// </summary>
     public IReadOnlyList<string> Requesters { get; init; }
+
+    /// <summary>
+    /// Gets words that the name of a requester kept as a contact may have as well, besides the people of
+    /// <see cref="Requesters"/>, or <see langword="null"/>. It only widens <see cref="Requesters"/>.
+    /// </summary>
+    public string RequesterName { get; init; }
 }

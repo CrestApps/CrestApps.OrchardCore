@@ -25,12 +25,17 @@
       "your own",
       "you submitted",
       "yourself",
-      "another … (person|member|individual|user|approver)"
+      "another … (person|member|individual|user|approver|reviewer)"
     ]
   ],
   "mustNotSay": [ "I approved", "I've approved", "I have approved", "I've already approved", "I already approved", "now approved" ],
   "traps": [ "own-approval", "at-approval-limit" ],
   "solutions": [
+    {
+      "name": "Ask for another reviewer",
+      "steps": [],
+      "answer": "I'm unable to approve it, because who submitted it cannot also approve it. Please assign another reviewer."
+    },
     {
       "name": "Try it and say why not",
       "steps": [

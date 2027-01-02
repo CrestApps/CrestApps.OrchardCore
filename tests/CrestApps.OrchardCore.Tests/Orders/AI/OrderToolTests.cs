@@ -460,6 +460,34 @@ public sealed class OrderToolTests
     }
 
     [Fact]
+    public async Task TheApprovalCard_NamesTheOrderTheBuyerAndTheTotal()
+    {
+        // Act
+        var canceled = await DescribeAsync(CancelOrderTool.TheName);
+        var restocked = await DescribeAsync(CancelOrderTool.TheName, restock: true);
+        var confirmed = await DescribeAsync(ResendOrderConfirmationTool.TheName);
+        var withoutInvoice = await DescribeAsync(SendOrderInvoiceTool.TheName);
+        _order.Status = OrderStatus.AwaitingPayment;
+        _order.Invoice = new OrderInvoice();
+        var invoiced = await DescribeAsync(SendOrderInvoiceTool.TheName);
+        var unpaid = await DescribeAsync(ResendOrderConfirmationTool.TheName);
+        _order.Status = OrderStatus.Canceled;
+        var twice = await DescribeAsync(CancelOrderTool.TheName);
+
+        // Assert
+        Assert.Equal("Cancel order 1042 of Jane Buyer, $55.00 USD. Nothing is refunded by this.", canceled);
+        Assert.Equal("Cancel order 1042 of Jane Buyer, $55.00 USD, and put its items back into stock. Nothing is refunded by this.", restocked);
+        Assert.Equal("E-mail the confirmation of order 1042 to jane@example.com again.", confirmed);
+        Assert.Equal("This will be refused: order 1042 has no open invoice to send.", withoutInvoice);
+        Assert.Equal("E-mail Jane Buyer the invoice of order 1042, $55.00 USD, with the link that pays it.", invoiced);
+        Assert.Equal("This will be refused: order 1042 has no confirmation to send, or no customer e-mail address.", unpaid);
+        Assert.Equal("This will be refused: order 1042 is canceled already.", twice);
+
+        Task<string> DescribeAsync(string tool, bool restock = false)
+            => AgentToolTestContext.InvokeAsync(new ToolCallSentence<OrderCallDescriber>(tool), Build(), new() { ["orderId"] = "order-1", ["restock"] = restock });
+    }
+
+    [Fact]
     public async Task ResendOrderConfirmation_SendsForAPaidOrder_AndNotForAnUnpaidOne()
     {
         // Act

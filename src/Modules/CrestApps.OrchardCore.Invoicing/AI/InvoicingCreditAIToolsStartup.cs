@@ -91,6 +91,8 @@ public sealed class EstimateAIToolsStartup : StartupBase
             .RequirePermission(InvoicingPermissions.ManageEstimates)
             .Selectable();
 
+        services.AddAIToolCallDescriber<EstimateCallDescriber>(SendEstimateTool.TheName);
+
         services.AddCoreAITool<SendEstimateTool>(SendEstimateTool.TheName)
             .WithTitle(S["Send an estimate"])
             .WithDescription(S["Numbers an estimate and e-mails it to the customer with the link to accept or decline it."])

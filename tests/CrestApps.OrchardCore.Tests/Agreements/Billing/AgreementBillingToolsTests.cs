@@ -33,6 +33,27 @@ public sealed class AgreementBillingToolsTests
     private readonly InvoicingCreditToolContext _context = new();
 
     [Fact]
+    public async Task TheApprovalCard_SaysWhatIsBilled_AndBillsNothing()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line("backup", 33.33m, 3, timing: AdditionTiming.Arrears)]);
+        var sentence = new ToolCallSentence<AgreementBillingCallDescriber>(BillAgreementsTool.TheName);
+
+        // Act
+        var nothing = await _context.InvokeAsync(kit.Harness, sentence, [], services: Directory());
+        kit.Now = new DateTime(2026, 11, 30, 15, 0, 0, DateTimeKind.Utc);
+        var due = await _context.InvokeAsync(kit.Harness, sentence, new() { ["agreementId"] = agreement.ItemId }, services: Directory());
+        var unknown = await _context.InvokeAsync(kit.Harness, sentence, new() { ["agreementId"] = "none" }, services: Directory());
+
+        // Assert
+        Assert.Equal("Nothing is due that can be billed, so no invoice will be made.", nothing);
+        Assert.StartsWith("Issue 1 invoice of $99.99 USD for the agreements that are due: ", due, StringComparison.Ordinal);
+        Assert.Equal("This will be refused: the agreement was not found.", unknown);
+        Assert.Empty(await kit.InvoicesAsync());
+    }
+
+    [Fact]
     public async Task ThePreview_IsWhatIsBilled_AndNothingIsBilledTwice()
     {
         // Arrange: two agreements whose billing wasn't started by their activation, one with a line of each timing.

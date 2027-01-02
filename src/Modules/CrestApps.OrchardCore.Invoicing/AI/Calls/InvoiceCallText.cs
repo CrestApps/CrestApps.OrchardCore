@@ -32,12 +32,18 @@ internal static class InvoiceCallText
     /// Lists the addresses a document is e-mailed to: the bill-to's own and the ones that get a copy.
     /// </summary>
     /// <param name="party">The party.</param>
-    /// <returns>The addresses, or <see langword="null"/> when there are none.</returns>
+    /// <returns>The addresses, or <see langword="null"/> when the bill-to has none.</returns>
     public static string Recipients(DocumentParty party)
     {
-        var addresses = new[] { party?.Contact?.Email }.Concat(party?.CopyTo ?? []).Where(address => !string.IsNullOrWhiteSpace(address)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        // Without an address of its own the customer is sent nothing, and then nobody gets a copy either.
+        if (string.IsNullOrWhiteSpace(party?.Contact?.Email))
+        {
+            return null;
+        }
 
-        return addresses.Length == 0 ? null : string.Join(", ", addresses);
+        var addresses = new[] { party.Contact.Email }.Concat(party.CopyTo ?? []).Where(address => !string.IsNullOrWhiteSpace(address)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+        return string.Join(", ", addresses);
     }
 
     private static string FirstText(params string[] texts)

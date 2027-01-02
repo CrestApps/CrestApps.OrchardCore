@@ -1,6 +1,7 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -136,6 +137,8 @@ public sealed class AIToolsStartup : StartupBase
             .AsExternal()
             .RequirePolicy<OmnichannelActivityEditPolicy>()
             .Selectable();
+
+        services.AddAIToolCallDescriber<ActivityCallDescriber>(CreateOmnichannelActivityTool.TheName, UpdateOmnichannelActivitiesTool.TheName);
 
         services.AddCoreAITool<PurgeOmnichannelActivitiesTool>(PurgeOmnichannelActivitiesTool.TheName)
             .WithTitle(S["Purge omnichannel activities"])

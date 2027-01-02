@@ -1,6 +1,7 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Scheduling.AI;
 using CrestApps.OrchardCore.Scheduling.Models;
@@ -99,6 +100,8 @@ public sealed class SchedulingAdminAIToolsStartup : StartupBase
             .Selectable()
             .AsWrite()
             .RequireApproval();
+
+        services.AddAIToolCallDescriber<AppointmentCallDescriber>(SetAppointmentStatusTool.ToolName);
 
         services.AddCoreAITool<GetAppointmentTypeTool>(GetAppointmentTypeTool.ToolName)
             .WithTitle(S["Get appointment type"])

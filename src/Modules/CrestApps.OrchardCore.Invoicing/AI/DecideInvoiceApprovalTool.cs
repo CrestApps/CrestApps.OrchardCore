@@ -79,12 +79,12 @@ internal sealed class DecideInvoiceApprovalTool : InvoiceAIToolBase
             return $"Nothing was decided: the invoice is {ToCamel(invoice.Status.ToString())}, not waiting for approval.";
         }
 
-        if (approve && invoice.AutoCharge)
+        if (approve && InvoiceActionRules.ForIssue(invoice) == InvoiceActionProblem.ChargesWhenIssued)
         {
             return "Nothing was approved: approving this invoice issues it, and it charges the customer's saved card when it is issued. Approve it on the invoice's page.";
         }
 
-        if (approve && !string.IsNullOrEmpty(invoice.RevisionOfId))
+        if (approve && InvoiceActionRules.ForIssue(invoice) == InvoiceActionProblem.RevisesAnother)
         {
             return "Nothing was approved: this invoice revises another one, and approving it issues it, which voids the invoice it revises. Approve it on the invoice's page.";
         }

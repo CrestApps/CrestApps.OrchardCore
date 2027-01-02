@@ -2,9 +2,11 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.AI;
+using CrestApps.OrchardCore.Invoicing.AI.Calls;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Tests.Agent;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -41,6 +43,26 @@ public sealed class SendEstimateToolTests
         Assert.False(string.IsNullOrEmpty(sent.Number));
         var (email, _) = Assert.Single(harness.Emails);
         Assert.Equal((InvoicingConstants.EmailKinds.EstimateSent, "ap@fabrikam.example"), (email.Kind, email.To));
+    }
+
+    [Fact]
+    public async Task TheApprovalCard_SaysWhoGetsTheEstimate_AndForHowMuch()
+    {
+        // Arrange
+        await using var harness = await CreateHarnessAsync();
+        var estimate = await InvoicingCreditToolContext.CreateEstimateAsync(harness, estimate => estimate.Totals = new DocumentTotals { Total = 100m });
+        var describe = new ToolCallSentence<EstimateCallDescriber>(SendEstimateTool.TheName);
+
+        // Act
+        var said = await _context.InvokeAsync(harness, describe, new() { ["estimate"] = estimate.ItemId });
+        var unknown = await _context.InvokeAsync(harness, describe, new() { ["estimate"] = "EST-9" });
+        harness.CanSendEmail = false;
+        var withoutEmail = await _context.InvokeAsync(harness, describe, new() { ["estimate"] = estimate.ItemId });
+
+        // Assert
+        Assert.Equal("E-mail the estimate for Fabrikam Ltd. of $100.00 USD to ap@fabrikam.example. They can accept it from then on.", said);
+        Assert.Equal("This will be refused: no estimate has the number or id 'EST-9'.", unknown);
+        Assert.Equal("Mark the estimate for Fabrikam Ltd. of $100.00 USD as sent. The site's e-mail is off, so nothing is e-mailed.", withoutEmail);
     }
 
     [Fact]

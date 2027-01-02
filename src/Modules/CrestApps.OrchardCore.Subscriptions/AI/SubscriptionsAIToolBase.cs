@@ -253,7 +253,7 @@ internal abstract class SubscriptionsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (ReadJson(arguments, name) is not { } element)
         {
@@ -272,7 +272,7 @@ internal abstract class SubscriptionsAIToolBase : AIFunction
     /// <param name="name">The argument's name.</param>
     /// <param name="value">The number, or <see langword="null"/> when it is missing.</param>
     /// <returns><see langword="false"/> when it is given but is not a whole number.</returns>
-    protected static bool TryReadInt(AIFunctionArguments arguments, string name, out int? value)
+    protected internal static bool TryReadInt(AIFunctionArguments arguments, string name, out int? value)
     {
         value = null;
 
@@ -299,7 +299,7 @@ internal abstract class SubscriptionsAIToolBase : AIFunction
     /// <param name="name">The argument's name.</param>
     /// <param name="value">The number, or <see langword="null"/> when it is missing.</param>
     /// <returns><see langword="false"/> when it is given but is not a number.</returns>
-    protected static bool TryReadDecimal(AIFunctionArguments arguments, string name, out decimal? value)
+    protected internal static bool TryReadDecimal(AIFunctionArguments arguments, string name, out decimal? value)
     {
         value = null;
 
@@ -325,7 +325,7 @@ internal abstract class SubscriptionsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The value, or <see langword="null"/> when it is missing or not true or false.</returns>
-    protected static bool? ReadBool(AIFunctionArguments arguments, string name)
+    protected internal static bool? ReadBool(AIFunctionArguments arguments, string name)
         => ReadJson(arguments, name) is { } element
             ? element.ValueKind switch
             {

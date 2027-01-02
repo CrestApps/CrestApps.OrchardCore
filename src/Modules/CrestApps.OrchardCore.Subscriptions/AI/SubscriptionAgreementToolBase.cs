@@ -17,7 +17,7 @@ internal abstract class SubscriptionAgreementToolBase : SubscriptionsAIToolBase
     /// <param name="id">The agreement's id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The agreement, or the sentence that says it was not found.</returns>
-    protected static async Task<(Subscription Subscription, string Error)> FindAsync(IServiceProvider services, string id, CancellationToken cancellationToken)
+    protected internal static async Task<(Subscription Subscription, string Error)> FindAsync(IServiceProvider services, string id, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(id))
         {

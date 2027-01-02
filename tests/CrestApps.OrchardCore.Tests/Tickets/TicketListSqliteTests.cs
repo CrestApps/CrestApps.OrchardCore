@@ -1,4 +1,5 @@
 using System.Data.Common;
+using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tickets;
@@ -113,6 +114,43 @@ public sealed class TicketListSqliteTests
             {
                 part.Requester = requester;
                 part.AccountId = accountId;
+            });
+
+            return ticket;
+        }
+    }
+
+    [Fact]
+    public async Task ARequesterName_AlsoFindsWhoIsNobodyTheSiteKnows()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        await SaveAsync(harness,
+            Named("walk-in", "Dana  Lowe", default),
+            Named("other", "Dana Price", default),
+            Named("known", null, new PartyRef(PartyKinds.Contact, "c1")));
+
+        // Act
+        var (tickets, total) = await ListAsync(harness, new TicketScopedQuery
+        {
+            Query = new TicketQuery { Take = 10 },
+            AllDeskIds = ["support"],
+            Requesters = ["Contact:c1"],
+            RequesterName = "lowe dana",
+        });
+
+        // Assert
+        Assert.Equal(2, total);
+        Assert.Equal(["known", "walk-in"], tickets.Select(ticket => ticket.ContentItemId).Order(StringComparer.Ordinal));
+
+        static ContentItem Named(string id, string name, PartyRef requester)
+        {
+            var ticket = Ticket(id, "support", "teamA", null);
+
+            ticket.Alter<TicketPart>(part =>
+            {
+                part.Requester = requester;
+                part.RequesterContact = name is null ? null : new ContactInfo { Name = name };
             });
 
             return ticket;

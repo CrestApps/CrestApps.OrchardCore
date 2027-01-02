@@ -100,6 +100,14 @@ internal sealed class PersonaToolCaller(OfficeSite site, string userName)
             return result is string text ? text : JsonSerializer.Serialize(result);
         });
 
+    /// <summary>
+    /// Gets the sentence the approval card of a call shows, or <see langword="null"/> when it shows only the arguments.
+    /// </summary>
+    public Task<string> DescribeAsync(string tool, JsonObject arguments)
+        => RunAsync(async services => GetDefinition(services, tool).ApprovalSummaryWriter is { } writer
+            ? await writer(CreateArguments(services, arguments), CancellationToken.None)
+            : null);
+
     private Task<AIToolAccessDecision> DecideAsync(string tool, JsonObject arguments)
         => RunAsync(async services => await services.GetRequiredService<IAIToolAccessGate>().CanCallAsync(
             AIToolAccessSubject.ForDefinition(GetDefinition(services, tool)),

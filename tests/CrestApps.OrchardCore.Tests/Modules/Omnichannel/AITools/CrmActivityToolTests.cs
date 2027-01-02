@@ -79,6 +79,30 @@ public sealed class CrmActivityToolTests
     }
 
     [Fact]
+    public async Task TheApprovalCard_NamesTheContactAndWhatChanges()
+    {
+        // Arrange
+        AddActivity("open");
+        var create = new ToolCallSentence<ActivityCallDescriber>(CreateOmnichannelActivityTool.TheName);
+        var update = new ToolCallSentence<ActivityCallDescriber>(UpdateOmnichannelActivitiesTool.TheName);
+
+        // Act
+        var scheduled = await InvokeAsync(create, Schedule());
+        var logged = await InvokeAsync(create, new() { ["contactId"] = "contact-1", ["mode"] = "logInbound", ["disposition"] = "Resolved" });
+        var unknown = await InvokeAsync(create, new() { ["contactId"] = "nobody" });
+        var changed = await InvokeAsync(update, new() { ["ids"] = new[] { "open", "missing" }, ["urgencyLevel"] = "High", ["notes"] = "Called back" });
+        var none = await InvokeAsync(update, new() { ["ids"] = new[] { "missing" } });
+
+        // Assert
+        Assert.StartsWith("Schedule an activity for Ana Diaz on ", scheduled, StringComparison.Ordinal);
+        Assert.EndsWith(", for you to do.", scheduled, StringComparison.Ordinal);
+        Assert.Equal("Log a call or message that came in from Ana Diaz, with the outcome 'Resolved'. What the outcome sets off, such as a follow-up, happens too.", logged);
+        Assert.Equal("This will be refused: the contact or lead was not found.", unknown);
+        Assert.Equal("Change 1 activity of Ana Diaz: set the urgency to High, correct the outcome or the notes.", changed);
+        Assert.Equal("This will be refused: none of the activities was found.", none);
+    }
+
+    [Fact]
     public async Task AFollowUp_IsScheduled_WithWhatItsSubjectIsSetUpWith()
     {
         // Act

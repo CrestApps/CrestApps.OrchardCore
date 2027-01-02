@@ -1,5 +1,6 @@
 using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.Invoicing.AI;
+using CrestApps.OrchardCore.Invoicing.AI.Batches;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -46,6 +47,7 @@ public sealed class AIAgentStartup : StartupBase
                 - recordInvoicePayment, voidInvoice and writeOffInvoice each need the previewToken from previewInvoiceAction, and issueCreditNote needs the token from previewCreditNote: preview first, tell what it would do, then run the action with that token.
                 - decideInvoiceApproval is only for invoices waiting for approval: find them with findInvoices and the status pendingApproval.
                 - sendInvoiceReminder emails one open invoice again with its pay link.
+                - For more than one reminder, or more than one draft to issue, call prepareInvoiceBatch: it lists them all, and sendInvoiceReminder or issueInvoice then does the whole list with its previewToken after one question. Tell what was left out and why.
                 """;
 
             agent.AddTools(
@@ -65,6 +67,7 @@ public sealed class AIAgentStartup : StartupBase
                 WriteOffInvoiceTool.TheName,
                 PreviewCreditNoteTool.TheName,
                 IssueCreditNoteTool.TheName,
+                PrepareInvoiceBatchTool.TheName,
                 "sendInvoiceReminder",
                 SendInvoiceStatementTool.TheName);
 

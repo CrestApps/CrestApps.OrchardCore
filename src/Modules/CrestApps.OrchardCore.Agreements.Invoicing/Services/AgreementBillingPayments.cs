@@ -607,10 +607,8 @@ internal sealed class AgreementBillingPayments
             && InvoiceLifecycle.IsOverdue(invoice, today)
             && (entry.IsOverdue || !await IsRestInFlightAsync(services, invoice, cancellationToken, dueBefore: today));
 
-    // Whether everything still owed on an invoice has a payment on its way. As on the ledger, a transaction with a payment
-    // in flight isn't late, whatever the amount: no other payment is taken meanwhile, and what is left is late once it
-    // clears. Each part of a payment schedule is a transaction of its own.
-    // With a day, only the parts due before it count: one due later isn't paid yet, and isn't late.
+    // Whether everything owed on an invoice, or on its parts due before a day, has a payment on its way. As on the ledger,
+    // a transaction with a payment in flight isn't late, whatever the amount: what is left is late once it clears.
     internal static async Task<bool> IsRestInFlightAsync(IServiceProvider services, Invoice invoice, CancellationToken cancellationToken, DateOnly? dueBefore = null)
     {
         if (services.GetService<IPaymentsInFlight>() is not { } payments)

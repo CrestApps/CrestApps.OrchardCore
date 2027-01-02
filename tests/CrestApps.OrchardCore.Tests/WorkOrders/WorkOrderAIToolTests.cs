@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.ServiceLevels;
+using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Timeline.Models;
@@ -388,6 +389,46 @@ public sealed class WorkOrderAIToolTests
     }
 
     [Fact]
+    public async Task TheApprovalCard_NamesTheWorkOrderAndTheServiceAgreement()
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var workOrder = await CreateWorkOrderAsync(setup);
+        var number = workOrder.Number;
+        var user = CalendarTestHarness.User("manager", _manage, _agreements);
+        var saved = Parse(await InvokeAsync(setup, user, SaveServiceAgreementTool.ToolName, new() { ["name"] = "Filter care" }));
+        var agreement = saved.GetProperty("agreement").GetProperty("number").GetString();
+
+        async Task<string> SayAsync(string tool, Dictionary<string, object> arguments)
+            => (await InvokeAsync(setup, user, new ToolCallSentence<WorkOrderCallDescriber>(tool), arguments))?.ToString();
+
+        // Act
+        var cancel = await SayAsync(CloseWorkOrderTool.ToolName, new() { ["number"] = number, ["action"] = "Cancel", ["reason"] = "Duplicate" });
+        var noReason = await SayAsync(CloseWorkOrderTool.ToolName, new() { ["number"] = number, ["action"] = "Cancel" });
+        var close = await SayAsync(CloseWorkOrderTool.ToolName, new() { ["number"] = number, ["action"] = "Close" });
+        var notStarted = await SayAsync(CompleteWorkOrderTool.ToolName, new() { ["number"] = number });
+        await InvokeAsync(setup, user, SetWorkOrderStatusTool.ToolName, new() { ["number"] = number, ["status"] = "InProgress" });
+        var complete = await SayAsync(CompleteWorkOrderTool.ToolName, new() { ["number"] = number });
+        var create = await SayAsync(SaveServiceAgreementTool.ToolName, new() { ["name"] = "Boiler care" });
+        var activate = await SayAsync(SaveServiceAgreementTool.ToolName, new() { ["agreement"] = agreement, ["status"] = "Active" });
+        var run = await SayAsync(RunServiceAgreementTool.ToolName, new() { ["agreement"] = agreement });
+        var delete = await SayAsync(DeleteServiceAgreementTool.ToolName, new() { ["agreement"] = agreement });
+        var unknown = await SayAsync(DeleteServiceAgreementTool.ToolName, new() { ["agreement"] = "AGR-9" });
+
+        // Assert
+        Assert.Equal($"Cancel work order {number} 'No heat'. It can't be opened again.", cancel);
+        Assert.Equal($"This will be refused: no reason is given to cancel work order {number} 'No heat'.", noReason);
+        Assert.Equal($"This will be refused: work order {number} 'No heat' can't be closed as it stands.", close);
+        Assert.Equal($"This will be refused: work order {number} 'No heat' is not in progress.", notStarted);
+        Assert.StartsWith($"Complete work order {number} 'No heat'", complete, StringComparison.Ordinal);
+        Assert.Equal("Create the service agreement 'Boiler care'.", create);
+        Assert.Equal($"Change service agreement {agreement} 'Filter care' and make it active. Its work orders are made from then on.", activate);
+        Assert.Equal($"This will be refused: service agreement {agreement} 'Filter care' is not active.", run);
+        Assert.Equal($"Delete the draft service agreement {agreement} 'Filter care'. This can't be undone.", delete);
+        Assert.Equal("This will be refused: no service agreement has the number or id 'AGR-9'.", unknown);
+    }
+
+    [Fact]
     public async Task ServiceAgreements_AreSavedRunAndDeleted_AsTheirPagesDo()
     {
         // Arrange
@@ -622,12 +663,15 @@ public sealed class WorkOrderAIToolTests
         => setup.Harness.RunAsync(services => services.GetRequiredService<WorkOrderStore>().FindByIdAsync(id).AsTask(), commit: false);
 
     private static Task<object> InvokeAsync(Setup setup, ClaimsPrincipal user, string toolName, Dictionary<string, object> arguments)
+        => InvokeAsync(setup, user, WorkOrderAIToolRegistrationTests.Create(toolName), arguments);
+
+    private static Task<object> InvokeAsync(Setup setup, ClaimsPrincipal user, AIFunction tool, Dictionary<string, object> arguments)
     {
         return setup.Harness.RunAsync(async services =>
         {
             services.GetRequiredService<TestHttpContextAccessor>().HttpContext = new DefaultHttpContext { User = user, RequestServices = services };
 
-            return await WorkOrderAIToolRegistrationTests.Create(toolName).InvokeAsync(new AIFunctionArguments(arguments) { Services = services }, TestContext.Current.CancellationToken);
+            return await tool.InvokeAsync(new AIFunctionArguments(arguments) { Services = services }, TestContext.Current.CancellationToken);
         });
     }
 

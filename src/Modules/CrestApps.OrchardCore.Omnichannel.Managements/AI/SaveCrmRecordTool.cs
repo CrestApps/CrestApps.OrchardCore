@@ -114,6 +114,11 @@ internal sealed class SaveCrmRecordTool : SignedInAITool
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
+        if (AIModuleTools.FindUnknownArgument(arguments, JsonSchema) is { } unknown)
+        {
+            return $"Nothing was saved: '{unknown}' is not an argument of {TheName}. A title goes in name, and a text field of the record in fields.";
+        }
+
         // The record is saved in a unit of work of its own, so that one that is refused half way leaves nothing behind.
         // What this message changed before is written first.
         var session = services.GetRequiredService<ISession>();

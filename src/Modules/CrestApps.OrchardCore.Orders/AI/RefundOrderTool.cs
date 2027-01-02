@@ -93,7 +93,7 @@ internal sealed class RefundOrderTool : OrderRefundAIToolBase
         },
         "returnId": {
           "type": "string",
-          "description": "The id of an approved or received return of this order, from listOrderReturns, when the money is given back for that return: the refund then closes the return and emails the buyer. It cannot be combined with restock (receiveOrderReturn puts returned items back) or asStoreCredit."
+          "description": "The id or the number of an approved or received return of this order, from listOrderReturns, when the money is given back for that return: the refund then closes the return and emails the buyer. It cannot be combined with restock (receiveOrderReturn puts returned items back) or asStoreCredit."
         }
       },
       "required": ["amount", "currency", "previewToken", "idempotencyKey"],

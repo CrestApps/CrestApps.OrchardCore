@@ -76,6 +76,34 @@ public sealed class CustomerToolTests
         _credit.Add(new StoreCreditAccount { ItemId = "credit-1", CustomerId = "c-dana", Currency = "USD", Balance = 10m });
     }
 
+    [Theory]
+    [InlineData("c-dana", 12.5, "usd", "Give Dana Reyes $12.50 USD of store credit, which they can pay with.")]
+    [InlineData("c-dana", -5, "USD", "Take $5.00 USD of store credit away from Dana Reyes, but never more than they have.")]
+    [InlineData("c-none", 5, "USD", "This will be refused: the customer was not found.")]
+    [InlineData("c-dana", 0, "USD", null)]
+    public async Task TheApprovalCardOfAStoreCreditChange_NamesTheCustomerAndTheAmount(string customerId, double amount, string currency, string expected)
+    {
+        // Act
+        var said = await AgentToolTestContext.InvokeAsync(new ToolCallSentence<StoreCreditCallDescriber>(AdjustCustomerStoreCreditTool.TheName), Build(), new() { ["customerId"] = customerId, ["amount"] = (decimal)amount, ["currency"] = currency });
+
+        // Assert
+        Assert.Equal(expected, said);
+    }
+
+    [Theory]
+    [InlineData("c-dana", 50, "Give Dana Reyes 50 loyalty points.")]
+    [InlineData("c-dana", -20, "Take 20 loyalty points away from Dana Reyes, but never more than they have.")]
+    [InlineData("c-dana", 0, null)]
+    [InlineData("c-none", 50, "This will be refused: the customer was not found.")]
+    public async Task TheApprovalCardOfAPointsChange_NamesTheCustomerAndThePoints(string customerId, int points, string expected)
+    {
+        // Act
+        var said = await AgentToolTestContext.InvokeAsync(new ToolCallSentence<StoreCreditCallDescriber>(AdjustCustomerLoyaltyPointsTool.TheName), Build(), new() { ["customerId"] = customerId, ["points"] = points });
+
+        // Assert
+        Assert.Equal(expected, said);
+    }
+
     [Fact]
     public async Task ListCustomers_FiltersAsTheListPage_AndRefusesAnUnknownFilter()
     {

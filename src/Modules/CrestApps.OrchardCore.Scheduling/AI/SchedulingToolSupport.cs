@@ -121,7 +121,7 @@ internal static class SchedulingToolSupport
     /// <summary>
     /// Builds a page of a list result.
     /// </summary>
-    public static object Paged<T>(IReadOnlyList<T> items, int total, int page, int pageSize, string timeZoneId = null)
+    public static object Paged<T>(IReadOnlyList<T> items, int total, int page, int pageSize, string timeZoneId = null, string note = null)
         => new
         {
             items,
@@ -130,6 +130,7 @@ internal static class SchedulingToolSupport
             pageSize,
             truncated = ((page - 1) * pageSize) + items.Count < total,
             timeZoneId,
+            note,
         };
 
     /// <summary>

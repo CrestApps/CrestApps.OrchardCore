@@ -199,6 +199,7 @@ public sealed partial class AIAgentRosterTests
         var agents = new List<(AIAgentDefinition Definition, Type Startup)>();
         var toolStartups = new List<Type>();
         var approvals = new AIToolApprovalOptions();
+        var afterwards = new List<IPostConfigureOptions<AIToolDefinitionOptions>>();
 
         foreach (var startupType in GetStartupTypes())
         {
@@ -225,6 +226,11 @@ public sealed partial class AIAgentRosterTests
                 configure.Configure(startupTools);
             }
 
+            afterwards.AddRange(services
+                .Where(descriptor => descriptor.ServiceType == typeof(IPostConfigureOptions<AIToolDefinitionOptions>))
+                .Select(descriptor => descriptor.ImplementationInstance)
+                .OfType<IPostConfigureOptions<AIToolDefinitionOptions>>());
+
             foreach (var configure in services
                 .Where(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<AIToolApprovalOptions>))
                 .Select(descriptor => descriptor.ImplementationInstance)
@@ -250,6 +256,12 @@ public sealed partial class AIAgentRosterTests
             }
 
             agents.AddRange(startupAgents.Agents.Values.Select(definition => (definition, startupType)));
+        }
+
+        // As in a site, once every feature added its tools.
+        foreach (var configure in afterwards)
+        {
+            configure.PostConfigure(Options.DefaultName, tools);
         }
 
         return new Roster(tools, agents, toolStartups, approvals);

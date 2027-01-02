@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Invoicing.AI.Batches;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -44,6 +45,11 @@ internal sealed class InvoiceCallDescriber : IAIToolCallDescriber
     /// <inheritdoc/>
     public async ValueTask<string> DescribeAsync(string toolName, AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
+        if (toolName is SendInvoiceReminderTool.ToolName or IssueInvoiceTool.TheName && AIModuleTools.ReadString(arguments, "previewToken") is { } token)
+        {
+            return await DescribeBatchAsync(toolName, arguments, token, cancellationToken);
+        }
+
         var key = AIModuleTools.ReadString(arguments, "invoice");
 
         if (await InvoiceCallText.FindAsync(_invoices, key, cancellationToken) is not { } invoice)
@@ -62,11 +68,35 @@ internal sealed class InvoiceCallDescriber : IAIToolCallDescriber
         };
     }
 
+    private async Task<string> DescribeBatchAsync(string toolName, AIFunctionArguments arguments, string token, CancellationToken cancellationToken)
+    {
+        if (await AIActionPreviews.ReadPreparedAsync<InvoiceBatch>(arguments.Services, InvoiceBatches.Purpose, token, cancellationToken) is not { } batch ||
+            batch.Action == InvoiceBatchAction.Remind != (toolName == SendInvoiceReminderTool.ToolName))
+        {
+            return S["This will be refused: the list is not known, was used already or is older than 10 minutes. It has to be prepared again."];
+        }
+
+        var totals = string.Join(", ", batch.Lines.GroupBy(line => line.Currency).Select(group => AIToolCallText.Money(group.Sum(line => line.Amount), group.Key)));
+        string sentence = batch.Action switch
+        {
+            InvoiceBatchAction.Remind => S.Plural(batch.Lines.Count, "E-mail a reminder of 1 invoice, which owes {1}.", "E-mail reminders of {0} invoices, which owe {1} in all.", totals),
+            InvoiceBatchAction.Issue => S.Plural(batch.Lines.Count, "Issue 1 draft invoice of {1}. It is owed from then on, and it is not e-mailed.", "Issue {0} draft invoices of {1} in all. They are owed from then on, and they are not e-mailed.", totals),
+            _ => S.Plural(batch.Lines.Count, "Issue 1 draft invoice of {1} and e-mail it to its customer. It is owed from then on.", "Issue {0} draft invoices of {1} in all and e-mail them to their customers. They are owed from then on.", totals),
+        };
+
+        return AIToolCallText.WithItems(sentence, batch.Lines.Select(line => string.Join(", ", new[] { line.Number, line.Customer, line.Recipients, AIToolCallText.Money(line.Amount, line.Currency) }.Where(part => part is not null))));
+    }
+
     private async Task<string> DescribeIssueAsync(AIFunctionArguments arguments, Invoice invoice)
     {
         if (invoice.Status != InvoiceStatus.Draft)
         {
             return NotInState(invoice, S["only a draft can be issued"]);
+        }
+
+        if (Refuse(invoice, InvoiceActionRules.ForIssue(invoice)) is { } refusal)
+        {
+            return refusal;
         }
 
         var customer = InvoiceCallText.Customer(invoice.BillTo);
@@ -101,6 +131,7 @@ internal sealed class InvoiceCallDescriber : IAIToolCallDescriber
 
         return AIModuleTools.ReadString(arguments, "decision")?.ToLowerInvariant() switch
         {
+            "approve" when Refuse(invoice, InvoiceActionRules.ForIssue(invoice)) is { } refusal => refusal,
             "approve" => S["Approve the invoice for {0} of {1}. That issues it.", InvoiceCallText.Customer(invoice.BillTo), TotalOf(invoice)],
             "reject" => S["Reject the invoice for {0} of {1}. It becomes a draft again.", InvoiceCallText.Customer(invoice.BillTo), TotalOf(invoice)],
             _ => null,
@@ -131,6 +162,18 @@ internal sealed class InvoiceCallDescriber : IAIToolCallDescriber
             return NotInState(invoice, S["only an open invoice can be changed this way"]);
         }
 
+        var problem = toolName switch
+        {
+            VoidInvoiceTool.TheName => InvoiceActionRules.ForVoid(invoice),
+            WriteOffInvoiceTool.TheName => InvoiceActionRules.ForWriteOff(invoice),
+            _ => InvoiceActionRules.ForPayment(invoice),
+        };
+
+        if (Refuse(invoice, problem) is { } refusal)
+        {
+            return refusal;
+        }
+
         var transaction = string.IsNullOrEmpty(invoice.TransactionId) ? null : await _transactions.FindByIdAsync(invoice.TransactionId, cancellationToken);
         var owed = transaction?.OutstandingAmount ?? invoice.AmountDue;
         var owedText = AIToolCallText.Money(owed, invoice.Currency);
@@ -153,6 +196,17 @@ internal sealed class InvoiceCallDescriber : IAIToolCallDescriber
             _ => S["Record that {0} paid {1} outside the site on invoice {2}, which then still owes {3}.", customer, AIToolCallText.Money(amount.Value, invoice.Currency), NameOf(invoice), AIToolCallText.Money(owed - amount.Value, invoice.Currency)],
         };
     }
+
+    private string Refuse(Invoice invoice, InvoiceActionProblem problem)
+        => problem switch
+        {
+            InvoiceActionProblem.ChargesWhenIssued => S["This will be refused: issuing the invoice for {0} of {1} charges the customer's saved payment method, which is done on its page.", InvoiceCallText.Customer(invoice.BillTo), TotalOf(invoice)],
+            InvoiceActionProblem.RevisesAnother => S["This will be refused: the invoice for {0} of {1} revises another one, and issuing it voids that one, which is done on its page.", InvoiceCallText.Customer(invoice.BillTo), TotalOf(invoice)],
+            InvoiceActionProblem.Paid => S["This will be refused: something was paid on invoice {0}, so it can't be voided.", NameOf(invoice)],
+            InvoiceActionProblem.Credited => S["This will be refused: a credit note was issued for invoice {0}, so it can't be voided.", NameOf(invoice)],
+            InvoiceActionProblem.HasSchedule => S["This will be refused: invoice {0} is paid in parts, so this is done on one of its parts.", NameOf(invoice)],
+            _ => null,
+        };
 
     private string NotInState(Invoice invoice, string rule)
         => S["This will be refused: {0}, and the invoice for {1} of {2} is {3}.", rule, InvoiceCallText.Customer(invoice.BillTo), TotalOf(invoice), StatusOf(invoice.Status)];

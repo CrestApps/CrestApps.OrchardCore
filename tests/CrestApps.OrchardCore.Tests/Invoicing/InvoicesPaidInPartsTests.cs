@@ -137,6 +137,32 @@ public sealed class InvoicesPaidInPartsTests
     }
 
     [Fact]
+    public async Task AnEmail_LinksToAPartThatIsPaidInPart()
+    {
+        // Arrange: $10 of the first $30 is paid.
+        var linked = new List<string>();
+        var payLinks = new Mock<ITransactionPayLinkService>();
+        payLinks
+            .Setup(links => links.CreatePayUrlAsync(It.IsAny<Transaction>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Transaction transaction, CancellationToken _) =>
+            {
+                linked.Add(transaction.ItemId);
+
+                return "https://shop.example/pay/" + transaction.ItemId;
+            });
+        await using var harness = await CreateAsync(services => services.AddSingleton(payLinks.Object));
+        var invoice = await IssueAsync(harness, (-5, 30m), (30, 70m));
+        await PayAsync(harness, invoice.Schedule[0].TransactionId, 10m);
+
+        // Act
+        var sent = await harness.InScopeAsync(services => services.GetRequiredService<IInvoiceSender>().SendAsync(new InvoiceSendRequest { InvoiceId = invoice.ItemId, IsReminder = true }, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True(sent.Succeeded, string.Join(" ", sent.Errors));
+        Assert.Equal(invoice.Schedule[0].TransactionId, Assert.Single(linked));
+    }
+
+    [Fact]
     public async Task APartCanceledAfterSomeOfItWasPaid_TakesNothingOffWhatTheOthersOwe()
     {
         // Arrange: $10 of the first $30 is paid, then the rest of that part is canceled.
@@ -183,9 +209,19 @@ public sealed class InvoicesPaidInPartsTests
     [Fact]
     public async Task TheUpgrade_IndexesAnOpenInvoiceAgain_WithTheDayOfItsOldestPartStillOwed()
     {
-        // Arrange: a row written before the index held the day of a part.
+        // Arrange: a row written before the index held the day of a part, of an invoice that doesn't know its first part is paid.
         await using var harness = await CreateAsync();
-        var invoice = await IssueAsync(harness, (-10, 30m), (20, 70m));
+        var invoice = await IssueAsync(harness, (-30, 20m), (-10, 10m), (20, 70m));
+        await PayAsync(harness, invoice.Schedule[0].TransactionId, 20m);
+        await harness.InScopeAsync(async services =>
+        {
+            var invoices = services.GetRequiredService<IInvoiceStore>();
+            var stored = await invoices.FindByIdAsync(invoice.ItemId, TestContext.Current.CancellationToken);
+            stored.Schedule[0].OutstandingAmount = 20m;
+            await invoices.UpdateAsync(stored, TestContext.Current.CancellationToken);
+
+            return true;
+        });
         await harness.InScopeAsync(async services =>
         {
             var session = services.GetRequiredService<ISession>();
@@ -202,7 +238,7 @@ public sealed class InvoicesPaidInPartsTests
         // Act
         await harness.InScopeAsync(async services =>
         {
-            var step = new InvoicePartDueDatesStep(services.GetRequiredService<ISession>(), NullLogger<InvoicePartDueDatesStep>.Instance);
+            var step = new InvoicePartDueDatesStep(services.GetRequiredService<ISession>(), services.GetRequiredService<InvoiceLedgerSync>(), NullLogger<InvoicePartDueDatesStep>.Instance);
 
             Assert.Equal(InvoicePartDueDatesStep.StepName, step.Name);
 
@@ -212,7 +248,9 @@ public sealed class InvoicesPaidInPartsTests
 
         // Assert
         Assert.Empty(before);
-        Assert.Equal(invoice.ItemId, Assert.Single(after).ItemId);
+        var upgraded = Assert.Single(after);
+        Assert.Equal(invoice.ItemId, upgraded.ItemId);
+        Assert.Equal(0m, upgraded.Schedule[0].OutstandingAmount);
 
         async Task<IEnumerable<Invoice>> FindOverdueAsync()
             => (await harness.InScopeAsync(services => services.GetRequiredService<IInvoiceStore>().PageAsync(1, 10, new InvoiceQuery { OverdueOn = _today }, TestContext.Current.CancellationToken))).Entries;

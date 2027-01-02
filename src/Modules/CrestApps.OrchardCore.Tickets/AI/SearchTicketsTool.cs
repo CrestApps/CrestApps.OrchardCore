@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
@@ -9,8 +10,10 @@ using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.ServiceLevels.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
 
@@ -93,16 +96,15 @@ public sealed class SearchTicketsTool : TicketAITool
         }
 
         IReadOnlyList<string> requesters = null;
+        string requesterName = null;
+        string cutNote = null;
 
         if (query.Requester is { } name && !name.Contains('@') && !PartyRef.TryParse(name, out _))
         {
-            requesters = await FindRequestersAsync(services, name, cancellationToken);
+            (requesters, var isCut) = await FindRequestersAsync(services, user, name, cancellationToken);
+            requesterName = name;
             query.Requester = null;
-
-            if (requesters.Count == 0)
-            {
-                return $"No ticket was found: no person or business is called '{name}'. Try a part of the name, their e-mail address, or words of the subject in query.";
-            }
+            cutNote = isCut ? $"More people or businesses than were looked through have '{name}' in their name, so tickets may be missing. Give more of the name, or the e-mail address." : null;
         }
 
         var describer = await TicketDescriber.CreateAsync(services, cancellationToken);
@@ -125,36 +127,55 @@ public sealed class SearchTicketsTool : TicketAITool
             return await SearchByTargetAsync(
                 services,
                 describer,
-                new TicketScopedQuery { Query = query, AllDeskIds = allDeskIds, UserId = userId, Requesters = requesters },
+                new TicketScopedQuery { Query = query, AllDeskIds = allDeskIds, UserId = userId, Requesters = requesters, RequesterName = requesterName },
                 overdue == true ? null : now,
                 dueTo,
                 byDue,
+                cutNote,
                 cancellationToken);
         }
 
-        var (tickets, total) = await services.GetRequiredService<ITicketService>().ListAsync(
-            new TicketScopedQuery { Query = query, AllDeskIds = allDeskIds, UserId = userId, Requesters = requesters },
-            cancellationToken);
+        var ticketService = services.GetRequiredService<ITicketService>();
+        var ((tickets, total), note) = await ClosestSearch.RunAsync(query.Search, words =>
+        {
+            query.Search = words;
 
-        return Json(new { total, page = PageOf(query), tickets = await DescribeAsync(describer, tickets, null, cancellationToken) });
+            return ticketService.ListAsync(new TicketScopedQuery { Query = query, AllDeskIds = allDeskIds, UserId = userId, Requesters = requesters, RequesterName = requesterName }, cancellationToken);
+        }, found => found.Item2);
+
+        // Says the same whether nobody has the name or those who do have no ticket: the user may not be allowed to look people up.
+        note ??= total == 0 && requesterName is not null
+            ? $"No ticket of somebody called '{requesterName}' was found. Try a part of the name, their e-mail address, or words of the subject in query."
+            : cutNote;
+
+        return Json(new { total, note, page = PageOf(query), tickets = await DescribeAsync(describer, tickets, null, cancellationToken) });
     }
 
-    // The people and businesses with a name, as Kind:Id.
-    private static async Task<IReadOnlyList<string>> FindRequestersAsync(IServiceProvider services, string name, CancellationToken cancellationToken)
+    // The people and businesses with a name, as Kind:Id, of the kinds the user may look people up in, and whether there are
+    // more of them than were read.
+    private static async Task<(IReadOnlyList<string> Requesters, bool IsCut)> FindRequestersAsync(IServiceProvider services, ClaimsPrincipal user, string name, CancellationToken cancellationToken)
     {
         if (services.GetService<IPartyDirectory>() is not { } directory)
         {
-            return [];
+            return ([], false);
         }
 
+        var kinds = await services.GetRequiredService<IAuthorizationService>().GetSearchableKindsAsync(
+            services.GetRequiredService<IOptions<PartySourceOptions>>().Value,
+            user,
+            _requesterKinds.Where(kind => directory.Kinds.Contains(kind, StringComparer.Ordinal)));
         var requesters = new List<string>();
+        var isCut = false;
 
-        foreach (var kind in _requesterKinds.Where(kind => directory.Kinds.Contains(kind, StringComparer.Ordinal)))
+        foreach (var kind in kinds)
         {
-            requesters.AddRange((await directory.SearchAsync(kind, name, MaxRequesters, cancellationToken)).Select(found => new PartyRef(kind, found.Id).ToString()));
+            var found = await directory.SearchAsync(kind, name, MaxRequesters, cancellationToken);
+
+            isCut |= found.Count >= MaxRequesters;
+            requesters.AddRange(found.Select(party => new PartyRef(kind, party.Id).ToString()));
         }
 
-        return requesters;
+        return (requesters, isCut);
     }
 
     // The tickets whose running targets are due in the span. The targets say which tickets and when, so a ticket past one
@@ -167,6 +188,7 @@ public sealed class SearchTicketsTool : TicketAITool
         DateTime? dueFromUtc,
         DateTime dueBeforeUtc,
         bool byDue,
+        string cutNote,
         CancellationToken cancellationToken)
     {
         var tracker = services.GetRequiredService<IServiceLevelTracker>();
@@ -219,6 +241,11 @@ public sealed class SearchTicketsTool : TicketAITool
         IReadOnlyList<ContentItem> page;
         var notes = new List<string>();
 
+        if (cutNote is not null)
+        {
+            notes.Add(cutNote);
+        }
+
         // More tickets than one query takes can't be put in another order, so they come by their target instead.
         if (!byDue && found.Count > TargetsPerRead)
         {
@@ -262,7 +289,7 @@ public sealed class SearchTicketsTool : TicketAITool
         async Task<IReadOnlyList<ContentItem>> ListAsync(IReadOnlyList<string> ids)
         {
             var (listed, _) = await tickets.ListAsync(
-                new TicketScopedQuery { Query = scope.Query, AllDeskIds = scope.AllDeskIds, UserId = scope.UserId, TicketIds = ids, Requesters = scope.Requesters },
+                new TicketScopedQuery { Query = scope.Query, AllDeskIds = scope.AllDeskIds, UserId = scope.UserId, TicketIds = ids, Requesters = scope.Requesters, RequesterName = scope.RequesterName },
                 cancellationToken);
 
             return listed;

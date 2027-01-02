@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Learning.Programs.AI;
 using CrestApps.OrchardCore.Learning.Programs.Core;
@@ -73,5 +74,7 @@ public sealed class AIToolsStartup : StartupBase
             .AsExternal()
             .RequirePermission(LearningProgramsPermissions.ManageRequiredLearning)
             .Selectable();
+
+        services.AddAIToolCallDescriber<RequiredLearningCallDescriber>(RunRequiredLearningTool.TheName);
     }
 }

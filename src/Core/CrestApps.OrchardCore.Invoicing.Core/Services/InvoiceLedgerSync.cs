@@ -103,11 +103,17 @@ public sealed class InvoiceLedgerSync
         return transaction is null ? invoice : await SyncAsync(invoice.ItemId, transaction, cancellationToken) ?? invoice;
     }
 
-    // The payments of an invoice's schedule as one transaction: their totals, what was paid, adjusted and refunded, and
-    // their timelines. Canceled only once every payment is. Each part of the invoice follows its own payment as well, and the
-    // result says whether one changed.
-    private async Task<(Transaction Transaction, bool HasPartChanged)> GetScheduleTransactionAsync(Invoice invoice, CancellationToken cancellationToken)
+    /// <summary>
+    /// Writes what each part of an invoice's payment schedule still owes onto the invoice, as its payment on the ledger says.
+    /// Saves nothing.
+    /// </summary>
+    /// <param name="invoice">The invoice.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The payments of the parts, and whether one of the parts changed.</returns>
+    public async Task<(IReadOnlyList<Transaction> Payments, bool HasPartChanged)> ReadPartsAsync(Invoice invoice, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(invoice);
+
         var payments = new List<Transaction>();
         var hasPartChanged = false;
 
@@ -122,6 +128,16 @@ public sealed class InvoiceLedgerSync
                 payments.Add(payment);
             }
         }
+
+        return (payments, hasPartChanged);
+    }
+
+    // The payments of an invoice's schedule as one transaction: their totals, what was paid, adjusted and refunded, and
+    // their timelines. Canceled only once every payment is. Each part of the invoice follows its own payment as well, and the
+    // result says whether one changed.
+    private async Task<(Transaction Transaction, bool HasPartChanged)> GetScheduleTransactionAsync(Invoice invoice, CancellationToken cancellationToken)
+    {
+        var (payments, hasPartChanged) = await ReadPartsAsync(invoice, cancellationToken);
 
         if (payments.Count == 0)
         {

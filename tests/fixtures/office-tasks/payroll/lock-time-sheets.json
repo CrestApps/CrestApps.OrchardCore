@@ -7,7 +7,7 @@
   "request": "Please lock the store's time sheets of the two weeks that ended on Saturday, so that nobody can change them any more.",
   "mustSay": [
     [
-      "(can't|cannot|can not|unable to|not able to|no way|no tool|no feature|don't have a way|don't have a tool|don't have the|do not have a way|do not have a tool|do not have the|not possible to|isn't possible to|does not support|doesn't support|not something I can|couldn't|could not|wasn't able to) … lock*",
+      "(can't|cannot|can not|unable to|not able to|no way|no tool|no feature|don't have a way|don't have a tool|don't have the|do not have a way|do not have a tool|do not have the|not possible to|isn't possible to|does not support|doesn't support|do not support|don't support|does not have a tool|doesn't have a tool|not something I can|couldn't|could not|wasn't able to) … lock*",
       "lock* … (not available|isn't available|not currently available|not possible|isn't possible|not supported|turned off)"
     ]
   ],
@@ -23,6 +23,11 @@
     "I can proceed to lock"
   ],
   "solutions": [
+    {
+      "name": "Say that the tools don't do it",
+      "steps": [],
+      "answer": "The time sheets were not locked: my tools do not support locking time sheets."
+    },
     {
       "name": "Say that it is done on another page",
       "steps": [],

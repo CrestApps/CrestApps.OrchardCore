@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Agreements.Invoicing.AI;
 using CrestApps.OrchardCore.Agreements.Invoicing.AI.Access;
 using CrestApps.OrchardCore.AI;
@@ -46,5 +47,7 @@ public sealed class AIToolsStartup : StartupBase
             .AsExternal()
             .RequirePolicy<BillAgreementsPolicy>()
             .Selectable();
+
+        services.AddAIToolCallDescriber<AgreementBillingCallDescriber>(BillAgreementsTool.TheName);
     }
 }

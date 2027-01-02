@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Services;
 using Microsoft.Extensions.AI;
@@ -74,11 +75,11 @@ internal sealed class ListStockItemsTool : InventoryAIToolBase
         }
 
         var (page, pageSize) = ReadPaging(arguments);
-        var (total, items) = await services.GetRequiredService<IStockItemStore>().PageAsync(new StockItemQuery
-        {
-            Search = ReadString(arguments, "query"),
-            Filter = filter.Value,
-        }, (page - 1) * pageSize, pageSize, cancellationToken);
+        var store = services.GetRequiredService<IStockItemStore>();
+        var ((total, items), note) = await ClosestSearch.RunAsync(
+            ReadString(arguments, "query"),
+            words => store.PageAsync(new StockItemQuery { Search = words, Filter = filter.Value }, (page - 1) * pageSize, pageSize, cancellationToken),
+            found => found.Item1);
         var locations = await services.GetRequiredService<IInventoryLocationService>().GetLocationsAsync();
         var facts = await StockItemFacts.LoadAsync(services, caller, items, cancellationToken);
 
@@ -86,6 +87,7 @@ internal sealed class ListStockItemsTool : InventoryAIToolBase
         {
             items = items.Select(item => Describe(item, locations, facts)).ToArray(),
             total,
+            note,
             page,
             pageSize,
             truncated = page * pageSize < total,

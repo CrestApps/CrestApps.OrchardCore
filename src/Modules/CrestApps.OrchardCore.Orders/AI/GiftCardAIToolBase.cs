@@ -31,7 +31,7 @@ internal abstract class GiftCardAIToolBase : OrdersAIToolBase
     /// <param name="giftCardId">The card's id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The card, or the sentence that says why there is none.</returns>
-    protected static async Task<(GiftCard Card, string Error)> FindCardAsync(IServiceProvider services, string giftCardId, CancellationToken cancellationToken)
+    internal static async Task<(GiftCard Card, string Error)> FindCardAsync(IServiceProvider services, string giftCardId, CancellationToken cancellationToken)
     {
         if (giftCardId is null)
         {

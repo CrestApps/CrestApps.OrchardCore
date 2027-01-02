@@ -75,6 +75,12 @@ public sealed class TicketIndex : MapIndex
     public string RequesterEmail { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of a requester kept as a contact snapshot, so the tickets of a person who is nobody the site
+    /// knows are found by their name.
+    /// </summary>
+    public string RequesterName { get; set; }
+
+    /// <summary>
     /// Gets or sets the account.
     /// </summary>
     public string AccountId { get; set; }

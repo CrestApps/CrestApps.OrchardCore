@@ -156,6 +156,8 @@ internal sealed class ManagementToolHarness
         var contentManager = new Mock<IContentManager>();
         contentManager.Setup(manager => manager.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()))
             .ReturnsAsync((string id, VersionOptions _) => id is not null && ContentItems.TryGetValue(id, out var item) ? item : null);
+        contentManager.Setup(manager => manager.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<VersionOptions>()))
+            .ReturnsAsync((IEnumerable<string> ids, VersionOptions _) => ids.Where(ContentItems.ContainsKey).Select(id => ContentItems[id]).ToList());
         services.AddSingleton(contentManager.Object);
 
         var activityManager = new Mock<IOmnichannelActivityManager>();

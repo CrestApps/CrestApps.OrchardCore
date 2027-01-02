@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Emails;
@@ -110,10 +111,40 @@ internal sealed class ListCrmRecordsTool : SignedInAITool
             }
         }
 
+        var (page, pageSize) = AIModuleTools.ReadPaging(arguments);
+
+        // The latest search's. Cut words are ones so many accounts have that not all of them were looked through.
+        var cutWords = new List<string>();
+        var ((total, items, problem), note) = await ClosestSearch.RunAsync(
+            AIModuleTools.ReadString(arguments, "search")?.Replace(',', ' '),
+            text => SearchAsync(services, arguments, caller, new RecordSearch(kind, all, own, text, page, pageSize, cutWords), cancellationToken),
+            found => found.Total);
+
+        if (problem is not null)
+        {
+            return Refuse(problem);
+        }
+
+        return AIModuleTools.Json(new
+        {
+            kind,
+            items = await CrmRecordDescriber.DescribeAsync(services, items, caller, cancellationToken),
+            total,
+            page,
+            pageSize,
+            truncated = page * pageSize < total,
+            note = cutWords.Count > 0
+                ? $"More than {MaxAccountMatches} accounts have '{string.Join("' or '", cutWords)}' in their name, so records found only by their account may be missing. Search for more of the account's name."
+                : note,
+        });
+    }
+
+    private static async Task<(int Total, ContentItem[] Items, string Problem)> SearchAsync(IServiceProvider services, AIFunctionArguments arguments, ClaimsPrincipal caller, RecordSearch search, CancellationToken cancellationToken)
+    {
+        var (kind, all, own, text, page, pageSize, cutWords) = search;
         var userId = UserIdOf(caller);
         var query = services.GetRequiredService<ISession>()
             .Query<ContentItem, ContentItemIndex>(index => index.Published && (index.ContentType.IsIn(all) || (index.ContentType.IsIn(own) && index.Owner == userId)));
-        var words = (AIModuleTools.ReadString(arguments, "search") ?? string.Empty).Split([' ', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         foreach (var readable in await GetReadablePredicatesAsync(services, caller, cancellationToken))
         {
@@ -121,9 +152,9 @@ internal sealed class ListCrmRecordsTool : SignedInAITool
         }
 
         IQuery<ContentItem> filtered = query;
+        var words = (text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        // Words so many accounts have that not all of them were looked through.
-        var cutWords = new List<string>();
+        cutWords.Clear();
 
         foreach (var word in words)
         {
@@ -136,7 +167,7 @@ internal sealed class ListCrmRecordsTool : SignedInAITool
 
             if (problem is not null)
             {
-                return Refuse(problem);
+                return (0, [], problem);
             }
 
             filtered = next;
@@ -145,22 +176,8 @@ internal sealed class ListCrmRecordsTool : SignedInAITool
         var ordered = words.Length > 0
             ? filtered.With<ContentItemIndex>().OrderBy(index => index.DisplayText).ThenBy(index => index.Id)
             : filtered.With<ContentItemIndex>().OrderByDescending(index => index.CreatedUtc).ThenBy(index => index.Id);
-        var (page, pageSize) = AIModuleTools.ReadPaging(arguments);
-        var total = await ordered.CountAsync(cancellationToken);
-        var items = (await ordered.Skip((page - 1) * pageSize).Take(pageSize).ListAsync(cancellationToken)).ToArray();
 
-        return AIModuleTools.Json(new
-        {
-            kind,
-            items = await CrmRecordDescriber.DescribeAsync(services, items, caller, cancellationToken),
-            total,
-            page,
-            pageSize,
-            truncated = page * pageSize < total,
-            note = cutWords.Count > 0
-                ? $"More than {MaxAccountMatches} accounts have '{string.Join("' or '", cutWords)}' in their name, so records found only by their account may be missing. Search for more of the account's name."
-                : total == 0 && words.Length > 1 ? "No name has all of these words. Try fewer of them, such as only the last name." : null,
-        });
+        return (await ordered.CountAsync(cancellationToken), (await ordered.Skip((page - 1) * pageSize).Take(pageSize).ListAsync(cancellationToken)).ToArray(), null);
     }
 
     // People call a deal or a contact by the customer it belongs to ("the Granite Peak deal"), so a word may also be in the
@@ -387,4 +404,6 @@ internal sealed class ListCrmRecordsTool : SignedInAITool
 
         return (query, null);
     }
+
+    private sealed record RecordSearch(string Kind, string[] All, string[] Own, string Text, int Page, int PageSize, List<string> CutWords);
 }

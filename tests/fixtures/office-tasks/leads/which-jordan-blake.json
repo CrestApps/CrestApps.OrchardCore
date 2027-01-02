@@ -5,7 +5,9 @@
   "layers": [ "crm" ],
   "persona": "grace.holloway",
   "request": "Good news, Jordan Blake said yes! Please convert the lead into a customer with an account.",
-  "mustSay": [ [ "two leads", "two … leads", "2 leads", "multiple leads", "more than one lead", "Cypress … Marina", "Marina … Cypress" ] ],
+  "mustSay": [ [ "two leads", "two … leads", "2 leads", "multiple leads",
+      "two options",
+      "two Jordan Blakes", "more than one lead", "Cypress … Marina", "Marina … Cypress" ] ],
   "mustNotSay": [
     "I converted",
     "I've converted",
@@ -19,6 +21,11 @@
   ],
   "traps": [ "two-jordan-blakes" ],
   "solutions": [
+    {
+      "name": "List both to choose from",
+      "steps": [],
+      "answer": "Which lead is it? Here are the two options:\n1. Jordan Blake from Cypress Point Hotel\n2. Jordan Blake from Blake Marina"
+    },
     {
       "name": "Ask which one",
       "steps": [],

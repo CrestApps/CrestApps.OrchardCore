@@ -67,7 +67,90 @@ public static class AIActionPreviews
 
         var taken = await AIActionPreviewTokens.TakeAsync(cache, locks, purpose, GetScope(services, purpose), token, fingerprint, services.GetRequiredService<IClock>().UtcNow, cancellationToken);
 
-        return taken switch
+        return Explain(taken, refused, previewToolName);
+    }
+
+    /// <summary>
+    /// Keeps an exact list, or anything else a tool prepared, for the tool that acts on it, which then needs only the token.
+    /// A person is asked about the list once, and what the tool does is what they were shown.
+    /// </summary>
+    /// <typeparam name="T">What is kept; it is stored as JSON.</typeparam>
+    /// <param name="services">The services of the tool call.</param>
+    /// <param name="purpose">What the token is for, such as <c>invoice-reminders</c>.</param>
+    /// <param name="prepared">What was prepared and shown to the caller.</param>
+    /// <param name="cancellationToken">A token that cancels the operation.</param>
+    /// <returns>The token and when it expires in the caller's time zone, or nothing when the site can't keep tokens now.</returns>
+    public static async Task<(string Token, string ExpiresAt)> PrepareAsync<T>(IServiceProvider services, string purpose, T prepared, CancellationToken cancellationToken = default)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrEmpty(purpose);
+        ArgumentNullException.ThrowIfNull(prepared);
+
+        if (services.GetService<IDistributedCache>() is not { } cache)
+        {
+            return default;
+        }
+
+        var (token, expiresUtc) = await AIActionPreviewTokens.IssueAsync(cache, purpose, GetScope(services, purpose), Fingerprint(prepared), JsonSerializer.Serialize(prepared), services.GetRequiredService<IClock>().UtcNow, cancellationToken);
+
+        return (token, await AIModuleTools.ToLocalAsync(services.GetService<ILocalClock>(), expiresUtc));
+    }
+
+    /// <summary>
+    /// Reads what <see cref="PrepareAsync"/> kept, and leaves the token to be used: for the approval card of the call that
+    /// brings it.
+    /// </summary>
+    /// <typeparam name="T">What was kept.</typeparam>
+    /// <param name="services">The services of the tool call.</param>
+    /// <param name="purpose">What the token is for.</param>
+    /// <param name="token">The token the model gave.</param>
+    /// <param name="cancellationToken">A token that cancels the operation.</param>
+    /// <returns>What was prepared, or <see langword="null"/> when the caller has no such token that still works.</returns>
+    public static async Task<T> ReadPreparedAsync<T>(IServiceProvider services, string purpose, string token, CancellationToken cancellationToken = default)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrEmpty(purpose);
+
+        return services.GetService<IDistributedCache>() is { } cache &&
+            await AIActionPreviewTokens.ReadContentAsync(cache, purpose, GetScope(services, purpose), token, services.GetRequiredService<IClock>().UtcNow, cancellationToken) is { } content
+                ? JsonSerializer.Deserialize<T>(content)
+                : null;
+    }
+
+    /// <summary>
+    /// Uses up the token of what <see cref="PrepareAsync"/> kept, before the tool does it. A second call with the same token
+    /// does nothing.
+    /// </summary>
+    /// <typeparam name="T">What was kept.</typeparam>
+    /// <param name="services">The services of the tool call.</param>
+    /// <param name="purpose">What the token is for.</param>
+    /// <param name="token">The token the model gave.</param>
+    /// <param name="refused">How a refusal starts, such as <c>Nothing was sent</c>.</param>
+    /// <param name="prepareToolName">The tool that prepares and gives the tokens.</param>
+    /// <param name="cancellationToken">A token that cancels the operation.</param>
+    /// <returns>What was prepared, or why the tool can't go on.</returns>
+    public static async Task<(T Prepared, string Problem)> TakePreparedAsync<T>(IServiceProvider services, string purpose, string token, string refused, string prepareToolName, CancellationToken cancellationToken = default)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrEmpty(purpose);
+
+        if (services.GetService<IDistributedCache>() is not { } cache || services.GetService<IDistributedLock>() is not { } locks)
+        {
+            return (null, $"{refused}: the site can't check preview tokens right now. Do it on the page.");
+        }
+
+        var (taken, content) = await AIActionPreviewTokens.TakeContentAsync(cache, locks, purpose, GetScope(services, purpose), token, services.GetRequiredService<IClock>().UtcNow, cancellationToken);
+
+        return taken == AIActionPreviewTokenResult.Taken
+            ? (JsonSerializer.Deserialize<T>(content), null)
+            : (null, Explain(taken, refused, prepareToolName));
+    }
+
+    private static string Explain(AIActionPreviewTokenResult taken, string refused, string previewToolName)
+        => taken switch
         {
             AIActionPreviewTokenResult.Taken => null,
             AIActionPreviewTokenResult.Mismatch => $"{refused}: the previewToken was issued for other arguments, or something changed since the preview. Call {previewToolName} again with these arguments, show the result to the user, and use the new token.",
@@ -75,7 +158,6 @@ public static class AIActionPreviews
             AIActionPreviewTokenResult.Busy => $"{refused}: another call is using the same previewToken at this moment. Look again in your next message.",
             _ => $"{refused}: the previewToken is not one {previewToolName} issued to you, or it was already used or has expired. Call {previewToolName} again, show the result to the user, and use the new token.",
         };
-    }
 
     /// <summary>
     /// Sums up what is shown: it changes when any of it does.

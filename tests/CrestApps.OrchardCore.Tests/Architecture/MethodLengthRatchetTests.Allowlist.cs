@@ -218,7 +218,6 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Inventory/AI/SavePurchaseOrderTool.cs: InvokeAsync"] = 153,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/AI/PreviewCreditNoteTool.cs: InvokeAsync"] = 241,
         ["src/Modules/CrestApps.OrchardCore.MailingLists.Mailchimp/Endpoints/MailchimpWebhookEndpoint.cs: HandleCoreAsync"] = 189,
-        ["src/Modules/CrestApps.OrchardCore.Orders/AI/GetOrderTool.cs: InvokeAsync"] = 176,
         ["src/Modules/CrestApps.OrchardCore.Reports/AI/SaveReportDesignTool.cs: InvokeAsync"] = 167,
         ["src/Modules/CrestApps.OrchardCore.Staff/AI/SaveStaffMemberTool.cs: InvokeAsync"] = 241,
         ["src/Modules/CrestApps.OrchardCore.Transactions/AI/RecordTransactionPaymentTool.cs: InvokeAsync"] = 152,

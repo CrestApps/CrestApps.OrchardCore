@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Orders.AI;
 using CrestApps.OrchardCore.Orders.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,6 +63,8 @@ public sealed class ReturnsAIToolsStartup : StartupBase
             .AsExternal()
             .RequirePermission(OrderPermissions.ManageOrders)
             .Selectable();
+
+        services.AddAIToolCallDescriber<OrderReturnCallDescriber>(UpdateOrderReturnStatusTool.TheName);
 
         services.AddCoreAITool<ReceiveOrderReturnTool>(ReceiveOrderReturnTool.TheName)
             .WithTitle(S["Receive order return"])

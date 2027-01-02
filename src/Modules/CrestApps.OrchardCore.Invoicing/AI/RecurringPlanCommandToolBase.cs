@@ -142,7 +142,7 @@ internal abstract class RecurringPlanCommandToolBase : InvoiceAIToolBase
     /// <param name="services">The services of the call.</param>
     /// <param name="plan">The plan.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    protected static bool IsManagedElsewhere(IServiceProvider services, RecurringPlan plan)
+    protected internal static bool IsManagedElsewhere(IServiceProvider services, RecurringPlan plan)
         => services.GetServices<IRecurringPlanSource>().Any(source => string.Equals(source.Name, plan.Source, StringComparison.Ordinal));
 
     /// <summary>

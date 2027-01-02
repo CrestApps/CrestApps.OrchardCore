@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Learning.AI.Access;
 using CrestApps.OrchardCore.Learning.AI;
 using CrestApps.OrchardCore.Staff.Core;
@@ -64,6 +65,8 @@ public sealed class AIToolsStartup : StartupBase
             .AsDestructive()
             .RequirePolicy<ManageEnrollmentPolicy>()
             .Selectable();
+
+        services.AddAIToolCallDescriber<EnrollmentCallDescriber>(EnrollLearnersTool.TheName, SetEnrollmentStatusTool.TheName);
 
         services.AddCoreAITool<ExtendEnrollmentTool>(ExtendEnrollmentTool.TheName)
             .WithTitle(S["Extend enrollment"])

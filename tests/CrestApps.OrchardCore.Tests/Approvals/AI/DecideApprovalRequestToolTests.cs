@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Approvals.AI;
 using CrestApps.OrchardCore.Approvals.Models;
+using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Doubles;
 
 namespace CrestApps.OrchardCore.Tests.Approvals.AI;
@@ -12,6 +13,28 @@ namespace CrestApps.OrchardCore.Tests.Approvals.AI;
 /// </summary>
 public sealed class DecideApprovalRequestToolTests
 {
+    [Fact]
+    public async Task TheApprovalCard_NamesTheRequest_AndSaysWhenItIsDecided()
+    {
+        // Arrange
+        var (context, payRun, _) = await SeedAsync();
+
+        Task<string> SayAsync(string decision)
+            => ApprovalsAIToolHarness.InvokeAsync(new ToolCallSentence<ApprovalCallDescriber>(DecideApprovalRequestTool.TheName), ApprovalsAIToolHarness.As(context, "pat"), new() { ["requestId"] = payRun.ItemId, ["decision"] = decision });
+
+        // Act
+        var approve = await SayAsync("approve");
+        var reject = await SayAsync("reject");
+        await DecideAsync(context, "pat", payRun.ItemId, "approve");
+        var again = await SayAsync("approve");
+
+        // Assert
+        Assert.StartsWith($"Approve '{payRun.Title}'", approve, StringComparison.Ordinal);
+        Assert.Contains($"asked by {payRun.RequesterName}, in your name", approve, StringComparison.Ordinal);
+        Assert.EndsWith("The requester is told. This can't be undone.", reject, StringComparison.Ordinal);
+        Assert.Equal($"This will be refused: the request '{payRun.Title}' was decided or canceled already.", again);
+    }
+
     [Fact]
     public async Task TellsAnAnonymousCallerThatNobodyIsSignedIn_AndStaysPending()
     {

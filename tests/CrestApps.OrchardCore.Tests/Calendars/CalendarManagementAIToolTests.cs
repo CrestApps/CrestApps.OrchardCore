@@ -8,12 +8,15 @@ using CrestApps.OrchardCore.Calendars.Core.ICalendar;
 using CrestApps.OrchardCore.Calendars.Core.Services;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
+using CrestApps.OrchardCore.Tests.Agent;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Localization;
+using OrchardCore.Modules;
 using OrchardCore.Security;
 using OrchardCore.Security.Services;
 
@@ -326,6 +329,45 @@ public sealed class CalendarManagementAIToolTests
     }
 
     [Fact]
+    public async Task TheApprovalCard_NamesTheEventItsTimeAndWhoIsInvited()
+    {
+        // Arrange
+        await using var harness = await CreateAsync(services => services.AddSingleton<ILocalClock>(new FixedOffsetLocalClock(() => CalendarTestHarness.Now, TimeSpan.FromHours(2))));
+        var calendar = await harness.CreateCalendarAsync(CalendarTestHarness.General, "Projects");
+        var created = await harness.CreateEventAsync(calendar.ItemId, _start, _start.AddHours(1), e =>
+        {
+            e.Title = "Site visit";
+            e.Attendees.Add(new CalendarAttendee { UserId = "jane", Name = "Jane Reed", Role = CalendarAttendeeRole.Required });
+        });
+        var id = created.Value.ItemId;
+        var start = created.Value.StartUtc.AddHours(2);
+        var name = $"'Site visit' on {start:g}–{start.AddHours(1):t}";
+
+        async Task<string> SayAsync(ClaimsPrincipal user, string tool, Dictionary<string, object> arguments)
+            => (await InvokeAsync(harness, user, new ToolCallSentence<CalendarCallDescriber>(tool), arguments))?.ToString();
+
+        // Act
+        var added = await SayAsync(Admin(), CreateCalendarEventTool.ToolName, new() { ["calendarId"] = calendar.ItemId, ["title"] = "Kick-off", ["start"] = "2026-11-05T09:00:00Z", ["end"] = "2026-11-05T10:30:00Z", ["attendees"] = JsonSerializer.SerializeToElement(new[] { "lee@example.com" }) });
+        var moved = await SayAsync(Admin(), MoveCalendarEventTool.ToolName, new() { ["eventId"] = id, ["start"] = "2026-11-05T09:00:00Z" });
+        var changed = await SayAsync(Admin(), UpdateCalendarEventTool.ToolName, new() { ["eventId"] = id, ["title"] = "Visit", ["start"] = "2026-11-05T09:00:00Z", ["end"] = "2026-11-05T10:00:00Z", ["color"] = "#ff0000" });
+        var canceled = await SayAsync(Admin(), CancelCalendarEventTool.ToolName, new() { ["eventId"] = id });
+        var deleted = await SayAsync(Admin(), DeleteCalendarEventTool.ToolName, new() { ["eventId"] = id });
+        var answered = await SayAsync(Admin(), RespondToCalendarEventTool.ToolName, new() { ["eventId"] = id, ["response"] = "Declined" });
+        var stranger = await SayAsync(CalendarTestHarness.User("john", _access), CancelCalendarEventTool.ToolName, new() { ["eventId"] = id });
+        var strangerAdds = await SayAsync(CalendarTestHarness.User("john", _access), CreateCalendarEventTool.ToolName, new() { ["calendarId"] = calendar.ItemId, ["title"] = "Kick-off", ["start"] = "2026-11-05T09:00:00Z" });
+
+        // Assert
+        Assert.Equal($"Add 'Kick-off' to the calendar 'Projects': {new DateTime(2026, 11, 5, 11, 0, 0):g}–{new TimeOnly(12, 30):t}. Invited: lee@example.com.", added);
+        Assert.Equal($"Move {name} to {new DateTime(2026, 11, 5, 11, 0, 0):g}–{new TimeOnly(12, 0):t}. Invited: Jane Reed.", moved);
+        Assert.Equal($"Change {name}: the title, the time, other settings. Invited: Jane Reed.", changed);
+        Assert.Equal($"Cancel {name}. Invited: Jane Reed.", canceled);
+        Assert.Equal($"Delete {name}. This can't be undone. Invited: Jane Reed.", deleted);
+        Assert.Equal($"Decline the invitation to {name}.", answered);
+        Assert.Equal("This will be refused: no event the user can see has the id given.", stranger);
+        Assert.Equal("This will be refused: the user can't add events to that calendar.", strangerAdds);
+    }
+
+    [Fact]
     public async Task RespondToCalendarEvent_RecordsTheCallersOwnAnswer_AndOnlyForAnInvitedUser()
     {
         // Arrange
@@ -480,7 +522,7 @@ public sealed class CalendarManagementAIToolTests
         return JsonElement.Parse(text);
     }
 
-    private static Task<CalendarTestHarness> CreateAsync()
+    private static Task<CalendarTestHarness> CreateAsync(Action<IServiceCollection> configure = null)
     {
         return CalendarTestHarness.CreateAsync(services =>
         {
@@ -492,6 +534,7 @@ public sealed class CalendarManagementAIToolTests
             services.AddCalendarProvider<FakeIcsProvider>();
             services.AddSingleton<TestHttpContextAccessor>();
             services.AddSingleton<IHttpContextAccessor>(provider => provider.GetRequiredService<TestHttpContextAccessor>());
+            configure?.Invoke(services);
         });
     }
 

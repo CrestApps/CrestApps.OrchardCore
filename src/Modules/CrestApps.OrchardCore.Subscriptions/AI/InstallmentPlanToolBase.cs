@@ -20,7 +20,7 @@ internal abstract class InstallmentPlanToolBase : SubscriptionsAIToolBase
     /// <param name="id">The plan's id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The plan, or the sentence that says it was not found.</returns>
-    protected static async Task<(InstallmentPlan Plan, string Error)> FindPlanAsync(IServiceProvider services, string id, CancellationToken cancellationToken)
+    protected internal static async Task<(InstallmentPlan Plan, string Error)> FindPlanAsync(IServiceProvider services, string id, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(id))
         {

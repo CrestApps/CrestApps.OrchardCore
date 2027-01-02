@@ -78,7 +78,7 @@ internal sealed class AgreementPaymentStandingReader
                     continue;
                 }
 
-                if (!await AgreementBillingPayments.IsRestInFlightAsync(_services, invoice, cancellationToken))
+                if (!await AgreementBillingPayments.IsRestInFlightAsync(_services, invoice, cancellationToken, dueBefore: today))
                 {
                     return AgreementPaymentStanding.Overdue;
                 }

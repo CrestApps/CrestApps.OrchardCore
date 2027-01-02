@@ -23,7 +23,7 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 | Set up and change a recurring plan | `saveRecurringInvoicePlan`, `activateRecurringPlan`, `pauseOrResumeRecurringPlan`, `cancelRecurringPlan` | | |
 | Run the plans that are due | `previewRecurringPlan`, `runRecurringPlanNow` | | |
 | Ask for a deposit, and take it off the final invoice | `requestInvoiceDeposit`, `deductInvoiceDeposit` | | |
-| Submit, approve, issue and send | `issueInvoice`, `decideInvoiceApproval`, `listApprovalRequests`, `decideApprovalRequest` | | |
+| Submit, approve, issue and send | `prepareInvoiceBatch`, `issueInvoice`, `decideInvoiceApproval`, `listApprovalRequests`, `decideApprovalRequest` | | |
 | Correct an issued invoice | `previewCreditNote`, `issueCreditNote`, `previewInvoiceAction`, `voidInvoice`, `reviseInvoice` | | issuing the revision, which is done on its page |
 
 ## Chase overdue invoices
@@ -32,7 +32,7 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 | --- | --- | --- | --- |
 | See who owes what, and how late it is | `summarizeReceivables`, `findInvoices`, `runReport` | | |
 | See who must not be chased | `getInvoice`, `getTicket`, `getTimeline` | | |
-| Remind, or send a statement | `sendInvoiceReminder`, `sendInvoiceStatement`, `getCustomerStatement` | | |
+| Remind, or send a statement | `prepareInvoiceBatch`, `sendInvoiceReminder`, `sendInvoiceStatement`, `getCustomerStatement` | | |
 | Record money that came in | `previewInvoiceAction`, `recordInvoicePayment` | | |
 | Use a customer's credit | `previewTransactionAction`, `applyTransactionCredit` | | |
 | Charge a late fee, or waive one | `assessLateFee`, `previewInvoiceAction`, `voidInvoice` | | |
@@ -57,7 +57,7 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 | --- | --- | --- | --- |
 | Find tickets and read them | `searchTickets`, `getTicket`, `listTicketOptions` | | |
 | See what will miss its target | `searchTickets`, `listServiceLevelRisks`, `getServiceLevelTimers` | | |
-| Look up an article and answer | `searchKnowledgeBase`, `getKnowledgeArticle`, `addTicketReply` | | |
+| Look up an article and answer | `searchKnowledgeBase`, `getKnowledgeArticle`, `addTicketReply`, `prepareTicketReplies`, `sendTicketReplies` | | |
 | Change status, priority, team, person, desk and plan | `updateTicket` | | |
 | Open a ticket for someone | `createTicket` | | |
 | Merge duplicates, link related ones | `mergeTickets`, `linkTicket` | | |

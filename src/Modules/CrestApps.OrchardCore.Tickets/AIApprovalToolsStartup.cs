@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Tickets.AI;
 using CrestApps.OrchardCore.Tickets.AI.Access;
@@ -44,5 +45,7 @@ public sealed class AIApprovalToolsStartup : StartupBase
             .AsDestructive()
             .RequirePolicy<TicketApprovalPolicy>()
             .Selectable();
+
+        services.AddAIToolCallDescriber<TicketCallDescriber>(DecideTicketApprovalTool.TheName);
     }
 }

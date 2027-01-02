@@ -49,7 +49,7 @@ public sealed class LateFeeTests
     [Fact]
     public async Task APercentFee_Repeats_ThenStopsAtItsCap()
     {
-        // Arrange: 10% of what is due every 30 days, capped at $25; the $100 invoice is 61 days late, so three steps.
+        // Arrange: 10% of what is due every 30 days, capped at $25; the $100 invoice is 61 days late already.
         await using var harness = await InvoicingTestHarness.CreateAsync();
         await AddPolicyAsync(harness, policy =>
         {
@@ -60,16 +60,16 @@ public sealed class LateFeeTests
         });
         var invoice = await IssueOverdueAsync(harness, daysLate: 61);
 
-        // Act: one step per sweep.
+        // Act: two sweeps on one day, then one after each time the policy repeats.
         var made = new List<int>();
 
-        for (var sweep = 0; sweep < 4; sweep++)
+        foreach (var day in new[] { 0, 0, 29, 30, 60, 90 })
         {
-            made.Add(await SweepAsync(harness));
+            made.Add(await SweepAsync(harness, _today.AddDays(day)));
         }
 
-        // Assert
-        Assert.Equal([1, 1, 1, 0], made);
+        // Assert: the fees of the days before the first sweep are not made up for.
+        Assert.Equal([1, 0, 0, 1, 1, 0], made);
         Assert.Equal([10m, 10m, 5m], (await DebitNotesAsync(harness, invoice.ItemId)).Select(note => note.Totals.Total));
     }
 
@@ -132,8 +132,8 @@ public sealed class LateFeeTests
         Assert.Equal((0, 1), (whileProcessing, afterItFailed));
     }
 
-    private static Task<int> SweepAsync(InvoicingTestHarness harness)
-        => harness.InScopeAsync(services => services.GetRequiredService<ILateFeeService>().AssessDueAsync(_today, TestContext.Current.CancellationToken));
+    private static Task<int> SweepAsync(InvoicingTestHarness harness, DateOnly? today = null)
+        => harness.InScopeAsync(services => services.GetRequiredService<ILateFeeService>().AssessDueAsync(today ?? _today, TestContext.Current.CancellationToken));
 
     private static Task<IReadOnlyList<Invoice>> DebitNotesAsync(InvoicingTestHarness harness, string invoiceId)
         => harness.InScopeAsync(services => services.GetRequiredService<ILateFeeService>().ListDebitNotesAsync(invoiceId, TestContext.Current.CancellationToken));

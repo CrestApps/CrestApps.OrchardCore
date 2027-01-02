@@ -293,7 +293,7 @@ public sealed class DefaultLateFeeService : ILateFeeService
         var mine = charged.Where(note => note.SourceId?.StartsWith(prefix, StringComparison.Ordinal) == true).ToList();
         var nextStep = mine.Select(StepOf).DefaultIfEmpty(0).Max() + 1;
 
-        if (nextStep > stepsDue)
+        if (nextStep > stepsDue || IsChargedForNow(invoice, policy, daysLate, mine))
         {
             return null;
         }
@@ -310,6 +310,23 @@ public sealed class DefaultLateFeeService : ILateFeeService
         }
 
         return amount > 0m ? new LateFeeDue(policy, nextStep, amount, owed) : null;
+    }
+
+    // One fee for each time the policy repeats, also when fees of earlier times were never charged (the policy is new, or the
+    // invoice was late long before anyone looked): they are not made up for one after the other.
+    private static bool IsChargedForNow(Invoice invoice, LateFeePolicy policy, int daysLate, List<Invoice> mine)
+    {
+        if (policy.RepeatEveryDays <= 0 || mine.Select(note => note.DueDate ?? note.IssueDate).Max() is not { } latest)
+        {
+            return false;
+        }
+
+        var daysLateThen = latest.DayNumber - invoice.DueDate.Value.DayNumber;
+
+        return PeriodOf(daysLateThen) >= PeriodOf(daysLate);
+
+        int PeriodOf(int days)
+            => (days - policy.GraceDays - 1) / policy.RepeatEveryDays;
     }
 
     // The step a debit note charged: the number at the end of its source.

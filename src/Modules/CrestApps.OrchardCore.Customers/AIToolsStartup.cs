@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Customers.AI;
 using CrestApps.OrchardCore.Customers.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -117,6 +118,8 @@ public sealed class StoreCreditAIToolsStartup : StartupBase
             .AsExternal()
             .RequirePermission(CustomerPermissions.ManageCustomers)
             .Selectable();
+
+        services.AddAIToolCallDescriber<StoreCreditCallDescriber>(AdjustCustomerStoreCreditTool.TheName);
     }
 }
 
@@ -142,6 +145,8 @@ public sealed class LoyaltyAIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddAIToolCallDescriber<StoreCreditCallDescriber>(AdjustCustomerLoyaltyPointsTool.TheName);
+
         services.AddCoreAITool<AdjustCustomerLoyaltyPointsTool>(AdjustCustomerLoyaltyPointsTool.TheName)
             .WithTitle(S["Adjust customer loyalty points"])
             .WithDescription(S["Adds or removes loyalty points for a customer, with a reason shown in the points history."])

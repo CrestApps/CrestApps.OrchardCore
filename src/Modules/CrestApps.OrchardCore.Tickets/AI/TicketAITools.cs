@@ -266,7 +266,7 @@ public sealed class AddTicketReplyTool : TicketAITool
 
     public override string Name => TheName;
 
-    public override string Description => "Sends a public reply to the requester of a ticket, or adds an internal note, as the user. A public reply is e-mailed to the requester, so only send one the user asked for.";
+    public override string Description => "Sends a public reply to the requester of a ticket, or adds an internal note, as the user. A public reply is e-mailed to the requester, so only send one the user asked for. To reply on several tickets, call prepareTicketReplies.";
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

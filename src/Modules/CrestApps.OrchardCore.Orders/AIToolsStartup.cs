@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Orders.AI;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Services;
@@ -69,6 +70,10 @@ public sealed class AIToolsStartup : StartupBase
             .AsExternal()
             .RequirePermission(OrderPermissions.ManageOrders)
             .Selectable();
+
+        services.AddAIToolCallDescriber<OrderRefundCallDescriber>(RefundOrderTool.TheName);
+
+        services.AddAIToolCallDescriber<OrderCallDescriber>(CancelOrderTool.TheName, ResendOrderConfirmationTool.TheName, SendOrderInvoiceTool.TheName);
 
         services.AddCoreAITool<CancelOrderTool>(CancelOrderTool.TheName)
             .WithTitle(S["Cancel order"])

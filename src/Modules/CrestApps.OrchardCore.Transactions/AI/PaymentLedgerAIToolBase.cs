@@ -17,7 +17,7 @@ internal abstract class PaymentLedgerAIToolBase : TransactionsAIToolBase
     /// <param name="attempt">The payment.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The amount and the refunds of the payment.</returns>
-    protected static async Task<(decimal Refunded, IReadOnlyList<PaymentRefund> Refunds)> GetRefundedAsync(IPaymentRefundStore refundStore, PaymentAttempt attempt, CancellationToken cancellationToken)
+    internal static async Task<(decimal Refunded, IReadOnlyList<PaymentRefund> Refunds)> GetRefundedAsync(IPaymentRefundStore refundStore, PaymentAttempt attempt, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(attempt.TransactionId))
         {
@@ -37,6 +37,6 @@ internal abstract class PaymentLedgerAIToolBase : TransactionsAIToolBase
     /// </summary>
     /// <param name="attempt">The payment.</param>
     /// <returns>The settled amount.</returns>
-    protected static decimal Settled(PaymentAttempt attempt)
+    internal static decimal Settled(PaymentAttempt attempt)
         => attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount;
 }

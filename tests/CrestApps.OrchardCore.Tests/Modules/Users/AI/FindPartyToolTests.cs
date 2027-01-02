@@ -14,8 +14,8 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tests.Modules.Users.AI;
 
 /// <summary>
-/// <c>findParty</c> searches the party directory for every kind an enabled feature provides. It checks no permission and
-/// filters nothing out: whoever may chat with the AI profile may use it, anonymous callers included.
+/// <c>findParty</c> searches the party directory for every kind an enabled feature provides and the user may search, and
+/// when nobody of the kind asked for matches, the other ones.
 /// </summary>
 public sealed class FindPartyToolTests
 {
@@ -35,10 +35,10 @@ public sealed class FindPartyToolTests
     }
 
     [Fact]
-    public async Task FindParty_SearchesEveryKind_ForAnAnonymousCallerHoldingNoPermission()
+    public async Task FindParty_SearchesEveryKind()
     {
         // Arrange
-        var services = CreateServices(signedIn: false, authorize: (_, _) => false);
+        var services = CreateServices();
 
         // Act
         var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new FindPartyTool(), services, new() { ["query"] = "north" }));
@@ -52,13 +52,29 @@ public sealed class FindPartyToolTests
     }
 
     [Fact]
-    public async Task FindParty_ThatFindsNobodyOfAKind_SaysToSearchEveryKind()
+    public async Task FindParty_ThatFindsNobodyOfAKind_SearchesTheOthersTheUserMaySearch()
     {
         // Act
-        var ofAKind = await AgentToolTestContext.InvokeAsync(new FindPartyTool(), CreateServices(), new() { ["query"] = "north", ["kind"] = "Staff" });
+        var all = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new FindPartyTool(), CreateServices(), new() { ["query"] = "north", ["kind"] = "Staff" }));
+        var some = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeCheckedAsync(new FindPartyTool(), CreateServices(authorize: (permission, _) => permission.Name is "ViewStaff" or "SearchUsers"), new() { ["query"] = "north", ["kind"] = "Staff" }));
 
         // Assert
-        Assert.Contains("Nobody matching 'north' was found among the Staff records. Search again without kind: a business is an Account", ofAKind, StringComparison.Ordinal);
+        Assert.Equal(["User:u-1", "Customer:c-1", "Account:a-1", "Account:a-2"], Parties(all));
+        Assert.Equal("No Staff matches 'north', so the other kinds were searched too: these are of another kind.", all.GetProperty("message").GetString());
+        Assert.Equal(["User:u-1"], Parties(some));
+        Assert.Equal(["Customer", "Account"], some.GetProperty("notAllowedKinds").EnumerateArray().Select(kind => kind.GetString()));
+        _directory.Verify(directory => directory.SearchAsync(PartyKinds.Customer, It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task FindParty_SearchesNothing_ForSomeoneWhoMaySearchNobody()
+    {
+        // Act
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new FindPartyTool(), CreateServices(authorize: (_, _) => false), new() { ["query"] = "north" });
+
+        // Assert
+        Assert.DoesNotContain("items", result, StringComparison.Ordinal);
+        _directory.Verify(directory => directory.SearchAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -104,10 +120,20 @@ public sealed class FindPartyToolTests
         Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
     }
 
-    private ServiceProvider CreateServices(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private static string[] Parties(System.Text.Json.JsonElement answer)
+        => [.. answer.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("party").GetString())];
+
+    private ServiceProvider CreateServices(Func<Permission, object, bool> authorize = null)
     {
-        var services = AgentToolTestContext.CreateServices(signedIn, authorize);
+        var services = AgentToolTestContext.CreateServices(authorize: authorize);
         services.AddSingleton(_directory.Object);
+        services.Configure<PartySourceOptions>(options =>
+        {
+            foreach (var (kind, permission) in new[] { (PartyKinds.User, "SearchUsers"), (PartyKinds.Customer, "ViewCustomers"), (PartyKinds.Account, "ListContent"), ("Staff", "ViewStaff") })
+            {
+                options.Kinds[kind] = new PartyKindDescriptor { Kind = kind, SearchPermission = new Permission(permission) };
+            }
+        });
 
         return services.BuildServiceProvider();
     }

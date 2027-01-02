@@ -7,6 +7,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Teams.Models;
 using CrestApps.OrchardCore.Tests.AI.Access;
+using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.AI;
@@ -221,6 +222,7 @@ public sealed class WorkforceTimeOffAdminAIToolTests
             ["note"] = "Worked the holiday",
         };
 
+        var card = await InvokeAsync(harness, new ToolCallSentence<WorkforceCallDescriber>(AdjustTimeOffBalanceTool.ToolName), manager, arguments);
         var first = await InvokeAsync(harness, AdjustTimeOffBalanceTool.ToolName, manager, arguments);
         var retried = await InvokeAsync(harness, AdjustTimeOffBalanceTool.ToolName, manager, arguments);
         var ledger = await TimeOffKit.LedgerAsync(harness, setup.Ana, setup.Policy);
@@ -228,6 +230,7 @@ public sealed class WorkforceTimeOffAdminAIToolTests
         Assert.Equal(JsonElement.Parse(first).GetProperty("ledgerEntryId").GetString(), JsonElement.Parse(retried).GetProperty("ledgerEntryId").GetString());
         Assert.Equal(2, ledger.Count);
         Assert.Equal(56m, ledger.Sum(entry => entry.Amount));
+        Assert.Equal("Add 16 hours to the balance 'Vacation' of Ana.", card);
     }
 
     [Fact]
