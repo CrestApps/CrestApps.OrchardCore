@@ -180,6 +180,7 @@ public sealed class BusinessOrderCheckoutJourneyTests
 
         // Act 1
         await buyer.GotoAsync($"account/orders/{order.ItemId}/pay");
+        await PassContactStepAsync(buyer);
 
         // Assert
         await Expect(buyer.Page.GetByText("You're ordering for Fabrikam Ltd.")).ToBeVisibleAsync();
@@ -222,7 +223,7 @@ public sealed class BusinessOrderCheckoutJourneyTests
 
         var page = await _site.OpenAsync(Viewport.Named(viewportName), signedIn: false);
 
-        await _site.Host.EnableFeaturesAsync(ShellSettings.DefaultShellName, UsersConstants.Feature.Account, B2BAccountsConstants.Feature, CheckoutConstants.Features.TestProvider, ProductConstants.Feature.Listing);
+        await _site.Host.EnableFeaturesAsync(ShellSettings.DefaultShellName, UsersConstants.Feature.Account, B2BAccountsConstants.Feature, CheckoutConstants.Features.TestProvider, ProductConstants.Feature.Listing, "CrestApps.OrchardCore.Customers");
 
         // The pay link is made outside a request, from the site's own address.
         await _site.Host.RunRecipeAsync(ShellSettings.DefaultShellName, new JsonObject
@@ -243,6 +244,16 @@ public sealed class BusinessOrderCheckoutJourneyTests
             await services.GetRequiredService<IOrderLinkService>().CreatePayUrlAsync(await services.GetRequiredService<IOrderStore>().FindByIdAsync(orderId, TestContext.Current.CancellationToken)));
 
         await page.GotoAsync(link);
+        await PassContactStepAsync(page);
+    }
+
+    // The checkout of an order opens at its 'Contact' step, already filled in from the order, when Customers is on.
+    private static async Task PassContactStepAsync(SitePage page)
+    {
+        if (await page.Page.GetByRole(AriaRole.Textbox, new PageGetByRoleOptions { Name = "Full name" }).CountAsync() > 0)
+        {
+            await ContinueAsync(page);
+        }
     }
 
     private Task<Order> FindOrderAsync(string orderId)
