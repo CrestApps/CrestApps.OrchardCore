@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Tests.Agent;
@@ -63,6 +64,24 @@ public sealed class TicketToolAccessTests
         Assert.Equal(operation is null, viewOnly.IsAllowed);
         Assert.False(otherDesk.IsAllowed);
         Assert.False(withoutView.IsAllowed);
+    }
+
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("\"true\"", true)]
+    [InlineData("false", false)]
+    [InlineData("null", false)]
+    public async Task AUserWhoMayOnlyAddNotes_AddsANote_ButSendsNoReply_WithTheArgumentsAsAModelSendsThem(string isInternal, bool expected)
+    {
+        // Arrange
+        var arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>($$"""{"ticket":"t-support","body":"Hello","internal":{{isInternal}}}""")
+            .ToDictionary(argument => argument.Key, argument => (object)argument.Value);
+
+        // Act
+        var decision = await DecideAsync(AddTicketReplyTool.TheName, arguments, Name(TicketOperation.ViewAll, _support), Name(TicketOperation.Note, _support));
+
+        // Assert
+        Assert.Equal(expected, decision.IsAllowed);
     }
 
     [Fact]

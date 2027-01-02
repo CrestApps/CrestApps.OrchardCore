@@ -25,7 +25,7 @@ With AI on, these tools can be picked on AI profiles (category **Tickets**). The
 | `searchTickets` | Finds tickets by number or subject, status category, desk and assignee |
 | `getTicket` | Reads a ticket and its latest 20 entries |
 | `createTicket` | Opens a ticket on a desk, with a category |
-| `addTicketReply` | Sends a public reply or adds an internal note |
+| `addTicketReply` | Sends a public reply, or adds an internal note with `internal: true`. An `internal` that is neither true nor false adds nothing |
 | `updateTicket` | Changes the status, priority, category, team or assignee |
 
 ## AI assistant
