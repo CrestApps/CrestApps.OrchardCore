@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Learning.Moodle.ContentTransfer;
 using CrestApps.OrchardCore.Learning.Moodle.Core;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.People;
 using CrestApps.OrchardCore.Records;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -32,7 +33,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
     private readonly IContentManager _contentManager;
     private readonly ISession _session;
     private readonly MoodleCohortLinks _cohorts;
-    private readonly IServiceProvider _services;
+    private readonly MoodleMover _mover;
     private readonly CourseItemKindOptions _kinds;
 
     internal readonly IStringLocalizer S;
@@ -46,7 +47,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
     /// <param name="contentManager">The content manager.</param>
     /// <param name="session">The session.</param>
     /// <param name="cohorts">Tells which cohorts a course can be linked to.</param>
-    /// <param name="services">The services the person who runs the move is read with.</param>
+    /// <param name="mover">The person who runs the move.</param>
     /// <param name="kinds">The kinds of course items the site has.</param>
     /// <param name="stringLocalizer">The localizer of the importer's messages.</param>
     public MoodleCourseCarrier(
@@ -56,7 +57,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
         IContentManager contentManager,
         ISession session,
         MoodleCohortLinks cohorts,
-        IServiceProvider services,
+        MoodleMover mover,
         IOptions<CourseItemKindOptions> kinds,
         IStringLocalizer<MoodleFileFormatProvider> stringLocalizer)
     {
@@ -66,7 +67,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
         _contentManager = contentManager;
         _session = session;
         _cohorts = cohorts;
-        _services = services;
+        _mover = mover;
         _kinds = kinds.Value;
         S = stringLocalizer;
     }
@@ -166,7 +167,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
                 continue;
             }
 
-            importer ??= await LearningUserPrincipals.CreateAsync(_services, userId);
+            importer ??= await _mover.GetAsync(userId);
 
             if (await _cohorts.FindProblemAsync(backup, cohortSync, importer) is { } problem)
             {

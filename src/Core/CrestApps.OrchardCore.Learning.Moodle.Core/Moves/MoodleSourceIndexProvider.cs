@@ -19,6 +19,8 @@ public sealed class MoodleSourceIndexProvider : IndexProvider<MoodleSource>
     public override void Describe(DescribeContext<MoodleSource> context)
         => context
             .For<MoodleSourceIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(source => new MoodleSourceIndex
             {
                 ItemId = source.ItemId,

@@ -1,7 +1,7 @@
 using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.Emails;
 using CrestApps.OrchardCore.Learning.Moodle.Quiet;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Email;
 using OrchardCore.Modules;
 using OrchardCore.Notifications;
 using OrchardCore.Sms;
@@ -23,7 +23,7 @@ public sealed class QuietWorkStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
-        ServiceDecorators.Decorate<IEmailService>(services, (serviceProvider, inner) => ActivatorUtilities.CreateInstance<QuietEmailService>(serviceProvider, inner));
+        services.AddQuietEmails();
         ServiceDecorators.Decorate<ISmsService>(services, (serviceProvider, inner) => ActivatorUtilities.CreateInstance<QuietSmsService>(serviceProvider, inner));
         ServiceDecorators.Decorate<INotificationService>(services, (_, inner) => new QuietNotificationService(inner));
         ServiceDecorators.Decorate<IWorkflowManager>(services, (_, inner) => new QuietWorkflowManager(inner));

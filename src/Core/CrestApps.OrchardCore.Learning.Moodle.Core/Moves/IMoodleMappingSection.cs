@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Localization;
@@ -17,6 +18,7 @@ public interface IMoodleMappingSection
     /// <summary>
     /// Gets its title.
     /// </summary>
+    [JsonIgnore]
     LocalizationSource Title { get; }
 
     /// <summary>

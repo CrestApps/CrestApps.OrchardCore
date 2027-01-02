@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.Users;
@@ -30,6 +31,7 @@ internal sealed class MoodlePeopleSection : IMoodleMappingSection
     public string Name => "people";
 
     /// <inheritdoc />
+    [JsonIgnore]
     public LocalizationSource Title => LocalizationSource.Create<MoodlePeopleSection>("People");
 
     /// <inheritdoc />

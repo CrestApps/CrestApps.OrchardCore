@@ -2,7 +2,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Email;
 using OrchardCore.Infrastructure;
 
-namespace CrestApps.OrchardCore.Learning.Moodle.Quiet;
+namespace CrestApps.OrchardCore.Core.Emails;
 
 /// <summary>
 /// Sends no email while quiet work runs, whoever asks for it.

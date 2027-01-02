@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Learning.Assessments.Models;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.Records;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Moodle.Moves.Grades;
@@ -17,18 +16,18 @@ internal sealed class MoodleGradeLetterCarrier : IMoodleRecordCarrier
 {
     private const int IdLength = 26;
 
-    private readonly IServiceProvider _services;
+    private readonly GradeScaleStore _scales;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MoodleGradeLetterCarrier"/> class.
     /// </summary>
-    /// <param name="services">The services, as the grade scales come with a feature that can be off.</param>
+    /// <param name="scales">The grade scales.</param>
     /// <param name="stringLocalizer">The localizer.</param>
-    public MoodleGradeLetterCarrier(IServiceProvider services, IStringLocalizer<MoodleGradeLetterCarrier> stringLocalizer)
+    public MoodleGradeLetterCarrier(GradeScaleStore scales, IStringLocalizer<MoodleGradeLetterCarrier> stringLocalizer)
     {
-        _services = services;
+        _scales = scales;
         S = stringLocalizer;
     }
 
@@ -41,7 +40,6 @@ internal sealed class MoodleGradeLetterCarrier : IMoodleRecordCarrier
     /// <inheritdoc />
     public async Task<IReadOnlyList<MoodleCarryPlan>> PlanAsync(MoodleCarryContext context, IReadOnlyList<MoodleRecord> records, CancellationToken cancellationToken = default)
     {
-        var store = _services.GetService<GradeScaleStore>();
         var scales = await GetScalesAsync(context.Source);
         var entries = await context.FindAsync(Kind, records.Select(record => record.Id), cancellationToken);
         var courses = await context.FindTargetsAsync(MoodleTables.Courses, records.Select(record => record.Get("courseid")), cancellationToken);
@@ -58,15 +56,8 @@ internal sealed class MoodleGradeLetterCarrier : IMoodleRecordCarrier
                 continue;
             }
 
-            if (store is null)
-            {
-                plan.Skip(MoodleReasons.FeatureOff, S["Learning gradebook"].Value);
-
-                continue;
-            }
-
             var scale = scales[record.Get("courseid")];
-            var existing = await store.FindByIdAsync(scale.ItemId, cancellationToken);
+            var existing = await _scales.FindByIdAsync(scale.ItemId, cancellationToken);
             var entry = entries.GetValueOrDefault(record.Id);
 
             plan.Target = new RecordRef(MoodleTargetKinds.GradeScale, scale.ItemId);
@@ -85,17 +76,16 @@ internal sealed class MoodleGradeLetterCarrier : IMoodleRecordCarrier
     {
         foreach (var scale in plans.Where(plan => plan.IsWrite).Select(plan => (GradeScale)plan.State).DistinctBy(scale => scale.ItemId))
         {
-            var store = _services.GetRequiredService<GradeScaleStore>();
 
             var name = scale.Name;
 
             // Two courses can have other letters under one name.
-            for (var number = 2; await store.FindByNameAsync(scale.Name, cancellationToken) is not null; number++)
+            for (var number = 2; await _scales.FindByNameAsync(scale.Name, cancellationToken) is not null; number++)
             {
                 scale.Name = $"{name} {number.ToString(CultureInfo.InvariantCulture)}";
             }
 
-            await store.CreateAsync(scale, cancellationToken);
+            await _scales.CreateAsync(scale, cancellationToken);
         }
     }
 

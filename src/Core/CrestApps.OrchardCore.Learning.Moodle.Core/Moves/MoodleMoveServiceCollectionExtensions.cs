@@ -35,8 +35,8 @@ public static class MoodleMoveServiceCollectionExtensions
         services.AddLeasedWorkRunner<MoodleRun, MoodleRunHandler>();
         services.AddOptions<LeasedWorkRunnerOptions<MoodleRun>>().Configure<IOptions<MoodleMoveOptions>>((runner, options) =>
         {
-            // A run is one item that comes back for its next turn, so a few turns are all the time a minute has.
-            runner.MaxPerRun = 4;
+            // A run is one item that comes back for its next turn. The background task has other work to do in between.
+            runner.MaxPerRun = 1;
             runner.Lease = options.Value.Lease;
             runner.WaitDelay = TimeSpan.Zero;
             runner.Backoff = LeasedWorkBackoff.Exponential(TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(5));

@@ -6,7 +6,7 @@
         <partial name="_MoodleRunStatus" model="Model.Run.Status" />
         @if (Model.Run.Status == ImportRunStatus.Waiting)
         {
-            <span>@T["The run begins within a minute."]</span>
+            <span>@T["The run begins in a moment. If the site restarts, it goes on within five minutes."]</span>
         }
         else if (Model.Run.Status == ImportRunStatus.Running)
         {

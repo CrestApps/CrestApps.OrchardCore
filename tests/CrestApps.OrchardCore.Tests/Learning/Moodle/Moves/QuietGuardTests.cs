@@ -1,5 +1,6 @@
-using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Core.Emails;
 using CrestApps.OrchardCore.Learning.Moodle.Quiet;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.Localization;
 using Moq;
 using OrchardCore.Email;

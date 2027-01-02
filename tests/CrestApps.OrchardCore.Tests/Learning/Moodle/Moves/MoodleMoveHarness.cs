@@ -129,8 +129,21 @@ internal sealed class MoodleMoveHarness : IAsyncDisposable
     /// <summary>
     /// Lets the background task have a turn.
     /// </summary>
-    public Task<(int Done, int Failed)> WorkAsync()
-        => RunAsync(services => services.GetRequiredService<LeasedWorkRunner<MoodleRun>>().RunDueAsync(TestContext.Current.CancellationToken));
+    public async Task<(int Done, int Failed)> WorkAsync()
+    {
+        var total = (Done: 0, Failed: 0);
+        var turn = total;
+
+        // One turn after the other until nothing is due, as after somebody pressed a button.
+        do
+        {
+            turn = await RunAsync(services => services.GetRequiredService<LeasedWorkRunner<MoodleRun>>().RunDueAsync(TestContext.Current.CancellationToken));
+            total = (total.Done + turn.Done, total.Failed + turn.Failed);
+        }
+        while (turn.Done + turn.Failed > 0);
+
+        return total;
+    }
 
     public Task<ImportRun> FindRunAsync(string runId)
         => RunAsync(async services => await services.GetRequiredService<IImportRunStore>().FindByIdAsync(runId, TestContext.Current.CancellationToken));

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using Microsoft.Extensions.Localization;
@@ -29,6 +30,7 @@ internal sealed class MoodleProfileSection : IMoodleMappingSection
     public string Name => "profile";
 
     /// <inheritdoc />
+    [JsonIgnore]
     public LocalizationSource Title => LocalizationSource.Create<MoodleProfileSection>("Profile fields");
 
     /// <inheritdoc />

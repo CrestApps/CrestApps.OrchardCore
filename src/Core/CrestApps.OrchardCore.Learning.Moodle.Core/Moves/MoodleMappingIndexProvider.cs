@@ -19,6 +19,8 @@ public sealed class MoodleMappingIndexProvider : IndexProvider<MoodleMapping>
     public override void Describe(DescribeContext<MoodleMapping> context)
         => context
             .For<MoodleMappingIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(mapping => new MoodleMappingIndex
             {
                 ItemId = mapping.ItemId,

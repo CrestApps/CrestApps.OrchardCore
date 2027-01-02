@@ -16,6 +16,7 @@ internal static class MoodlePeopleServiceCollectionExtensions
     /// <returns>The same services.</returns>
     public static IServiceCollection AddMoodlePeople(this IServiceCollection services)
     {
+        services.AddScoped<MoodleMover>();
         services.AddScoped<MoodleUserDirectory>();
         services.AddScoped<MoodleProfileTargets>();
         services.AddScoped<MoodleUserWriter>();

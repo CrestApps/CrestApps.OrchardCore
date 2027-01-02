@@ -3,7 +3,6 @@ using CrestApps.OrchardCore.Learning.Moodle.Core;
 using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Moodle.ContentTransfer;
@@ -15,7 +14,8 @@ internal sealed class MoodleCohortLinks
 {
     private const int MaximumCohorts = 10_000;
 
-    private readonly IServiceProvider _services;
+    private readonly ICohortService _cohorts;
+    private readonly bool _canLink;
     private readonly IAuthorizationService _authorizationService;
 
     internal readonly IStringLocalizer S;
@@ -23,12 +23,14 @@ internal sealed class MoodleCohortLinks
     /// <summary>
     /// Initializes a new instance of the <see cref="MoodleCohortLinks"/> class.
     /// </summary>
-    /// <param name="services">The services, as cohorts may be turned off.</param>
+    /// <param name="cohorts">The cohorts, or none when they are turned off.</param>
+    /// <param name="targets">What links courses to cohorts, or none when that is turned off.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="stringLocalizer">The localizer.</param>
-    public MoodleCohortLinks(IServiceProvider services, IAuthorizationService authorizationService, IStringLocalizer<MoodleSourceRowFilter> stringLocalizer)
+    public MoodleCohortLinks(IEnumerable<ICohortService> cohorts, IEnumerable<ICohortLearningTarget> targets, IAuthorizationService authorizationService, IStringLocalizer<MoodleSourceRowFilter> stringLocalizer)
     {
-        _services = services;
+        _cohorts = cohorts.FirstOrDefault();
+        _canLink = _cohorts is not null && targets.Any();
         _authorizationService = authorizationService;
         S = stringLocalizer;
     }
@@ -45,7 +47,7 @@ internal sealed class MoodleCohortLinks
         var title = string.IsNullOrWhiteSpace(backup.Course.FullName) ? backup.Course.ShortName : backup.Course.FullName;
         var name = MoodleCourseRows.CohortName(cohortSync, S);
 
-        if (_services.GetService<ICohortService>() is not { } cohorts || !_services.GetServices<ICohortLearningTarget>().Any())
+        if (!_canLink)
         {
             return S["{0}: Moodle enrols learners by the cohort \"{1}\"; turn on 'Cohorts' and 'Enrollment by cohort' and import the backup again.", title, name];
         }
@@ -54,7 +56,7 @@ internal sealed class MoodleCohortLinks
         // site has to someone who may not manage enrollments.
         return importer is null ||
             !await _authorizationService.AuthorizeAsync(importer, LearningPermissions.ManageEnrollments) ||
-            MoodleCohorts.Match(cohortSync, (await cohorts.ListAsync(MaximumCohorts)).Select(cohort => (cohort.CohortId, cohort.Name))) is null
+            MoodleCohorts.Match(cohortSync, (await _cohorts.ListAsync(MaximumCohorts)).Select(cohort => (cohort.CohortId, cohort.Name))) is null
                 ? S["{0}: Moodle enrols learners by the cohort \"{1}\"; it is not linked to the course. A cohort is linked only when the site has a cohort of the same ID number or name ('Content' > 'Cohorts') and the person importing may manage enrollments; then import the backup again.", title, name]
                 : null;
     }

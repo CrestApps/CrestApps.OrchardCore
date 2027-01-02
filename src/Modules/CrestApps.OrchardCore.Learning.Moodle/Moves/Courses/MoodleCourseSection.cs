@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Moodle.ContentTransfer;
@@ -37,6 +38,7 @@ internal sealed class MoodleCourseSection : IMoodleMappingSection
     public string Name => "courses";
 
     /// <inheritdoc />
+    [JsonIgnore]
     public LocalizationSource Title => LocalizationSource.Create<MoodleCourseSection>("Courses");
 
     /// <inheritdoc />

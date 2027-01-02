@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Learning.Moodle.Services;
 /// </summary>
 [BackgroundTask(
     Title = "Move from Moodle",
-    Schedule = "* * * * *",
+    Schedule = "*/5 * * * *",
     Description = "Goes on with the move from Moodle that is open.",
     LockTimeout = 1_000,
     LockExpiration = 1_200_000)]

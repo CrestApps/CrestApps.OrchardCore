@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using OrchardCore.Admin;
 using OrchardCore.BackgroundJobs;
 using OrchardCore.DisplayManagement.Notify;
@@ -197,7 +198,8 @@ public sealed class MoodleRunsController : Controller
         return RedirectToAction(nameof(Details), new { runId });
     }
 
-    // The background task takes a run up within a minute. Somebody who just pressed the button sees it begin at once.
+    // Takes turns until the run has ended or waits for a person. When the site restarts in between, the background task
+    // goes on with it.
     private static void GoOn()
     {
         var traceParent = TraceContextPropagation.Capture();
@@ -209,7 +211,22 @@ public sealed class MoodleRunsController : Controller
                 "moodle_move",
                 parent,
                 scope,
-                job => job.ServiceProvider.GetRequiredService<LeasedWorkRunner<MoodleRun>>().RunDueAsync(CancellationToken.None))));
+                job => TakeTurnsAsync(job.ServiceProvider))));
+    }
+
+    private static async Task TakeTurnsAsync(IServiceProvider services)
+    {
+        var runner = services.GetRequiredService<LeasedWorkRunner<MoodleRun>>();
+        var stopping = services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
+        bool hasMore;
+
+        do
+        {
+            var (done, turns) = await runner.RunDueAsync(stopping);
+
+            hasMore = done + turns > 0;
+        }
+        while (hasMore && !stopping.IsCancellationRequested);
     }
 
     private Task<bool> AuthorizeAsync()

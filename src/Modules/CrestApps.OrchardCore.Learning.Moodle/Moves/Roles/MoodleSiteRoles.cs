@@ -1,7 +1,6 @@
-using System.Security.Claims;
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
-using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.People;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
@@ -23,10 +22,8 @@ internal sealed class MoodleSiteRoles
     private readonly IRoleGrantPolicy _policy;
     private readonly ISystemRoleProvider _systemRoles;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IServiceProvider _services;
+    private readonly MoodleMover _mover;
     private readonly Dictionary<string, string> _refusals = new(StringComparer.OrdinalIgnoreCase);
-
-    private ClaimsPrincipal _runner;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MoodleSiteRoles"/> class.
@@ -36,21 +33,21 @@ internal sealed class MoodleSiteRoles
     /// <param name="policy">Says which roles may be given on somebody's behalf.</param>
     /// <param name="systemRoles">Knows the role of administrators.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="services">The services the person who runs the move is read with.</param>
+    /// <param name="mover">The person who runs the move.</param>
     public MoodleSiteRoles(
         UserManager<IUser> userManager,
         IRoleService roleService,
         IRoleGrantPolicy policy,
         ISystemRoleProvider systemRoles,
         IAuthorizationService authorizationService,
-        IServiceProvider services)
+        MoodleMover mover)
     {
         _userManager = userManager;
         _roleService = roleService;
         _policy = policy;
         _systemRoles = systemRoles;
         _authorizationService = authorizationService;
-        _services = services;
+        _mover = mover;
     }
 
     /// <summary>
@@ -180,9 +177,7 @@ internal sealed class MoodleSiteRoles
         }
         else
         {
-            _runner ??= await LearningUserPrincipals.CreateAsync(_services, context.Run.UserId);
-
-            if (_runner is null || !await _authorizationService.AuthorizeAsync(_runner, UsersPermissions.CreateAssignRoleToUsersPermission(role)))
+            if (await _mover.GetAsync(context.Run.UserId) is not { } mover || !await _authorizationService.AuthorizeAsync(mover, UsersPermissions.CreateAssignRoleToUsersPermission(role)))
             {
                 refusal = MoodleReasons.RoleNotAllowed;
             }
