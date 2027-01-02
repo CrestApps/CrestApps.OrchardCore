@@ -16,8 +16,8 @@ The tool reads source text from git. It builds nothing and needs no package feed
 dotnet run -c Release --project tests/CrestApps.OrchardCore.Verification -- inventory --from v2.1.5 --to HEAD --title "Inventory: main since v2.1.5" --markdown docs/engineering/verification/main-since-2.1.5.md
 ```
 
-- `--json <file>` also writes every feature, migration class, permission, recipe step and public type by name. It is about 3 MB, so it isn't committed.
+- `--json <file>` also writes every feature, migration class, permission, recipe step and public type by name. It is about 3 MB, so it isn't committed. The page lists the features and the migration classes too, with the last version of each class.
 - `--only-changed` leaves out the modules that are the same on both sides. Use it with a pull request, from its merge base to its head.
-- `inventory --to HEAD --check docs/engineering/verification/main-since-2.1.5.md` fails when a module has no row.
+- `inventory --to HEAD --check docs/engineering/verification/main-since-2.1.5.md` fails when a module, a feature or a migration class has no row. CI runs it and shows what is missing as a warning. It doesn't block a pull request: the page is made again for each verdict.
 
-What it can't see: nothing is compiled, so an ID that a package holds stays the name of its constant (`MemoryConstants.Feature.Memory` of CrestApps.Core), and a recipe step whose handler implements `IRecipeStepHandler` directly isn't counted. "Named by tests" means that a test file has the module's name or a constant with one of its feature IDs. It doesn't mean that the test proves the module.
+What it can't see: nothing is compiled, so an ID that a package holds stays the name of its constant (`MemoryConstants.Feature.Memory` of CrestApps.Core), and a recipe step whose handler implements `IRecipeStepHandler` directly isn't counted. "Named by tests" means that a test file has the module's name or a constant with one of its feature IDs. It doesn't mean that the test proves the module. A test that uses only a module's Abstractions or Core library doesn't name the module, because it may need no more than a shared type. A permission whose name is built while the site runs is counted once, as its pattern (`Import_{0}`).

@@ -35,8 +35,30 @@ public sealed class InventoryComparerTests
         var row = Assert.Single(InventoryComparer.Compare(before, after, [Migration]));
 
         // Assert: a class the older side doesn't have starts at its newest version, so none of its steps run.
-        Assert.Equal(["OrderMigrations from 2"], row.AddedUpdateSteps);
+        var steps = Assert.Single(row.AddedUpdateSteps);
+        Assert.Equal("OrderMigrations", steps.Key);
+        Assert.Equal([2], steps.Value);
         Assert.Equal(["NewMigrations"], row.Migrations.Added);
+    }
+
+    [Fact]
+    public void CompareLibraries_AProjectOfNoModule_HasARowOfItsOwn()
+    {
+        // Arrange
+        const string library = "src/Core/CrestApps.OrchardCore.Core/OutboxMigrations.cs";
+        var before = SideInventoryReader.Read(new SourceTreeStub().WithModule("Shop").With(library, "class OutboxMigrations : DataMigration { int Create() => 1; }"));
+        var after = SideInventoryReader.Read(new SourceTreeStub().WithModule("Shop").With(library, "class OutboxMigrations : DataMigration { int Create() => 2; int UpdateFrom1() => 2; }"));
+
+        // Act
+        var libraries = InventoryComparer.CompareLibraries(before, after, [library]);
+        var modules = InventoryComparer.Compare(before, after, [library]);
+
+        // Assert
+        var row = Assert.Single(libraries);
+        Assert.Equal("CrestApps.OrchardCore.Core", row.Module.Name);
+        Assert.Equal(ModuleState.Changed, row.State);
+        Assert.Equal([1], row.AddedUpdateSteps["OutboxMigrations"]);
+        Assert.Equal(ModuleState.Same, Assert.Single(modules).State);
     }
 
     [Fact]

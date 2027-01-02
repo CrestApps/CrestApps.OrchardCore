@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CrestApps.OrchardCore.Verification.Inventory;
@@ -34,16 +35,29 @@ internal static class SourceNames
     }
 
     /// <summary>
-    /// Gets the full name of a type.
+    /// Gets the full name of a type. A generic type ends with its number of type parameters, as in <c>Catalog`1</c>.
     /// </summary>
-    /// <param name="type">The declaration.</param>
-    public static string FullName(BaseTypeDeclarationSyntax type)
+    /// <param name="type">The declaration of a class, interface, struct, record, enum or delegate.</param>
+    public static string FullName(MemberDeclarationSyntax type)
     {
+        var (name, parameters) = type switch
+        {
+            TypeDeclarationSyntax declaration => (declaration.Identifier.ValueText, declaration.TypeParameterList),
+            BaseTypeDeclarationSyntax declaration => (declaration.Identifier.ValueText, null),
+            DelegateDeclarationSyntax declaration => (declaration.Identifier.ValueText, declaration.TypeParameterList),
+            _ => throw new ArgumentException($"'{type.Kind()}' declares no type.", nameof(type)),
+        };
+
+        if (parameters is not null)
+        {
+            name = $"{name}`{parameters.Parameters.Count}";
+        }
+
         var container = ContainingName(type);
 
         return container.Length == 0
-            ? type.Identifier.ValueText
-            : $"{container}.{type.Identifier.ValueText}";
+            ? name
+            : $"{container}.{name}";
     }
 
     /// <summary>

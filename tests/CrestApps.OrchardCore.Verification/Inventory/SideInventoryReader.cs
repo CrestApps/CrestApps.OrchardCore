@@ -48,19 +48,17 @@ internal static partial class SideInventoryReader
 
         var namedBy = ReadTestNames(tree, paths, moduleNames, features, constants);
 
-        // A module owns its Abstractions and Core projects. Projects of no module, such as shared libraries, have no row.
-        var modules = files
-            .Where(file => ModuleNames.Owner(file.Project, moduleNames) is not null)
-            .GroupBy(file => ModuleNames.Owner(file.Project, moduleNames), StringComparer.Ordinal)
+        // A module owns its Abstractions and Core projects. A project of no module, such as a shared library, is a row of its own.
+        var projects = files
+            .Where(file => file.Project.Length > 0)
+            .GroupBy(file => ModuleNames.Owner(file.Project, moduleNames) ?? file.Project, StringComparer.Ordinal)
             .AsParallel()
             .Select(group => ReadModule(group.Key, [.. group], features, namedBy, constants, types))
-            .ToDictionary(module => module.Name, StringComparer.Ordinal);
+            .ToLookup(project => moduleNames.Contains(project.Name));
 
-        var sharedPermissions = Sorted(files
-            .Where(file => ModuleNames.Owner(file.Project, moduleNames) is null)
-            .SelectMany(file => ReadPermissions(file.Root, constants)));
-
-        return new SideInventory(modules, sharedPermissions);
+        return new SideInventory(
+            projects[true].ToDictionary(module => module.Name, StringComparer.Ordinal),
+            projects[false].ToDictionary(library => library.Name, StringComparer.Ordinal));
     }
 
     private static ModuleEntry ReadModule(
@@ -87,7 +85,7 @@ internal static partial class SideInventoryReader
                 .Where(type => types.DerivesFrom(type, "NamedRecipeStepHandler"))
                 .Select(type => ReadRecipeStepName(type, constants))),
             Permissions = Sorted(files.SelectMany(file => ReadPermissions(file.Root, constants))),
-            PublicTypes = Sorted(declarations.Where(IsPublic).Select(SourceNames.FullName)),
+            PublicTypes = Sorted(files.SelectMany(file => file.Root.DescendantNodes().OfType<MemberDeclarationSyntax>()).Where(IsPublicType).Select(SourceNames.FullName)),
             NamedBy = [.. namedBy[name].Distinct().Order()],
         };
     }
@@ -177,9 +175,10 @@ internal static partial class SideInventoryReader
         }
     }
 
-    private static bool IsPublic(BaseTypeDeclarationSyntax type)
+    private static bool IsPublicType(MemberDeclarationSyntax type)
     {
-        return type.Modifiers.Any(SyntaxKind.PublicKeyword) &&
+        return type is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax &&
+            type.Modifiers.Any(SyntaxKind.PublicKeyword) &&
             type.Ancestors().OfType<BaseTypeDeclarationSyntax>().All(outer => outer.Modifiers.Any(SyntaxKind.PublicKeyword));
     }
 
@@ -202,10 +201,12 @@ internal static partial class SideInventoryReader
             .ToLookup(reference => reference.Reference, reference => reference.Module, StringComparer.Ordinal);
 
         // A test project often begins with the name of a module, so its own name must win over the module's.
+        var sources = paths.Where(path => path.StartsWith("src/", StringComparison.Ordinal)).Select(path => path.Split('/')).Where(parts => parts.Length > 3).Select(parts => parts[2]).ToHashSet(StringComparer.Ordinal);
+        var libraries = sources.Where(project => ModuleNames.Owner(project, moduleNames) is null).ToHashSet(StringComparer.Ordinal);
         var projects = paths.Select(path => path.Split('/'))
             .Where(parts => parts[0] == "tests" && parts.Length > 2)
             .Select(parts => parts[1])
-            .Concat(paths.Where(path => path.StartsWith("src/", StringComparison.Ordinal)).Select(path => path.Split('/')).Where(parts => parts.Length > 3).Select(parts => parts[2]))
+            .Concat(sources)
             .ToHashSet(StringComparer.Ordinal);
 
         return tree.Read(paths.Where(path => path.StartsWith("tests/", StringComparison.Ordinal) && TestProjectKinds.Find(path.Split('/')[1]) is not null))
@@ -216,13 +217,30 @@ internal static partial class SideInventoryReader
                 var named = QualifiedName().Matches(file.Text)
                     .Select(match => match.Value)
                     .Distinct(StringComparer.Ordinal)
-                    .SelectMany(name => ModuleNames.LongestProject(name, projects) is { } project && moduleNames.Contains(project)
-                        ? [project]
-                        : ModuleNames.Tails(name).SelectMany(tail => references[tail]));
+                    .SelectMany(Named);
 
                 return named.Distinct(StringComparer.Ordinal).Select(module => (module, kind)).ToList();
             })
             .ToLookup(pair => pair.module, pair => pair.kind, StringComparer.Ordinal);
+
+        IEnumerable<string> Named(string name)
+        {
+            // A feature ID may begin with the name of another module than the one that declares it, so the whole ID is tried first.
+            var project = owners.ContainsKey(name)
+                ? null
+                : ModuleNames.LongestProject(name, projects);
+
+            if (project is not null && moduleNames.Contains(project))
+            {
+                return [project];
+            }
+
+            var declared = ModuleNames.Tails(name).SelectMany(tail => references[tail]);
+
+            return project is not null && libraries.Contains(project)
+                ? declared.Append(project)
+                : declared;
+        }
     }
 
     private static List<string> Sorted(IEnumerable<string> names)

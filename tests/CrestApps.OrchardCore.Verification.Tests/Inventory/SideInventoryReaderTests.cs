@@ -169,4 +169,96 @@ public sealed class SideInventoryReaderTests
         // Assert
         Assert.Equal(expected ? [TestKind.Integration] : [], module.NamedBy);
     }
+
+    [Theory]
+    [InlineData("CrestApps.OrchardCore.Tests", TestKind.Unit)]
+    [InlineData("CrestApps.OrchardCore.Shop.IntegrationTests", TestKind.Integration)]
+    [InlineData("CrestApps.OrchardCore.ContactCenter.FeatureActivationTests", TestKind.Activation)]
+    [InlineData("CrestApps.OrchardCore.ContactCenter.DistributedTests", TestKind.Distributed)]
+    [InlineData("CrestApps.OrchardCore.PlaywrightTests", TestKind.Browser)]
+    [InlineData("CrestApps.OrchardCore.Testing.Playwright", null)]
+    public void Find_TellsTheKindOfATestProjectByItsName(
+        string project,
+        object expected)
+    {
+        Assert.Equal((TestKind?)expected, TestProjectKinds.Find(project));
+    }
+
+    [Fact]
+    public void Read_AFeatureIdThatBeginsWithAnotherModule_NamesTheModuleThatDeclaresIt()
+    {
+        // Arrange
+        var tree = new SourceTreeStub()
+            .WithModule("Workforce")
+            .With("src/Modules/CrestApps.OrchardCore.Workforce.Calls/Manifest.cs", "[assembly: Feature(Id = \"CrestApps.OrchardCore.Workforce.Adherence\")]")
+            .With("tests/CrestApps.OrchardCore.Tests/SomeTests.cs", "var feature = \"CrestApps.OrchardCore.Workforce.Adherence\";");
+
+        // Act
+        var modules = SideInventoryReader.Read(tree).Modules;
+
+        // Assert
+        Assert.Equal([TestKind.Unit], modules["CrestApps.OrchardCore.Workforce.Calls"].NamedBy);
+        Assert.Empty(modules["CrestApps.OrchardCore.Workforce"].NamedBy);
+    }
+
+    [Fact]
+    public void Read_ATestOfASharedLibrary_NamesTheLibraryAndNotAModulesOwnLibrary()
+    {
+        // Arrange
+        var tree = new SourceTreeStub()
+            .WithModule("Shop")
+            .With("src/Core/CrestApps.OrchardCore.Core/A.cs", "class A;")
+            .With("src/Core/CrestApps.OrchardCore.Shop.Core/B.cs", "class B;")
+            .With("tests/CrestApps.OrchardCore.Tests/SomeTests.cs", "using CrestApps.OrchardCore.Core.Services; using CrestApps.OrchardCore.Shop.Core;");
+
+        // Act
+        var side = SideInventoryReader.Read(tree);
+
+        // Assert
+        Assert.Equal([TestKind.Unit], Assert.Single(side.Libraries).Value.NamedBy);
+        Assert.Empty(side.Modules[Shop].NamedBy);
+    }
+
+    [Fact]
+    public void Read_PublicTypes_LeavesOutWhatOtherAssembliesCannotSee()
+    {
+        // Arrange
+        var tree = new SourceTreeStub()
+            .WithModule("Shop")
+            .With("src/Core/CrestApps.OrchardCore.Shop.Core/Types.cs", """
+                namespace N;
+                public class Order { public enum State { } class Hidden { } }
+                public class Order<T>;
+                public delegate void Paid();
+                internal class Cart { public class Line { } }
+                class Basket;
+                """);
+
+        // Act
+        var module = SideInventoryReader.Read(tree).Modules[Shop];
+
+        // Assert
+        Assert.Equal(["N.Order", "N.Order.State", "N.Order`1", "N.Paid"], module.PublicTypes);
+    }
+
+    [Theory]
+    [InlineData("int Create() => 3;", 3)]
+    [InlineData("async Task<int> CreateAsync() { await Task.Yield(); return await IsNewAsync() ? 1 : 0; }", 1)]
+    [InlineData("int Create() { return _kind switch { 1 => 2, _ => (4) }; }", 4)]
+    [InlineData("Task<int> CreateAsync() => Task.FromResult(_isNew ? 5 : 2);", 5)]
+    public void Read_Migrations_FindsTheLastVersionOfAChoice(
+        string step,
+        int expected)
+    {
+        // Arrange
+        var tree = new SourceTreeStub()
+            .WithModule("Shop")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/OrderMigrations.cs", $"class OrderMigrations : DataMigration {{ {step} }}");
+
+        // Act
+        var migration = Assert.Single(SideInventoryReader.Read(tree).Modules[Shop].Migrations);
+
+        // Assert
+        Assert.Equal(expected, migration.LastVersion);
+    }
 }

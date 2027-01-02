@@ -17,6 +17,9 @@ internal sealed class GitRepository
     public GitRepository(string directory)
     {
         _directory = directory;
+
+        // git reads paths such as "src" from the folder it runs in, so a subfolder would find nothing.
+        _directory = Run("rev-parse", "--show-toplevel").TrimEnd('\r', '\n');
     }
 
     /// <summary>

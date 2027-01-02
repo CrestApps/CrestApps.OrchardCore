@@ -62,15 +62,24 @@ internal static partial class MigrationReader
 
         foreach (var expression in returned)
         {
-            var value = expression is InvocationExpressionSyntax { ArgumentList.Arguments.Count: 1 } call
-                ? call.ArgumentList.Arguments[0].Expression
-                : expression;
-
-            if (value is LiteralExpressionSyntax { Token.Value: int version })
+            foreach (var version in Versions(expression))
             {
                 yield return version;
             }
         }
+    }
+
+    private static IEnumerable<int> Versions(ExpressionSyntax expression)
+    {
+        return expression switch
+        {
+            LiteralExpressionSyntax { Token.Value: int version } => [version],
+            ParenthesizedExpressionSyntax inner => Versions(inner.Expression),
+            ConditionalExpressionSyntax choice => Versions(choice.WhenTrue).Concat(Versions(choice.WhenFalse)),
+            SwitchExpressionSyntax choice => choice.Arms.SelectMany(arm => Versions(arm.Expression)),
+            InvocationExpressionSyntax { ArgumentList.Arguments.Count: 1 } call => Versions(call.ArgumentList.Arguments[0].Expression),
+            _ => [],
+        };
     }
 
     [GeneratedRegex("^(Create|UpdateFrom(?<from>[0-9]+))(Async)?$")]

@@ -164,6 +164,12 @@ jobs:
       if: matrix.suite == 'unit' && matrix.shard == 1
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Verification.Tests/CrestApps.OrchardCore.Verification.Tests.csproj
+    # Advice only: a pull request that adds a feature or a migration class doesn't have to make the page again.
+    - name: Inventory has a row for everything
+      if: matrix.suite == 'unit' && matrix.shard == 1 && runner.os == 'Linux'
+      run: |
+        dotnet run -c Release --no-build --project ./tests/CrestApps.OrchardCore.Verification -- inventory --to HEAD --check docs/engineering/verification/main-since-2.1.5.md > inventory-check.txt ||
+          echo "::warning title=Inventory::docs/engineering/verification/main-since-2.1.5.md is behind: $(wc -l < inventory-check.txt) line(s), the first is '$(head -n 1 inventory-check.txt)'"
     - name: Upload the unit test results
       if: failure() && matrix.suite == 'unit'
       uses: actions/upload-artifact@v7

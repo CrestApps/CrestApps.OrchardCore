@@ -13,8 +13,8 @@ v2.1.5 has 23 commits that `main` at [`c194aa8ea1`](https://github.com/CrestApps
 | 3f975492fa (#594) | Adds the missing `CreatedUtc` column of activity batches | #587. Same steps, three added |
 | a9e23ed667 (#593) | Contacts are no longer indexed again for each version | #584. The code is gone from `main` too |
 | 5eda835bab (#592) | Report export features depend on Reports | #591 |
-| ea7f7098dd (#597) | Recipe schemas | #573. Every schema file that the commit added is there |
-| 6dd961707a (#598) | MCP server settings and documentation tools | Developed on `main`. Every code file that the commit added is there |
+| ea7f7098dd (#597) | Recipe schemas | #573. Every schema file that the commit added is there, and so are its changes to existing ones. The feature IDs are constants now |
+| 6dd961707a (#598) | MCP server settings and documentation tools | Developed on `main`. Every code file that the commit added is there, and so are its changes to existing ones: the permission, the options and the saves that wait for the database. The API key of the settings is stored as a hash now |
 | 7f371b55a7 (#600) | Documentation deployment | #599 |
 | 17802aaa1f (#601) | Newer CrestApps browser packages | Replaced by newer versions |
 | e5bf7b8aca (#613) | Import and export of AI tool instances | #612 |

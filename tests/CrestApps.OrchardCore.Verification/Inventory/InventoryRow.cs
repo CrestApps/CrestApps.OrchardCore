@@ -26,10 +26,10 @@ internal sealed class InventoryRow
     public required NameChanges Migrations { get; init; }
 
     /// <summary>
-    /// Gets the steps added to migration classes both sides have, such as <c>Tickets.Migrations.TicketsMigrations from 3</c>.
+    /// Gets the versions that steps added to migration classes of both sides start from, by the full name of the class.
     /// Only a site of the older side runs them.
     /// </summary>
-    public required IReadOnlyList<string> AddedUpdateSteps { get; init; }
+    public required IReadOnlyDictionary<string, IReadOnlyList<int>> AddedUpdateSteps { get; init; }
 
     /// <summary>
     /// Gets the recipe steps that differ.
