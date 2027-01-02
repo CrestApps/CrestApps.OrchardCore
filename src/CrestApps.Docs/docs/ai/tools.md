@@ -2799,6 +2799,26 @@ These are for managers. They work on the teams the caller manages as manager or 
 | `adjustTimeOffBalance` | Writes a correction, opening balance, carry-over, grant with a last day, or payout to a worker's ledger. A ledger entry cannot be edited, only offset, so it asks for approval; a retried call with the same arguments writes nothing more. |
 | `assignTimeOffPolicy` | Assigns a policy to a worker alone from and to a day, or takes the worker's own assignments of it away. Policies a worker gets from a team are changed on the policy. |
 
+### Payroll tools
+
+**Available when:** `CrestApps.OrchardCore.Payroll.AI` with `CrestApps.OrchardCore.AI.Agent` on
+
+These prepare pay runs and answer questions about pay, for the employers whose pay the caller may see or prepare. The **Payroll agent** (`payroll-agent`) holds them. A tool marked with \* shows pay, so it asks the person to confirm their password first, on a page of the site (see [Users](../modules/users.md#ask-from-a-chat-or-a-connected-application)). None of them approves, processes, pays or cancels a run, or returns a tax id or a bank account number. See [Payroll](../modules/payroll.md#ai-tools) for the page and the permission each one mirrors.
+
+| Function | Description |
+| --- | --- |
+| `listPayRuns` | Lists pay runs filtered by employer, status and pay date, with the number of blockers and no amounts. |
+| `getPayRun` \* | Gets one pay run: its totals, blockers and warnings with names, inputs, and the pay of each person. |
+| `payrollPayRunChanges` \* | Compares a pay run with the paid run before it. |
+| `getPayStatement` \* | Gets one person's pay statement line by line. |
+| `payrollMyPayStatement` \* | Explains the signed-in person's own pay statement. |
+| `listPayProfiles` \* | Lists the people paid through payroll and what each profile still misses. |
+| `getPayProfile` \* | Gets how one person is paid. |
+| `createPayRun` | Opens a draft pay run for a pay schedule or for named people. |
+| `addPayRunInput` | Adds hours or an amount for one person to an open run. Nobody adds their own, unless the settings allow it. |
+| `calculatePayRun` \* | Calculates a run and answers with its totals, blockers and warnings. |
+| `submitPayRun` | Sends a calculated run without a blocker for approval. |
+
 ### Workforce time clock administration tools
 
 **Available when:** `CrestApps.OrchardCore.Workforce.TimeClock` with `CrestApps.OrchardCore.AI.Agent` on

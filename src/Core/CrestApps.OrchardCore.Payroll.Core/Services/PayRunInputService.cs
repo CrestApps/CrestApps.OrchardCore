@@ -34,6 +34,41 @@ public sealed class PayRunInputService
     }
 
     /// <summary>
+    /// Starts an input, to fill in and add to a run.
+    /// </summary>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The input.</returns>
+    public async Task<PayRunInput> NewAsync(CancellationToken cancellationToken = default)
+        => await _inputs.NewAsync(cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// Finds an input of a run.
+    /// </summary>
+    /// <param name="run">The run.</param>
+    /// <param name="inputId">The id of the input.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The input, or <see langword="null"/> when the run has none with the id.</returns>
+    public async Task<PayRunInput> FindAsync(PayRun run, string inputId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+
+        return !string.IsNullOrEmpty(inputId) && await _inputs.FindByIdAsync(inputId, cancellationToken) is { } input && input.RunId == run.ItemId ? input : null;
+    }
+
+    /// <summary>
+    /// Lists the inputs of a run.
+    /// </summary>
+    /// <param name="run">The run.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The inputs.</returns>
+    public async Task<IReadOnlyCollection<PayRunInput>> ListByRunAsync(PayRun run, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+
+        return await _inputs.ListByRunAsync(run.ItemId, cancellationToken);
+    }
+
+    /// <summary>
     /// Adds an input to a run. A run that was calculated is calculated again for the person.
     /// </summary>
     /// <param name="run">The run.</param>

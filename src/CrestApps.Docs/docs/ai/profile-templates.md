@@ -103,7 +103,7 @@ It does the work through the agents the features bring, listed in `AgentNames`, 
 | Orders, products and stock | `orders-agent`, `fulfillment-agent`, `bookings-agent`, `catalog-agent`, `inventory-agent` |
 | Customers | `customer-agent`, `account-agent`, `crm-agent`, `customer-service-agent` (tickets and the messaging inbox) |
 | Appointments and field work | `calendar-agent`, `work-orders-agent`, `dispatch-agent` |
-| People and time | `workforce-scheduling-agent`, `workforce-requests-agent`, `time-and-attendance-agent`, `staff-agent`, `skills-agent` |
+| People and time | `workforce-scheduling-agent`, `workforce-requests-agent`, `time-and-attendance-agent`, `staff-agent`, `skills-agent`, `payroll-agent` |
 | Reports | `reports-agent`, `report-builder-agent` |
 | Approvals, messages to staff and links to admin pages | `admin-inbox-agent` |
 

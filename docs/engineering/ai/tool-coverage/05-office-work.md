@@ -47,8 +47,8 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 | Lock the period | | | `lockTimesheets` (04-P2-7), when the maintainer agrees; until then the right answer is that it is done on the site's own page |
 | Decide on time off | `listTimeOffRequests`, `decideTimeOffRequest`, `getWorkerTimeOff` | | |
 | Ask for time off for someone else | | | `requestTimeOffForWorker` (04-P2-7) |
-| Read pay runs, profiles and statements | | | `listPayRuns`, `getPayRun`, `listPayProfiles`, `getPayProfile`, `getPayStatement` (04-P2-1) |
-| Prepare, calculate and submit a run | | | `createPayRun`, `addPayRunInput`, `calculatePayRun`, `submitPayRun` (04-P2-1) |
+| Read pay runs, profiles and statements | `listPayRuns`, `getPayRun`, `listPayProfiles`, `getPayProfile`, `getPayStatement`, `payrollPayRunChanges` | | |
+| Prepare, calculate and submit a run | `createPayRun`, `addPayRunInput`, `calculatePayRun`, `submitPayRun` | | |
 | Process, cancel and correct a run | | `listDisbursements` | `processPayRun`, `cancelPayRun`, `deletePayRunInput`, `voidPayStatement`, `reissuePayStatementPayment`, `previewPay` (04-P2-2) |
 
 ## Tickets

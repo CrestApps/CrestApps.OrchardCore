@@ -289,7 +289,7 @@ A run added without a title is named by `PayRunTitleHandler` from its type, peri
 
 `IPayRunService`:
 
-- `CalculateAsync(run, user, staffMemberIds)` calculates a draft `PayStatement` per active profile of the employer on the schedule (or per named person), with the source inputs and the run's own `PayRunInput`s, under a distributed lock on the run; a subset recalculates only those people. Issues are the profiles' blockers and the calculation's warnings; the totals are gross, both sides' taxes, deductions, contributions, reimbursements, net and cash needed. A run waiting for approval or approved goes back to Calculated, and its pending request is cancelled: an approval is for one calculation (the request carries the run's version).
+- `CalculateAsync(run, user, staffMemberIds)` calculates a draft `PayStatement` per active profile of the employer on the schedule (or per named person), with the source inputs and the run's own `PayRunInput`s, under a distributed lock on the run; a subset recalculates only those people. Issues are the profiles' blockers, the calculation's warnings and what other features report (`IPayRunIssueSource`, below); the totals are gross, both sides' taxes, deductions, contributions, reimbursements, net and cash needed. A run waiting for approval or approved goes back to Calculated, and its pending request is cancelled: an approval is for one calculation (the request carries the run's version).
 - `SubmitAsync(run, user)` asks Approvals' `PayRunApproval` policy (seeded by the migration with the `ApprovePayRuns` permission as approver) when the run is calculated and has no blocker. The request is limited to the employer (`AccessScope`, and the `PayRun` source access answers by the payroll scope), adds the employer's own `ApprovePayRuns` permission to the request's approvers, and names the preparer as a subject who may not decide unless **Settings** → **Payroll** allows it (which also sets the policy's requester and subject rules).
 
 <YouTube video="payroll-calculate-review-and-approve" title="Video of rejecting and approving a run" start={250} end={294} />
@@ -437,6 +437,15 @@ A pay run takes the inputs of every `IPayInputSource` for its people and period,
 - **Tips** (Point of Sale, with Pay Setup and Staff on): the tips a cashier declares when closing a shift (`CardTips`, `CashTips` on `RegisterShift`, from the close API or the shift page) become an amount on `TIPS` (paid) and on `CTIPS` (cash tips reported, taxed and not paid), for the staff member who opened the shift, on the day it closed in the site's zone. Source kind `RegisterShift`; tips payroll took can't change.
 - **Commissions** (Orders, with Pay Setup and Staff on): each paid order a staff member made (`Order.StaffUserId`, at a register or as a draft) on a day of the period earns their `StaffPayRates.CommissionRate` (Staff compensation) percent of the subtotal less discounts and refunds, on the first pay code of kind `Commission`. Source kind `Order`.
 
+`IPayRunIssueSource` (`AddPayRunIssueSource`) lets a feature stop a run or warn about it. A calculation gives every source the run, its profiles, its inputs and the people it calculates (`PayRunIssueContext`), and adds what it returns to the run's issues. The time clock uses it for the regular, final and correction runs of a period:
+
+- A person paid by the hour whose time sheet of the period is open, handed in, sent back or approved but not locked **blocks** the run: its hours would be left out. So does one with no time sheet at all, unless hours are entered for them on the run.
+- To pay the others first, enter **0** hours for that person on the run. Their hours are paid by the run after the sheet is locked.
+- A person with a time sheet for the period and no pay profile is a warning: nobody pays them.
+- People with a salary, contractors and people who left before the period need no time sheet.
+
+`PayRunInputService` (Payroll.Core) adds and removes the inputs of a run by the same rules on its page and in the AI tools.
+
 `IPayStatementBalanceSource` gives the balances a statement shows; a calculation stores them on the statement (`PayStatement.Balances`) as of the pay date, shown on the statement page, in My Pay and on the PDF stub. Workforce Time Off gives each paid time-off type the worker may see.
 
 With **Employees review their coming pay before the run is submitted** (`PayrollSettings.EmployeeReview`), a calculation sends each person whose net pay changed since they were last asked a **Review your coming pay** notice (`PayReviewRequested`); My Pay lists their draft statements of calculated runs, and the review page (`my-pay/review/{id}`) takes **This looks right** or **Ask about it** with a note (`PayStatementReviewService`, stored as `PayStatement.Review`). A question tells the run's preparer (`PayReviewQuestioned`). The run page shows each answer on its statement, lists open questions, and asks before **Submit for approval** while one is open; an answer is out of date once a calculation changes the net pay. Nothing is blocked.
@@ -445,14 +454,25 @@ With **Employees review their coming pay before the run is submitted** (`Payroll
 
 <YouTube video="payroll-automation-and-deployment" title="Video of the AI assistant" start={404} end={473} />
 
-The **Payroll AI Tools** feature (`CrestApps.OrchardCore.Payroll.AI`, depends on Payroll and AI Services) is off by default: once on, pay goes to the site's AI provider whenever a profile uses a tool. The tools are registered only with the AI Agent feature on (`AIFeatureIds.Agent`), and are chosen on the **Capabilities** tab of an AI profile. It registers two tools with `AddCoreAITool`, in the **Payroll** category of an AI profile's tools:
+The **Payroll AI Tools** feature (`CrestApps.OrchardCore.Payroll.AI`, depends on Payroll and AI Services) is off by default: once on, pay goes to the site's AI provider whenever a profile uses a tool. The tools are registered only with the AI Agent feature on (`AIFeatureIds.Agent`). They come with the **Payroll agent** (`payroll-agent`), which the **Office assistant** starting point includes; tick the agent, or single tools in the **Payroll** category, on the **Capabilities** tab of an AI profile.
 
-| Tool | Name | Mirrors, with its permission | Answers |
+| Tool | Name | Mirrors, with its permission | Does |
 | --- | --- | --- | --- |
 | Explain my pay statement | `payrollMyPayStatement` | My Pay, `ViewOwnPay` | The person's own final statement (the latest, or `number`): each line with its code, type, hours, rate and amount, gross and net, how net pay was paid (deposit or check, never the account), the balances, and the change of each kind of line since their statement before it (`PayStatementComparison`). |
-| What changed since the last pay run | `payrollPayRunChanges` | The pay run page, `ViewPayRuns` for its employer | A run (`run`, its number) against the latest paid run before it of the same employer and pay schedule: the change in totals, who joined or left, and whose net pay changed most (25 at most) with the lines that made the difference. |
+| What changed since the last pay run | `payrollPayRunChanges` | The pay run page, `ViewPayRuns` | A run (`run`, its number) against the latest paid run before it of the same employer and pay schedule: the change in totals, who joined or left, and whose net pay changed most (25 at most) with the lines that made the difference. |
+| List pay runs | `listPayRuns` | The list of pay runs, `ViewPayRuns` | Number, title, employer, schedule, period, pay date, status and the number of blockers, without an amount. |
+| Show a pay run | `getPayRun` | The pay run page, `ViewPayRuns` | The totals, the blockers and warnings with names, the inputs, and gross, taxes, deductions and net of each person. |
+| Show a pay statement | `getPayStatement` | The statement page, `ViewPayRuns` | One person's statement, by run and person or by its number. |
+| List pay profiles | `listPayProfiles` | The list of pay profiles, `ViewPayProfiles` | Who is paid, by which employer and schedule, and what each profile still misses. |
+| Show a pay profile | `getPayProfile` | The pay profile page, `ViewPayProfiles` | How one person is paid: schedule, pay items, split of net pay and where they have tax elections. |
+| Open a pay run | `createPayRun` | **Add pay run**, `PreparePayRuns` | A draft run for a schedule or for named people. A day of the period is enough: the schedule gives the rest. |
+| Add a pay run input | `addPayRunInput` | The inputs of a run, `PreparePayRuns` | Hours or an amount for one person, such as a bonus. Nobody adds their own, unless the settings allow it. |
+| Calculate a pay run | `calculatePayRun` | **Calculate**, `PreparePayRuns` | Calculates the run and answers with its totals, blockers and warnings. |
+| Submit a pay run | `submitPayRun` | **Submit for approval**, `PreparePayRuns` | Asks for approval of a calculated run without a blocker. |
 
-Neither tool returns a tax id or a bank account number. `payrollMyPayStatement` needs **View own pay** and explains the signed-in person's own statement. `payrollPayRunChanges` needs **View pay runs**, for every employer or for the employer of the run.
+Every permission is checked for the employer of the run or the profile. No tool approves, processes, pays or cancels a run: that stays on the run's page. No tool returns a tax id or a bank account number.
+
+The seven tools that show pay ask for the person's password first, as the pages do: `payrollMyPayStatement`, `payrollPayRunChanges`, `getPayRun`, `getPayStatement`, `listPayProfiles`, `getPayProfile` and `calculatePayRun`. The assistant gives the person a link to the site's **Confirm your password** page, and goes on once they confirmed (see [Users](./users.md#ask-from-a-chat-or-a-connected-application)). `listPayRuns`, `createPayRun`, `addPayRunInput` and `submitPayRun` show no amount that the person did not give, and don't ask.
 
 ## Payroll journal
 

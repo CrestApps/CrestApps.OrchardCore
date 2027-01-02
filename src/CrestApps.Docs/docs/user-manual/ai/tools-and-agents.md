@@ -156,7 +156,7 @@ Each of these agents looks after one part of the site and carries at most 20 too
 | **Commerce** | Catalog, Inventory, Orders, Fulfillment, Payments, Transactions, Invoicing, Subscriptions, Bookings, Marketing and Shop |
 | **CRM and contact center** | CRM, Omnichannel Setup, Customer Service, Contact Center Setup, Contact Center Supervisor, Contact Center Workspace and Visitor Help |
 | **Operations and workforce** | Calendar, Calendar Setup, Work Orders, Dispatch, Field Service Setup, Workforce Scheduling, Workforce Requests, Time and Attendance, Workforce Planning and My Work |
-| **People, data and platform** | Tenant Hierarchy, Parent Tenants, Staff, Skills, Customer, Account, Reports, Report Builder, Data Connectors, Webhooks, Learning Tutor, Surveys and Admin Inbox |
+| **People, data and platform** | Tenant Hierarchy, Parent Tenants, Staff, Payroll, Skills, Customer, Account, Reports, Report Builder, Data Connectors, Webhooks, Learning Tutor, Surveys and Admin Inbox |
 
 The workforce agents are named on screen **Workforce scheduling agent**, **Workforce requests agent**, **Time and attendance agent** and **My work agent**. They show with **Workforce** and **Orchard Core AI Agent** on, and the timesheet and attendance tools of the Time and Attendance Agent only with **Workforce Time Clock**. This video gives an assistant the Time and Attendance Agent and asks it about timesheets:
 

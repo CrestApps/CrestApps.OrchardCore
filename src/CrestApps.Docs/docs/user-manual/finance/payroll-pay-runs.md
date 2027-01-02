@@ -56,6 +56,8 @@ To enter many at once, such as a file of bonuses, use a data pipeline: read the 
 
 Choose **Calculate**. The page shows the totals (**Statements**, **Gross**, **Employees' taxes**, **Deductions**, **Net pay**, **Employer's taxes**, **Employer contributions** and **Cash needed**), anything that blocks the run (such as a person with no tax election), and the register with a statement per person. Open a statement to see its lines. Fix a blocker, then calculate again; a changed input is calculated again for that person on its own.
 
+If your site uses the time clock, a person paid by the hour blocks the run while their time sheet of the period is missing, not handed in, waiting for approval, sent back or not locked. Finish the time sheet under **Workforce** → **Time management** → **Timesheets** and calculate again. To pay the others now, enter **0** hours for that person under **Inputs of this run**: their hours are paid by the next run after the time sheet is locked.
+
 <YouTube video="payroll-calculate-review-and-approve" title="Video of calculating a run" start={83} end={130} />
 
 <YouTube video="payroll-calculate-review-and-approve" title="Video of blockers and warnings" start={130} end={173} />
@@ -63,6 +65,12 @@ Choose **Calculate**. The page shows the totals (**Statements**, **Gross**, **Em
 <YouTube video="payroll-calculate-review-and-approve" title="Video of the register" start={173} end={206} />
 
 <YouTube video="payroll-pay-statements" title="Video of reading a pay statement" start={80} end={142} />
+
+## Prepare a run with an assistant
+
+If your site has an AI assistant with the **Payroll agent**, such as the **Office assistant**, ask it to prepare the run: "Prepare the pay run for the two weeks that ended on Saturday, add a bonus of 200 for Jordan Smith, and tell me who can't be paid yet". It opens the run, adds the amounts, calculates it and names everyone who blocks it. It submits the run only when you ask for that, and it can't approve, process, pay or cancel one.
+
+Before it shows pay, it gives you a link to **Confirm your password**. Open it, enter your password there, never in the chat, and tell the assistant that you confirmed it. It can then show pay for 10 minutes. The assistant can only see and do what your own permissions allow.
 
 ## Approve
 

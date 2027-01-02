@@ -30,8 +30,7 @@ public sealed class PayRunsController : Controller
 {
     private readonly IPayRunManager _runs;
     private readonly IPayRunService _service;
-    private readonly IPayRunInputManager _inputs;
-    private readonly PayRunInputService _inputService;
+    private readonly PayRunInputService _inputs;
     private readonly IPayrollScopeService _scope;
     private readonly IPayProfileService _profileService;
     private readonly EmployerStore _employers;
@@ -50,8 +49,7 @@ public sealed class PayRunsController : Controller
     public PayRunsController(
         IPayRunManager runs,
         IPayRunService service,
-        IPayRunInputManager inputs,
-        PayRunInputService inputService,
+        PayRunInputService inputs,
         IPayrollScopeService scope,
         IPayProfileService profileService,
         EmployerStore employers,
@@ -69,7 +67,6 @@ public sealed class PayRunsController : Controller
         _runs = runs;
         _service = service;
         _inputs = inputs;
-        _inputService = inputService;
         _scope = scope;
         _profileService = profileService;
         _employers = employers;
@@ -303,7 +300,7 @@ public sealed class PayRunsController : Controller
             return Forbid();
         }
 
-        var input = await _inputs.NewAsync();
+        var input = await _inputs.NewAsync(HttpContext.RequestAborted);
 
         input.StaffMemberId = model?.StaffMemberId;
         input.PayCodeId = model?.PayCodeId;
@@ -325,7 +322,7 @@ public sealed class PayRunsController : Controller
         input.EarnedFrom = model?.EarnedFrom;
         input.EarnedTo = model?.EarnedTo;
 
-        await NotifyAsync(await _inputService.AddAsync(run, input, User, HttpContext.RequestAborted), H["The input has been added."]);
+        await NotifyAsync(await _inputs.AddAsync(run, input, User, HttpContext.RequestAborted), H["The input has been added."]);
 
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -334,7 +331,7 @@ public sealed class PayRunsController : Controller
     [Admin("payroll/pay-runs/{id}/inputs/{inputId}/delete", "PayrollPayRunsDeleteInput")]
     public async Task<IActionResult> DeleteInput(string id, string inputId)
     {
-        if (await FindAsync(id) is not { } run || string.IsNullOrEmpty(inputId) || await _inputs.FindByIdAsync(inputId) is not { } input || input.RunId != run.ItemId)
+        if (await FindAsync(id) is not { } run || await _inputs.FindAsync(run, inputId, HttpContext.RequestAborted) is not { } input)
         {
             return NotFound();
         }
@@ -345,7 +342,7 @@ public sealed class PayRunsController : Controller
             return Forbid();
         }
 
-        await NotifyAsync(await _inputService.RemoveAsync(run, input, User, HttpContext.RequestAborted), H["The input has been removed."]);
+        await NotifyAsync(await _inputs.RemoveAsync(run, input, User, HttpContext.RequestAborted), H["The input has been removed."]);
 
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -514,7 +511,7 @@ public sealed class PayRunsController : Controller
             Currency = employer?.Currency,
             CanPrepare = await _scope.AuthorizeAsync(User, PayrollPermissions.PreparePayRuns, run.EmployerId),
             CanProcess = await _scope.AuthorizeAsync(User, PayrollPermissions.ProcessPayRuns, run.EmployerId),
-            Inputs = [.. (await _inputs.ListByRunAsync(run.ItemId)).OrderBy(input => NameOf(input.StaffMemberId), StringComparer.CurrentCultureIgnoreCase)
+            Inputs = [.. (await _inputs.ListByRunAsync(run)).OrderBy(input => NameOf(input.StaffMemberId), StringComparer.CurrentCultureIgnoreCase)
                 .Select(input => (input, NameOf(input.StaffMemberId), codes.GetValueOrDefault(input.PayCodeId)?.Code ?? input.PayCodeId))],
             Issues = [.. run.Issues.Select(issue => (issue, NameOf(issue.StaffMemberId)))],
             StaffOptions = [.. staffNames.OrderBy(pair => pair.Value, StringComparer.CurrentCultureIgnoreCase).Select(pair => new SelectListItem(pair.Value, pair.Key))],

@@ -567,7 +567,6 @@ public sealed class PayRunTests
         var controller = new CrestApps.OrchardCore.Payroll.Controllers.PayRunsController(
             services.GetRequiredService<IPayRunManager>(),
             services.GetRequiredService<IPayRunService>(),
-            services.GetRequiredService<IPayRunInputManager>(),
             services.GetRequiredService<PayRunInputService>(),
             services.GetRequiredService<IPayrollScopeService>(),
             services.GetRequiredService<IPayProfileService>(),
