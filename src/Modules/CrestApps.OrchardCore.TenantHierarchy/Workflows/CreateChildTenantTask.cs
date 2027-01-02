@@ -15,12 +15,9 @@ namespace CrestApps.OrchardCore.TenantHierarchy.Workflows;
 /// </summary>
 public sealed class CreateChildTenantTask : ChildTenantTaskActivity<CreateChildTenantTask>
 {
-    private readonly ChildTenantManager _manager;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="CreateChildTenantTask"/> class.
     /// </summary>
-    /// <param name="manager">The child tenant manager.</param>
     /// <param name="childTenants">The service that changes child tenants for automations.</param>
     /// <param name="ownerService">The service that reads the records child tenants belong to.</param>
     /// <param name="broker">The tenant hierarchy broker.</param>
@@ -28,8 +25,7 @@ public sealed class CreateChildTenantTask : ChildTenantTaskActivity<CreateChildT
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public CreateChildTenantTask(
-        ChildTenantManager manager,
-        ChildTenantAutomationService childTenants,
+        IChildTenantProvisioner childTenants,
         ChildTenantOwnerService ownerService,
         ITenantHierarchyBroker broker,
         IWorkflowExpressionEvaluator expressionEvaluator,
@@ -37,7 +33,6 @@ public sealed class CreateChildTenantTask : ChildTenantTaskActivity<CreateChildT
         IStringLocalizer<CreateChildTenantTask> stringLocalizer)
         : base(childTenants, ownerService, broker, expressionEvaluator, logger, stringLocalizer)
     {
-        _manager = manager;
     }
 
     /// <inheritdoc/>
@@ -88,12 +83,12 @@ public sealed class CreateChildTenantTask : ChildTenantTaskActivity<CreateChildT
         var slug = (await EvaluateAsync(Slug, workflowContext))?.ToLowerInvariant();
         var recipeName = await EvaluateAsync(RecipeName, workflowContext);
 
-        if (recipeName is null && await _manager.GetAllowedRecipesAsync() is [var onlyRecipe])
+        if (recipeName is null && await ChildTenants.GetRecipeNamesAsync() is [var onlyRecipe])
         {
-            recipeName = onlyRecipe.Name;
+            recipeName = onlyRecipe;
         }
 
-        var result = await ChildTenants.CreateAsync(
+        var result = await ChildTenants.EnsureCreatedAsync(
             new CreateChildTenantRequest
             {
                 DisplayName = await EvaluateAsync(DisplayName, workflowContext),

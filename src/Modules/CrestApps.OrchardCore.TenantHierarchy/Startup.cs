@@ -79,7 +79,9 @@ public sealed class ParentStartup : StartupBase
             .AddScoped<TenantSwitcherPreferenceStore>()
             .AddScoped<HierarchyLabelsProvider>()
             .AddScoped<ChildTenantOwnerService>()
+            .AddScoped<ChildTenantActivityRecorder>()
             .AddScoped<ChildTenantManager>()
+            .AddScoped<IChildTenantProvisioner, ChildTenantAutomationService>()
             .AddScoped<AccessGrantManager>()
             .AddScoped<DelegatedAccessIssuer>();
 

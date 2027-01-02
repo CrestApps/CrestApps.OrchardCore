@@ -111,6 +111,27 @@ public sealed class TenantHierarchyArchitectureTests
         Assert.True(platform.DefaultTenantOnly);
     }
 
+    [Fact]
+    public void HostingProjects_DoNotReferenceLearning()
+    {
+        // Arrange: hosting sells and runs sites of any kind, so it never knows what a site is for.
+        string[] hosting = ["TenantHierarchy", "Subscriptions", "SiteLimits", "SiteBackups"];
+        var root = Path.Combine(FindRepositoryRoot(), "src");
+
+        // Act
+        var projects = Directory.EnumerateFiles(root, "CrestApps.OrchardCore.*.csproj", SearchOption.AllDirectories)
+            .Where(path => hosting.Any(name => Path.GetFileNameWithoutExtension(path).StartsWith($"CrestApps.OrchardCore.{name}", StringComparison.Ordinal)))
+            .ToList();
+        var offenders = projects
+            .Where(path => File.ReadAllText(path).Contains("CrestApps.OrchardCore.Learning", StringComparison.Ordinal))
+            .Select(Path.GetFileNameWithoutExtension)
+            .ToList();
+
+        // Assert
+        Assert.NotEmpty(projects);
+        Assert.True(offenders.Count == 0, $"These hosting projects reference a Learning project: {string.Join(", ", offenders)}. Put what is about training in a Learning module.");
+    }
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

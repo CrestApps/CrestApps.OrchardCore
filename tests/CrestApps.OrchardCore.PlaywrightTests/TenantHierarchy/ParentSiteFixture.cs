@@ -145,7 +145,7 @@ public sealed class ParentSiteFixture : IAsyncLifetime
     public Task<ChildTenantEntry> AddSiteAsync(string name, string slug, RecordRef owner = default)
         => Host.InTenantAsync(Parent, async services =>
         {
-            var created = await services.GetRequiredService<ChildTenantAutomationService>().CreateAsync(
+            var created = await services.GetRequiredService<IChildTenantProvisioner>().EnsureCreatedAsync(
                 new CreateChildTenantRequest
                 {
                     DisplayName = name,
@@ -154,7 +154,7 @@ public sealed class ParentSiteFixture : IAsyncLifetime
                     Owner = owner,
                     CreationKey = slug,
                 },
-                new HierarchyActor(null, "Workflow: Onboarding"));
+                new HierarchyActor(null, "Workflow: Onboarding"), cancellationToken: TestContext.Current.CancellationToken);
             Assert.True(created.Result.Succeeded, created.Result.Error);
 
             return created.Entry;

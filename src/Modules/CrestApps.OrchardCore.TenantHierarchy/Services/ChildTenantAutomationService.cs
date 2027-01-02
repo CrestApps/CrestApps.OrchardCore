@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TenantHierarchy.Core;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
@@ -7,11 +8,11 @@ using OrchardCore.Environment.Shell;
 namespace CrestApps.OrchardCore.TenantHierarchy.Services;
 
 /// <summary>
-/// Creates, suspends and resumes child tenants for automations such as workflows. Every operation can be repeated: it
+/// Creates, suspends, resumes and removes child tenants for automations such as workflows and other modules. Every operation can be repeated: it
 /// makes sure of a state instead of making a change. It goes through <see cref="ChildTenantManager"/>, so the parent
 /// policy, the limits and the activity log apply as they do to a person.
 /// </summary>
-public sealed class ChildTenantAutomationService
+public sealed class ChildTenantAutomationService : IChildTenantProvisioner
 {
     private const int MaxNamesInError = 5;
 
@@ -48,31 +49,34 @@ public sealed class ChildTenantAutomationService
         S = stringLocalizer;
     }
 
-    /// <summary>
-    /// Makes sure the child tenant of a request exists and is set up.
-    /// </summary>
-    /// <param name="request">The creation request, with a creation key.</param>
-    /// <param name="actor">The automation.</param>
-    public Task<EnsureChildTenantResult> CreateAsync(CreateChildTenantRequest request, HierarchyActor actor)
-        => _manager.RunAsAsync(actor, () => _manager.EnsureCreatedAsync(request));
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<string>> GetRecipeNamesAsync(CancellationToken cancellationToken = default)
+        => [.. (await _manager.GetAllowedRecipesAsync()).Select(recipe => recipe.Name)];
 
-    /// <summary>
-    /// Makes sure child tenants are suspended.
-    /// </summary>
-    /// <param name="target">The child tenants.</param>
-    /// <param name="actor">The automation.</param>
-    /// <param name="reason">Why they are suspended, or <see langword="null"/>.</param>
-    public Task<ChildTenantChanges> SuspendAsync(ChildTenantTarget target, HierarchyActor actor, string reason = null)
-        => ChangeAsync(target, actor, entryId => _manager.EnsureSuspendedAsync(entryId, reason), GetSuspendObstacle);
+    /// <inheritdoc/>
+    public async Task<ChildTenantRequestCheck> CheckAsync(CreateChildTenantRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
 
-    /// <summary>
-    /// Makes sure child tenants are running. A child tenant that a person suspended, or keeps suspended, stays suspended
-    /// unless the automation asks for it.
-    /// </summary>
-    /// <param name="target">The child tenants.</param>
-    /// <param name="actor">The automation.</param>
-    /// <param name="includeSuspendedByPerson">Whether a suspension a person made is lifted too.</param>
-    public Task<ChildTenantChanges> ResumeAsync(ChildTenantTarget target, HierarchyActor actor, bool includeSuspendedByPerson = false)
+        var errors = await _manager.ValidateCreateAsync(request);
+
+        return new ChildTenantRequestCheck(errors, _manager.GetAddress(request.Slug));
+    }
+
+    /// <inheritdoc/>
+    public Task<EnsureChildTenantResult> EnsureCreatedAsync(CreateChildTenantRequest request, HierarchyActor actor, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return _manager.RunAsAsync(actor, () => _manager.EnsureCreatedAsync(request));
+    }
+
+    /// <inheritdoc/>
+    public Task<ChildTenantChanges> EnsureSuspendedAsync(ChildTenantTarget target, HierarchyActor actor, string reason = null, CancellationToken cancellationToken = default)
+        => ChangeAsync(target, actor, entryId => _manager.EnsureSuspendedAsync(entryId, reason), GetSuspendObstacle, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ChildTenantChanges> EnsureResumedAsync(ChildTenantTarget target, HierarchyActor actor, bool includeSuspendedByPerson = false, CancellationToken cancellationToken = default)
         => ChangeAsync(
             target,
             actor,
@@ -81,13 +85,47 @@ public sealed class ChildTenantAutomationService
                 ? Obstacle.InWantedState
                 : info.IsSetupUnfinished
                 ? default
-                : Obstacle.From(_manager.GetResumeRefusal(info, includeSuspendedByPerson)));
+                : Obstacle.From(_manager.GetResumeRefusal(info, includeSuspendedByPerson)),
+            cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<ChildTenantChanges> EnsureRemovedAsync(ChildTenantTarget target, HierarchyActor actor, string reason = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+
+        // One that is gone is in the wanted state. One that exists and belongs to another record is a mistake.
+        return _shellSettings.IsParentTenant() && !await ExistsAsync(target)
+            ? new ChildTenantChanges(null, [], [])
+            : await ChangeAsync(target, actor, entryId => _manager.EnsureRemovedAsync(entryId, reason), GetRemoveObstacle, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<ChildTenantInfo>> FindByOwnerAsync(RecordRef owner, CancellationToken cancellationToken = default)
+    {
+        if (!_shellSettings.IsParentTenant())
+        {
+            return [];
+        }
+
+        var children = new List<ChildTenantInfo>();
+
+        foreach (var entry in await _entryStore.ListByOwnerAsync(owner))
+        {
+            if (await _broker.GetChildAsync(entry.EntryId) is { } info)
+            {
+                children.Add(info);
+            }
+        }
+
+        return children;
+    }
 
     private async Task<ChildTenantChanges> ChangeAsync(
         ChildTenantTarget target,
         HierarchyActor actor,
         Func<string, Task<ChildTenantStateChange>> change,
-        Func<ChildTenantInfo, Obstacle> getObstacle)
+        Func<ChildTenantInfo, Obstacle> getObstacle,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(target);
 
@@ -128,6 +166,8 @@ public sealed class ChildTenantAutomationService
 
         foreach (var entry in entries)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             // The state is read again once the child tenant is locked, so what was selected above decides nothing.
             var (result, changed, suspension) = await _manager.RunAsAsync(actor, () => change(entry.EntryId));
 
@@ -223,10 +263,30 @@ public sealed class ChildTenantAutomationService
             : default;
     }
 
-    private async Task<(string Error, IReadOnlyList<ChildTenantEntry> Entries)> FindByNameAsync(ChildTenantTarget target)
+    // Several child tenants of one owner make it unclear which one is removed, unless they can't be: one that waits for its
+    // removal already, or that the platform took away.
+    private Obstacle GetRemoveObstacle(ChildTenantInfo info)
     {
-        var name = target.Name.Trim();
+        if (info.Entry.Status == ChildTenantStatus.PendingRemoval && info.State != ChildTenantRuntimeState.Running)
+        {
+            return Obstacle.InWantedState;
+        }
 
+        return info.State == ChildTenantRuntimeState.ChangedByPlatform &&
+            info.Entry.Status != ChildTenantStatus.Removing &&
+            !string.IsNullOrEmpty(info.Entry.TenantId)
+                ? Obstacle.From(_manager.GetResumeRefusal(info, includeSuspendedByPerson: true))
+                : default;
+    }
+
+    private async Task<bool> ExistsAsync(ChildTenantTarget target)
+        => string.IsNullOrWhiteSpace(target.Name)
+            ? target.Owner.IsEmpty || (await _entryStore.ListByOwnerAsync(target.Owner)).Count > 0
+            : (await FindNamedAsync(target.Name.Trim())).Count > 0;
+
+    // The address of one child tenant could read like the identifier of another. Neither is guessed at.
+    private async Task<List<ChildTenantEntry>> FindNamedAsync(string name)
+    {
         ChildTenantEntry[] found =
         [
             await _entryStore.FindByEntryIdAsync(name),
@@ -234,8 +294,13 @@ public sealed class ChildTenantAutomationService
             await _entryStore.FindBySlugAsync(name.ToLowerInvariant()),
         ];
 
-        // The address of one child tenant could read like the identifier of another. Neither is guessed at.
-        var entries = found.Where(entry => entry is not null).DistinctBy(entry => entry.EntryId).ToList();
+        return [.. found.Where(entry => entry is not null).DistinctBy(entry => entry.EntryId)];
+    }
+
+    private async Task<(string Error, IReadOnlyList<ChildTenantEntry> Entries)> FindByNameAsync(ChildTenantTarget target)
+    {
+        var name = target.Name.Trim();
+        var entries = await FindNamedAsync(name);
 
         if (entries.Count == 0)
         {

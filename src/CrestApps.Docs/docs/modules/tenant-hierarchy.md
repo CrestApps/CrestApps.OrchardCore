@@ -335,6 +335,32 @@ On a parent, the `TenantHierarchyChildOwners` recipe step (`ChildOwnersStep`) se
 }
 ```
 
+## Create and change child tenants from a module
+
+Another module, such as one that sells sites, uses `IChildTenantProvisioner` from `CrestApps.OrchardCore.TenantHierarchy.Abstractions`. The workflow tasks below use the same contract, so both follow the same rules: the parent's policy and limits apply, and the audit trail names the `HierarchyActor` the caller gives.
+
+Every call makes sure of a state instead of making a change, so a caller that crashed or retries repeats it safely.
+
+| Method | What it does |
+| --- | --- |
+| `GetRecipeNamesAsync` | Returns the setup recipes the policy allows. |
+| `CheckAsync` | Checks a request and returns its errors and the full address, without reserving anything. |
+| `EnsureCreatedAsync` | Creates and sets up the child, or finds the one an earlier call made by its `CreationKey`, or by its address and owner. Two calls at once create one child. |
+| `EnsureSuspendedAsync` | Suspends the children of the target. One that is suspended already keeps who suspended it. |
+| `EnsureResumedAsync` | Resumes the children of the target, except those a person suspended. |
+| `EnsureRemovedAsync` | Suspends and removes the children of the target, or schedules the removal when the policy has a restore period. A child that is gone already counts as done. |
+| `FindByOwnerAsync` | Returns the children of a record with their live state. |
+
+The contract is registered only in a parent tenant. A module that also runs in other tenants injects `IEnumerable<IChildTenantProvisioner>` and uses the first one, if any.
+
+To hear what happens to children, whoever caused it, register an `IChildTenantObserver`:
+
+```csharp
+services.AddScoped<IChildTenantObserver, SoldSiteObserver>();
+```
+
+It has `CreatedAsync`, `FailedAsync`, `SuspendedAsync`, `ResumedAsync` and `RemovedAsync`, and you implement only the ones you need. An observer runs while the child is locked and in the same unit of work, so keep it short and never change the child from it. An observer that throws is logged and does not undo the change.
+
 ## Workflow tasks
 
 In a parent tenant with **Workflows** on, three tasks in the **Tenant hierarchy** category look after child tenants. They run through the same services as the screens, so the parent's policy and limits apply, and the audit trail records the workflow, as `Workflow: {name}`, instead of the user whose request happened to start it.

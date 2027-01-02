@@ -22,7 +22,7 @@ public sealed class SuspendChildTenantTask : ChildTenantStateTaskActivity<Suspen
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public SuspendChildTenantTask(
-        ChildTenantAutomationService childTenants,
+        IChildTenantProvisioner childTenants,
         ChildTenantOwnerService ownerService,
         ITenantHierarchyBroker broker,
         IWorkflowExpressionEvaluator expressionEvaluator,
@@ -46,5 +46,5 @@ public sealed class SuspendChildTenantTask : ChildTenantStateTaskActivity<Suspen
 
     /// <inheritdoc/>
     protected override async Task<ChildTenantChanges> ChangeAsync(ChildTenantTarget target, HierarchyActor actor, WorkflowExecutionContext workflowContext)
-        => await ChildTenants.SuspendAsync(target, actor, await EvaluateAsync(Reason, workflowContext));
+        => await ChildTenants.EnsureSuspendedAsync(target, actor, await EvaluateAsync(Reason, workflowContext));
 }

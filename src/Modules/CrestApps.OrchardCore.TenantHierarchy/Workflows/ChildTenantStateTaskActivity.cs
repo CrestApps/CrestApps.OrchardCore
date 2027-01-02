@@ -27,7 +27,7 @@ public abstract class ChildTenantStateTaskActivity<TActivity> : ChildTenantTaskA
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     protected ChildTenantStateTaskActivity(
-        ChildTenantAutomationService childTenants,
+        IChildTenantProvisioner childTenants,
         ChildTenantOwnerService ownerService,
         ITenantHierarchyBroker broker,
         IWorkflowExpressionEvaluator expressionEvaluator,

@@ -531,16 +531,11 @@ public sealed partial class ChildTenantsController : Controller
             RecipeName = await GetFirstRecipeNameAsync(),
         });
 
-        var pattern = _manager.GetHostPattern();
-        var address = TenantHierarchyNaming.ValidateSlug(slug, _options.ReservedSlugs) == SlugValidationResult.Valid && pattern is not null
-            ? $"{GetScheme()}://{TenantHierarchyNaming.BuildHost(pattern, slug)}"
-            : null;
-
         return Json(new
         {
             available = !errors.ContainsKey(nameof(CreateChildTenantRequest.Slug)),
             message = errors.TryGetValue(nameof(CreateChildTenantRequest.Slug), out var message) ? message : null,
-            address,
+            address = _manager.GetAddress(slug),
         });
     }
 

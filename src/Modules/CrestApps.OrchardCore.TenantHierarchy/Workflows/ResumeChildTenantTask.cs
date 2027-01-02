@@ -23,7 +23,7 @@ public sealed class ResumeChildTenantTask : ChildTenantStateTaskActivity<ResumeC
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public ResumeChildTenantTask(
-        ChildTenantAutomationService childTenants,
+        IChildTenantProvisioner childTenants,
         ChildTenantOwnerService ownerService,
         ITenantHierarchyBroker broker,
         IWorkflowExpressionEvaluator expressionEvaluator,
@@ -47,5 +47,5 @@ public sealed class ResumeChildTenantTask : ChildTenantStateTaskActivity<ResumeC
 
     /// <inheritdoc/>
     protected override Task<ChildTenantChanges> ChangeAsync(ChildTenantTarget target, HierarchyActor actor, WorkflowExecutionContext workflowContext)
-        => ChildTenants.ResumeAsync(target, actor, IncludeSuspendedByPerson);
+        => ChildTenants.EnsureResumedAsync(target, actor, IncludeSuspendedByPerson);
 }

@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Migrations;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -190,6 +191,11 @@ internal sealed class ParentToolHarness : IAsyncDisposable
         return new ParentToolHarness(databasePath, store, store.CreateSession(), settings);
     }
 
+    /// <summary>
+    /// Gets the observers of child tenants to register.
+    /// </summary>
+    public List<IChildTenantObserver> Observers { get; } = [];
+
     public async Task<ChildTenantEntry> AddChildAsync(string slug, ChildTenantStatus status = ChildTenantStatus.Ready, ChildTenantRuntimeState state = ChildTenantRuntimeState.Running)
     {
         var entry = new ChildTenantEntry
@@ -231,7 +237,15 @@ internal sealed class ParentToolHarness : IAsyncDisposable
         services.AddSingleton<IRecordDirectory>(new RecordDirectory(RecordSources));
         services.AddSingleton<ChildTenantOwnerService>();
         services.AddSingleton<ChildTenantManager>();
-        services.AddSingleton<ChildTenantAutomationService>();
+        services.AddSingleton<ChildTenantActivityRecorder>();
+        services.AddSingleton(Mock.Of<IWebHostEnvironment>(environment => environment.EnvironmentName == "Production"));
+
+        foreach (var observer in Observers)
+        {
+            services.AddSingleton(observer);
+        }
+
+        services.AddSingleton<IChildTenantProvisioner, ChildTenantAutomationService>();
         services.AddSingleton(CreateAuditTrailManager());
         services.AddSingleton<AccessGrantManager>();
         services.AddSingleton<ChildDatabaseProvisioning>();
