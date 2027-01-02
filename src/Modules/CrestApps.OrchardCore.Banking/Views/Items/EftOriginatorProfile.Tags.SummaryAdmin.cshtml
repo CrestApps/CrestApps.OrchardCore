@@ -1,0 +1,21 @@
+@using CrestApps.OrchardCore.Banking.EftOrigination.Services
+@using CrestApps.OrchardCore.Banking.Services
+@using Microsoft.Extensions.Localization
+@using OrchardCore.Localization
+@inject IBankAccountManager BankAccounts
+@inject IEftFileService EftFiles
+@inject Microsoft.Extensions.Localization.IStringLocalizerFactory LocalizerFactory
+@model ShapeViewModel<EftOriginatorProfile>
+
+@{
+    var profile = Model.Value;
+    var format = EftFiles.FindFormat(profile.Format);
+    var account = string.IsNullOrEmpty(profile.BankAccountId) ? null : await BankAccounts.FindByIdAsync(profile.BankAccountId);
+}
+
+@if (!profile.IsEnabled)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="fa-solid fa-circle-pause text-secondary me-1" aria-hidden="true"></i>@T["Off"]</span>
+}
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Bank account"]"><i class="fa-solid @(account is null ? "fa-triangle-exclamation text-danger" : "fa-building-columns text-secondary") me-1" aria-hidden="true"></i>@(account is null ? T["Its bank account is gone"].Value : account.Name)</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["File format"]"><i class="fa-solid fa-file-lines text-secondary me-1" aria-hidden="true"></i>@(format is null ? profile.Format : LocalizerFactory.Localize(format.DisplayName).Value)</span>

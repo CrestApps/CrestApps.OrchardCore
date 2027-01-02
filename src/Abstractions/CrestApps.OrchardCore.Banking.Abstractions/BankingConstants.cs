@@ -45,5 +45,10 @@ public static class BankingConstants
         /// The United States: nine-digit ABA routing numbers with a check digit.
         /// </summary>
         public const string UnitedStates = "US";
+
+        /// <summary>
+        /// Canada: a five-digit transit number and a three-digit institution number.
+        /// </summary>
+        public const string Canada = "CA";
     }
 }

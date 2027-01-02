@@ -1,0 +1,22 @@
+@model EftFileNumberViewModel
+
+<zone Name="Title">
+    <breadcrumb name="EftOriginatorsFileNumber" title="@T["Set the next file number"]">
+        <breadcrumb-item id="EftOriginators" action="Index" controller="EftOriginators" area="CrestApps.OrchardCore.Banking" permission="@EftOriginationPermissions.ManageEftOriginators.Name">@T["EFT originators"]</breadcrumb-item>
+        <breadcrumb-item id="EftOriginator" action="Edit" controller="EftOriginators" area="CrestApps.OrchardCore.Banking" asp-route-id="@Model.Originator.ItemId">@Model.Originator.Name</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="alert alert-warning">
+    @T["Ask your bank which number it expects. It refuses a file whose number it just had, and some banks refuse one that skips a number. Originators with the same originator ID and data centre share their numbers."]
+</div>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Banking.AchOrigination;
 using CrestApps.OrchardCore.Banking.BankDebits;
 using CrestApps.OrchardCore.Banking.Checks;
 using CrestApps.OrchardCore.Banking.Disbursements;
+using CrestApps.OrchardCore.Banking.EftOrigination;
 using CrestApps.OrchardCore.PaymentAuthorizations;
 using CrestApps.OrchardCore.Resources;
 using OrchardCore.Modules.Manifest;
@@ -64,12 +65,23 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = DisbursementsConstants.Features.DirectDeposit,
     Name = "Direct Deposit",
-    Description = "Sends disbursements to US dollar bank accounts by ACH: a bank file in the Nacha format, the bank's return and change files, payee accounts verified with test entries (prenotes), and the Read a disbursement batch file step for Data Pipelines so a pipeline delivers the files. Other countries' bank file formats come as further providers.",
+    Description = "Sends disbursements to US dollar bank accounts by ACH: a bank file in the Nacha format, the bank's return and change files, payee accounts verified with test entries (prenotes), and the Read a disbursement batch file step for Data Pipelines so a pipeline delivers the files.",
     Category = "Finance",
     Dependencies =
     [
         AchOriginationConstants.Features.AchOrigination,
         DisbursementsConstants.Features.Disbursements,
+    ]
+)]
+
+[assembly: Feature(
+    Id = EftOriginationConstants.Features.EftOrigination,
+    Name = "EFT Origination",
+    Description = "What any module needs to move money by EFT (electronic funds transfer) bank file: originators with the values the bank gave the business, limits, file numbers and test files. With Disbursements on, batches are sent as EFT files. Canada (CPA 005) is the first supported format; other countries' formats come as further providers.",
+    Category = "Finance",
+    Dependencies =
+    [
+        BankingConstants.Features.Banking,
     ]
 )]
 

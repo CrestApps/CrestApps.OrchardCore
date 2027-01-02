@@ -6,6 +6,8 @@ using CrestApps.OrchardCore.Banking.AchOrigination;
 using CrestApps.OrchardCore.Banking.BankDebits;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Navigation;
+using CrestApps.OrchardCore.Banking.EftOrigination;
+using CrestApps.OrchardCore.Banking.EftOrigination.Navigation;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using OrchardCore.Modules.Manifest;
 using OrchardCore.Navigation;
@@ -25,10 +27,12 @@ public sealed class BankingModuleTests
         await new ChecksAdminMenu(new PassThroughStringLocalizer<ChecksAdminMenu>()).BuildNavigationAsync(NavigationConstants.AdminId, builder);
         await new DisbursementsAdminMenu(new PassThroughStringLocalizer<DisbursementsAdminMenu>()).BuildNavigationAsync(NavigationConstants.AdminId, builder);
 
+        await new EftOriginationAdminMenu(new PassThroughStringLocalizer<EftOriginationAdminMenu>()).BuildNavigationAsync(NavigationConstants.AdminId, builder);
+
         var routed = Flatten(builder.Build()).Where(item => item.RouteValues?.ContainsKey("area") == true).ToList();
 
         // The area is the module's name: a feature id (CrestApps.OrchardCore.Banking.Checks) is no area.
-        Assert.Equal(4, routed.Count);
+        Assert.Equal(5, routed.Count);
         Assert.All(routed, item => Assert.Equal("CrestApps.OrchardCore.Banking", item.RouteValues["area"]));
     }
 
@@ -38,7 +42,7 @@ public sealed class BankingModuleTests
         var banking = typeof(global::CrestApps.OrchardCore.Banking.Startup).Assembly.GetCustomAttributes<FeatureAttribute>().Where(feature => feature.GetType() == typeof(FeatureAttribute)).ToDictionary(feature => feature.Id);
 
         Assert.Equal(
-            [(BankingConstants.Features.Banking, "Bank Accounts"), (ChecksConstants.Features.Checks, "Checks"), (DisbursementsConstants.Features.Disbursements, "Disbursements"), (AchOriginationConstants.Features.AchOrigination, "ACH Origination"), (DisbursementsConstants.Features.DirectDeposit, "Direct Deposit"), (BankDebitsConstants.Features.BankDebits, "Bank Debits")],
+            [(BankingConstants.Features.Banking, "Bank Accounts"), (ChecksConstants.Features.Checks, "Checks"), (DisbursementsConstants.Features.Disbursements, "Disbursements"), (AchOriginationConstants.Features.AchOrigination, "ACH Origination"), (DisbursementsConstants.Features.DirectDeposit, "Direct Deposit"), (EftOriginationConstants.Features.EftOrigination, "EFT Origination"), (BankDebitsConstants.Features.BankDebits, "Bank Debits")],
             banking.Values.Select(feature => (feature.Id, feature.Name)));
         Assert.All(banking.Values, feature => Assert.Equal("Finance", feature.Category));
         Assert.Equal(["CrestApps.OrchardCore.Banking.Checks", "CrestApps.OrchardCore.Banking.Disbursements", "CrestApps.OrchardCore.Banking.DirectDeposit"], [ChecksConstants.Features.Checks, DisbursementsConstants.Features.Disbursements, DisbursementsConstants.Features.DirectDeposit]);
@@ -59,7 +63,7 @@ public sealed class BankingModuleTests
             .Where(type => type.Namespace != "CrestApps.OrchardCore.Banking.Controllers")
             .ToList();
 
-        Assert.Equal(8, controllers.Count);
+        Assert.Equal(9, controllers.Count);
         Assert.All(controllers, controller =>
         {
             var feature = controller.GetCustomAttribute<global::OrchardCore.Modules.FeatureAttribute>();
@@ -70,6 +74,8 @@ public sealed class BankingModuleTests
                     ? ChecksConstants.Features.Checks
                     : controller.Namespace.Contains(".BankDebits.", StringComparison.Ordinal)
                     ? BankDebitsConstants.Features.BankDebits
+                    : controller.Namespace.Contains(".EftOrigination.", StringComparison.Ordinal)
+                    ? EftOriginationConstants.Features.EftOrigination
                     : controller.Namespace.Contains(".AchOrigination.", StringComparison.Ordinal) ? AchOriginationConstants.Features.AchOrigination : DisbursementsConstants.Features.Disbursements,
                 feature.FeatureName);
         });

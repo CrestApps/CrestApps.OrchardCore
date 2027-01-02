@@ -63,6 +63,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Disbursement, DisbursementDisplayDriver>();
         services.AddDisplayDriver<DisbursementBatch, DisbursementBatchDisplayDriver>();
         services.AddDisplayDriver<DisbursementReturnsViewModel, DisbursementReturnsDisplayDriver>();
+        services.AddDisplayDriver<DisbursementReturnViewModel, DisbursementReturnDisplayDriver>();
         services.AddPermissionProvider<DisbursementsPermissionProvider>();
         services.AddNavigationProvider<DisbursementsAdminMenu>();
     }

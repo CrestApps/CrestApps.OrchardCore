@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Banking.Core;
 public static class BankingCoreServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the bank account store, manager, rules and the United States routing check.
+    /// Registers the bank account store, manager, rules and the United States and Canadian routing checks.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>
@@ -31,6 +31,7 @@ public static class BankingCoreServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<BankAccount>, BankAccountHandler>());
         services.TryAddScoped<IBankAccountService, BankAccountService>();
         services.AddBankRoutingValidator<UnitedStatesBankRoutingValidator>();
+        services.AddBankRoutingValidator<CanadianBankRoutingValidator>();
 
         return services;
     }

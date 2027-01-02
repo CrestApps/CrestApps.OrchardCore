@@ -1,0 +1,10 @@
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
+@model ShapeViewModel<EftOriginatorProfile>
+
+@if (await AuthorizationService.AuthorizeAsync(User, EftOriginationPermissions.DownloadEftFiles))
+{
+    <a asp-action="TestFile" asp-route-id="@Model.Value.ItemId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Make a test file"]</a>
+}
+<a asp-action="FileNumber" asp-route-id="@Model.Value.ItemId" class="dropdown-item">@T["Set the next file number"]</a>
+<a asp-action="Delete" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the EFT originator {0}? Its bank account can't send bank files without one.", Model.Value.Name]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

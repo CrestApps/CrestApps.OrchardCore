@@ -42,7 +42,7 @@ internal sealed class BankingTestContext
         Manager = new BankAccountManager(Store, Handlers, NullLogger<CatalogManager<BankAccount>>.Instance);
         Service = new BankAccountService(
             Protector,
-            [new UnitedStatesBankRoutingValidator()],
+            [new UnitedStatesBankRoutingValidator(), new CanadianBankRoutingValidator()],
             verifiers ?? [],
             linkProviders ?? [],
             Manager,
@@ -89,16 +89,31 @@ internal sealed class BankingTestContext
     /// <summary>
     /// Adds an account the way the editor does: details, then numbers, then the save.
     /// </summary>
-    public async Task<BankAccount> CreateAsync(string accountNumber = "123456789", PartyRef owner = default, string name = "Main checking")
+    public Task<BankAccount> CreateAsync(string accountNumber = "123456789", PartyRef owner = default, string name = "Main checking")
+        => CreateAsync(accountNumber, owner, name, ValidRoutingNumber, canadian: false);
+
+    /// <summary>
+    /// Adds an account in Canada, with its transit and institution numbers typed as on a cheque.
+    /// </summary>
+    public Task<BankAccount> CreateCanadianAsync(string accountNumber = "1234567", PartyRef owner = default, string name = "Main chequing")
+        => CreateAsync(accountNumber, owner, name, "12345-001", canadian: true);
+
+    private async Task<BankAccount> CreateAsync(string accountNumber, PartyRef owner, string name, string routingNumber, bool canadian)
     {
         var account = await Manager.NewAsync();
+
+        if (canadian)
+        {
+            account.Country = "CA";
+            account.Currency = "CAD";
+        }
 
         account.Name = name;
         account.HolderName = "Contoso Ltd";
         account.Owner = owner;
         account.BankName = "First Bank";
 
-        Assert.Empty(Service.ApplyNumbers(account, ValidRoutingNumber, accountNumber));
+        Assert.Empty(Service.ApplyNumbers(account, routingNumber, accountNumber));
         Assert.True((await Manager.ValidateAsync(account)).Succeeded);
 
         await Manager.CreateAsync(account);

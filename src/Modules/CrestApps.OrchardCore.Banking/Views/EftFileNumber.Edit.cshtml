@@ -1,0 +1,11 @@
+@model EftFileNumberViewModel
+
+<p>@(Model.LastNumber is { } last ? T["The last file made here has the number {0}.", last] : T["No file was made here yet."])</p>
+<div class="ocat-limited-wrapper" asp-validation-class-for="NextNumber">
+    <label asp-for="NextNumber" class="ocat-label ocat-label-required">@T["Next file number"]</label>
+    <div class="ocat-limited">
+        <input asp-for="NextNumber" class="form-control" type="number" min="1" step="1" />
+        <span asp-validation-for="NextNumber" class="text-danger"></span>
+        <span class="hint">@T["The files after it count on from it."]</span>
+    </div>
+</div>

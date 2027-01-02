@@ -146,8 +146,12 @@ public sealed class DisbursementBatchesController : Controller
         }
         else
         {
+            var isSentByHand = _disbursementService.Providers.Any(provider => provider.Name == batch.Provider && provider.IsSentByHand);
+
             await _notifier.SuccessAsync(batch.HasFile
-                ? H["The batch was released. Download its bank file and send it to the bank, or let a data pipeline deliver it."]
+                ? isSentByHand
+                    ? H["The batch was released. Download its bank file, send it to the bank, and mark the file sent."]
+                    : H["The batch was released. Download its bank file and send it to the bank, or let a data pipeline deliver it."]
                 : H["The batch was released."]);
         }
 
@@ -212,10 +216,28 @@ public sealed class DisbursementBatchesController : Controller
                 return RedirectToAction(nameof(Index));
             }
         }
+        else
+        {
+            var provider = _disbursementService.Providers.FirstOrDefault(provider => provider.Name == batch.Provider);
+
+            // While the feature that made the file is off, nothing says who may read it.
+            if (provider is null || (provider.DownloadPermission is { } permission && !await _authorizationService.AuthorizeAsync(User, permission)))
+            {
+                return Forbid();
+            }
+        }
 
         if (await _files.ReadAsync(batch.ItemId, HttpContext.RequestAborted) is not { } file)
         {
             return NotFound();
+        }
+
+        // Recorded before the file is given out, so the next person is warned that the bank may have it.
+        if (!await _disbursementService.RecordDownloadAsync(batch, HttpContext.RequestAborted))
+        {
+            await _notifier.WarningAsync(H["Something else is changing the batch. Try again in a moment."]);
+
+            return RedirectToAction(nameof(Index));
         }
 
         // The file holds every payee's account number: never cached, and each download is recorded.
@@ -223,6 +245,33 @@ public sealed class DisbursementBatchesController : Controller
         await _fileRecorder.RecordAsync(batch, "downloaded", User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, User.Identity?.Name);
 
         return File(file, "text/plain", batch.FileName ?? $"batch-{batch.ItemId}.txt");
+    }
+
+    // Only for a provider whose files people send to the bank: the others know when a file went.
+    [HttpPost]
+    [Admin("banking/disbursement-batches/sent/{id}", "DisbursementBatchesSent")]
+    public async Task<IActionResult> MarkSent(string id)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, DisbursementsPermissions.ManageDisbursements))
+        {
+            return Forbid();
+        }
+
+        if (await FindManagedAsync(id) is not { } batch)
+        {
+            return NotFound();
+        }
+
+        if (await _disbursementService.MarkBatchSentAsync(batch, HttpContext.RequestAborted))
+        {
+            await _notifier.SuccessAsync(H["The bank file is recorded as sent. Mark the batch paid once the bank paid it."]);
+        }
+        else
+        {
+            await _notifier.ErrorAsync(H["The bank file of this batch can't be recorded as sent here."]);
+        }
+
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost]
@@ -278,6 +327,35 @@ public sealed class DisbursementBatchesController : Controller
         else
         {
             await _notifier.ErrorAsync(H["Only an open batch can be cancelled."]);
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    // Only for a provider whose bank answers outside the site: the others record a refused file from the bank's own answer.
+    [HttpPost]
+    [Admin("banking/disbursement-batches/reject/{id}", "DisbursementBatchesReject")]
+    public async Task<IActionResult> Reject(string id)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, DisbursementsPermissions.ManageDisbursements))
+        {
+            return Forbid();
+        }
+
+        if (await FindManagedAsync(id) is not { } batch)
+        {
+            return NotFound();
+        }
+
+        var byHand = _disbursementService.Providers.Any(provider => provider.Name == batch.Provider && provider.RecordsReturnsByHand);
+
+        if (byHand && await _disbursementService.RejectBatchAsync(batch, S["The bank refused the file."], HttpContext.RequestAborted))
+        {
+            await _notifier.SuccessAsync(H["The batch is recorded as refused by the bank. None of its disbursements are paid."]);
+        }
+        else
+        {
+            await _notifier.ErrorAsync(H["This batch can't be recorded as refused by the bank here."]);
         }
 
         return RedirectToAction(nameof(Index));

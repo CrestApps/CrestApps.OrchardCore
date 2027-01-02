@@ -786,6 +786,7 @@ public sealed class GarnishmentStatementObserver : IPayStatementObserver
                 return (null, null, S["The payee's bank account is gone or is a personal account: choose the payee's own account on the order."]);
             }
 
+            var funding = await accounts.FindByIdAsync(employer.FundingBankAccountId, cancellationToken);
             var created = await disbursements.CreateAsync(new DisbursementRequest
             {
                 Payee = account.Owner,
@@ -794,7 +795,7 @@ public sealed class GarnishmentStatementObserver : IPayStatementObserver
                 IsBusinessPayee = true,
                 Amount = row.Amount,
                 Currency = statement.Currency,
-                Method = DisbursementsConstants.Methods.Ach,
+                Method = await disbursements.FindBankTransferMethodAsync(funding, cancellationToken),
                 SourceBankAccountId = employer.FundingBankAccountId,
                 DestinationBankAccountId = order.PayeeBankAccountId,
                 SourceKind = GarnishmentSources.Kind,

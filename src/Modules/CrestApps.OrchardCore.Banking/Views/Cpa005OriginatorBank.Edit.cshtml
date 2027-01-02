@@ -1,0 +1,60 @@
+@using CrestApps.OrchardCore.Eft
+@model Cpa005OriginatorViewModel
+
+<p class="hint">@T["Your bank gives you these values when it sets up EFT for the business. Type them exactly as it wrote them, and send it a test file before the first real one."]</p>
+<div class="ocat-limited-wrapper" asp-validation-class-for="OriginatorId">
+    <label asp-for="OriginatorId" class="ocat-label ocat-label-required">@T["Originator ID"]</label>
+    <div class="ocat-limited">
+        <input asp-for="OriginatorId" class="form-control" maxlength="@Cpa005Format.OriginatorIdLength" />
+        <span asp-validation-for="OriginatorId" class="text-danger"></span>
+        <span class="hint">@T["Ten letters and digits at most. Some banks call it the client or company number."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="DestinationDataCentre">
+    <label asp-for="DestinationDataCentre" class="ocat-label ocat-label-required">@T["Data centre"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DestinationDataCentre" class="form-control" maxlength="@Cpa005Format.DataCentreLength" inputmode="numeric" />
+        <span asp-validation-for="DestinationDataCentre" class="text-danger"></span>
+        <span class="hint">@T["Five digits: where the bank receives the files."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ShortName">
+    <label asp-for="ShortName" class="ocat-label ocat-label-required">@T["Short name"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ShortName" class="form-control" maxlength="@Cpa005Format.ShortNameLength" />
+        <span asp-validation-for="ShortName" class="text-danger"></span>
+        <span class="hint">@T["Shown on the payee's bank statement. Fifteen characters at most."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="LongName">
+    <label asp-for="LongName" class="ocat-label ocat-label-required">@T["Full name"]</label>
+    <div class="ocat-limited">
+        <input asp-for="LongName" class="form-control" maxlength="@Cpa005Format.LongNameLength" />
+        <span asp-validation-for="LongName" class="text-danger"></span>
+        <span class="hint">@T["The business's full name. Thirty characters at most."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="DirectClearerUserId">
+    <label asp-for="DirectClearerUserId" class="ocat-label">@T["Clearing user ID"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DirectClearerUserId" class="form-control" maxlength="@Cpa005Format.DirectClearerUserIdLength" />
+        <span asp-validation-for="DirectClearerUserId" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty to send the originator ID, which most banks expect here."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="TransactionCode">
+    <label asp-for="TransactionCode" class="ocat-label ocat-label-required">@T["Transaction code"]</label>
+    <div class="ocat-limited">
+        <input asp-for="TransactionCode" class="form-control" maxlength="3" inputmode="numeric" />
+        <span asp-validation-for="TransactionCode" class="text-danger"></span>
+        <span class="hint">@T["For payments that don't say what they are for, such as 450. Pay is always sent as payroll (200)."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="FirstFileCreationNumber">
+    <label asp-for="FirstFileCreationNumber" class="ocat-label ocat-label-required">@T["First file number"]</label>
+    <div class="ocat-limited">
+        <input asp-for="FirstFileCreationNumber" class="form-control" type="number" min="1" max="@Cpa005Format.MaxFileCreationNumber" step="1" />
+        <span asp-validation-for="FirstFileCreationNumber" class="text-danger"></span>
+        <span class="hint">@T["The bank expects each file to have the next number. If you sent files from another system before, enter the number after its last one. Once files were made here, use 'Set the next file number' in the list instead."]</span>
+    </div>
+</div>

@@ -11,6 +11,9 @@
     var delivered = batch.DeliveredUtc is { } deliveredUtc
         ? (await LocalClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(deliveredUtc, DateTimeKind.Utc)))).ToString("g")
         : null;
+    var downloaded = batch.DownloadedUtc is { } downloadedUtc
+        ? (await LocalClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(downloadedUtc, DateTimeKind.Utc)))).ToString("g")
+        : null;
 }
 
 <div class="admin-list-secondary">
@@ -18,6 +21,10 @@
     @if (released is not null)
     {
         <span> · @(string.IsNullOrEmpty(batch.ReleasedBy) ? T["released {0}", released] : T["released {0} by {1}", released, batch.ReleasedBy])</span>
+    }
+    @if (downloaded is not null)
+    {
+        <span> · @(string.IsNullOrEmpty(batch.DownloadedBy) ? T["file downloaded {0}", downloaded] : T["file downloaded {0} by {1}", downloaded, batch.DownloadedBy])</span>
     }
     @if (delivered is not null)
     {

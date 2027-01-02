@@ -37,7 +37,7 @@ public static class DisbursementsConstants
 
         /// <summary>
         /// Direct Deposit: the bank file (Nacha) provider for US dollar accounts, with ACH files, prenotes, returns and
-        /// change notices. Other countries' bank file formats come as further providers of this feature.
+        /// change notices.
         /// </summary>
         public const string DirectDeposit = "CrestApps.OrchardCore.Banking.DirectDeposit";
     }
@@ -48,9 +48,14 @@ public static class DisbursementsConstants
     public static class Methods
     {
         /// <summary>
-        /// An ACH credit through a bank file.
+        /// An ACH credit, in the United States.
         /// </summary>
         public const string Ach = "Ach";
+
+        /// <summary>
+        /// An EFT credit, through a bank file in the format of the account's country.
+        /// </summary>
+        public const string Eft = "Eft";
 
         /// <summary>
         /// A printed check.
@@ -77,6 +82,11 @@ public static class DisbursementsConstants
         /// The bank file (Nacha) provider.
         /// </summary>
         public const string Nacha = "Nacha";
+
+        /// <summary>
+        /// The EFT bank file provider, whatever the format.
+        /// </summary>
+        public const string Eft = "Eft";
 
         /// <summary>
         /// The check provider.

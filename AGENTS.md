@@ -507,6 +507,8 @@ runtime MCP skills shipped by the `CrestApps.OrchardCore.AI.Mcp` module (which c
   payment rails, observers and the rules a module that charges follows.
 - **Example**: `.agents/skills/crestapps-ach-origination` — how a module sends or collects US dollars by ACH bank file:
   `IAchFileService`, originator profiles, trace numbers, returns, notices of change, return rates and delivery.
+- **Example**: `.agents/skills/crestapps-eft-file-format` — how to add another country's EFT bank file standard, or make EFT files from
+  a module: `IEftFileFormat`, its originator settings, `IEftFileService`, and the rules for what differs between banks.
 - **Example**: `.agents/skills/crestapps-bank-debits` — how a module makes, cancels, refunds or reacts to a bank debit, and
   how an account is verified by small deposits: `IBankDebitService`, its observers and the bridge to Checkout.
 - **Example**: `.agents/skills/crestapps-payment-provider` — how to add a payment provider to Checkout, here or in a

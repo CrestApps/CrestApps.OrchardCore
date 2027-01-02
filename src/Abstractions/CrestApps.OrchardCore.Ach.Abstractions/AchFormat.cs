@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 
 namespace CrestApps.OrchardCore.Ach;
@@ -83,13 +82,8 @@ public static class AchFormat
 
         var builder = new StringBuilder(value.Length);
 
-        foreach (var character in value.Normalize(NormalizationForm.FormD))
+        foreach (var character in AsciiText.Fold(value))
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark)
-            {
-                continue;
-            }
-
             var upper = char.ToUpperInvariant(character);
 
             builder.Append(isAllowed(upper) ? upper : ' ');

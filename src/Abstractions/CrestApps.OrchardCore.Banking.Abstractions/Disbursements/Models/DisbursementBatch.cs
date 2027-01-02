@@ -58,12 +58,22 @@ public sealed class DisbursementBatch : CatalogItem, IModifiedUtcAwareModel
     public string EntryDescription { get; set; }
 
     /// <summary>
-    /// Gets or sets when a data pipeline last delivered the batch's file.
+    /// Gets or sets when a person last downloaded the batch's file, so the bank may have it.
+    /// </summary>
+    public DateTime? DownloadedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the user name of who last downloaded the batch's file.
+    /// </summary>
+    public string DownloadedBy { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the batch's file went to the bank: delivered by a data pipeline, or recorded as sent by a person.
     /// </summary>
     public DateTime? DeliveredUtc { get; set; }
 
     /// <summary>
-    /// Gets or sets the data pipeline that last delivered the batch's file.
+    /// Gets or sets the data pipeline or the person that sent the batch's file.
     /// </summary>
     public string DeliveredBy { get; set; }
 

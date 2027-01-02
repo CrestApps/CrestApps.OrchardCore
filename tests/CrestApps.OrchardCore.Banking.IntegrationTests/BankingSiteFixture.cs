@@ -1,12 +1,13 @@
 using CrestApps.OrchardCore.Banking.AchOrigination;
 using CrestApps.OrchardCore.Banking.Disbursements;
+using CrestApps.OrchardCore.Banking.EftOrigination;
 using CrestApps.OrchardCore.Testing;
 using OrchardCore.Environment.Shell;
 
 namespace CrestApps.OrchardCore.Banking.IntegrationTests;
 
 /// <summary>
-/// One real Orchard Core host for the Banking suite: the Default tenant with Direct Deposit, ACH Origination and the
+/// One real Orchard Core host for the Banking suite: the Default tenant with Direct Deposit, ACH Origination, EFT Origination and the
 /// features they report to.
 /// </summary>
 public sealed class BankingSiteFixture : IAsyncLifetime
@@ -22,6 +23,7 @@ public sealed class BankingSiteFixture : IAsyncLifetime
         DisbursementsConstants.Features.Disbursements,
         AchOriginationConstants.Features.AchOrigination,
         DisbursementsConstants.Features.DirectDeposit,
+        EftOriginationConstants.Features.EftOrigination,
     ];
 
     /// <summary>

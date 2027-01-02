@@ -1,10 +1,14 @@
 @using Microsoft.AspNetCore.Authorization
 @inject IAuthorizationService AuthorizationService
+@inject CrestApps.OrchardCore.Banking.Disbursements.Services.IDisbursementService DisbursementService
 @model ShapeViewModel<Disbursement>
 
 @{
     var disbursement = Model.Value;
     var canManage = !disbursement.IsHistorical && await AuthorizationService.AuthorizeAsync(User, DisbursementsPermissions.ManageDisbursements);
+    var canReturn = canManage
+        && disbursement.Status is DisbursementStatus.Submitted or DisbursementStatus.Settled
+        && DisbursementService.Providers.Any(provider => provider.Name == disbursement.Provider && provider.RecordsReturnsByHand);
 }
 
 @if (canManage && disbursement.Status == DisbursementStatus.Pending)
@@ -14,6 +18,10 @@
 else if (!string.IsNullOrEmpty(disbursement.BatchId))
 {
     <a asp-action="Index" asp-route-BatchId="@disbursement.BatchId" class="dropdown-item">@T["Show its batch"]</a>
+    @if (canReturn)
+    {
+        <a asp-action="MarkReturned" asp-route-id="@disbursement.ItemId" class="dropdown-item text-danger">@T["The bank returned it"]</a>
+    }
 }
 else
 {

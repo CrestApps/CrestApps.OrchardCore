@@ -2,14 +2,21 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Mvc.Localization
 @inject IAuthorizationService AuthorizationService
+@inject CrestApps.OrchardCore.Banking.Disbursements.Services.IDisbursementService DisbursementService
 @model ShapeViewModel<DisbursementBatch>
 
 @{
     var batch = Model.Value;
+    var provider = DisbursementService.Providers.FirstOrDefault(provider => provider.Name == batch.Provider);
     var canDownload = batch.HasFile
         && batch.Status != DisbursementBatchStatus.Canceled
-        && (batch.Provider != DisbursementsConstants.Providers.Nacha || await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles));
-    var wasTaken = batch.DeliveredUtc is not null;
+        && (batch.Provider != DisbursementsConstants.Providers.Nacha || await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles))
+        && (batch.Provider == DisbursementsConstants.Providers.Nacha || provider is not null)
+        && (provider?.DownloadPermission is not { } permission || await AuthorizationService.AuthorizeAsync(User, permission));
+    var canMarkSent = batch.Status == DisbursementBatchStatus.Released && batch.DeliveredUtc is null && provider?.IsSentByHand == true;
+    var canReject = batch.Status is DisbursementBatchStatus.Released or DisbursementBatchStatus.Settled
+        && provider?.RecordsReturnsByHand == true;
+    var wasTaken = batch.DeliveredUtc is not null || batch.DownloadedUtc is not null;
 }
 
 <a asp-controller="Disbursements" asp-action="Index" asp-route-BatchId="@batch.ItemId" class="dropdown-item">@T["Show its disbursements"]</a>
@@ -30,7 +37,15 @@ else if (canDownload)
 {
     <a asp-action="Download" asp-route-id="@batch.ItemId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Download the bank file"]</a>
 }
+@if (canMarkSent)
+{
+    <a asp-action="MarkSent" asp-route-id="@batch.ItemId" class="dropdown-item" data-title="@T["Mark the file sent"]" data-message="@T["Record that you uploaded the batch's bank file to the bank? The batch can be marked paid after that."]" data-url-af="RemoveUrl UnsafeUrl">@T["Mark the file sent"]</a>
+}
 @if (batch.Status == DisbursementBatchStatus.Released)
 {
     <a asp-action="Settle" asp-route-id="@batch.ItemId" class="dropdown-item" data-title="@T["Mark paid"]" data-message="@T["Record that the bank paid every disbursement of the batch that wasn't returned?"]" data-url-af="RemoveUrl UnsafeUrl">@T["Mark paid"]</a>
+}
+@if (canReject)
+{
+    <a asp-action="Reject" asp-route-id="@batch.ItemId" class="dropdown-item text-danger" data-title="@T["The bank refused the file"]" data-message="@T["Record that the bank refused the whole file? None of its disbursements are paid, and each has to be made again."]" data-url-af="RemoveUrl UnsafeUrl">@T["The bank refused the file"]</a>
 }

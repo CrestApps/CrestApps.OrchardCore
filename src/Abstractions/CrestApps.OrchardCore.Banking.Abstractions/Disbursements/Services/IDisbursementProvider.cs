@@ -1,5 +1,7 @@
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
+using CrestApps.OrchardCore.Banking.Models;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Banking.Disbursements.Services;
 
@@ -27,6 +29,48 @@ public interface IDisbursementProvider
     /// Gets the method of the disbursements the provider sends, from <see cref="DisbursementsConstants.Methods"/>.
     /// </summary>
     string Method { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether a person records the disbursements the bank returned and the batches it refused,
+    /// because no file or notice tells the provider.
+    /// </summary>
+    bool RecordsReturnsByHand => false;
+
+    /// <summary>
+    /// Gets a value indicating whether the provider sends money from one of the business's bank accounts to the payee's, so
+    /// a disbursement needs both.
+    /// </summary>
+    bool SendsToBankAccounts => Method == DisbursementsConstants.Methods.Ach;
+
+    /// <summary>
+    /// Gets a value indicating whether a person sends the batch's file to the bank and records it on the batch.
+    /// </summary>
+    bool IsSentByHand => false;
+
+    /// <summary>
+    /// Gets the permission a person needs to download the batch's file besides managing disbursements, or
+    /// <see langword="null"/> when the file holds nothing sensitive.
+    /// </summary>
+    Permission DownloadPermission => null;
+
+    /// <summary>
+    /// Returns whether the provider can send money from one of the business's bank accounts, by its country and currency.
+    /// </summary>
+    /// <param name="account">The account.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="true"/> when it can.</returns>
+    Task<bool> CanSendFromAsync(BankAccount account, CancellationToken cancellationToken = default)
+        => Task.FromResult(true);
+
+    /// <summary>
+    /// Gets the first day after a day a batch can arrive, such as the next day banks are open.
+    /// </summary>
+    /// <param name="bankAccountId">The business's bank account the money leaves from, if any.</param>
+    /// <param name="day">The day.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The day.</returns>
+    Task<DateOnly> GetNextArrivalDateAsync(string bankAccountId, DateOnly day, CancellationToken cancellationToken = default)
+        => Task.FromResult(day.AddDays(1));
 
     /// <summary>
     /// Sends a batch.

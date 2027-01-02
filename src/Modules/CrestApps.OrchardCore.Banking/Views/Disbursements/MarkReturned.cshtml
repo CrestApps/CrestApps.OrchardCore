@@ -1,0 +1,26 @@
+@using CrestApps.OrchardCore.Currencies
+@model DisbursementReturnViewModel
+
+@{
+    var disbursement = Model.Disbursement;
+}
+
+<zone Name="Title">
+    <breadcrumb name="DisbursementsReturn" title="@T["The bank returned it"]">
+        <breadcrumb-item id="Disbursements" action="Index" controller="Disbursements" area="CrestApps.OrchardCore.Banking" permission="@DisbursementsPermissions.ViewDisbursements.Name">@T["Disbursements"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="alert alert-warning">
+    @T["The payment of {0} {1} to {2}, reference {3}, counts as not paid after this, and has to be made again. Check that the bank named this reference.", CurrencyScale.Format(disbursement.Amount, disbursement.Currency), disbursement.Currency, disbursement.PayeeName, disbursement.TraceNumber]
+</div>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-danger" type="submit">@T["Record the return"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

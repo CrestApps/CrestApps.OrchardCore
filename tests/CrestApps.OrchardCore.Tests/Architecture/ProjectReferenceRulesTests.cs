@@ -94,25 +94,29 @@ public sealed class ProjectReferenceRulesTests
     }
 
     /// <summary>
-    /// The ACH library is the Nacha format and rules with no module behind it, so Banking, a bank debit bridge or any
-    /// other originator reuses it. It references only its own projects: never Banking, Checkout or another domain.
+    /// The ACH and EFT libraries are a bank file's format and rules with no module behind them, so Banking, a bank debit
+    /// bridge or any other originator reuses them. Each references only its own projects and the solution-wide abstractions
+    /// (shared text helpers): never Banking, Checkout or another domain.
     /// </summary>
-    [Fact]
-    public void AchProjects_ReferenceOnlyEachOther()
+    [Theory]
+    [InlineData("Ach")]
+    [InlineData("Eft")]
+    public void BankFileProjects_ReferenceOnlyEachOther(string library)
     {
+        var prefix = $"CrestApps.OrchardCore.{library}.";
         var offenders = new List<string>();
         var sourceRoot = Path.Combine(FindRepositoryRoot(), "src");
-        var achProjects = Directory.EnumerateFiles(sourceRoot, "CrestApps.OrchardCore.Ach.*.csproj", SearchOption.AllDirectories)
+        var projects = Directory.EnumerateFiles(sourceRoot, prefix + "*.csproj", SearchOption.AllDirectories)
             .Where(project => !IsBuildOutput(project))
             .ToList();
 
-        Assert.Equal(["CrestApps.OrchardCore.Ach.Abstractions", "CrestApps.OrchardCore.Ach.Core"], achProjects.Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal));
+        Assert.Equal([prefix + "Abstractions", prefix + "Core"], projects.Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal));
 
-        foreach (var project in achProjects)
+        foreach (var project in projects)
         {
             foreach (var reference in ReadProjectReferenceNames(project))
             {
-                if (!reference.StartsWith("CrestApps.OrchardCore.Ach.", StringComparison.Ordinal))
+                if (!reference.StartsWith(prefix, StringComparison.Ordinal) && reference != "CrestApps.OrchardCore.Abstractions")
                 {
                     offenders.Add($"{Path.GetFileNameWithoutExtension(project)} -> {reference}");
                 }
@@ -120,7 +124,7 @@ public sealed class ProjectReferenceRulesTests
         }
 
         Assert.True(offenders.Count == 0,
-            "The ACH library must not depend on the modules that originate entries. Offending references: " +
+            $"The {library} library must not depend on the modules that originate entries. Offending references: " +
             string.Join(", ", offenders) + ".");
     }
 

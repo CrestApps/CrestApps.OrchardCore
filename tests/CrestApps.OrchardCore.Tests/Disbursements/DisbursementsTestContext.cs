@@ -32,6 +32,11 @@ internal sealed class DisbursementsTestContext
     public const string OriginRoutingNumber = BankingTestContext.ValidRoutingNumber;
 
     public DisbursementsTestContext(params IDisbursementProvider[] extraProviders)
+        : this(_ => extraProviders)
+    {
+    }
+
+    public DisbursementsTestContext(Func<DisbursementsTestContext, IEnumerable<IDisbursementProvider>> extraProviders)
     {
         Checks = new ChecksTestContext();
 
@@ -66,10 +71,10 @@ internal sealed class DisbursementsTestContext
         Providers = new List<IDisbursementProvider>
         {
             new ManualDisbursementProvider(RecipeRoundTrip.Localizer<ManualDisbursementProvider>()),
-            new NachaDisbursementProvider(Banking.Manager, Batches, Ach.ProfileService, Ach.FileService, Ach.Items, Checks.LocalClock, clock.Object, RecipeRoundTrip.Localizer<NachaDisbursementProvider>()),
+            new NachaDisbursementProvider(Banking.Manager, Batches, Ach.ProfileService, Ach.FileService, Ach.Items, new global::CrestApps.OrchardCore.Ach.Services.FederalReserveBankingCalendar(), Checks.LocalClock, clock.Object, RecipeRoundTrip.Localizer<NachaDisbursementProvider>()),
             new CheckDisbursementProvider(Checks.Service, RecipeRoundTrip.Localizer<CheckDisbursementProvider>()),
         };
-        Providers.AddRange(extraProviders);
+        Providers.AddRange(extraProviders(this));
 
         Service = new DisbursementService(
             Manager,

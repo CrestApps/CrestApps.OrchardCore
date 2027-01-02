@@ -31,9 +31,9 @@ Bank accounts hold the accounts money is sent from and sent to: the business's o
 | **Name** | The name the account is listed by, such as Payroll funding. |
 | **Owner** | Who the account belongs to: a staff member, a user, a customer account or another kind of owner. Leave it empty for one of the business's own accounts. |
 | **Account holder** | The name on the account, as the bank knows it. |
-| **Account type** | Checking, Savings, Credit card, Line of credit, Cash or Other. Only checking and savings accounts send or receive bank files (ACH), and checks are drawn only on them. |
+| **Account type** | Checking, Savings, Credit card, Line of credit, Cash or Other. Only checking and savings accounts send or receive bank files (ACH or EFT), and checks are drawn only on them. |
 | **Bank name**, **Country**, **Currency** | The bank, its two-letter country code (such as US) and the account's currency (such as USD). |
-| **Routing number** | The bank's number. A United States routing number has nine digits, and a number with a wrong digit is refused. |
+| **Routing number** | The bank's number. A United States routing number has nine digits, and a number with a wrong digit is refused. In Canada, type the transit and institution numbers with a dash between them, such as 12345-001. |
 | **Account number** | Stored protected. After you save, only its last digits show, such as ••••6789. To change it, type the new number; leave it empty to keep it. |
 | **Last four digits** | Shown while no account number is stored. When you don't have the full number, such as for an account brought over from another system, enter its last digits so people can tell which account it is. Nothing is paid or printed from them, and entering the full number replaces them. |
 

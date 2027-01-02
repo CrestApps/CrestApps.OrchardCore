@@ -1,6 +1,5 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Core.Models;
-using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
@@ -40,7 +39,7 @@ public sealed class DisbursementsController : Controller
     private readonly IDisplayManager<Disbursement> _displayManager;
     private readonly INotifier _notifier;
     private readonly ILocalClock _localClock;
-    private readonly IBankingCalendar _calendar;
+    private readonly IDisplayManager<DisbursementReturnViewModel> _returnDisplayManager;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -55,7 +54,7 @@ public sealed class DisbursementsController : Controller
         IDisplayManager<Disbursement> displayManager,
         INotifier notifier,
         ILocalClock localClock,
-        IBankingCalendar calendar,
+        IDisplayManager<DisbursementReturnViewModel> returnDisplayManager,
         IHtmlLocalizer<DisbursementsController> htmlLocalizer,
         IStringLocalizer<DisbursementsController> stringLocalizer)
     {
@@ -68,7 +67,7 @@ public sealed class DisbursementsController : Controller
         _displayManager = displayManager;
         _notifier = notifier;
         _localClock = localClock;
-        _calendar = calendar;
+        _returnDisplayManager = returnDisplayManager;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -183,11 +182,12 @@ public sealed class DisbursementsController : Controller
         {
             // No date chosen: the payments' own, such as a pay run's pay date, so nobody is paid early. A batch arrives
             // on one day: of payments due on different days, the last of them, never before the next day money can move,
-            // which for the bank network (ACH) is a day banks are open.
+            // which the provider knows: for a bank file, a day banks are open.
             var today = await GetLocalTodayAsync();
-            var next = _disbursementService.Providers.FirstOrDefault(provider => provider.Name == filter?.Options?.BulkAction)?.Method == DisbursementsConstants.Methods.Ach
-                ? _calendar.NextBusinessDay(today)
-                : today.AddDays(1);
+            var chosen = _disbursementService.Providers.FirstOrDefault(provider => provider.Name == filter?.Options?.BulkAction);
+            var next = chosen is null
+                ? today.AddDays(1)
+                : await chosen.GetNextArrivalDateAsync(disbursements.FirstOrDefault()?.SourceBankAccountId, today, HttpContext.RequestAborted);
             var dates = disbursements.Select(disbursement => disbursement.EffectiveDate).OfType<DateOnly>().Distinct().ToList();
 
             effectiveDate = dates.Count == 0 || dates.Max() < next ? next : dates.Max();
@@ -299,6 +299,89 @@ public sealed class DisbursementsController : Controller
         }
 
         return RedirectToAction(nameof(Index));
+    }
+
+    // Only for a provider whose bank answers outside the site: the others record a return from the bank's own answer.
+    [Admin("banking/disbursements/return/{id}", "DisbursementsReturn")]
+    public async Task<IActionResult> MarkReturned(string id)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, DisbursementsPermissions.ManageDisbursements))
+        {
+            return Forbid();
+        }
+
+        if (await FindManagedAsync(id) is not { } disbursement)
+        {
+            return NotFound();
+        }
+
+        if (!CanRecordReturn(disbursement))
+        {
+            await _notifier.ErrorAsync(H["The disbursement to {0} can't be recorded as returned here.", disbursement.PayeeName]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(await ReturnEditorAsync(new DisbursementReturnViewModel { Disbursement = disbursement }));
+    }
+
+    [HttpPost]
+    [ActionName(nameof(MarkReturned))]
+    [Admin("banking/disbursements/return/{id}", "DisbursementsReturn")]
+    public async Task<IActionResult> MarkReturnedPost(string id, DisbursementReturnViewModel model)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, DisbursementsPermissions.ManageDisbursements))
+        {
+            return Forbid();
+        }
+
+        if (await FindManagedAsync(id) is not { } disbursement)
+        {
+            return NotFound();
+        }
+
+        var code = model.Code?.Trim();
+        var reason = model.Reason?.Trim();
+
+        // What the bank said is what tells people how to correct the account.
+        if (string.IsNullOrEmpty(code) && string.IsNullOrEmpty(reason))
+        {
+            ModelState.AddModelError(nameof(model.Reason), S["Enter the bank's return code, or why it returned the payment."]);
+        }
+
+        if (!ModelState.IsValid)
+        {
+            model.Disbursement = disbursement;
+
+            return View(await ReturnEditorAsync(model));
+        }
+
+        if (CanRecordReturn(disbursement) && await _disbursementService.MarkClosedAsync(
+            disbursement,
+            DisbursementStatus.Returned,
+            code,
+            string.IsNullOrEmpty(reason) ? S["The bank returned the payment."] : reason,
+            HttpContext.RequestAborted))
+        {
+            await _notifier.SuccessAsync(H["The disbursement to {0} is recorded as returned.", disbursement.PayeeName]);
+        }
+        else
+        {
+            await _notifier.ErrorAsync(H["The disbursement to {0} can't be recorded as returned here.", disbursement.PayeeName]);
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    private bool CanRecordReturn(Disbursement disbursement)
+        => disbursement.Status is DisbursementStatus.Submitted or DisbursementStatus.Settled
+            && _disbursementService.Providers.Any(provider => provider.Name == disbursement.Provider && provider.RecordsReturnsByHand);
+
+    private async Task<DisbursementReturnViewModel> ReturnEditorAsync(DisbursementReturnViewModel model)
+    {
+        model.Editor = await _returnDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
+        return model;
     }
 
     private async Task<Disbursement> FindManagedAsync(string id)
