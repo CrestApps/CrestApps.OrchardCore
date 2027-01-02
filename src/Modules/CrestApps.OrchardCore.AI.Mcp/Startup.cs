@@ -205,8 +205,6 @@ public sealed class McpServerStartup : StartupBase
            .AddDataMigration<McpConnectionServerMigrations>()
            .AddDataMigration<McpServerApiKeyMigrations>();
 
-        services.AddOrchardCoreAgentSkillServices(_ => { });
-
         // Also register OC implementations under the framework interfaces
         // so the shared WithCrestAppsHandlers() can resolve them.
         services.AddTransient<IConfigureOptions<McpServerOptions>, McpServerOptionsConfiguration>();
@@ -290,6 +288,7 @@ public sealed class McpServerStartup : StartupBase
         })
         .WithHttpTransport()
         .WithCrestAppsHandlers()
+        .AddOrchardCoreSkills()
         .WithShellScopes();
 
         // Keep sessions for initialize-handshake clients so GET and DELETE /mcp are mapped.

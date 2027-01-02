@@ -33,6 +33,7 @@ The MCP server exposes the following capabilities:
 | **Prompts** | The MCP prompts you pick are exposed so clients can list and invoke them via `ListPrompts` and `GetPrompt`. Prompts can be added and managed via the admin UI. None are exposed by default. |
 | **Resources** | The MCP resources you pick are exposed, allowing clients to read various data sources. Resources can be added and managed via the admin UI. None are exposed by default. |
 | **Templated Resources** | Resources with URI variable placeholders (e.g., `{fileName}`, `{contentType}`) that resolve dynamically based on client requests |
+| **Agent Skills** | The Orchard Core [Agent Skills](#agent-skills) are served as they are written, with the MCP Skills extension. |
 
 ## Tool exposure
 
@@ -342,6 +343,15 @@ Prompts are managed under **Artificial Intelligence** → **Model context protoc
 See also [Share prompts](../../user-manual/ai/mcp.md#share-prompts) and [Share your tools with other AI apps](../../user-manual/ai/mcp.md#share-your-tools-with-other-ai-apps) in the User Manual.
 
 Prompts can also be registered programmatically in code or imported via recipes.
+
+## Agent Skills
+
+The server serves every Orchard Core skill of [CrestApps.AgentSkills](https://github.com/CrestApps/CrestApps.AgentSkills) through the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview) (`io.modelcontextprotocol/skills`). A skill tells an AI agent how to do one kind of Orchard Core work, such as writing a recipe or a content type. Each file arrives as it is written: nothing is split into prompts or rewritten.
+
+- A client that supports the extension lists the skills with `skills/list` and loads only the ones it needs.
+- The files of a skill are resources at `skill://<skill-name>/<file-path>`, such as `skill://orchardcore-recipes/SKILL.md`, and are read with `resources/read`. They are not in `resources/list`, which holds only the resources you expose.
+- The most used skills are listed first, followed by the `orchardcore-skill-index` skill, which names all the others, because some clients show only the first 100 skills of a server.
+- The skills are public documentation and hold nothing from your site, so the prompt and resource settings above don't apply to them. Clients still have to pass the server's [authentication](#authentication-and-authorization).
 
 ## Resource Support
 
