@@ -66,6 +66,11 @@ The reactions a site owner wants — welcoming a subscriber, warning one whose c
 leaver why — differ from site to site, so the module raises workflow events rather than hard-coding any of
 them: started, renewed, past due, canceled, and expired.
 
+With the **Follow-ups** and **Email** features on, the subscriber is told by e-mail about an unpaid renewal, about
+the day an unpaid subscription ends, and about the end of a free trial. The e-mail links to a signed page where
+they give the gateway another card and pay without signing in. A gateway supports that page by implementing
+`ICheckoutRecurringPaymentMethodProvider`.
+
 ## Documentation
 
 Full documentation: <https://docs.crestapps.com/docs/modules/subscriptions>

@@ -49,6 +49,12 @@ public sealed class Subscription : CatalogItem, ITimestampedModel
     public string GuestContactEmail { get; set; }
 
     /// <summary>
+    /// Gets or sets the culture the subscriber bought it in, which the messages about it are written in; or
+    /// <see langword="null"/> for the site's own.
+    /// </summary>
+    public string Culture { get; set; }
+
+    /// <summary>
     /// Gets or sets the kind of thing that was subscribed to, for example a subscription plan content type.
     /// </summary>
     public string ReferenceType { get; set; }

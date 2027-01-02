@@ -115,14 +115,16 @@ public sealed class DefaultFollowUpService : IFollowUpService
         var offsets = request.Offsets is { Count: > 0 } ? request.Offsets : settings.Offsets;
         var timeZoneId = await _sendWindows.GetTimeZoneIdAsync();
         var anchorUtc = DateTime.SpecifyKind(request.AnchorUtc == default ? _clock.UtcNow : request.AnchorUtc, DateTimeKind.Utc);
-        var steps = FollowUpSchedules.BuildSteps(anchorUtc, offsets ?? [], timeZoneId);
+        var now = _clock.UtcNow;
+        var steps = kind.BeforeAnchor
+            ? FollowUpSchedules.BuildStepsBefore(anchorUtc, offsets ?? [], timeZoneId, now)
+            : FollowUpSchedules.BuildSteps(anchorUtc, offsets ?? [], timeZoneId);
 
         if (steps.Count == 0)
         {
             return null;
         }
 
-        var now = _clock.UtcNow;
         var followUp = new FollowUp
         {
             ItemId = IdGenerator.GenerateId(),

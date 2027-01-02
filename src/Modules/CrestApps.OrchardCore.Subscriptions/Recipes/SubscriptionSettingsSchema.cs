@@ -18,6 +18,6 @@ internal sealed class SubscriptionSettingsSchema : SiteSettingsSchemaBase
             .Properties(
                 ("Currency", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Default("USD").Description("The ISO currency code used for subscription invoices and payments.")),
                 ("AllowGuestSignup", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether subscribers may complete checkout as guests.")),
-                ("DunningGraceDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Default(7).Description("How many days a subscriber keeps access after a renewal payment fails.")))
+                ("DunningGraceDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Maximum(SubscriptionSettings.MaxDunningGraceDays).Default(7).Description("How many days a subscriber keeps access after a renewal payment fails.")))
             .AdditionalProperties(true);
 }

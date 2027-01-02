@@ -39,6 +39,44 @@ public static class FollowUpSchedules
     }
 
     /// <summary>
+    /// Builds the steps of a follow-up that counts back from a date, such as the end of a trial: one per offset, due that
+    /// long before the anchor. A step that was already due at <paramref name="nowUtc"/> is left out, because what it would
+    /// say, such as "in 7 days", is no longer true.
+    /// </summary>
+    /// <param name="anchorUtc">The anchor, in UTC.</param>
+    /// <param name="offsets">The offsets, as positive times.</param>
+    /// <param name="timeZoneId">The time zone, an IANA id.</param>
+    /// <param name="nowUtc">The current time, in UTC.</param>
+    /// <returns>The steps, numbered from 1 in the order they are due, each with a negative offset.</returns>
+    public static IReadOnlyList<FollowUpStep> BuildStepsBefore(DateTime anchorUtc, IEnumerable<TimeSpan> offsets, string timeZoneId, DateTime nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(offsets);
+
+        var anchor = DateTime.SpecifyKind(anchorUtc, DateTimeKind.Utc);
+        var steps = new List<FollowUpStep>();
+
+        foreach (var offset in offsets.Where(offset => offset >= TimeSpan.Zero).Distinct().OrderDescending())
+        {
+            var dueUtc = DueUtc(anchor, -offset, timeZoneId);
+
+            if (dueUtc <= nowUtc)
+            {
+                continue;
+            }
+
+            steps.Add(new FollowUpStep
+            {
+                Number = steps.Count + 1,
+                Offset = -offset,
+                DueUtc = dueUtc,
+                Status = FollowUpStepStatus.Scheduled,
+            });
+        }
+
+        return steps;
+    }
+
+    /// <summary>
     /// Gets when a step is due: the anchor plus the offset, with whole days counted on the time zone's calendar.
     /// </summary>
     /// <param name="anchorUtc">The anchor, in UTC.</param>

@@ -1,0 +1,12 @@
+@using OrchardCore.DisplayManagement
+@model IShape
+
+<zone Name="Title">
+    <breadcrumb name="SubscriptionCardInvalid" title="@T["Subscription link"]" />
+</zone>
+
+<div class="container my-4" style="max-width: 640px;">
+    <h1 class="h3 mb-3">@T["This link no longer works"]</h1>
+
+    @await DisplayAsync(Model)
+</div>

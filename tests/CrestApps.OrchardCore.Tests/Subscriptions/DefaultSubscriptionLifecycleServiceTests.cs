@@ -641,6 +641,52 @@ public sealed class DefaultSubscriptionLifecycleServiceTests
         Assert.Equal(1, subscription.CyclesBilled);
     }
 
+    /// <summary>
+    /// A payment that arrives after the grace days brings back an agreement nobody canceled. A report without money, and one
+    /// for an agreement somebody left, don't.
+    /// </summary>
+    [Theory]
+    [InlineData(22, false, true)]
+    [InlineData(0, false, false)]
+    [InlineData(22, true, false)]
+    public async Task RecordRenewalAsync_AfterTheGraceDays_BringsBackOnlyWhatWasPaidAndNotCanceled(int amount, bool canceled, bool comesBack)
+    {
+        // Arrange
+        var subscription = CreateSubscription();
+        subscription.Status = SubscriptionStatus.Expired;
+        subscription.PastDueSinceUtc = _now.AddDays(-8);
+        subscription.CurrentPeriodEndUtc = _now.AddDays(-1);
+        subscription.CanceledUtc = canceled ? _now.AddDays(-5) : null;
+        var (service, _) = CreateService(subscription);
+
+        // Act
+        var updated = await service.RecordRenewalAsync("sub-1", _now.AddDays(-8), new SubscriptionRenewalContext { AmountPaid = amount }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(comesBack ? SubscriptionStatus.Active : SubscriptionStatus.Expired, updated.Status);
+        Assert.Equal(comesBack ? null : _now.AddDays(-8), updated.PastDueSinceUtc);
+        Assert.Equal(comesBack, updated.IsCurrent(_now));
+    }
+
+    /// <summary>
+    /// Once the provider says an agreement is paid again, the next failure gets grace days of its own.
+    /// </summary>
+    [Fact]
+    public async Task SyncFromProviderAsync_ToActive_EndsTheGraceWindow()
+    {
+        // Arrange
+        var (service, _) = CreateService(CreateSubscription());
+        await service.MarkPastDueAsync("sub-1", "The card was declined.", TestContext.Current.CancellationToken);
+
+        // Act
+        var subscription = await service.SyncFromProviderAsync("sub-1", new SubscriptionProviderSyncContext { Status = SubscriptionStatus.Active }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SubscriptionStatus.Active, subscription.Status);
+        Assert.Null(subscription.PastDueSinceUtc);
+        Assert.Null(subscription.GraceEndsUtc);
+    }
+
     private static Subscription CreateSubscription()
         => new()
         {

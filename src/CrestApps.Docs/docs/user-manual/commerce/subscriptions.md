@@ -104,6 +104,7 @@ The site-wide settings are under **Settings** → **Subscriptions**, with the **
 | --- | --- |
 | **Allow guest sign-up** | By default, people must sign in or register to subscribe. Tick this to let them subscribe without an account. |
 | **Currency** | The default currency of your plans. |
+| **Grace days** | How many days a subscriber keeps access after a renewal was not paid: 7 unless you change it, up to 90. With 0 the subscription ends right away. |
 | **Default roles to assign for new subscribers** | Roles every new subscriber gets, whatever plan they buy. |
 
 This video shows a visitor signing up to a plan, then the Agreements screen:
@@ -176,6 +177,18 @@ What the subscriber keeps:
 
 Each action is written to the subscription's **History**.
 
+### Tell subscribers about an unpaid renewal
+
+<AskYourAdmin />
+
+With the **Follow-ups** and **Email** features on, your site writes to a subscriber when a renewal is not paid, on the day before an unpaid subscription ends, and before a free trial ends. The e-mail has a link to a page where they give another card and pay, without signing in.
+
+1. Open **Settings** → **Follow-ups** and find **Overdue subscription payment**, **Last warning before an unpaid subscription ends** and **Free trial ending**.
+2. Set the days and the hours each one is sent, or turn it off, and choose **Save**. See [Follow-ups](../administration/follow-ups.md).
+3. To write the text yourself, open **Settings** → **Commerce** → **Emails**.
+
+The links need your site's address in **Settings** → **General** → **Base URL**. A subscription's page lists what was sent and what comes next under **Follow-ups**.
+
 ## Subscription statuses
 
 <YouTube video="subscriptions-lifecycle" title="The subscription statuses" start={51} end={88} />
@@ -187,7 +200,7 @@ Each action is written to the subscription's **History**.
 | **Past due** | A renewal payment failed. The subscriber keeps access until **Grace ends** while the payment is retried. |
 | **Paused** | Billing was suspended by an administrator. |
 | **Canceled** | Cancelled by the subscriber, an administrator or the payment provider. When cancelled at the end of the period, access lasts until the paid period ends. |
-| **Expired** | Ended because the grace period ran out after a failed payment, or because the plan billed all of its cycles and the last one is over. |
+| **Expired** | Ended because the grace period ran out after a failed payment, which a late payment by card undoes, or because the plan billed all of its cycles and the last one is over. |
 | **Incomplete** | The subscription was created, but its first payment never went through, so nothing is owed to the subscriber yet. |
 
 ## My Plans (for subscribers)
@@ -217,6 +230,14 @@ Each row shows the plan, its status, and these badges:
 
 Use the status filter in the list header to show one status, or **Any status** for all.
 
+### Change your card
+
+1. Sign in, open your account and choose **Subscriptions**.
+2. Choose **Change card** on the subscription, or **Pay now** when a payment is overdue. The buttons are shown for subscriptions that are charged to a card.
+3. Choose **Change your card**, or **Enter a card and pay**, and enter the card on the payment provider's page. Your site never sees it.
+
+An overdue payment is charged to the new card right away. The link in an e-mail about an overdue payment opens the same page, without signing in, for 30 days.
+
 ### Cancel your plan
 
 1. Click **Cancel** on the plan. It is offered on plans that are **Active**, in a **Trial**, or **Past due**.
@@ -228,7 +249,7 @@ At the bottom of the page, the note *Cancelling stops the next payment. You keep
 
 ## Tips and troubleshooting
 
-- **A subscriber lost access after a failed payment.** Access lasts through the grace period after a failed renewal. Once it runs out, the subscription is **Expired** and the plan's roles are removed. The subscriber can subscribe again.
+- **A subscriber lost access after a failed payment.** Access lasts through the grace period after a failed renewal. Once it runs out, the subscription is **Expired** and the plan's roles are removed. When they pay by card after all, from the e-mail or their account, the subscription and the roles come back; otherwise they can subscribe again.
 - **A subscriber still has access after cancelling.** That is expected when the subscription was cancelled at the end of the period: access lasts until **Paid through**.
 - **Visitors can't find the plans.** Plans are shown only on a product listing that lists their type; see [Show your plans on your site](#show-your-plans-on-your-site).
 - **The plan has no Sign up button.** Make sure the plan is published and has a price on its **Product** or **Product prices** part.

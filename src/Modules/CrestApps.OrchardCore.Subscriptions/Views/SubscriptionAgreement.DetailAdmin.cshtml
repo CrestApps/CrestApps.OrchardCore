@@ -1,0 +1,7 @@
+@model dynamic
+
+@* What other features add to the page of an agreement, such as the e-mails sent about it. *@
+@if (Model.Content != null)
+{
+    @await DisplayAsync(Model.Content)
+}

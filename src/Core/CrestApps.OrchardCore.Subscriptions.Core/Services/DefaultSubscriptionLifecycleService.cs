@@ -76,7 +76,11 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
                 return SubscriptionTransition.NoChange;
             }
 
-            if (subscription.Status is SubscriptionStatus.Expired or SubscriptionStatus.Canceled && _clock.UtcNow > subscription.CurrentPeriodEndUtc)
+            // Money that arrives after the grace period ended brings back an agreement nobody canceled: the subscriber paid, so
+            // they get what they paid for. Only a payment does; the sweep that advances an offline agreement names no amount.
+            var isPaidLate = context?.AmountPaid > 0m && SubscriptionTransitionRules.EndedUnpaid(subscription);
+
+            if (subscription.Status is SubscriptionStatus.Expired or SubscriptionStatus.Canceled && _clock.UtcNow > subscription.CurrentPeriodEndUtc && !isPaidLate)
             {
                 // The agreement is over. Recording another cycle against it would resurrect a subscription
                 // the customer already left.
@@ -400,6 +404,14 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
                 {
                     subscription.Status = context.Status.Value;
                     changed = true;
+
+                    // Current again at the provider means the renewal was paid. Left behind, the dates of this failure made the
+                    // next one start with a grace period that was over.
+                    if (subscription.Status is SubscriptionStatus.Active or SubscriptionStatus.Trialing)
+                    {
+                        subscription.PastDueSinceUtc = null;
+                        subscription.GraceEndsUtc = null;
+                    }
                 }
             }
 

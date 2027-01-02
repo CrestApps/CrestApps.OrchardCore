@@ -9,6 +9,11 @@ public sealed class SubscriptionSettings
 {
 
     /// <summary>
+    /// The most <see cref="DunningGraceDays"/> can be set to on the settings page.
+    /// </summary>
+    public const int MaxDunningGraceDays = 90;
+
+    /// <summary>
     /// Gets or sets the ISO currency code used for subscription invoices and payments.
     /// </summary>
     [DefaultValue("USD")]

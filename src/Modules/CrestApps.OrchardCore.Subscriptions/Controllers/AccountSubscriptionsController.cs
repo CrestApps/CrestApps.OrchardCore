@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Subscriptions.Core;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
@@ -50,8 +51,8 @@ public sealed class AccountSubscriptionsController : Controller
         H = htmlLocalizer;
     }
 
-    [HttpGet("account/subscriptions", Name = "AccountSubscriptions")]
-    public async Task<IActionResult> Index()
+    [HttpGet("account/subscriptions", Name = SubscriptionRouteNames.AccountSubscriptions)]
+    public async Task<IActionResult> Index([FromServices] SubscriptionCardService cards)
     {
         var ownerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -64,13 +65,35 @@ public sealed class AccountSubscriptionsController : Controller
         var subscriptions = (await _subscriptionManager.GetByOwnerAsync(ownerId))
             .OrderBy(subscription => subscription.Status is SubscriptionStatus.Canceled or SubscriptionStatus.Expired ? 1 : 0)
             .ThenByDescending(subscription => subscription.CurrentPeriodEndUtc)
-            .Select(subscription => new CustomerSubscription(subscription, subscription.IsCurrent(now)))
+            .Select(subscription => new CustomerSubscription(subscription, subscription.IsCurrent(now), cards.CanChange(subscription)))
             .ToArray();
 
         return View(await _shapeFactory.CreateAsync<AccountSubscriptionsViewModel>("AccountSubscriptions", model =>
         {
             model.Subscriptions = subscriptions;
         }));
+    }
+
+    /// <summary>
+    /// Opens the page where the signed-in owner changes the card of one of their subscriptions.
+    /// </summary>
+    /// <param name="itemId">The id of the subscription.</param>
+    /// <param name="cards">Makes the page's signed address.</param>
+    [HttpGet("account/subscriptions/{itemId}/card", Name = SubscriptionRouteNames.AccountSubscriptionCard)]
+    public async Task<IActionResult> Card(string itemId, [FromServices] SubscriptionCardService cards)
+    {
+        var ownerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrEmpty(ownerId) || !await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageOwnSubscriptions))
+        {
+            return Forbid();
+        }
+
+        var subscription = string.IsNullOrEmpty(itemId) ? null : await _subscriptionManager.FindByIdAsync(itemId);
+
+        return subscription is null || !string.Equals(subscription.OwnerId, ownerId, StringComparison.Ordinal)
+            ? NotFound()
+            : RedirectToRoute(SubscriptionRouteNames.Card, new { token = cards.CreateToken(subscription) });
     }
 
     [HttpPost("account/subscriptions/{itemId}/cancel", Name = "AccountSubscriptionCancel")]

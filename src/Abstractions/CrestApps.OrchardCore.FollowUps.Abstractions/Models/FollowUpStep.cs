@@ -13,7 +13,7 @@ public sealed class FollowUpStep
     public int Number { get; set; }
 
     /// <summary>
-    /// Gets or sets how long after the follow-up's anchor the step is due. Whole days are counted on the calendar of the
+    /// Gets or sets how long after the follow-up's anchor the step is due; negative for a step before it. Whole days are counted on the calendar of the
     /// site's time zone, so a step keeps its time of day across a daylight saving change.
     /// </summary>
     public TimeSpan Offset { get; set; }

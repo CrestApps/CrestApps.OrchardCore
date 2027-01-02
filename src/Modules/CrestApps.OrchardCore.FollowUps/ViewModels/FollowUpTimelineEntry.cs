@@ -23,7 +23,7 @@ public class FollowUpTimelineEntry
     public string RecipientName { get; set; }
 
     /// <summary>
-    /// Gets or sets when the follow-up started, local.
+    /// Gets or sets the time the steps are counted from, or back from, local.
     /// </summary>
     public DateTimeOffset Anchor { get; set; }
 

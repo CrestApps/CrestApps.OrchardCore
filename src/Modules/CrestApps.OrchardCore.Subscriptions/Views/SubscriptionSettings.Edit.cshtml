@@ -1,3 +1,4 @@
+@using CrestApps.OrchardCore.Subscriptions.Core.Models
 @using CrestApps.OrchardCore.Subscriptions.ViewModels
 
 @model SubscriptionSettingsViewModel
@@ -18,5 +19,14 @@
         <select asp-for="Currency" asp-items="Model.Currencies" class="form-select">
             <option value="">@T["Select default currency"]</option>
         </select>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="DunningGraceDays">
+    <label asp-for="DunningGraceDays" class="ocat-label ocat-label-required">@T["Grace days"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DunningGraceDays" type="number" min="0" max="@SubscriptionSettings.MaxDunningGraceDays" step="1" class="form-control" />
+        <span asp-validation-for="DunningGraceDays"></span>
+        <span class="hint">@T["How many days a subscriber keeps access after a renewal was not paid. After that the subscription ends, and a site bought with it stops working until it is paid. With 0 it ends right away."]</span>
     </div>
 </div>

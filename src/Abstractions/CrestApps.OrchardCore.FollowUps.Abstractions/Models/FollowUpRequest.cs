@@ -37,7 +37,8 @@ public sealed class FollowUpRequest
     public IDictionary<string, string> Data { get; set; }
 
     /// <summary>
-    /// Gets or sets the step offsets to use instead of the kind's schedule; optional.
+    /// Gets or sets the step offsets to use instead of the kind's schedule; optional. They are positive times, counted
+    /// before the anchor for a kind whose steps come before it.
     /// </summary>
     public IList<TimeSpan> Offsets { get; set; }
 

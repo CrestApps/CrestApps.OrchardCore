@@ -96,6 +96,7 @@ public sealed class FollowUpSettingsDisplayDriver : SiteDisplayDriver<FollowUpSe
                 {
                     model.KindName = kind.Name;
                     model.Description = kind.Description is null ? null : _localizerFactory.Localize(kind.Description).Value;
+                    model.BeforeAnchor = kind.BeforeAnchor;
                     model.DefaultSchedule = FollowUpOffsets.Format(kind.DefaultOffsets);
                     model.CanUseBusinessHours = _uiOptions.BusinessHoursEnabled;
                     model.Enabled = current.Enabled;
@@ -139,7 +140,9 @@ public sealed class FollowUpSettingsDisplayDriver : SiteDisplayDriver<FollowUpSe
 
             if (!FollowUpOffsets.TryParse(model.Schedule, out var offsets))
             {
-                context.Updater.ModelState.AddModelError(prefix + "." + nameof(model.Schedule), S["Write the schedule as days after the start, separated by commas, such as 2, 5, 10; use h for hours, such as 4h. At most {0} steps of up to a year.", FollowUpOffsets.MaxSteps]);
+                context.Updater.ModelState.AddModelError(prefix + "." + nameof(model.Schedule), kind.BeforeAnchor
+                    ? S["Write the schedule as days before the date, separated by commas, such as 1, 7; use h for hours, such as 4h. At most {0} steps of up to a year.", FollowUpOffsets.MaxSteps]
+                    : S["Write the schedule as days after the start, separated by commas, such as 2, 5, 10; use h for hours, such as 4h. At most {0} steps of up to a year.", FollowUpOffsets.MaxSteps]);
             }
 
             if (!TryParseTime(model.SendFrom, out var from))

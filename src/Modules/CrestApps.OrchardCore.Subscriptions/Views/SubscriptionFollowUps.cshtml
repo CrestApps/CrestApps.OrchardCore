@@ -1,0 +1,6 @@
+@using CrestApps.OrchardCore.Records
+@using CrestApps.OrchardCore.Subscriptions.Core
+@using CrestApps.OrchardCore.Subscriptions.Models
+@model ShapeViewModel<SubscriptionAgreement>
+
+@await Component.InvokeAsync("FollowUpTimeline", new { subject = new RecordRef(SubscriptionConstants.RecordKind, Model.Value.Subscription.ItemId).ToString() })

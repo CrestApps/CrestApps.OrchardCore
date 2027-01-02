@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Products.Core.Models;
 using OrchardCore.ContentManagement;
@@ -161,6 +162,7 @@ public sealed class SubscriptionActivationCheckoutHandler : CheckoutHandlerBase
             subscription.GuestContactEmail = contact.Email;
         }
 
+        subscription.Culture = CommerceEmailCulture.Current();
         subscription.ReferenceType = session.ReferenceType;
         subscription.ReferenceId = session.ReferenceId;
         subscription.ReferenceVersionId = session.ReferenceVersionId;

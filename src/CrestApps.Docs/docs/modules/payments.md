@@ -294,6 +294,10 @@ An account has one Stripe customer in each of Stripe's modes, test and live: the
 
 When a site moves from test keys to live keys, cards added in test mode stay on the page, marked **Test mode**, and are never charged; add the account's real card to charge its invoices. **Remove** forgets the card on this site and doesn't delete it at Stripe.
 
+### Another card for a running subscription
+
+**`StripeRecurringPaymentMethodProvider`** implements `ICheckoutRecurringPaymentMethodProvider` with Stripe Checkout in setup mode too. The session's metadata names the Stripe subscription (`subscription_id`), and a session begun for another subscription changes nothing. When the customer comes back, the card becomes the payment method of the Stripe subscription, and its unpaid invoice, if there is one, is charged again with it. See [the card page](subscriptions.md#the-card-page) of Subscriptions.
+
 ### Disputes and fraud rating
 
 The webhook translates `charge.dispute.created`, `charge.dispute.updated` and `charge.dispute.closed` into `PaymentDisputeCreatedAsync` and `PaymentDisputeUpdatedAsync`; the Orders feature records them on the order (see [Carts and Orders](carts-and-orders.md#disputes-and-fraud-rating)). Verifying a PaymentIntent expands its latest charge and reports Radar's `outcome.risk_level` and `risk_score` as `PaymentVerificationResult.RiskLevel` and `RiskScore`, which the reconciliation keeps on the attempt.

@@ -149,10 +149,11 @@ Subscription state is edited from four directions at once: a gateway webhook, a 
 | Resume a paused agreement | One this site bills itself (Pay Later, a bank transfer) whose period ended during the pause starts its next period on the day it is resumed, and is invoiced from then on; the time it was paused is not invoiced. One whose period still runs keeps it. A payment provider keeps the schedule of the agreements it bills. |
 | Pause | Suspends billing without ending the agreement. An `Incomplete` agreement can't be paused: it bills nothing yet, and a paused one is what Resume starts. |
 | Expire | Ends the agreement when the grace window elapses, or when the last of the agreed cycles ends. |
+| A late payment | An agreement a gateway bills that expired because its grace window ended comes back when the gateway reports the payment, or when the customer pays on its card page: it goes back to `Active` with the period the gateway named, and everything that reacts to **Subscription renewed** runs, so its entitlements are applied again and a site bought with it starts again. One that was canceled, or that billed every cycle it was sold for, does not come back. |
 | Resume an expired agreement | Only one this site bills itself (Pay Later, a bank transfer) that nobody canceled. Its invoices start again (`SubscriptionRestoredScheduleHandler`), but the time it was expired is not invoiced and uses up none of a fixed term's cycles: one whose period is over starts its next period on the day it is restored. One whose period still runs, or that was already invoiced for the current period, keeps that period and is next invoiced when it ends. When a trial ended while the agreement was off, its first cycle starts on the day it is resumed, and what is still owed for it, all or a part, falls due as long after that as before. Invoices issued before it expired are still owed. One that billed every cycle it was sold for is refused once its last period is over. |
 | Sync from provider | Adopts the gateway's period, pending cancellation, and status. It will not revive an agreement cancelled locally, because that would start billing a customer who already left. |
 
-The dunning grace period is 7 days by default. It is not a field of **Settings** → **Subscriptions**, which has only **Allow guest sign-up**, **Currency** and the roles a plan may give. A failed renewal is usually an expired card rather than a customer who left, so cutting access off the same night loses subscribers who would have paid, while never cutting it off gives the plan away.
+The dunning grace period is the **Grace days** of **Settings** → **Subscriptions**, 7 by default and 0 to 90. It is read when a payment fails, so a change applies to payments that fail after it. A failed renewal is usually an expired card rather than a customer who left, so cutting access off the same night loses subscribers who would have paid, while never cutting it off gives the plan away.
 
 A background sweep runs every thirty minutes. It expires agreements whose grace window has elapsed, canceled agreements whose paid period has ended, and those that have billed every cycle they were sold for, once the last one ends. It never charges anyone: a gateway-backed agreement is billed by the gateway, and an offline one is invoiced by its own provider's renewal path.
 
@@ -202,8 +203,31 @@ Each recorded subscription carries a `SubscriptionLifecycleStatus` (`Active`, `T
 - Because payments now carry their own dates, revenue, tax, and product reports attribute a renewal to the month it was collected instead of the month the subscription started.
 
 :::note
-Grace-period enforcement, cancellation, pausing, and the revocation of whatever a plan granted are handled by the subscription agreement described above — an agreement that stops being current has its entitlements revoked by the same handler that applied them. What is still missing is a dunning email sequence.
+Grace-period enforcement, cancellation, pausing, and the revocation of whatever a plan granted are handled by the subscription agreement described above — an agreement that stops being current has its entitlements revoked by the same handler that applied them. The subscriber is told about an unpaid renewal by the notices below.
 :::
+
+## Notices to the subscriber
+
+With the **Follow-ups** and **Email** features on, the subscriber is told by e-mail before something happens to their subscription. Each notice is a kind of follow-up (see [Follow-ups](follow-ups.md)), so the site turns it on or off and sets its days and its send window on **Settings** → **Follow-ups**, and its text is a template of **Settings** → **Commerce** → **Emails**. Without Follow-ups nothing is sent, and a subscription's life is the same.
+
+| Notice | Follow-up kind | E-mail kind | Sent by default |
+| --- | --- | --- | --- |
+| Overdue subscription payment | `SubscriptionPastDue` | `subscription-past-due` | When the payment fails, and 3 days later |
+| Last warning before an unpaid subscription ends | `SubscriptionGraceEnding` | `subscription-grace-ending` | 1 day before the grace window ends |
+| Free trial ending | `SubscriptionTrialEnding` | `subscription-trial-ending` | 7 days and 1 day before the trial ends |
+
+- The notices of a subscription are scheduled and stopped in the same unit of work as its change (`SubscriptionFollowUpScheduler`), and each one looks at the subscription again before it is sent (`SubscriptionNoticeHandler`), so a customer who paid a minute ago is not asked again.
+- The e-mail is written in the language the customer bought in (`Subscription.Culture`), with dates in the site's time zone.
+- The values of a template are `Subscription`, `SubscriberName`, `Amount`, `PayUrl`, `AccountUrl`, and `GraceEnds` or `TrialEnds`.
+- `PayUrl` is the page where the subscriber puts it right without signing in: the card page below when a gateway bills the subscription, or the pay page of the overdue transaction when this site does. Links in an e-mail sent in the background need the **Base URL** of **Settings** → **General**; without it the e-mail goes without them.
+- A subscription this site bills itself has a transaction, so its customer may also get the payment reminders of [Transactions](transactions.md). Turn off one of the two when you don't want both.
+- The agreement's page shows its notices under **Follow-ups**, to people who may manage subscriptions.
+
+### The card page
+
+A subscriber whose card expired gives the gateway another one on `/subscriptions/card/{token}`, from the e-mail or from **Change card** and **Pay now** on their own subscriptions. The link is signed, works for 30 days and only for that one subscription; the page shows what the subscription is called and what it costs, never the card or the subscriber. The card is typed on the gateway's own page and never reaches the site. An unpaid renewal is charged right after, and a subscription that ended unpaid comes back.
+
+It is offered when the provider of the subscription implements `ICheckoutRecurringPaymentMethodProvider` (see [Checkout](checkout.md#recurring-obligations)), which Stripe does. Opening the page and sending it are in the `subscription-card` [rate-limit group](commerce-rate-limits.md).
 
 ## Member-only access
 

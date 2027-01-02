@@ -14,6 +14,11 @@ public static class SubscriptionConstants
         /// Beginning an installment plan's down payment and polling its status: 60 a minute per user.
         /// </summary>
         public const string InstallmentPayment = "installment-payment";
+
+        /// <summary>
+        /// Opening a subscription's card page and changing the card: 20 a minute per client.
+        /// </summary>
+        public const string SubscriptionCard = "subscription-card";
     }
 
     /// <summary>
@@ -32,6 +37,12 @@ public static class SubscriptionConstants
     /// every reference, so it never changes.
     /// </summary>
     public const string RecordKind = "Subscription";
+
+    /// <summary>
+    /// The display type of an agreement's page in the administration, where a feature adds a section with a display driver of
+    /// <c>SubscriptionAgreement</c> in the <c>Content</c> zone.
+    /// </summary>
+    public const string AgreementDetailDisplayType = "DetailAdmin";
 
     /// <summary>
     /// The YesSql collection the durable tenant provisioning jobs are stored in.

@@ -13,7 +13,7 @@ public sealed class FollowUpKindSettings
     public bool Enabled { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets how long after the anchor each step is due, such as 2, 5 and 10 days. It applies to follow-ups
+    /// Gets or sets how long after (or, for a kind that counts back, before) the anchor each step is due, such as 2, 5 and 10 days. It applies to follow-ups
     /// scheduled after it changes.
     /// </summary>
     public IList<TimeSpan> Offsets { get; set; } = [];

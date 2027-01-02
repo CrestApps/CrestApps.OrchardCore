@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Subscriptions.Core
+@using CrestApps.OrchardCore.Subscriptions.Core.Services
+@using CrestApps.OrchardCore.Subscriptions.Models
+
+@model ShapeViewModel<CustomerSubscription>
+
+<a class="btn btn-primary btn-sm" href="@Url.RouteUrl(SubscriptionRouteNames.AccountSubscriptionCard, new { itemId = Model.Value.Subscription.ItemId })">@(SubscriptionCardService.IsPaymentDue(Model.Value.Subscription) ? T["Pay now"] : T["Change card"])</a>

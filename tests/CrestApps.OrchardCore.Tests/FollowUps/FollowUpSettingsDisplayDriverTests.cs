@@ -48,6 +48,24 @@ public sealed class FollowUpSettingsDisplayDriverTests
     }
 
     [Theory]
+    [InlineData(false, "days after the start")]
+    [InlineData(true, "days before the date")]
+    public async Task UpdateAsync_SaysWhichWayTheScheduleCounts(bool beforeAnchor, string expected)
+    {
+        // Arrange
+        _kind.BeforeAnchor = beforeAnchor;
+        var context = PostedFormUpdateModel.CreateContext(new FollowUpKindSettingsViewModel { Enabled = true, Schedule = "-7" });
+
+        // Act
+        await CreateDriver().UpdateAsync(Mock.Of<ISite>(), new FollowUpSettings(), context);
+
+        // Assert
+        var error = Assert.Single(Assert.Single(context.Updater.ModelState, entry => entry.Value.Errors.Count > 0).Value.Errors);
+        Assert.Contains(expected, error.ErrorMessage, StringComparison.Ordinal);
+        Assert.Equal(beforeAnchor, (await EditAsync(CreateDriver(), new FollowUpSettings())).BeforeAnchor);
+    }
+
+    [Theory]
     [InlineData(false, "office", true)]
     [InlineData(false, null, false)]
     [InlineData(true, "office", false)]

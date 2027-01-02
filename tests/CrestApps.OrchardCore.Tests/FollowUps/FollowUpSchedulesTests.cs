@@ -27,6 +27,47 @@ public sealed class FollowUpSchedulesTests
     }
 
     [Fact]
+    public void BuildStepsBefore_CountsBackFromTheAnchor_TheEarliestFirst()
+    {
+        // Arrange
+        var anchor = new DateTime(2026, 1, 20, 17, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        var steps = FollowUpSchedules.BuildStepsBefore(anchor, [TimeSpan.FromDays(1), TimeSpan.FromDays(7), TimeSpan.FromHours(4)], LosAngeles, anchor.AddDays(-10));
+
+        // Assert
+        Assert.Equal([1, 2, 3], steps.Select(step => step.Number));
+        Assert.Equal([anchor.AddDays(-7), anchor.AddDays(-1), anchor.AddHours(-4)], steps.Select(step => step.DueUtc));
+        Assert.Equal([TimeSpan.FromDays(-7), TimeSpan.FromDays(-1), TimeSpan.FromHours(-4)], steps.Select(step => step.Offset));
+    }
+
+    [Fact]
+    public void BuildStepsBefore_LeavesOutWhatWasAlreadyDue()
+    {
+        // Arrange: three days are left of a trial.
+        var anchor = new DateTime(2026, 1, 20, 17, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        var steps = FollowUpSchedules.BuildStepsBefore(anchor, [TimeSpan.FromDays(7), TimeSpan.FromDays(3), TimeSpan.FromDays(1)], LosAngeles, anchor.AddDays(-3));
+
+        // Assert
+        Assert.Equal((1, anchor.AddDays(-1)), (Assert.Single(steps).Number, steps[0].DueUtc));
+    }
+
+    [Fact]
+    public void BuildStepsBefore_KeepsTheLocalTimeOfDay_AcrossTheSpringDaylightSavingChange()
+    {
+        // Arrange: Monday 9 March 2026, 10:00 PDT. Clocks moved forward on Sunday 8 March.
+        var anchor = new DateTime(2026, 3, 9, 17, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        var steps = FollowUpSchedules.BuildStepsBefore(anchor, [TimeSpan.FromDays(2)], LosAngeles, anchor.AddDays(-10));
+
+        // Assert: Saturday 7 March, 10:00 PST, which is 18:00 UTC.
+        Assert.Equal(new DateTime(2026, 3, 7, 18, 0, 0, DateTimeKind.Utc), Assert.Single(steps).DueUtc);
+    }
+
+    [Fact]
     public void DueUtc_KeepsTheLocalTimeOfDay_AcrossTheSpringDaylightSavingChange()
     {
         // Arrange: Saturday 7 March 2026, 10:00 PST. Clocks move forward on Sunday 8 March.

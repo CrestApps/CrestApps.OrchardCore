@@ -30,8 +30,8 @@ internal sealed class FollowUpSettingsSchema : SiteSettingsSchemaBase
                             (nameof(FollowUpKindSettings.Enabled), new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether follow-ups of the kind are scheduled and sent. Defaults to true.")),
                             (nameof(FollowUpKindSettings.Offsets), new JsonSchemaBuilder()
                                 .Type(SchemaValueType.Array)
-                                .Items(new JsonSchemaBuilder().Type(SchemaValueType.String).Description("A time after the start, as days.hours:minutes:seconds, such as 2.00:00:00 for two days."))
-                                .Description("When each step is due, after the start. At most 20 steps of up to a year.")),
+                                .Items(new JsonSchemaBuilder().Type(SchemaValueType.String).Description("A time after the start, or before the date for a kind that counts back to one, as days.hours:minutes:seconds, such as 2.00:00:00 for two days."))
+                                .Description("When each step is due, counted from the start or back from the date. Always positive. At most 20 steps of up to a year.")),
                             (nameof(FollowUpKindSettings.SendWindow), new JsonSchemaBuilder()
                                 .Type(SchemaValueType.Object | SchemaValueType.Null)
                                 .Description("When steps may be sent. The times of day are in the site's time zone.")

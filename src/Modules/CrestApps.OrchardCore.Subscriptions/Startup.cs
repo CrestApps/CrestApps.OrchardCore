@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Core.Throttling;
 using OrchardCore.RateLimits;
@@ -130,6 +131,11 @@ public sealed class Startup : StartupBase
         // wherever agreements are, not only where a gateway happens to be configured.
         services.AddScoped<ISubscriptionLifecycleHandler, GatewayBillingSubscriptionLifecycleHandler>();
         services.AddSingleton<IBackgroundTask, SubscriptionLifecycleBackgroundTask>();
+
+        // The signed page where a subscriber changes their card and pays a renewal that is owed.
+        services.AddSignedLinks();
+        services.AddScoped<SubscriptionCardService>();
+        services.AddScoped<SubscriptionPaymentPages>();
 
         // The gateway is authoritative for a recurring agreement, so its notifications are what keep the
         // local record honest about renewals, failures, and cancellations made outside this application.

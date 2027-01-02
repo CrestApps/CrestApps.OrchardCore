@@ -51,7 +51,7 @@ internal sealed class ScheduleFollowUpTaskSchema : FollowUpActivitySchemaBase
         yield return ("RecipientKind", WorkflowActivitySchemaBuilders.String("The kind of party the follow-up is for, such as User or Contact; empty for nobody in particular." + Liquid));
         yield return ("RecipientId", WorkflowActivitySchemaBuilders.String("The id of the party the follow-up is for." + Liquid));
         yield return ("StartUtc", WorkflowActivitySchemaBuilders.String("When the schedule starts, an ISO 8601 UTC time; now when empty." + Liquid));
-        yield return ("Schedule", WorkflowActivitySchemaBuilders.String("Days after the start, such as 2, 5, 10 (h for hours), to use instead of the kind's schedule; the kind's when empty." + Liquid));
+        yield return ("Schedule", WorkflowActivitySchemaBuilders.String("Days after the start, or before the date for a kind that counts back to one, such as 2, 5, 10 (h for hours), to use instead of the kind's schedule; the kind's when empty." + Liquid));
     }
 }
 

@@ -1,0 +1,18 @@
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@using OrchardCore.DisplayManagement
+@using OrchardCore.DisplayManagement.Html
+@model IShape
+
+@{
+    var title = ((SubscriptionCardViewModel)Model).Subscription.Title;
+}
+
+<zone Name="Title">
+    <breadcrumb name="SubscriptionCard" title="@(new HtmlContentString(title ?? string.Empty))" />
+</zone>
+
+<div class="container my-4" style="max-width: 640px;">
+    <h1 class="h3 mb-3">@title</h1>
+
+    @await DisplayAsync(Model)
+</div>
