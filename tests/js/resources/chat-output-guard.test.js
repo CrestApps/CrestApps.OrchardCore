@@ -324,11 +324,8 @@ describe('an answer on an admin page that carries TheAdmin action attributes', (
         window.HTMLFormElement.prototype.submit = function () { submitted.push(this); };
         window.eval(libraries.theAdmin);
 
-        // TheAdmin wires its listeners on DOMContentLoaded, which jsdom fires after the page is built unless it already has.
-        if (window.document.readyState !== 'loading') {
-            window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
-        }
-
+        // TheAdmin wires its listeners on DOMContentLoaded, which jsdom fires after this returns, so each case flushes
+        // before it clicks. Dispatching one here too would wire every listener twice.
         return { window, submitted };
     }
 
