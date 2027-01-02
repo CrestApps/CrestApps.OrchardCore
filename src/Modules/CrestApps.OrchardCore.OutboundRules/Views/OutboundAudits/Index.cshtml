@@ -1,0 +1,33 @@
+@model OutboundAuditsIndexViewModel
+
+<zone Name="Title">
+    <breadcrumb name="OutboundAuditsIndex" title="@T["Check past decisions"]" />
+</zone>
+
+<form asp-action="Index" method="get" class="no-multisubmit" data-list-management data-client-side-search="false">
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col text-body-secondary align-self-center">@T["When a rule was corrected, see which calls and texts it would have changed."]</div>
+                <div class="col-auto">
+                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Check decisions"]</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <admin-list name="OutboundAudits" context="Model.List"
+                show-select-all="false"
+                empty-message="@T["<strong>Nothing here!</strong> Check decisions to see which past calls and texts would be decided otherwise today."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Period" position="10" title="@T["Days"]" width="auto" />
+            <admin-list-column name="State" position="20" title="@T["Result"]" width="auto" />
+            <admin-list-column name="Scope" position="30" title="@T["Checked with"]" />
+            <admin-list-column name="Time" position="40" title="@T["Started"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<script asp-name="list-management-ui" at="Foot"></script>

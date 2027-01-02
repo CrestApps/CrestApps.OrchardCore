@@ -24,6 +24,11 @@ public sealed class OutboundDecisionIndex : MapIndex
     public const int PartyLength = 150;
 
     /// <summary>
+    /// Gets or sets the identifier of the document, which long work reads on from.
+    /// </summary>
+    public long DocumentId { get; set; }
+
+    /// <summary>
     /// Gets or sets the decision's id.
     /// </summary>
     public string ItemId { get; set; }

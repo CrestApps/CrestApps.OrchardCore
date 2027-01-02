@@ -1,0 +1,56 @@
+@model ShapeViewModel<OutboundAuditFormViewModel>
+
+@{
+    var check = Model.Value;
+    string Day(DateOnly? day) => day?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<p>@T["Every call and text of these days is decided again from what was known about it then. Nobody is contacted, and the decisions themselves don't change."]</p>
+
+<div class="ocat-wrapper">
+    <label for="From" class="ocat-label">@T["First day"]</label>
+    <div class="ocat-end">
+        <input id="From" name="From" value="@Day(check.From)" type="date" class="form-control w-auto" required />
+        @Html.ValidationMessage("From", new { @class = "text-danger" })
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label for="To" class="ocat-label">@T["Last day"]</label>
+    <div class="ocat-end">
+        <input id="To" name="To" value="@Day(check.To)" type="date" class="form-control w-auto" required />
+        @Html.ValidationMessage("To", new { @class = "text-danger" })
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label for="Source" class="ocat-label">@T["Way of contact"]</label>
+    <div class="ocat-end">
+        <select id="Source" name="Source" class="form-select">
+            @foreach (var source in check.Sources)
+            {
+                <option value="@source.Value" selected="@(source.Value == (check.Source ?? string.Empty))">@source.Text</option>
+            }
+        </select>
+        @Html.ValidationMessage("Source", new { @class = "text-danger" })
+    </div>
+</div>
+
+<fieldset class="ocat-wrapper">
+    <legend class="ocat-label">@T["Rules"]</legend>
+    <div class="ocat-end">
+        @foreach (var (value, label, hint) in new[]
+        {
+            (OutboundAuditRules.Today, T["Today's rules"], T["Shows what would be decided otherwise now, for example after a rule was corrected."]),
+            (OutboundAuditRules.OfThatTime, T["The rules of that time"], T["Shows that the kept evidence still explains each decision. Nothing should be different."]),
+        })
+        {
+            <div class="form-check">
+                <input id="Rules-@value" name="Rules" value="@value" type="radio" class="form-check-input" checked="@(check.Rules == value)" />
+                <label for="Rules-@value" class="form-check-label">@label</label>
+                <span class="hint d-block">@hint</span>
+            </div>
+        }
+        @Html.ValidationMessage("Rules", new { @class = "text-danger" })
+    </div>
+</fieldset>

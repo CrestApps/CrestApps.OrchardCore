@@ -1,0 +1,6 @@
+@model ShapeViewModel<OutboundAuditEntry>
+
+@if (Model.Value.Decision is { } decision)
+{
+    <a asp-action="Details" asp-controller="OutboundDecisions" asp-route-area="@OutboundRulesConstants.FeatureId" asp-route-id="@decision.ItemId" class="btn btn-primary btn-sm">@T["View"]</a>
+}

@@ -88,7 +88,7 @@ public sealed class OutboundPreviews
 
         var preview = await FindAsync(session, sourceKey, subjectId, cancellationToken);
 
-        if (preview?.State != OutboundPreviewState.Running)
+        if (preview?.State != OutboundCheckState.Running)
         {
             if (preview is not null)
             {
@@ -131,14 +131,14 @@ public sealed class OutboundPreviews
             .Query<OutboundPreview, OutboundPreviewIndex>(index => index.ItemId == itemId, collection: OutboundRulesConstants.CollectionName)
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (preview?.State != OutboundPreviewState.Running)
+        if (preview?.State != OutboundCheckState.Running)
         {
             return null;
         }
 
         await changeAsync(preview);
 
-        if (preview.State != OutboundPreviewState.Running)
+        if (preview.State != OutboundCheckState.Running)
         {
             preview.EndedUtc = _clock.UtcNow;
             preview.Cursor = null;

@@ -1,0 +1,3 @@
+@model ShapeViewModel<OutboundAudit>
+
+<a asp-action="Details" asp-controller="OutboundAudits" asp-route-area="@OutboundRulesConstants.FeatureId" asp-route-id="@Model.Value.ItemId">@await DisplayAsync(await New.OutboundAuditPeriod(Audit: Model.Value))</a>

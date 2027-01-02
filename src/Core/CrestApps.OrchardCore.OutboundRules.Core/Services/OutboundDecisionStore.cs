@@ -24,6 +24,7 @@ public sealed class OutboundDecisionStore : IOutboundDecisionStore
 
     private readonly IStore _store;
     private readonly ISession _session;
+    private readonly OutboundRuleSetArchive _ruleSets;
     private readonly TimeProvider _timeProvider;
 
     /// <summary>
@@ -31,14 +32,17 @@ public sealed class OutboundDecisionStore : IOutboundDecisionStore
     /// </summary>
     /// <param name="store">The document store.</param>
     /// <param name="session">The session of the work that asks.</param>
+    /// <param name="ruleSets">Keeps the rules the decisions are made with.</param>
     /// <param name="timeProvider">The time provider, which waits between tries.</param>
     public OutboundDecisionStore(
         IStore store,
         ISession session,
+        OutboundRuleSetArchive ruleSets,
         TimeProvider timeProvider)
     {
         _store = store;
         _session = session;
+        _ruleSets = ruleSets;
         _timeProvider = timeProvider;
     }
 
@@ -106,6 +110,7 @@ public sealed class OutboundDecisionStore : IOutboundDecisionStore
                     return record;
                 }
 
+                await _ruleSets.KeepAsync(session, record.RuleSetVersion, cancellationToken);
                 await session.SaveAsync(record, checkConcurrency: !isNew, collection: OutboundRulesConstants.CollectionName, cancellationToken: cancellationToken);
                 await session.SaveChangesAsync(cancellationToken);
 

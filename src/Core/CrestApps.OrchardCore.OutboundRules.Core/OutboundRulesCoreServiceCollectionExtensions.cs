@@ -44,6 +44,7 @@ public static class OutboundRulesCoreServiceCollectionExtensions
         services.TryAddScoped<OutboundRuleTexts>();
         services.TryAddScoped<OutboundFactTexts>();
         services.TryAddScoped<OutboundNumberCheck>();
+        services.TryAddSingleton<OutboundRuleSetArchive>();
         services.TryAddScoped<IOutboundDecisionStore, OutboundDecisionStore>();
         services.TryAddScoped<IOutboundRulesGate, DefaultOutboundRulesGate>();
 
@@ -79,6 +80,9 @@ public static class OutboundRulesCoreServiceCollectionExtensions
         services.TryAddScoped<OutboundPurposeClaims>();
         services.TryAddScoped<OutboundPreviews>();
         services.AddResumableStep<OutboundPreviewStep>();
+        services.TryAddScoped<OutboundReplayer>();
+        services.TryAddScoped<OutboundAudits>();
+        services.AddResumableStep<OutboundAuditStep>();
 
         return services
             .AddOutboundRulesGate()

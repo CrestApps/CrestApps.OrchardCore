@@ -177,8 +177,9 @@ public sealed class OutboundDecisionReadersTests
 
     private static async Task SetAsideTwiceAsync(OutboundRulesSite site, string attemptKey, CancellationToken cancellationToken)
     {
+        await using var node = site.CreateNode();
         await using var session = site.Store.CreateSession();
-        var record = await new OutboundDecisionStore(site.Store, session, TimeProvider.System).FindAsync(attemptKey, cancellationToken);
+        var record = await node.Decisions.FindAsync(attemptKey, cancellationToken);
         record.Overrides =
         [
             new() { RuleId = record.RuleId, Reason = "She asked for the call.", UserId = "user-1", UserName = "Maria", CreatedUtc = site.NowUtc, UsedUtc = site.NowUtc },

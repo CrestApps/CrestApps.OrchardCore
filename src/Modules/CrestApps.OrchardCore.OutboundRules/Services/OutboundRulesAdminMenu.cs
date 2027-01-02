@@ -55,6 +55,13 @@ internal sealed class OutboundRulesAdminMenu : AdminNavigationProvider
                         .Permission(OutboundRulesPermissions.ViewOutboundDecisions)
                         .LocalNav()
                     )
+                    .Add(S["Check past decisions"], "4", audits => audits
+                        .AddClass("outbound-audits")
+                        .Id("outboundAudits")
+                        .Action("Index", "OutboundAudits", _area)
+                        .Permission(OutboundRulesPermissions.ViewOutboundDecisions)
+                        .LocalNav()
+                    )
                     .Add(S["Rules"], "3", rules => rules
                         .AddClass("outbound-rule-list")
                         .Id("outboundRuleList")

@@ -1,0 +1,3 @@
+@model ShapeViewModel<OutboundAuditEntry>
+
+@await DisplayAsync(await New.OutboundAuditChange(Was: Model.Value.Finding.Was, Now: Model.Value.Finding.Now, WasMade: Model.Value.Finding.WasMade))

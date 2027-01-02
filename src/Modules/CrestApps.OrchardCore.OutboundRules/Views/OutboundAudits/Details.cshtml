@@ -1,0 +1,125 @@
+@model OutboundAuditDetailsViewModel
+@inject OutboundRuleNames Names
+
+@{
+    const int shownGroups = 50;
+
+    var audit = Model.Audit;
+    var isRunning = audit.State == OutboundCheckState.Running;
+    var groups = audit.Groups.OrderByDescending(group => group.Count).ThenBy(group => group.CampaignId, StringComparer.Ordinal).ToArray();
+}
+
+<zone Name="Title">
+    <breadcrumb name="OutboundAuditsDetails" title="@T["Result of the check"]">
+        <breadcrumb-item id="OutboundAuditsIndex" action="Index" controller="OutboundAudits" area="@OutboundRulesConstants.FeatureId" permission="@OutboundRulesPermissions.ViewOutboundDecisions.Name">@T["Check past decisions"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p>
+    @T["Decisions of"] @await DisplayAsync(await New.OutboundAuditPeriod(Audit: audit)),
+    @(string.IsNullOrEmpty(audit.SourceKey) ? T["all ways of contact"].Value : Names.DescribeSource(audit.SourceKey)).
+    @(audit.Rules == OutboundAuditRules.Today ? T["Checked with today's rules."] : T["Checked with the rules of that time."])
+</p>
+
+@if (isRunning)
+{
+    <div class="alert alert-info" role="status" data-audit-state="Running">
+        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+        @(audit.Checked + audit.Skipped == 0 ? T["The check starts within a minute. You can leave this page and come back."] : T.Plural(audit.Checked + audit.Skipped, "1 decision is read so far. You can leave this page and come back.", "{0} decisions are read so far. You can leave this page and come back."))
+    </div>
+}
+else if (audit.State == OutboundCheckState.Failed)
+{
+    <div class="alert alert-danger" role="status" data-audit-state="Failed">
+        <div class="fw-semibold">@T["Not every decision could be checked"]</div>
+        @audit.Problem
+    </div>
+}
+else if (audit.Checked == 0)
+{
+    <div class="alert alert-warning" role="status" data-audit-state="Done">@T["No decision of these days could be checked."]</div>
+}
+else if (audit.Different == 0)
+{
+    <div class="alert alert-success" role="status" data-audit-state="Done">@T.Plural(audit.Checked, "The decision would be the same.", "All {0} decisions would be the same.")</div>
+}
+else
+{
+    <div data-audit-state="Done"></div>
+}
+
+@if (audit.Checked + audit.Skipped > 0)
+{
+    <div class="row row-cols-1 row-cols-sm-3 g-3 mb-3">
+        @foreach (var (key, label, count, tone, icon) in new[]
+        {
+            ("Same", T["Would be the same"], audit.Checked - audit.Different, "success", "fa-equals"),
+            ("Different", T["Would be different"], audit.Different, "warning", "fa-not-equal"),
+            ("MadeAndNotAllowed", T["Were made, and wouldn't be allowed"], audit.MadeAndNotAllowed, "danger", "fa-triangle-exclamation"),
+        })
+        {
+            <div class="col">
+                <div class="card h-100" data-audit-count="@key">
+                    <div class="card-body">
+                        <div class="fs-3 fw-semibold"><i class="fa-solid @icon text-@tone fs-5" aria-hidden="true"></i> @count.ToString("N0")</div>
+                        <div class="text-body-secondary">@label</div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+    @if (audit.Skipped > 0)
+    {
+        <p class="text-body-secondary">@T.Plural(audit.Skipped, "1 decision couldn't be checked: its evidence was erased, no rule was asked, or the rules of that time aren't kept.", "{0} decisions couldn't be checked: their evidence was erased, no rule was asked, or the rules of that time aren't kept.")</p>
+    }
+}
+
+@if (groups.Length > 0)
+{
+    <div class="card mb-3" data-audit-groups>
+        <h2 class="card-header h6 mb-0">@T["Changes by campaign and rule"]</h2>
+        <div class="list-group list-group-flush">
+            @foreach (var group in groups.Take(shownGroups))
+            {
+                <div class="list-group-item d-flex justify-content-between gap-3">
+                    <div>
+                        <div class="fw-semibold text-break">@(string.IsNullOrEmpty(group.CampaignId) ? T["Without a campaign"].Value : Model.Campaigns.GetValueOrDefault(group.CampaignId) ?? T.GetString("Campaign {0}", group.CampaignId).Value)</div>
+                        @await DisplayAsync(await New.OutboundAuditChange(Was: group.Was, Now: group.Now))
+                    </div>
+                    <div class="fw-semibold text-nowrap">@group.Count.ToString("N0")</div>
+                </div>
+            }
+        </div>
+        @if (groups.Length > shownGroups)
+        {
+            <div class="card-footer">@T.Plural(groups.Length - shownGroups, "1 smaller group isn't shown.", "{0} smaller groups aren't shown.")</div>
+        }
+    </div>
+}
+
+@if (audit.Findings.Count > 0)
+{
+    <form asp-action="Details" asp-route-id="@audit.ItemId" method="get" class="no-multisubmit" data-list-management data-client-side-search="false">
+        <h2 class="h5 mt-4">@T["Decisions that would be different"]</h2>
+        @if (audit.Findings.Count < audit.Different)
+        {
+            <p class="text-body-secondary">@T["The first {0} are listed. The numbers above count them all.", audit.Findings.Count.ToString("N0")]</p>
+        }
+
+        <admin-list name="OutboundAuditEntries" context="Model.List" show-select-all="false">
+            <admin-list-list item-css-class="list-group-item" />
+            <admin-list-grid>
+                <admin-list-column name="Number" position="10" title="@T["Contact"]" width="auto" />
+                <admin-list-column name="Change" position="20" title="@T["Change"]" />
+                <admin-list-column name="Time" position="30" title="@T["Decided"]" width="auto" />
+                <admin-list-column type="Actions" title="@T["Actions"]" />
+            </admin-list-grid>
+        </admin-list>
+    </form>
+
+    <script asp-name="list-management-ui" at="Foot"></script>
+}
+
+<div class="action-bar-bottom">
+    <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back"]</a>
+</div>

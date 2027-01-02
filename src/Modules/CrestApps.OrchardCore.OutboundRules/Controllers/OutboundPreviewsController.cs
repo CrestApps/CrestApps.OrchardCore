@@ -77,7 +77,7 @@ public sealed class OutboundPreviewsController : Controller
 
         var preview = await _previews.FindAsync(source, id, HttpContext.RequestAborted);
 
-        if (preview?.State == OutboundPreviewState.Running)
+        if (preview?.State == OutboundCheckState.Running)
         {
             Response.Headers["Refresh"] = RefreshSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }

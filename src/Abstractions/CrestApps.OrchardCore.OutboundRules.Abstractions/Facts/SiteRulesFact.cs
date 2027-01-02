@@ -4,7 +4,7 @@ namespace CrestApps.OrchardCore.OutboundRules.Facts;
 /// What the site added to the law: its stricter values and its confirmations. It is a fact like the others, so a
 /// decision can be judged again with the settings of its time.
 /// </summary>
-public sealed class SiteRulesFact
+public sealed record SiteRulesFact
 {
     /// <summary>
     /// Gets or sets the rules the site's own lawyer reviewed.

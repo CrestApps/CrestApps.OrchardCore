@@ -39,7 +39,7 @@ public sealed class OutboundPreviewsTests
 
         // Assert
         Assert.True(isDone);
-        Assert.Equal(OutboundPreviewState.Done, preview.State);
+        Assert.Equal(OutboundCheckState.Done, preview.State);
         Assert.Equal((10_000, 0, 10_000, 0), (preview.Checked, preview.Allowed, preview.Later, preview.Refused));
         Assert.Contains(preview.Reasons, reason => reason.ReasonCode == OutboundReasonCodes.OutsideHours && reason.Count == 10_000);
         var hour = Assert.Single(preview.Hours);
@@ -117,7 +117,7 @@ public sealed class OutboundPreviewsTests
 
         // Assert
         Assert.True(isDone);
-        Assert.Equal(OutboundPreviewState.Failed, preview.State);
+        Assert.Equal(OutboundCheckState.Failed, preview.State);
         Assert.DoesNotContain("secret", preview.Problem, StringComparison.Ordinal);
 
         if (expected is not null)

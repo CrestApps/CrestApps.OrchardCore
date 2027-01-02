@@ -1,0 +1,7 @@
+@* The days of a check. The last moment isn't part of it, so the last day is the one before. *@
+@{
+    var audit = (OutboundAudit)Model.Audit;
+    var from = DateTime.SpecifyKind(audit.FromUtc, DateTimeKind.Utc);
+    var to = DateTime.SpecifyKind(audit.ToUtc, DateTimeKind.Utc).AddSeconds(-1);
+}
+<span class="text-nowrap">@await DisplayAsync(await New.DateTime(Utc: from, Format: "d"))</span> – <span class="text-nowrap">@await DisplayAsync(await New.DateTime(Utc: to, Format: "d"))</span>

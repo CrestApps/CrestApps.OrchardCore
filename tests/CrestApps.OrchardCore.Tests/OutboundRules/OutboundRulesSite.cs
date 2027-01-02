@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.OutboundRules.Core.Facts;
 using CrestApps.OrchardCore.OutboundRules.Core.Indexes;
 using CrestApps.OrchardCore.OutboundRules.Core.Models;
 using CrestApps.OrchardCore.OutboundRules.Core.Services;
+using CrestApps.OrchardCore.OutboundRules.Data;
 using CrestApps.OrchardCore.OutboundRules.Facts;
 using CrestApps.OrchardCore.OutboundRules.Migrations;
 using CrestApps.OrchardCore.OutboundRules.Models;
@@ -29,7 +30,7 @@ namespace CrestApps.OrchardCore.Tests.OutboundRules;
 /// The gate of one site on a real SQLite store. A node is one server of the site: each has its own services, and they
 /// share the database and the lock.
 /// </summary>
-internal sealed class OutboundRulesSite : IAsyncDisposable
+internal sealed class OutboundRulesSite : IOutboundRuleSetProvider, IAsyncDisposable
 {
     public const string SourceKey = "test";
 
@@ -49,6 +50,11 @@ internal sealed class OutboundRulesSite : IAsyncDisposable
 
     public OutboundRuleEvaluator Evaluator { get; set; } = OutboundRulesKit.Evaluator;
 
+    /// <summary>
+    /// Gets or sets the rules. Other ones are what an update of the site brings.
+    /// </summary>
+    public OutboundRuleSet RuleSet { get; set; } = OutboundRulesKit.RuleSet;
+
     public bool IsStoreBroken { get; set; }
 
     public static async Task<OutboundRulesSite> CreateAsync(CancellationToken cancellationToken)
@@ -56,7 +62,7 @@ internal sealed class OutboundRulesSite : IAsyncDisposable
         var site = new OutboundRulesSite();
         site.Sources.Add(SourceKey, source => source.Technology = OutboundTechnology.HumanDialed);
         site.Store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={site._databasePath};Pooling=False"));
-        site.Store.RegisterIndexes([new OutboundDecisionIndexProvider(), new ReassignedNumberIndexProvider(), new OutboundPreviewIndexProvider()], OutboundRulesConstants.CollectionName);
+        site.Store.RegisterIndexes([new OutboundDecisionIndexProvider(), new ReassignedNumberIndexProvider(), new OutboundPreviewIndexProvider(), new OutboundRuleSetIndexProvider(), new OutboundAuditIndexProvider()], OutboundRulesConstants.CollectionName);
 
         await site.Store.InitializeAsync(cancellationToken);
         await site.Store.InitializeCollectionAsync(OutboundRulesConstants.CollectionName, cancellationToken);
@@ -67,6 +73,8 @@ internal sealed class OutboundRulesSite : IAsyncDisposable
         await new OutboundDecisionMigrations { SchemaBuilder = new SchemaBuilder(site.Store.Configuration, transaction) }.CreateAsync();
         await new ReassignedNumberMigrations { SchemaBuilder = new SchemaBuilder(site.Store.Configuration, transaction) }.CreateAsync();
         await new OutboundPreviewMigrations { SchemaBuilder = new SchemaBuilder(site.Store.Configuration, transaction) }.CreateAsync();
+        await new OutboundRuleSetMigrations { SchemaBuilder = new SchemaBuilder(site.Store.Configuration, transaction) }.CreateAsync();
+        await new OutboundAuditMigrations { SchemaBuilder = new SchemaBuilder(site.Store.Configuration, transaction) }.CreateAsync();
         await transaction.CommitAsync(cancellationToken);
 
         return site;
@@ -83,6 +91,10 @@ internal sealed class OutboundRulesSite : IAsyncDisposable
 
     public Node CreateNode()
         => new(this);
+
+    /// <inheritdoc/>
+    public OutboundRuleSet GetRuleSet()
+        => RuleSet;
 
     public async Task<OutboundDecisionRecord[]> ListAsync(CancellationToken cancellationToken)
     {
@@ -116,12 +128,13 @@ internal sealed class OutboundRulesSite : IAsyncDisposable
             siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(() => site._siteSettings);
 
             Settings = new OutboundRulesSettingsReader(siteService.Object);
-            Decisions = new OutboundDecisionStore(site.Store, Session, TimeProvider.System);
+            RuleSets = new OutboundRuleSetArchive(site.Store, site, clock.Object);
+            Decisions = new OutboundDecisionStore(site.Store, Session, RuleSets, TimeProvider.System);
 
             IOutboundDecisionStore store = site.IsStoreBroken ? CreateBrokenStore() : Decisions;
 
             Gate = new DefaultOutboundRulesGate(
-                new EmbeddedOutboundRuleSetProvider(),
+                site,
                 site.Evaluator,
                 new OutboundFactCollector([new FixedFactSource(site), new AttemptsFactSource(Decisions, [], Settings)], NullLogger<OutboundFactCollector>.Instance),
                 Settings,
@@ -142,6 +155,17 @@ internal sealed class OutboundRulesSite : IAsyncDisposable
         public OutboundRulesSettingsReader Settings { get; }
 
         public OutboundDecisionStore Decisions { get; }
+
+        /// <summary>
+        /// Gets the rules of every version.
+        /// </summary>
+        public OutboundRuleSetArchive RuleSets { get; }
+
+        /// <summary>
+        /// Gets the checks of past decisions.
+        /// </summary>
+        public OutboundAudits Audits
+            => new(_site, new ResumableSteps(_site.PendingSteps), _site.Store, _clock, new DefaultIdGenerator());
 
         public IOutboundRulesGate Gate { get; }
 

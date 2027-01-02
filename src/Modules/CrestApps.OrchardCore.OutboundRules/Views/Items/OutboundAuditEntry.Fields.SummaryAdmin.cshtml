@@ -1,0 +1,15 @@
+@model ShapeViewModel<OutboundAuditEntry>
+@inject OutboundRuleNames Names
+
+@{
+    var decision = Model.Value.Decision;
+}
+@if (decision is null)
+{
+    <span>@T["Decision that isn't kept any more"]</span>
+}
+else
+{
+    <a asp-action="Details" asp-controller="OutboundDecisions" asp-route-area="@OutboundRulesConstants.FeatureId" asp-route-id="@decision.ItemId" class="text-nowrap">@(decision.DestinationHash is null ? Names.DescribeNumber(decision.Request.Destination) : T["Erased number"].Value)</a>
+    <span class="admin-list-secondary">@Names.DescribeSource(decision.Request.SourceKey)</span>
+}

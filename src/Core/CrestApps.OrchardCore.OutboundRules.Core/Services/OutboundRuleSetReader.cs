@@ -22,6 +22,12 @@ public static class OutboundRuleSetReader
         Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) },
     };
 
+    // A later version may have dropped a value, which changes nothing about what was written.
+    private static readonly JsonSerializerOptions _writtenOptions = new(_serializerOptions)
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip,
+    };
+
     private static readonly JsonSerializerOptions _hashOptions = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter() },
@@ -102,6 +108,30 @@ public static class OutboundRuleSetReader
         }
 
         return new OutboundRuleSet(ComputeVersion(files), definitions, jurisdictions);
+    }
+
+    /// <summary>
+    /// Writes rules down as they are, for decisions that are checked again later.
+    /// </summary>
+    /// <param name="ruleSet">The rules.</param>
+    public static string Write(OutboundRuleSet ruleSet)
+    {
+        ArgumentNullException.ThrowIfNull(ruleSet);
+
+        return JsonSerializer.Serialize(new RuleSetContent(ruleSet.Definitions, ruleSet.Jurisdictions), _serializerOptions);
+    }
+
+    /// <summary>
+    /// Reads rules that were written down. They were checked when they came into force, so they aren't held to what is
+    /// asked of new rules.
+    /// </summary>
+    /// <param name="version">The version they had.</param>
+    /// <param name="content">What <see cref="Write"/> gave.</param>
+    public static OutboundRuleSet ReadWritten(string version, string content)
+    {
+        var written = JsonSerializer.Deserialize<RuleSetContent>(content, _writtenOptions);
+
+        return new OutboundRuleSet(version, written.Definitions, written.Jurisdictions);
     }
 
     private static IEnumerable<string> ValidatePath(string path, OutboundRuleDefinition definition)
@@ -400,4 +430,8 @@ public static class OutboundRuleSetReader
 
     private static string ComputeHash(string value)
         => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)))[..16];
+
+    private sealed record RuleSetContent(
+        IReadOnlyList<OutboundRuleDefinition> Definitions,
+        IReadOnlyList<OutboundJurisdiction> Jurisdictions);
 }

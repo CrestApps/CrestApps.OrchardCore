@@ -36,7 +36,7 @@ public sealed class OutboundPreview
     /// <summary>
     /// Gets or sets how far the check is.
     /// </summary>
-    public OutboundPreviewState State { get; set; }
+    public OutboundCheckState State { get; set; }
 
     /// <summary>
     /// Gets or sets why the check couldn't be made, in words for a person, or nothing.

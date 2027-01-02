@@ -6,7 +6,7 @@
     const int shownHours = 12;
 
     var preview = Model.Preview;
-    var isRunning = preview?.State == OutboundPreviewState.Running;
+    var isRunning = preview?.State == OutboundCheckState.Running;
     var hours = (preview?.Hours ?? []).OrderBy(hour => hour.StartUtc).ToArray();
     var most = hours.Length == 0 ? 0 : hours.Max(hour => hour.Count);
 }
@@ -30,7 +30,7 @@ else
             @(preview.Checked == 0 ? T["The check starts within a minute. You can leave this page and come back."] : T.Plural(preview.Checked, "1 contact is checked so far. You can leave this page and come back.", "{0} contacts are checked so far. You can leave this page and come back."))
         </div>
     }
-    else if (preview.State == OutboundPreviewState.Failed)
+    else if (preview.State == OutboundCheckState.Failed)
     {
         <div class="alert alert-danger" role="status" data-preview-state="Failed">
             <div class="fw-semibold">@T["Not every contact could be checked"]</div>
@@ -45,7 +45,7 @@ else
         </p>
     }
 
-    @if (!isRunning && preview.Checked == 0 && preview.State == OutboundPreviewState.Done)
+    @if (!isRunning && preview.Checked == 0 && preview.State == OutboundCheckState.Done)
     {
         <div class="alert alert-warning">@T["This campaign has no contacts that are called or texted."]</div>
     }

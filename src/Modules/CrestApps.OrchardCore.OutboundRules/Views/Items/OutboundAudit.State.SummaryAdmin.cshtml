@@ -1,0 +1,24 @@
+@model ShapeViewModel<OutboundAudit>
+
+@{
+    var audit = Model.Value;
+}
+@switch (audit.State)
+{
+    case OutboundCheckState.Running:
+        <span class="badge text-bg-info fw-normal"><i class="fa-solid fa-clock" aria-hidden="true"></i> @T["Running"]</span>
+        break;
+    case OutboundCheckState.Failed:
+        <span class="badge text-bg-danger fw-normal"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> @T["Not finished"]</span>
+        break;
+    default:
+        if (audit.Different == 0)
+        {
+            <span class="badge text-bg-success fw-normal"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> @T["Nothing different"]</span>
+        }
+        else
+        {
+            <span class="badge text-bg-warning fw-normal"><i class="fa-solid fa-not-equal" aria-hidden="true"></i> @T.Plural(audit.Different, "1 different", "{0} different")</span>
+        }
+        break;
+}

@@ -1,9 +1,9 @@
 namespace CrestApps.OrchardCore.OutboundRules.Core.Models;
 
 /// <summary>
-/// How far the check of a campaign is.
+/// How far a check of many contacts is.
 /// </summary>
-public enum OutboundPreviewState
+public enum OutboundCheckState
 {
     /// <summary>
     /// It waits to start or goes on.

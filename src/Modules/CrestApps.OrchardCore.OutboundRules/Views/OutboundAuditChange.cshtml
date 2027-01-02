@@ -1,0 +1,26 @@
+@inject OutboundRuleNames Names
+@inject IOutboundDecisionDescriber Describer
+
+@* What was decided beside what would be decided. *@
+@{
+    var was = (OutboundAuditAnswer)Model.Was;
+    var now = (OutboundAuditAnswer)Model.Now;
+}
+<div class="text-break" data-audit-change="@was.Outcome-@now.Outcome">
+    @foreach (var (label, answer) in new[] { (T["Then:"], was), (T["Now:"], now) })
+    {
+        <div>
+            <span class="text-body-secondary">@label</span>
+            @await DisplayAsync(await New.OutboundOutcomeBadge(Outcome: answer.Outcome))
+            @if (answer.Outcome != OutboundOutcome.Allowed)
+            {
+                <span>@Describer.DescribeReason(answer.ReasonCode)</span>
+                <span class="small text-body-secondary">@Names.DescribeFamily(answer.Family)@(string.IsNullOrEmpty(answer.Jurisdiction) ? null : ", " + Names.DescribePlace(answer.Jurisdiction))</span>
+            }
+        </div>
+    }
+    @if (Model.WasMade is true && now.Outcome != OutboundOutcome.Allowed)
+    {
+        <div class="small fw-semibold"><i class="fa-solid fa-triangle-exclamation text-warning" aria-hidden="true"></i> @T["The contact was made."]</div>
+    }
+</div>

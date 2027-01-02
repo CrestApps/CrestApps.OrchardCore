@@ -85,12 +85,12 @@ public sealed class OutboundPreviewStep : IResumableStep
             {
                 _logger.LogError(exception, "The contacts of the campaign '{SubjectId}' ({SourceKey}) couldn't be checked against the outbound rules.", preview.SubjectId, preview.SourceKey);
 
-                preview.State = OutboundPreviewState.Failed;
+                preview.State = OutboundCheckState.Failed;
                 preview.Problem = S["Something went wrong. Try again, and look in the site's log when it happens again."];
             }
         }, cancellationToken);
 
-        return preview?.State == OutboundPreviewState.Running;
+        return preview?.State == OutboundCheckState.Running;
     }
 
     private async Task CheckPageAsync(OutboundPreview preview, CancellationToken cancellationToken)
@@ -101,7 +101,7 @@ public sealed class OutboundPreviewStep : IResumableStep
 
         if (!string.IsNullOrEmpty(page.Problem))
         {
-            preview.State = OutboundPreviewState.Failed;
+            preview.State = OutboundCheckState.Failed;
             preview.Problem = page.Problem;
 
             return;
@@ -116,7 +116,7 @@ public sealed class OutboundPreviewStep : IResumableStep
 
         if (string.IsNullOrEmpty(page.NextCursor))
         {
-            preview.State = OutboundPreviewState.Done;
+            preview.State = OutboundCheckState.Done;
         }
     }
 }

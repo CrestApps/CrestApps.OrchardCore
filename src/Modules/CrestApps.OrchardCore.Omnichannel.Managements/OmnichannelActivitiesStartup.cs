@@ -293,7 +293,9 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
 
         // What the CRM tells the outbound rules: where a contact is, and the other numbers of the same person.
         services.AddOmnichannelOutboundRules();
-        services.AddOutboundPreviewSource<ActivityLoadPreviewSource>();
+        services
+            .AddOutboundPreviewSource<ActivityLoadPreviewSource>()
+            .AddOutboundCampaignNameSource<OmnichannelCampaignNameSource>();
 
         // The load editor and the automated sends take the business-hours gate as a plain dependency, and the
         // contract is declared here, in Omnichannel, so it is registered here too. It reads the shared business hours:

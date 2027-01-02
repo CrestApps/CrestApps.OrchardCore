@@ -1,0 +1,7 @@
+@model ShapeViewModel<OutboundAudit>
+@inject OutboundRuleNames Names
+
+<div class="admin-list-secondary">
+    @(Model.Value.Rules == OutboundAuditRules.Today ? T["Today's rules"] : T["The rules of that time"]),
+    @(string.IsNullOrEmpty(Model.Value.SourceKey) ? T["all ways of contact"].Value : Names.DescribeSource(Model.Value.SourceKey))
+</div>

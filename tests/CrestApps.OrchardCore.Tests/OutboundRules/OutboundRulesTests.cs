@@ -114,6 +114,39 @@ public sealed class OutboundRulesTests
     }
 
     [Fact]
+    public void AStopInACall_ReachesNoTextWhereTheLawIsAboutTextsOnly()
+    {
+        // Arrange
+        var stop = OutboundFact.Known(OutboundFactKeys.OptOut, new OptOutFact { Stops = [new OptOutEntry { Channel = ConsentChannels.Phone, Source = "crm" }] });
+        var text = Selling(OutboundTechnology.BulkMessage, ConsentChannels.Sms);
+
+        // Act
+        var inCanada = Evaluate(text, Facts("CA-ON").With(stop), _nowUtc);
+        var inTheUnitedStates = Evaluate(text, Facts("US-GA").With(stop), _nowUtc);
+
+        // Assert
+        Assert.DoesNotContain(inCanada.Results, result => result.ReasonCode == OutboundReasonCodes.OptedOut);
+        Assert.Contains(inTheUnitedStates.Results, result => result.ReasonCode == OutboundReasonCodes.OptedOut);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("AutomatedDialing", false)]
+    [InlineData("AutomatedDialing,ArtificialVoice", true)]
+    public void ACallNobodySaysHowItIsMade_KeepsTheRulesForEveryTechnology(string named, bool isAllowed)
+    {
+        // Arrange
+        var consent = Written();
+        consent.Technologies = named?.Split(',') ?? [];
+
+        // Act
+        var decision = Evaluate(Selling(OutboundTechnology.None), Facts("US-GA").With(named is null ? Agreed() : Agreed(consent)), _nowUtc);
+
+        // Assert
+        Assert.Equal(isAllowed, decision.IsAllowed);
+    }
+
+    [Fact]
     public void ASiteCanMakeAStopReachEveryChannel()
     {
         // Arrange

@@ -62,10 +62,15 @@ public sealed class Startup : StartupBase
             .AddDataMigration<ReassignedNumberMigrations>()
             .AddIndexProvider<ReassignedNumberIndexProvider>()
             .AddDataMigration<OutboundPreviewMigrations>()
-            .AddIndexProvider<OutboundPreviewIndexProvider>();
+            .AddIndexProvider<OutboundPreviewIndexProvider>()
+            .AddDataMigration<OutboundRuleSetMigrations>()
+            .AddIndexProvider<OutboundRuleSetIndexProvider>()
+            .AddDataMigration<OutboundAuditMigrations>()
+            .AddIndexProvider<OutboundAuditIndexProvider>();
         services.AddRetentionPolicy<OutboundDecisionRetentionPolicy>();
         services.AddRetentionPolicy<ReassignedNumberRetentionPolicy>();
         services.AddRetentionPolicy<OutboundPreviewRetentionPolicy>();
+        services.AddRetentionPolicy<OutboundAuditRetentionPolicy>();
         services.AddPersonalDataContributor<OutboundDecisionPersonalDataContributor>();
         services.AddPermissionProvider<OutboundRulesPermissionsProvider>();
 
@@ -76,7 +81,10 @@ public sealed class Startup : StartupBase
             .AddDisplayDriver<OutboundPreviewEntry, OutboundPreviewEntryDisplayDriver>()
             .AddScoped<OutboundNumberAnswers>()
             .AddDisplayDriver<OutboundReviewViewModel, OutboundReviewDisplayDriver>()
-            .AddDisplayDriver<OutboundNumberCheckViewModel, OutboundNumberCheckDisplayDriver>();
+            .AddDisplayDriver<OutboundNumberCheckViewModel, OutboundNumberCheckDisplayDriver>()
+            .AddDisplayDriver<OutboundAudit, OutboundAuditDisplayDriver>()
+            .AddDisplayDriver<OutboundAuditEntry, OutboundAuditEntryDisplayDriver>()
+            .AddDisplayDriver<OutboundAuditFormViewModel, OutboundAuditFormDisplayDriver>();
         services.AddSiteDisplayDriver<OutboundRulesSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(OutboundRulesConstants.SettingsGroupId, OutboundRulesPermissions.ManageOutboundRules);
         services.Configure<MvcOptions>(options => options.Filters.Add<OutboundReviewNoticeFilter>());

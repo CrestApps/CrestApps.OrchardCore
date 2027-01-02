@@ -162,4 +162,19 @@ public static class OutboundRulesServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Registers what names a kind of campaign.
+    /// </summary>
+    /// <typeparam name="TSource">The type.</typeparam>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddOutboundCampaignNameSource<TSource>(this IServiceCollection services)
+        where TSource : class, IOutboundCampaignNameSource
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IOutboundCampaignNameSource, TSource>());
+
+        return services;
+    }
 }
