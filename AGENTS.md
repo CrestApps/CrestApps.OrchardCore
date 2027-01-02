@@ -403,6 +403,8 @@ tests/
 ├── CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/
 ├── CrestApps.OrchardCore.Telephony.PlaywrightTests/
 ├── CrestApps.OrchardCore.Benchmarks/
+├── CrestApps.OrchardCore.Verification/                   # Command line: what changed between two commits (docs/engineering/verification)
+├── CrestApps.OrchardCore.Verification.Tests/
 └── js/                                                   # Vitest asset and view lint tests
 
 docs/engineering/   # Engineering plans and reviews, including building-blocks.md (the building-block catalog)

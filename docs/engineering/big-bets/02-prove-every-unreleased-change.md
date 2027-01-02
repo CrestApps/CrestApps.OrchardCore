@@ -1,6 +1,6 @@
 # 02. Prove that every unreleased change works
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, and against the open pull requests #1319 (5e474404), #1558 (22254a30), #1706 (6479b172) and #1711 (13825ea7) at their heads late on that date. Progress is tracked in [#1734](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1734).
+Status: started (2027-01-02). Built: 02-P0-1, 02-P0-10 and 02-P0-11; results are in [`docs/engineering/verification`](../verification/README.md). The rest was checked against `main` at 159a3d2b, and against the open pull requests #1319 (5e474404), #1558 (22254a30), #1706 (6479b172) and #1711 (13825ea7) at their heads late on that date. Progress is tracked in [#1734](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1734).
 
 This plan gives the maintainer an answer, with evidence, to one question: does everything that changed since release v2.1.5 work, and does each large open pull request change only what it means to change? It covers `main` since v2.1.5, #1319 and #1558, on SQLite, PostgreSQL and SQL Server, with upgrades from real v2.1.5 sites. Maintainer's decision: Claude tests all of the changes to ensure everything works correctly. It also builds two pieces that the other projects use: test sites on three databases with an upgrade rehearsal (S1), and a private place for checks that builders cannot see (S4).
 
@@ -466,6 +466,7 @@ Sealed defects (P2), screenshot comparison and the changelog ledger (02-P5-12 to
 Goal: an early answer on #1319, #1558 and their combination; then a `main` that is green on any date, and a list of what must be proven. Entry: none. Exit: two published first verdicts, `main` passes on the dates of 5.7 except for listed items, and the inventory is published.
 
 - **02-P0-1 Repair the renewal test that fails on some days** (size S)
+  - Built: the repair is on `main`, a whole amount per day. The theory over 1,461 days wasn't added, because the price holds by construction. 02-P0-7 still has to prove it under a moved clock.
   - Build: in `AgreementBillingTests`, #1706's repair without its change to a job: a price that is a whole amount per day of the month the renewal starts in. It holds by construction, where #1558's price holds by search. Tell both authors, so that only one repair remains; if either pull request merges first, close this item.
   - Checks: a theory computes the first partial month for each of the 1,461 days from 2026-01-01 to 2029-12-31 and none ends in an amount the provider treats specially, while 300 does on 58 of them; the integration job reaches and passes the three suites after Agreements. 02-P0-7 later proves it under a moved clock. Do this before 31 December, the next failing day.
 - **02-P0-2 What two sides declare, side by side** (size M)
@@ -493,9 +494,11 @@ Goal: an early answer on #1319, #1558 and their combination; then a `main` that 
   - Build: `RealClockInTestsRatchetTests` with an allowlist and the two refused patterns; a paragraph in "Testing Practices" of `AGENTS.md`.
   - Checks: adding `DateTime.UtcNow.AddMonths(1)` to a listed file fails; removing a use without lowering its entry fails; the guard's own examples include the renewal test as it was.
 - **02-P0-10 Inventory of the unreleased change** (size M)
+  - Built: `tests/CrestApps.OrchardCore.Verification` and its tests. #1321 and #1781 are in the inventory too. At 159a3d2b it gives the modules and features of 2.1 (one feature more: the theme's). It finds 76 modules that no test on a site names, where section 13 has 72. Addresses, BusinessDocuments, Commerce, SignalR and Taxation are added here, because their site tests use only their Abstractions or Core library. Workforce.ContactCenter isn't one, because the activation suite turns on two of its features by ID. By kind of test it finds 58 integration, 53 activation and 32 browser where section 13 has 64, 52 and 35. Migrations are counted as classes here and as files in 2.1. CI runs the check as a warning (A12); it isn't required yet. The JSON isn't committed, because it is 3 MB.
   - Build: `Verification inventory --from v2.1.5 --to <commit>`: modules (new, changed, gone), features, migration classes with their versions, recipe steps, permissions declared, public types, and per module the tests that name it. Output `inventory.json` and one Markdown table in `docs/engineering/verification/main-since-2.1.5.md`.
   - Checks: it gives the figures of 2.1 for the same commits, or the difference is explained in this plan; a made-up module without a row makes it fail; a run on #1319 and #1558 works too.
 - **02-P0-11 Fixes of the release branch** (size S)
+  - Built: [the table](../verification/release-2.1-fixes.md). None is missing.
   - Build: a table of the 23 commits that v2.1.5 has and `main` does not: the pull request on `main` with the same change, or "replaced by", or "missing". For each missing one, a pull request to `main` with its test.
   - Checks: for each row the behaviour, not the title, is checked on `main`; the table is part of the inventory.
 - **02-P0-12 Flaky tests: count, label, quarantine** (size S)
