@@ -136,7 +136,16 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
         var rows = entitlements.Rows ?? [];
         var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(entitlements.Rows)}"), AgreementEntitlementRows.Keeps);
         type.RoundingMinutes = entitlements.RoundingMinutes;
-        type.Entitlements = AgreementEntitlementRows.Apply(type.Entitlements, rows, null, seesMoney);
+
+        if (!seesMoney && !context.IsNew && AgreementEntitlementRows.LosesPrices(type.Entitlements, rows))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, S["You can't see prices, so you can't remove an entitlement that has one, turn off its priced top-up or change the kind of one with an overage rate."]);
+            keys = AgreementEntitlementRows.StoredKeys(type.Entitlements.Count);
+        }
+        else
+        {
+            type.Entitlements = AgreementEntitlementRows.Apply(type.Entitlements, rows, null, seesMoney);
+        }
 
         return BuildEditor(type, keys, !changesCurrency);
     }

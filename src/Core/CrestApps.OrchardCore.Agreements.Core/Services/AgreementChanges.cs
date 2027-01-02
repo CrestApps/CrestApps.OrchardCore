@@ -474,18 +474,7 @@ internal sealed class AgreementChanges
 
     private static JsonObject LeaveOutMoney(JsonObject terms)
     {
-        terms.Remove(nameof(Agreement.Additions));
-
-        foreach (var milestone in (terms[nameof(Agreement.Milestones)] as JsonArray ?? []).OfType<JsonObject>())
-        {
-            milestone.Remove(nameof(AgreementMilestone.Amount));
-        }
-
-        foreach (var entitlement in (terms[nameof(Agreement.Entitlements)] as JsonArray ?? []).OfType<JsonObject>())
-        {
-            entitlement.Remove(nameof(AgreementEntitlement.OverageRate));
-            (entitlement[nameof(AgreementEntitlement.TopUp)] as JsonObject)?.Remove(nameof(EntitlementTopUp.Price));
-        }
+        AgreementMoneyFields.Remove(terms);
 
         return Filled(terms) as JsonObject ?? new JsonObject();
     }

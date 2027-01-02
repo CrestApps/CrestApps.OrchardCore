@@ -41,7 +41,7 @@ internal static class AssetsApiEndpoints
     {
         if (!await AllowedAsync(httpContext, manage: false))
         {
-            return Results.Forbid();
+            return FieldServiceApiEndpoints.Forbidden();
         }
 
         var query = httpContext.RequestServices.GetRequiredService<ISession>().Query<Asset, AssetIndex>(collection: AssetsConstants.CollectionName);
@@ -73,7 +73,7 @@ internal static class AssetsApiEndpoints
     {
         if (!await AllowedAsync(httpContext, manage: false))
         {
-            return Results.Forbid();
+            return FieldServiceApiEndpoints.Forbidden();
         }
 
         var asset = await httpContext.RequestServices.GetRequiredService<AssetManager>().FindByIdAsync(id);
@@ -85,7 +85,7 @@ internal static class AssetsApiEndpoints
     {
         if (!await AllowedAsync(httpContext, manage: false))
         {
-            return Results.Forbid();
+            return FieldServiceApiEndpoints.Forbidden();
         }
 
         var readings = await httpContext.RequestServices.GetRequiredService<AssetService>().ReadingsAsync(id, Math.Clamp(take ?? 50, 1, MaxTake), httpContext.RequestAborted);
@@ -97,7 +97,7 @@ internal static class AssetsApiEndpoints
     {
         if (!await AllowedAsync(httpContext, manage: true))
         {
-            return Results.Forbid();
+            return FieldServiceApiEndpoints.Forbidden();
         }
 
         if (input is null || string.IsNullOrWhiteSpace(input.Meter))

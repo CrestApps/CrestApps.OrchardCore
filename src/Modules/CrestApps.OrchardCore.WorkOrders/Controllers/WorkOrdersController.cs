@@ -341,7 +341,7 @@ public sealed class WorkOrdersController : Controller
             CanComplete = WorkOrderStatusRules.CanMove(workOrder.Status, WorkOrderStatus.Completed),
             CanManage = canManage,
             TracksParts = _service.TracksParts,
-            BillableAmount = type is null ? 0 : WorkOrderService.BillableAmount(workOrder, type),
+            BillableAmount = type is null ? 0 : WorkOrderBillingRules.BillableAmount(workOrder, type),
             Assets = [.. assets.Where(asset => workOrder.AssetIds.Contains(asset.Value))],
             LocationOptions = _service.TracksParts ? await _lookups.LocationsAsync(HttpContext.RequestAborted) : [],
             Parent = string.IsNullOrEmpty(workOrder.ParentWorkOrderId) ? null : await _service.FindAsync(workOrder.ParentWorkOrderId, HttpContext.RequestAborted),

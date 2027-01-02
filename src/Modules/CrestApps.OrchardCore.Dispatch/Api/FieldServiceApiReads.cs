@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text.Json;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Dispatch.Controllers;
 using CrestApps.OrchardCore.Dispatch.Core.Services;
@@ -9,6 +11,7 @@ using CrestApps.OrchardCore.WorkOrders.Core.Indexes;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.Workforce.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -34,7 +37,7 @@ internal static partial class FieldServiceApiEndpoints
         var agreements = Group(routes, WorkOrdersPrefix, "Work Orders");
 
         agreements.MapGet("agreements", (Delegate)ListAgreementsAsync).WithSummary("Lists service agreements by status and text, highest number first.");
-        agreements.MapGet("agreements/{id}", (Delegate)GetAgreementAsync).WithSummary("Gets a service agreement with its schedules.");
+        agreements.MapGet("agreements/{id}", (Delegate)GetAgreementAsync).WithSummary("Gets a service agreement with its schedules, without its prices for a caller who may not view them.");
 
         return routes;
     }
@@ -71,6 +74,11 @@ internal static partial class FieldServiceApiEndpoints
         var date = DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? parsed
             : DateOnly.FromDateTime(CalendarTime.ToLocal(now, zone));
+        if (!InCalendar(date.Year))
+        {
+            return Problem("Give a day between the years 1900 and 2999.");
+        }
+
         var fromUtc = CalendarTime.ToUtc(date.ToDateTime(TimeOnly.MinValue), zone);
         var toUtc = CalendarTime.ToUtc(date.AddDays(1).ToDateTime(TimeOnly.MinValue), zone);
         var teamIds = string.IsNullOrEmpty(teamId) ? null : await services.GetRequiredService<ITeamManager>().GetSubtreeIdsAsync(teamId, httpContext.RequestAborted);
@@ -167,6 +175,19 @@ internal static partial class FieldServiceApiEndpoints
 
         var agreement = await httpContext.RequestServices.GetRequiredService<CrestApps.OrchardCore.Agreements.Services.IAgreementManager>().FindByIdAsync(id);
 
-        return agreement is null ? Results.NotFound() : Json(agreement);
+        if (agreement is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (await httpContext.RequestServices.GetRequiredService<IAuthorizationService>().AuthorizeAsync(httpContext.User, CrestApps.OrchardCore.Agreements.AgreementsPermissions.ViewAgreementFinancials))
+        {
+            return Json(agreement);
+        }
+
+        var withoutMoney = JsonSerializer.SerializeToNode(agreement, JsonOptions).AsObject();
+        AgreementMoneyFields.Remove(withoutMoney, JsonOptions.PropertyNamingPolicy);
+
+        return Json(withoutMoney);
     }
 }

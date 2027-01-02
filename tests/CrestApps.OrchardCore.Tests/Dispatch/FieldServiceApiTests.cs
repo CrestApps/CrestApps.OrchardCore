@@ -7,7 +7,20 @@ using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.WorkOrders;
 using CrestApps.OrchardCore.WorkOrders.Models;
+using CrestApps.OrchardCore.WorkOrders.Services;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Moq;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
+using YesSql;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CrestApps.OrchardCore.Tests.Dispatch;
@@ -27,9 +40,9 @@ public sealed class FieldServiceApiTests
         var user = CalendarTestHarness.User("office", WorkOrdersPermissions.ManageWorkOrders.Name, DispatchPermissions.ViewDispatch.Name);
         var body = $$"""{ "typeId": "{{kit.Type.ItemId}}", "summary": "No heat", "priority": "High", "contact": { "name": "Pat", "phone": "+15550100" } }""";
 
-        var first = await kit.Harness.RunAsync(services => FieldServiceApiEndpoints.CreateWorkOrderAsync(Context(services, user, body, "order-1")));
-        var again = await kit.Harness.RunAsync(services => FieldServiceApiEndpoints.CreateWorkOrderAsync(Context(services, user, body, "order-1")));
-        var other = await kit.Harness.RunAsync(services => FieldServiceApiEndpoints.CreateWorkOrderAsync(Context(services, user, body, "order-2")));
+        var first = await kit.Harness.RunAsync(services => FieldServiceApiEndpoints.CreateWorkOrderAsync(Json(body), Context(services, user, idempotencyKey: "order-1")));
+        var again = await kit.Harness.RunAsync(services => FieldServiceApiEndpoints.CreateWorkOrderAsync(Json(body), Context(services, user, idempotencyKey: "order-1")));
+        var other = await kit.Harness.RunAsync(services => FieldServiceApiEndpoints.CreateWorkOrderAsync(Json(body), Context(services, user, idempotencyKey: "order-2")));
         var id = Value(first).GetProperty("itemId").GetString();
         var listed = await kit.Harness.RunAsync(services => FieldServiceApiEndpoints.ListWorkOrdersAsync(null, true, "No heat", null, null, Context(services, user)), commit: false);
         var visits = await kit.VisitsOfAsync(id);
@@ -135,6 +148,201 @@ public sealed class FieldServiceApiTests
 
         Assert.Equal("Boiler safety", checklist.GetProperty("name").GetString());
         Assert.Equal("Flue clear?", Assert.Single(checklist.GetProperty("questions").EnumerateArray()).GetProperty("text").GetString());
+    }
+
+    [Fact]
+    public async Task TheCreateRoute_RefusesAKeyUsedForAnotherBody()
+    {
+        await using var kit = await DispatchKit.CreateAsync();
+        var route = new CreateRoute(kit);
+        var user = Office("office");
+
+        var first = await route.SendAsync(user, Job(kit, "No heat"), "order-1");
+        var again = await route.SendAsync(user, Job(kit, "No heat"), "order-1");
+        var other = await route.SendAsync(user, Job(kit, "Leak"), "order-1");
+
+        Assert.Equal((201, 201, 409), (first.Status, again.Status, other.Status));
+        // A replayed answer reads like the first, enum names and all.
+        Assert.True(JsonElement.DeepEquals(first.Body, again.Body));
+        Assert.Equal(1, await CountAsync(kit, user));
+    }
+
+    [Fact]
+    public async Task TwoCallersWithOneKey_EachGetTheirOwnWorkOrder()
+    {
+        await using var kit = await DispatchKit.CreateAsync();
+        var route = new CreateRoute(kit);
+
+        var first = await route.SendAsync(Office("integration-a"), Job(kit, "No heat"), "order-1");
+        var second = await route.SendAsync(Office("integration-b"), Job(kit, "No heat"), "order-1");
+
+        Assert.Equal((201, 201), (first.Status, second.Status));
+        Assert.NotEqual(first.Body.GetProperty("itemId").GetString(), second.Body.GetProperty("itemId").GetString());
+        Assert.Equal(2, await CountAsync(kit, Office("integration-a")));
+    }
+
+    [Fact]
+    public async Task KeysThatShareTheirStart_EachMakeTheirOwnWorkOrder()
+    {
+        await using var kit = await DispatchKit.CreateAsync();
+        var route = new CreateRoute(kit);
+        var user = Office("office");
+        var start = new string('k', 60);
+
+        var first = await route.SendAsync(user, Job(kit, "No heat"), start + "-1");
+        var second = await route.SendAsync(user, Job(kit, "No heat"), start + "-2");
+
+        Assert.NotEqual(first.Body.GetProperty("itemId").GetString(), second.Body.GetProperty("itemId").GetString());
+        Assert.Equal(2, await CountAsync(kit, user));
+    }
+
+    // The distributed cache forgets after a day, or a restart; the work order still remembers its key.
+    [Fact]
+    public async Task AKeyTheCacheForgot_StillGivesBackItsWorkOrder()
+    {
+        await using var kit = await DispatchKit.CreateAsync();
+        var user = Office("office");
+
+        var first = await new CreateRoute(kit).SendAsync(user, Job(kit, "No heat"), "order-1");
+        var again = await new CreateRoute(kit).SendAsync(user, Job(kit, "No heat"), "order-1");
+
+        Assert.Equal(first.Body.GetProperty("itemId").GetString(), again.Body.GetProperty("itemId").GetString());
+        Assert.Equal(1, await CountAsync(kit, user));
+    }
+
+    [Fact]
+    public async Task ADayOutsideTheCalendar_IsABadRequest()
+    {
+        await using var kit = await DispatchKit.CreateAsync();
+        var user = CalendarTestHarness.User("dispatcher", DispatchPermissions.ViewDispatch.Name, DispatchPermissions.ManageDispatch.Name);
+
+        var board = await kit.Harness.RunAsync(services => FieldServiceApiEndpoints.BoardAsync("9999-12-31", null, Context(services, user)), commit: false);
+        var optimized = await kit.Harness.RunAsync(services => FieldServiceApiEndpoints.OptimizeAsync(Context(services, user, """{ "day": "9999-12-31" }""")), commit: false);
+
+        Assert.Equal((400, 400), (Status(board), Status(optimized)));
+    }
+
+    // Two changes to one work order at once: the one that loses is told to try again.
+    [Fact]
+    public async Task AChangeThatCollidesWithAnother_IsAConflict()
+    {
+        var observer = new Mock<IWorkOrderObserver>();
+        observer.Setup(o => o.OnEventAsync(It.IsAny<WorkOrder>(), WorkOrdersConstants.Events.StatusChanged, It.IsAny<IReadOnlyDictionary<string, object>>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyException(new Document()));
+        await using var kit = await DispatchKit.CreateAsync(configure: services => services.AddSingleton(observer.Object));
+        var user = Office("office");
+        var (workOrder, _) = await kit.AddJobAsync("No heat", DispatchKit.Depot);
+
+        var result = await kit.Harness.RunAsync(services => FieldServiceApiEndpoints.ChangeWorkOrderStatusAsync(workOrder.ItemId, Context(services, user, """{ "status": "InProgress" }""")));
+
+        Assert.Equal(409, Status(result));
+        Assert.Equal(workOrder.Status, (await kit.WorkOrderAsync(workOrder.ItemId)).Status);
+    }
+
+    [Fact]
+    public async Task AWorkOrderNamingARecordThatDoesntExist_IsNotMade()
+    {
+        var check = new Mock<IWorkOrderReferenceCheck>();
+        check.Setup(c => c.CheckAsync(It.Is<WorkOrder>(w => w.CustomerId == "nobody"), It.IsAny<CancellationToken>())).ReturnsAsync(["The customer doesn't exist."]);
+        check.Setup(c => c.CheckAsync(It.Is<WorkOrder>(w => w.CustomerId != "nobody"), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        await using var kit = await DispatchKit.CreateAsync(configure: services => services.AddSingleton(check.Object));
+        var route = new CreateRoute(kit);
+        var user = Office("office");
+
+        var refused = await route.SendAsync(user, $$"""{ "typeId": "{{kit.Type.ItemId}}", "summary": "No heat", "customerId": "nobody" }""", null);
+
+        Assert.Equal(400, refused.Status);
+        Assert.Equal(0, await CountAsync(kit, user));
+    }
+
+    // A client that doesn't name its body's type is still read, and one that may not create is told so whatever it sends.
+    [Fact]
+    public async Task TheCreateRoute_ReadsABodyThatNamesNoType_AndChecksThePermissionFirst()
+    {
+        await using var kit = await DispatchKit.CreateAsync();
+        var route = new CreateRoute(kit);
+
+        var plain = await route.SendAsync(Office("office"), Job(kit, "No heat"), null, declaresJson: false);
+        var broken = await route.SendAsync(Office("office"), "{ not json", null);
+        var refused = await route.SendAsync(CalendarTestHarness.User("viewer", WorkOrdersPermissions.ViewWorkOrders.Name), "{ not json", null);
+
+        Assert.Equal((201, 400, 403), (plain.Status, broken.Status, refused.Status));
+    }
+
+    private static JsonRequestBody Json(string body) => new() { Json = JsonElement.Parse(body) };
+
+    private static ClaimsPrincipal Office(string name)
+        => CalendarTestHarness.User(name, WorkOrdersPermissions.ManageWorkOrders.Name, WorkOrdersPermissions.ViewWorkOrders.Name, DispatchPermissions.ViewDispatch.Name);
+
+    private static string Job(DispatchKit kit, string summary)
+        => $$"""{ "typeId": "{{kit.Type.ItemId}}", "summary": "{{summary}}" }""";
+
+    private static async Task<int> CountAsync(DispatchKit kit, ClaimsPrincipal user)
+    {
+        var listed = await kit.Harness.RunAsync(services => FieldServiceApiEndpoints.ListWorkOrdersAsync(null, null, null, null, null, Context(services, user)), commit: false);
+
+        return Value(listed).GetProperty("count").GetInt32();
+    }
+
+    // POST work-orders as the site maps it, with the route's filters, and a cache of its own.
+    private sealed class CreateRoute
+    {
+        private static readonly Lazy<RouteEndpoint> _endpoint = new(Map);
+
+        private readonly DispatchKit _kit;
+        private readonly ServiceProvider _services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton<IDistributedCache>(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())))
+            .AddSingleton<IDistributedLock>(new LocalLock(NullLogger<LocalLock>.Instance))
+            .BuildServiceProvider();
+
+        public CreateRoute(DispatchKit kit)
+        {
+            _kit = kit;
+        }
+
+        public Task<(int Status, JsonElement Body)> SendAsync(ClaimsPrincipal user, string body, string key, bool declaresJson = true)
+            => _kit.Harness.RunAsync(async services =>
+            {
+                var context = Context(new Fallback(services, _services), user, body, key);
+
+                context.Request.ContentType = declaresJson ? "application/json" : null;
+                context.Request.Method = HttpMethods.Post;
+                context.Request.Path = "/api/work-orders/v1/work-orders";
+                context.Features.Set<IHttpRequestBodyDetectionFeature>(new HasBody());
+                context.Response.Body = new MemoryStream();
+                context.SetEndpoint(_endpoint.Value);
+
+                await _endpoint.Value.RequestDelegate(context);
+
+                context.Response.Body.Position = 0;
+
+                return (context.Response.StatusCode, context.Response.Body.Length == 0 ? default : await JsonSerializer.DeserializeAsync<JsonElement>(context.Response.Body));
+            });
+
+        private static RouteEndpoint Map()
+        {
+            var app = WebApplication.CreateSlimBuilder().Build();
+
+            app.MapFieldServiceApi();
+
+            return ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()
+                .Single(endpoint => endpoint.RoutePattern.RawText.TrimStart('/') == "api/work-orders/v1/work-orders"
+                    && endpoint.Metadata.GetMetadata<IHttpMethodMetadata>().HttpMethods.Contains(HttpMethods.Post));
+        }
+
+        private sealed class Fallback(IServiceProvider first, IServiceProvider second) : IServiceProvider
+        {
+            public object GetService(Type serviceType)
+                => serviceType == typeof(IDistributedCache) || serviceType == typeof(IDistributedLock)
+                    ? second.GetService(serviceType)
+                    : first.GetService(serviceType) ?? second.GetService(serviceType);
+        }
+
+        private sealed class HasBody : IHttpRequestBodyDetectionFeature
+        {
+            public bool CanHaveBody => true;
+        }
     }
 
     private static DefaultHttpContext Context(IServiceProvider services, ClaimsPrincipal user, string body = null, string idempotencyKey = null)

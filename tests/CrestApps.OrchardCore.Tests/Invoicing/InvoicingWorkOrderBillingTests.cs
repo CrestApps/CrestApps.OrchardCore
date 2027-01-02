@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
@@ -64,13 +65,85 @@ public sealed class InvoicingWorkOrderBillingTests
         Assert.Equal(190m, transaction.TotalAmount);
     }
 
+    // With nobody to bill the invoice can't be issued: its draft stays, and so does what the caller does next.
+    [Fact]
+    public async Task AnInvoiceThatCantBeIssued_IsKeptAsADraft_AndCancelsNothingOfTheCaller()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var request = new WorkOrderBillingRequest
+        {
+            WorkOrder = new WorkOrder { ItemId = "work-order-2", Number = "WO-1002", Summary = "Boiler repair" },
+            Amount = 80m,
+            Currency = "USD",
+            Lines = [new WorkOrderBillingLine { Kind = WorkOrderLineKind.Service, Description = "Labor", Quantity = 1m, UnitPrice = 80m }],
+        };
+
+        // Act
+        var (billed, callers) = await harness.InScopeAsync(async services =>
+        {
+            var result = await CreateBilling(services).InvoiceAsync(request, TestContext.Current.CancellationToken);
+            var manager = services.GetRequiredService<IInvoiceManager>();
+            var next = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            next.Currency = "USD";
+            await manager.CreateAsync(next, TestContext.Current.CancellationToken);
+
+            return (result, next.ItemId);
+        });
+
+        // Assert
+        Assert.True(string.IsNullOrEmpty(billed.TransactionId));
+        Assert.Equal(InvoiceStatus.Draft, (await harness.FindInvoiceAsync(billed.InvoiceId)).Status);
+        Assert.NotNull(await harness.FindInvoiceAsync(callers));
+    }
+
+    // The issue command saves the invoice and then tells the observers; what they write, such as a webhook to send, is
+    // kept too.
+    [Fact]
+    public async Task WhatAnObserverWritesWhenTheInvoiceIsIssued_IsKept()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddScoped<IInvoiceObserver, IssueNoteObserver>());
+        var request = new WorkOrderBillingRequest
+        {
+            WorkOrder = new WorkOrder { ItemId = "work-order-3", Number = "WO-1003", Summary = "Boiler repair" },
+            Amount = 80m,
+            Currency = "USD",
+            Payer = new PartyRef(PartyKinds.Account, "account-1"),
+            Lines = [new WorkOrderBillingLine { Kind = WorkOrderLineKind.Service, Description = "Labor", Quantity = 1m, UnitPrice = 80m }],
+        };
+
+        // Act
+        var billed = await BillAsync(harness, request);
+
+        // Assert
+        var notes = await harness.InScopeAsync(async services => (await services.GetRequiredService<ISession>().Query().For<IssueNote>().ListAsync()).ToList());
+        Assert.Equal([billed.InvoiceId], notes.Select(note => note.InvoiceId));
+    }
+
+    private sealed class IssueNote
+    {
+        public string InvoiceId { get; set; }
+    }
+
+    private sealed class IssueNoteObserver(ISession session) : IInvoiceObserver
+    {
+        public Task IssuedAsync(Invoice invoice, CancellationToken cancellationToken = default)
+            => session.SaveAsync(new IssueNote { InvoiceId = invoice.ItemId }, cancellationToken: cancellationToken);
+    }
+
     [Fact]
     public void InvoicingBilling_WinsOverThePlainDebt()
-        => Assert.True(new InvoicingWorkOrderBilling(null, null, NullLogger<InvoicingWorkOrderBilling>.Instance).Priority > 0);
+        => Assert.True(new InvoicingWorkOrderBilling(null, null, null, NullLogger<InvoicingWorkOrderBilling>.Instance).Priority > 0);
 
     private static Task<WorkOrderBillingResult> BillAsync(InvoicingTestHarness harness, WorkOrderBillingRequest request)
-        => harness.InScopeAsync(services => new InvoicingWorkOrderBilling(
+        => harness.InScopeAsync(services => CreateBilling(services).InvoiceAsync(request, TestContext.Current.CancellationToken));
+
+    private static InvoicingWorkOrderBilling CreateBilling(IServiceProvider services)
+        => new(
             services.GetRequiredService<IInvoiceManager>(),
-            services.GetRequiredService<IInvoiceCommandService>(),
-            NullLogger<InvoicingWorkOrderBilling>.Instance).InvoiceAsync(request, TestContext.Current.CancellationToken));
+            services.GetRequiredService<ISession>(),
+            services.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<InvoicingWorkOrderBilling>.Instance);
 }

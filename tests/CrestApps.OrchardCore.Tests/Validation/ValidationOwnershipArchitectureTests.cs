@@ -150,6 +150,18 @@ public class ValidationOwnershipArchitectureTests
             "src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Email/Drivers/EmailAddressSettingsDisplayDriver.cs",
             "nameof(model.ImapPassword)",
             "Only the editor has a password box left blank to keep the stored IMAP password, so only the editor can drop it when the server changes and ask for it again; a recipe carries the password itself."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Agreements/Drivers/AgreementEntitlementsDisplayDriver.cs",
+            "You can't see prices",
+            "Only the editor hides prices from the person saving, so only it can keep them from saving one away; a recipe carries the prices itself."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Agreements/Drivers/AgreementLifecycleDisplayDriver.cs",
+            "You can't see prices",
+            "Only the editor hides prices from the person saving, so only it can keep them from saving one away; a recipe carries the prices itself."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Agreements/Drivers/AgreementTypeDisplayDriver.cs",
+            "You can't see prices",
+            "Only the editor hides prices from the person saving, so only it can keep them from saving one away; a recipe carries the prices itself."),
     ];
 
     private static readonly Regex _typeNameRegex = new(

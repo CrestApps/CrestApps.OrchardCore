@@ -19,15 +19,18 @@
                 <span class="badge @(active ? "text-bg-success" : "text-bg-secondary") fw-normal">@agreement.Status</span>
                 <span class="text-muted small">@(agreement.EndDate is { } end ? T["{0} to {1}", agreement.StartDate.ToString("d", culture), end.ToString("d", culture)] : T["From {0}", agreement.StartDate.ToString("d", culture)]) · @(terms.Pricing == AgreementPricing.Included ? T["Visits included"] : string.IsNullOrEmpty(agreement.Currency) ? T["{0} a visit (no currency)", price] : T["{0} a visit", price])</span>
             </div>
-            <div class="col-auto">
-                @if (active)
-                {
-                    <form asp-action="Run" asp-route-id="@agreement.ItemId" method="post" class="d-inline">
-                        <button type="submit" class="btn btn-secondary">@T["Make due work orders now"]</button>
-                    </form>
-                }
-                <a asp-area="CrestApps.OrchardCore.Agreements" asp-controller="Agreements" asp-action="Edit" asp-route-id="@agreement.ItemId" class="btn btn-primary">@T["Edit"]</a>
-            </div>
+            @if (Model.CanManage)
+            {
+                <div class="col-auto">
+                    @if (active)
+                    {
+                        <form asp-action="Run" asp-route-id="@agreement.ItemId" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-secondary">@T["Make due work orders now"]</button>
+                        </form>
+                    }
+                    <a asp-area="CrestApps.OrchardCore.Agreements" asp-controller="Agreements" asp-action="Edit" asp-route-id="@agreement.ItemId" class="btn btn-primary">@T["Edit"]</a>
+                </div>
+            }
         </div>
     </div>
 </div>

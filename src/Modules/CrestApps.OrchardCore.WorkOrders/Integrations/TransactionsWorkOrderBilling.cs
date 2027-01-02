@@ -63,7 +63,7 @@ internal sealed class TransactionsWorkOrderBilling : IWorkOrderBilling
             transaction.OwnerKind = CustomerOwnerKind.Guest;
         }
 
-        transaction.SetPayer(WorkOrderService.CreateBillingRequest(workOrder, new WorkOrderType(), amount).Payer);
+        transaction.SetPayer(WorkOrderBillingRules.CreateBillingRequest(workOrder, new WorkOrderType(), amount).Payer);
 
         if (!string.IsNullOrWhiteSpace(workOrder.Contact?.Name) || !string.IsNullOrWhiteSpace(workOrder.Contact?.Email))
         {

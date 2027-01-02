@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.Handlers;
@@ -8,6 +9,10 @@ using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Numbering;
+using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.WorkOrders.Agreements;
+using CrestApps.OrchardCore.WorkOrders.Agreements.ViewModels;
+using CrestApps.OrchardCore.WorkOrders.Integrations;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.WorkOrders;
@@ -16,9 +21,17 @@ using CrestApps.OrchardCore.WorkOrders.Core.Legacy;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Moq;
 using NodaTime;
+using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Security;
 using YesSql;
 using YesSql.Indexes;
 using YesSql.Sql;
@@ -129,13 +142,13 @@ public sealed class ServiceAgreementTests
         var type = new WorkOrderType { BillingMode = WorkOrderBillingMode.TimeAndMaterials };
         var workOrder = new WorkOrder { Lines = [new WorkOrderLine { Kind = WorkOrderLineKind.Labor, QuantityEstimated = 2, UnitPrice = 90, Billable = true }] };
 
-        Assert.Equal(180m, WorkOrderService.BillableAmount(workOrder, type));
+        Assert.Equal(180m, WorkOrderBillingRules.BillableAmount(workOrder, type));
 
         workOrder.AgreedPrice = 0m;
-        Assert.Equal(0m, WorkOrderService.BillableAmount(workOrder, type));
+        Assert.Equal(0m, WorkOrderBillingRules.BillableAmount(workOrder, type));
 
         workOrder.AgreedPrice = 120m;
-        Assert.Equal(120m, WorkOrderService.BillableAmount(workOrder, new WorkOrderType { BillingMode = WorkOrderBillingMode.NotBillable }));
+        Assert.Equal(120m, WorkOrderBillingRules.BillableAmount(workOrder, new WorkOrderType { BillingMode = WorkOrderBillingMode.NotBillable }));
     }
 
     [Fact]
@@ -398,6 +411,52 @@ public sealed class ServiceAgreementTests
 
         // Assert
         Assert.Equal((!isKnown, expected), (converted.Value.IsNew, converted.Value.Agreement.TimeZoneId));
+    }
+
+    // 'Edit' and 'Make due work orders now' need 'Manage agreements', so a viewer isn't offered them.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheAgreementPage_SaysWhetherThePersonMayChangeIt(bool manages)
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var id = await setup.Harness.RunAsync(services => CreateAgreementAsync(services, setup.TypeId, (_, _) => { }));
+        var authorization = new Mock<IAuthorizationService>();
+        authorization.Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
+            .ReturnsAsync((ClaimsPrincipal _, object _, IEnumerable<IAuthorizationRequirement> requirements) =>
+                manages || requirements.OfType<PermissionRequirement>().All(requirement => requirement.Permission.Name == AgreementsPermissions.ViewAgreements.Name)
+                    ? AuthorizationResult.Success()
+                    : AuthorizationResult.Failed());
+
+        // Act
+        var result = await setup.Harness.RunAsync(async services =>
+        {
+            var requestServices = new ServiceCollection()
+                .AddSingleton(new WorkOrderCustomers(Mock.Of<IPartyDirectory>(), services.GetRequiredService<ISession>(), []))
+                .BuildServiceProvider();
+            var controller = new ServiceAgreementsController(
+                authorization.Object,
+                services.GetRequiredService<IAgreementManager>(),
+                services.GetRequiredService<ServiceAgreementScheduler>(),
+                services.GetRequiredService<WorkOrderSettingManager<WorkOrderType>>(),
+                new WorkOrderLookups([]),
+                services.GetRequiredService<ISession>(),
+                services.GetRequiredService<IClock>(),
+                Mock.Of<INotifier>(),
+                Mock.Of<IHtmlLocalizer<ServiceAgreementsController>>(),
+                new StringLocalizer<ServiceAgreementsController>(new SourceTextLocalizerFactory()))
+            {
+                ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(), RequestServices = requestServices } },
+                TempData = Mock.Of<ITempDataDictionary>(),
+            };
+
+            return await controller.Details(id);
+        }, commit: false);
+
+        // Assert
+        var model = Assert.IsType<ServiceAgreementDetailsViewModel>(Assert.IsType<ViewResult>(result).Model);
+        Assert.Equal(manages, model.CanManage);
     }
 
     [Fact]

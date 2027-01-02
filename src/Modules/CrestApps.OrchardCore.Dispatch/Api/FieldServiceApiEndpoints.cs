@@ -1,6 +1,10 @@
 using System.Globalization;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Dispatch.Core;
 using CrestApps.OrchardCore.Dispatch.Mobile;
 using CrestApps.OrchardCore.Dispatch.Models;
@@ -11,6 +15,7 @@ using CrestApps.OrchardCore.WorkOrders;
 using CrestApps.OrchardCore.WorkOrders.Core.Indexes;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
+using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -28,7 +33,7 @@ namespace CrestApps.OrchardCore.Dispatch.Api;
 /// The field service HTTP API: work orders at <c>api/work-orders/v1</c>, visits and optimizing at
 /// <c>api/dispatch/v1</c>, and geocoding and territories at <c>api/geo/v1</c>. Each endpoint checks the same
 /// permission as the admin. Creating a work order takes an <c>Idempotency-Key</c> header, so sending it again returns
-/// the work order made the first time.
+/// the work order made the first time, and using it for another body is refused.
 /// </summary>
 internal static partial class FieldServiceApiEndpoints
 {
@@ -56,7 +61,7 @@ internal static partial class FieldServiceApiEndpoints
         workOrders.MapGet("checklists", (Delegate)ListChecklistsAsync).WithSummary("Lists the checklist templates with their questions.");
         workOrders.MapGet("work-orders", (Delegate)ListWorkOrdersAsync).WithSummary("Lists work orders, newest first, by status, open or not, and text.");
         workOrders.MapGet("work-orders/{id}", (Delegate)GetWorkOrderAsync).WithSummary("Gets a work order with its lines, checklists, notes and signatures.");
-        workOrders.MapPost("work-orders", (Delegate)CreateWorkOrderAsync).WithSummary("Creates a work order, once per Idempotency-Key.");
+        workOrders.MapPost("work-orders", (Delegate)CreateWorkOrderAsync).WithSummary("Creates a work order, once per Idempotency-Key.").WithIdempotency();
         workOrders.MapPost("work-orders/{id}/status", (Delegate)ChangeWorkOrderStatusAsync).WithSummary("Moves a work order to another status.");
         workOrders.MapPost("work-orders/{id}/notes", (Delegate)AddNoteAsync).WithSummary("Adds a note.");
         workOrders.MapPost("work-orders/{id}/answers", (Delegate)AnswerAsync).WithSummary("Answers a checklist question.");
@@ -156,14 +161,15 @@ internal static partial class FieldServiceApiEndpoints
         return workOrder is null ? Results.NotFound() : Json(workOrder);
     }
 
-    internal static async Task<IResult> CreateWorkOrderAsync(HttpContext httpContext)
+    // The body is an argument, so the idempotency filter can tell one request from another by it.
+    internal static async Task<IResult> CreateWorkOrderAsync(JsonRequestBody body, HttpContext httpContext)
     {
         if (await DeniedAsync(httpContext, WorkOrdersPermissions.ManageWorkOrders) is { } denied)
         {
             return denied;
         }
 
-        var input = await ReadAsync<WorkOrderInput>(httpContext);
+        var input = Read<WorkOrderInput>(body.Json);
 
         if (input is null || string.IsNullOrWhiteSpace(input.TypeId))
         {
@@ -173,13 +179,13 @@ internal static partial class FieldServiceApiEndpoints
         var services = httpContext.RequestServices;
         var session = services.GetRequiredService<ISession>();
         var key = httpContext.Request.Headers["Idempotency-Key"].ToString().Trim();
-        var sourceId = string.IsNullOrEmpty(key) ? null : "api:" + (key.Length > 60 ? key[..60] : key);
+        var sourceId = string.IsNullOrEmpty(key) ? null : SourceIdOf(httpContext.User, key);
 
-        // The same key gives back the work order it made.
+        // The same key gives back the work order it made, also after the filter's cache has forgotten it.
         if (sourceId is not null
             && await session.Query<WorkOrder, WorkOrderIndex>(index => index.Source == nameof(WorkOrderSource.Api) && index.SourceId == sourceId, collection: WorkOrdersConstants.CollectionName).FirstOrDefaultAsync() is { } existing)
         {
-            return Json(existing);
+            return Created(existing, StatusCodes.Status200OK);
         }
 
         var workOrders = services.GetRequiredService<WorkOrderService>();
@@ -205,16 +211,63 @@ internal static partial class FieldServiceApiEndpoints
         workOrder.Source = WorkOrderSource.Api;
         workOrder.SourceId = sourceId;
 
-        var result = await workOrders.CreateAsync(workOrder, Actor(httpContext), httpContext.RequestAborted);
+        var unknown = new List<string>();
 
-        if (result.Errors.Count > 0)
+        foreach (var check in services.GetServices<IWorkOrderReferenceCheck>())
         {
-            return Problem(string.Join(" ", result.Errors));
+            unknown.AddRange(await check.CheckAsync(workOrder, httpContext.RequestAborted));
         }
 
-        await session.SaveChangesAsync(httpContext.RequestAborted);
+        if (unknown.Count > 0)
+        {
+            return Problem(string.Join(" ", unknown));
+        }
 
-        return Results.Json(result.WorkOrder, JsonOptions, statusCode: StatusCodes.Status201Created);
+        try
+        {
+            var result = await workOrders.CreateAsync(workOrder, Actor(httpContext), httpContext.RequestAborted);
+
+            if (result.Errors.Count > 0)
+            {
+                return Problem(string.Join(" ", result.Errors));
+            }
+
+            await session.SaveChangesAsync(httpContext.RequestAborted);
+
+            return Created(result.WorkOrder, StatusCodes.Status201Created);
+        }
+        catch (ConcurrencyException)
+        {
+            return await ConflictAsync(httpContext);
+        }
+    }
+
+    // The idempotency filter keeps the answer's value and writes it again without these options, so the value is written
+    // with them first: a replayed answer reads like the first one.
+    private static IResult Created(WorkOrder workOrder, int statusCode)
+        => Results.Json(JsonSerializer.SerializeToElement(workOrder, JsonOptions), JsonOptions, statusCode: statusCode);
+
+    // A key is a caller's own: two callers can use the same one. Hashed, so a long key is told apart too, into the 64
+    // characters the source id holds.
+    private static string SourceIdOf(ClaimsPrincipal user, string key)
+    {
+        var caller = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("sub") ?? user.Identity?.Name;
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{caller?.Length}|{caller}|{key}"));
+
+        return "api:" + Convert.ToHexString(hash, 0, 30);
+    }
+
+    private static T Read<T>(JsonElement? body)
+        where T : class
+    {
+        try
+        {
+            return body is { ValueKind: JsonValueKind.Object } element ? element.Deserialize<T>(JsonOptions) : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     internal static Task<IResult> ChangeWorkOrderStatusAsync(string id, HttpContext httpContext)
@@ -318,7 +371,7 @@ internal static partial class FieldServiceApiEndpoints
         var input = await ReadAsync<OptimizeInput>(httpContext);
 
         // No technicians given means every one.
-        if (input is null || !DateOnly.TryParseExact(input.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+        if (input is null || !DateOnly.TryParseExact(input.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) || !InCalendar(day.Year))
         {
             return Problem("Give the day as yyyy-MM-dd.");
         }
@@ -343,11 +396,18 @@ internal static partial class FieldServiceApiEndpoints
         }
 
         var services = httpContext.RequestServices;
-        var result = await services.GetRequiredService<IDispatchOptimizationService>().ApplyAsync(input.Moves, Actor(httpContext), httpContext.RequestAborted);
+        try
+        {
+            var result = await services.GetRequiredService<IDispatchOptimizationService>().ApplyAsync(input.Moves, Actor(httpContext), httpContext.RequestAborted);
 
-        await services.GetRequiredService<ISession>().SaveChangesAsync(httpContext.RequestAborted);
+            await services.GetRequiredService<ISession>().SaveChangesAsync(httpContext.RequestAborted);
 
-        return Json(result);
+            return Json(result);
+        }
+        catch (ConcurrencyException)
+        {
+            return await ConflictAsync(httpContext);
+        }
     }
 
     internal static async Task<IResult> PositionsAsync(HttpContext httpContext)
@@ -425,16 +485,23 @@ internal static partial class FieldServiceApiEndpoints
         }
 
         var services = httpContext.RequestServices;
-        var result = await change(services.GetRequiredService<WorkOrderService>(), input, Actor(httpContext), httpContext.RequestAborted);
-
-        if (result.Errors.Count > 0)
+        try
         {
-            return Problem(string.Join(" ", result.Errors));
+            var result = await change(services.GetRequiredService<WorkOrderService>(), input, Actor(httpContext), httpContext.RequestAborted);
+
+            if (result.Errors.Count > 0)
+            {
+                return Problem(string.Join(" ", result.Errors));
+            }
+
+            await services.GetRequiredService<ISession>().SaveChangesAsync(httpContext.RequestAborted);
+
+            return Json(result.WorkOrder);
         }
-
-        await services.GetRequiredService<ISession>().SaveChangesAsync(httpContext.RequestAborted);
-
-        return Json(result.WorkOrder);
+        catch (ConcurrencyException)
+        {
+            return await ConflictAsync(httpContext);
+        }
     }
 
     private static async Task<IResult> VisitChangeAsync<TInput>(HttpContext httpContext, Func<IDispatchService, TInput, string, CancellationToken, Task<DispatchResult>> change, bool readBody = true)
@@ -453,20 +520,32 @@ internal static partial class FieldServiceApiEndpoints
         }
 
         var services = httpContext.RequestServices;
-        var result = await change(services.GetRequiredService<IDispatchService>(), input, Actor(httpContext), httpContext.RequestAborted);
-
-        if (result.Errors.Count > 0)
+        try
         {
-            return Problem(string.Join(" ", result.Errors));
+            var result = await change(services.GetRequiredService<IDispatchService>(), input, Actor(httpContext), httpContext.RequestAborted);
+
+            if (result.Errors.Count > 0)
+            {
+                return Problem(string.Join(" ", result.Errors));
+            }
+
+            await services.GetRequiredService<ISession>().SaveChangesAsync(httpContext.RequestAborted);
+
+            return Json(result.Visit);
         }
-
-        await services.GetRequiredService<ISession>().SaveChangesAsync(httpContext.RequestAborted);
-
-        return Json(result.Visit);
+        catch (ConcurrencyException)
+        {
+            return await ConflictAsync(httpContext);
+        }
     }
 
     private static async Task<IResult> DeniedAsync(HttpContext httpContext, Permission permission)
-        => await httpContext.RequestServices.GetRequiredService<IAuthorizationService>().AuthorizeAsync(httpContext.User, permission) ? null : Results.Forbid();
+        => await httpContext.RequestServices.GetRequiredService<IAuthorizationService>().AuthorizeAsync(httpContext.User, permission) ? null : Forbidden();
+
+    // Results.Forbid() hands the refusal to the site's cookie authentication, which redirects to the access-denied
+    // page; a client that follows it gets the page with a 200. This writes the status and a problem body instead.
+    internal static IResult Forbidden()
+        => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden);
 
     private static object Summary(WorkOrder workOrder) => new
     {
@@ -500,6 +579,17 @@ internal static partial class FieldServiceApiEndpoints
         atRiskReason = visit.AtRiskReason,
     };
 
+    // Someone else changed it first: nothing of this change is kept, and the caller is told to send it again.
+    private static async Task<IResult> ConflictAsync(HttpContext httpContext)
+    {
+        await httpContext.RequestServices.GetRequiredService<ISession>().CancelAsync();
+
+        return ApiProblems.Conflict(ApiProblems.Codes.Concurrency, "It was changed by someone else at the same time. Send the request again.");
+    }
+
+    // A day far outside these years can't be moved between time zones, or shown.
+    private static bool InCalendar(int year) => year is >= 1900 and <= 2999;
+
     private static IResult Json(object value) => Results.Json(value, JsonOptions);
 
     private static IResult Problem(string detail)
@@ -513,7 +603,7 @@ internal static partial class FieldServiceApiEndpoints
 
         utc = DateTime.SpecifyKind(utc, DateTimeKind.Utc);
 
-        return parsed;
+        return parsed && InCalendar(utc.Year);
     }
 
     private static async Task<T> ReadAsync<T>(HttpContext httpContext)
@@ -526,6 +616,27 @@ internal static partial class FieldServiceApiEndpoints
         catch (JsonException)
         {
             return null;
+        }
+    }
+}
+
+/// <summary>
+/// A request's body, read like the other endpoints read theirs: whatever content type it names, and empty when it isn't
+/// JSON, so the handler checks the permission before it answers.
+/// </summary>
+internal sealed class JsonRequestBody
+{
+    public JsonElement? Json { get; init; }
+
+    public static async ValueTask<JsonRequestBody> BindAsync(HttpContext httpContext)
+    {
+        try
+        {
+            return new JsonRequestBody { Json = await JsonSerializer.DeserializeAsync<JsonElement>(httpContext.Request.Body, FieldServiceApiEndpoints.JsonOptions, httpContext.RequestAborted) };
+        }
+        catch (JsonException)
+        {
+            return new JsonRequestBody();
         }
     }
 }

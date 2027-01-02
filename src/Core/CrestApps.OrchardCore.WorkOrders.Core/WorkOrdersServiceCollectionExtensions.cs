@@ -38,6 +38,7 @@ public static class WorkOrdersServiceCollectionExtensions
         services.AddServiceLevelScope<WorkOrderServiceLevelScope>();
         services.AddServiceLevelObserver<WorkOrderServiceLevelObserver>();
         services.AddNumberSequence();
+        services.TryAddScoped<WorkOrderBiller>();
         services.TryAddScoped<WorkOrderService>();
 
         return services;

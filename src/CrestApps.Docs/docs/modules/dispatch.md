@@ -178,7 +178,7 @@ With Scheduling on, `DispatchCapacitySlotFilter` (an `IAppointmentSlotFilter`) n
 | Answered in time, resolved in time | Work orders answered by their response time, and completed by their resolution time, of those that have one. |
 | Time to repair | The mean hours from making a work order to completing it. |
 
-| Revenue per work order | What the completed work orders billed on average (`WorkOrderService.BillableAmount`), in the currency most of them bill in. |
+| Revenue per work order | What the completed work orders billed on average (`WorkOrderBillingRules.BillableAmount`), in the currency most of them bill in. |
 | Repeat work | Completed work orders with assets that had another work order on one of the assets within the days chosen (30 by default), made after they were completed. |
 
 Below the tiles, **Parts used by stock location** lists the parts the completed work orders used from each location, such as a van, with how many work orders used them.
@@ -222,7 +222,7 @@ The **Dispatch agent** carries these tools together with the eight visit and boa
 <YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of the Dispatch Agent planning a day" start={213} end={282} />
 ## Field Service API
 
-The **Field Service API** feature maps HTTP endpoints for other systems and apps, with the API authentication scheme (`OrchardCoreConstants.AuthenticationSchemes.Api`, such as an OpenID token). Each endpoint checks the same permission as the admin page, and answers JSON with enum names as strings. Errors come back as RFC 9457 problem details with the reason. When OpenAPI is on, the endpoints are listed under the **Work Orders**, **Dispatch**, **Geo** and **Assets** tags.
+The **Field Service API** feature maps HTTP endpoints for other systems and apps, with the API authentication scheme (`OrchardCoreConstants.AuthenticationSchemes.Api`, such as an OpenID token). Each endpoint checks the same permission as the admin page, and answers JSON with enum names as strings. Errors come back as RFC 9457 problem details with the reason, and a call the caller's permissions don't allow answers 403. Bodies are JSON (`Content-Type: application/json`). A change that collides with another one to the same record answers 409 with the code `concurrency`; send it again. When OpenAPI is on, the endpoints are listed under the **Work Orders**, **Dispatch**, **Geo** and **Assets** tags.
 
 ### Work orders: `api/work-orders/v1`
 
@@ -232,7 +232,7 @@ The **Field Service API** feature maps HTTP endpoints for other systems and apps
 | `GET checklists` | View work orders | The checklist templates with their questions. |
 | `GET work-orders?status=&open=&q=&skip=&take=` | View work orders | Work orders, newest first, with the count; `q` matches the number or summary. |
 | `GET work-orders/{id}` | View work orders | A work order with its lines, checklists, notes and signatures. |
-| `POST work-orders` | Manage work orders | Creates a work order from `typeId`, `summary`, `description`, `priority`, `customerId`, `accountId` (an account), `contactId`, `contact`, `serviceAddress`, `accessNotes`, `assetIds`, `earliestUtc` and `latestUtc`. With an `Idempotency-Key` header, sending it again returns the work order made the first time. |
+| `POST work-orders` | Manage work orders | Creates a work order from `typeId`, `summary`, `description`, `priority`, `customerId`, `accountId` (an account), `contactId`, `contact`, `serviceAddress`, `accessNotes`, `assetIds`, `earliestUtc` and `latestUtc`. The customer, account, contact and assets it names must exist. With an `Idempotency-Key` header (at most 128 characters), sending it again returns the work order made the first time; the same key with another body answers 409. Each caller has its own keys. |
 | `POST work-orders/{id}/status` | Manage work orders | `{ "status", "subStatusId", "note" }`. |
 | `POST work-orders/{id}/notes` | Manage work orders | `{ "text" }`. |
 | `POST work-orders/{id}/answers` | Manage work orders | `{ "checklistIndex", "questionId", "value", "answeredUtc" }`. |
@@ -240,8 +240,17 @@ The **Field Service API** feature maps HTTP endpoints for other systems and apps
 | `POST work-orders/{id}/signatures` | Manage work orders | `{ "name", "imagePath" }`. |
 | `POST work-orders/{id}/attachments` | Manage work orders | `{ "path" }`, a file in the media library. |
 | `POST work-orders/{id}/complete` | Manage work orders | Completes it, or answers what is missing. |
-| `GET agreements?status=&q=&skip=&take=` | Manage service agreements | Service agreements, highest number first, with the count; `q` matches the number or name. With Service Agreements on. |
-| `GET agreements/{id}` | Manage service agreements | An agreement with its schedules. |
+| `GET agreements?status=&q=&skip=&take=` | View agreements | Service agreements, highest number first, with the count; `q` matches the number or name. With Service Agreements on. |
+| `GET agreements/{id}` | View agreements | An agreement with its schedules. Its money needs a second permission, see below. |
+
+To a caller without **View agreement prices, costs and profitability** (`ViewAgreementFinancials`), `GET agreements/{id}` answers without:
+
+- `additions`: the recurring lines, with their prices and costs.
+- The `amount` of each milestone.
+- The `overageRate` of each entitlement, closed period and late adjustment.
+- The `price` of each entitlement's automatic top-up (`topUp`).
+
+The amount of a money entitlement stays, as it is what the agreement gives, and so does the price per visit of a service agreement (see [Agreements](agreements.md#permissions)).
 
 ### Visits: `api/dispatch/v1`
 

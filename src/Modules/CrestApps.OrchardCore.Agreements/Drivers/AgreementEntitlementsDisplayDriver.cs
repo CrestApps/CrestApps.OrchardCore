@@ -67,7 +67,17 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
         var rows = model.Rows ?? [];
         var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(model.Rows)}"), AgreementEntitlementRows.Keeps);
 
-        agreement.Entitlements = AgreementEntitlementRows.Apply(agreement.Entitlements, rows, _clock.UtcNow, await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor));
+        var seesMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
+
+        // A new agreement loses nothing: what it was filled with stays with its type, or the agreement it copies.
+        if (!seesMoney && !context.IsNew && AgreementEntitlementRows.LosesPrices(agreement.Entitlements, rows))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, S["You can't see prices, so you can't remove an entitlement that has one, turn off its priced top-up or change the kind of one with an overage rate."]);
+
+            return BuildEditor(agreement, context, AgreementEntitlementRows.StoredKeys(agreement.Entitlements.Count));
+        }
+
+        agreement.Entitlements = AgreementEntitlementRows.Apply(agreement.Entitlements, rows, _clock.UtcNow, seesMoney);
         agreement.Hours ??= new AgreementHours();
         agreement.Hours.RoundingMinutes = model.RoundingMinutes;
 

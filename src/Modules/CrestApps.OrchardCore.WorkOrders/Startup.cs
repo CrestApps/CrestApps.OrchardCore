@@ -74,6 +74,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<WorkOrderSettingRow, WorkOrderSettingRowDisplayDriver>();
         services.AddScoped<WorkOrderLookups>();
         services.AddScoped<WorkOrderSettingDeletion>();
+        services.AddScoped<IWorkOrderReferenceCheck, WorkOrderCustomerReferenceCheck>();
         services.AddNavigationProvider<WorkOrdersAdminMenu>();
     }
 
@@ -121,6 +122,7 @@ public sealed class AssetsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IWorkOrderLookup, AssetsWorkOrderLookup>();
+        services.AddScoped<IWorkOrderReferenceCheck, WorkOrderAssetReferenceCheck>();
     }
 }
 

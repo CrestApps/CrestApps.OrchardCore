@@ -64,6 +64,21 @@ internal sealed class BoundFormUpdateModel : IUpdateModel
             layout: null,
             new BoundFormUpdateModel(fields));
 
+    /// <summary>
+    /// Builds the context a driver updates a new record in, posting <paramref name="fields"/>.
+    /// </summary>
+    /// <param name="fields">The posted fields, in the order the page renders them.</param>
+    /// <returns>The update context.</returns>
+    public static UpdateEditorContext CreateNewContext(params (string Name, string Value)[] fields)
+        => new(
+            Mock.Of<IShape>(),
+            groupId: string.Empty,
+            isNew: true,
+            htmlFieldPrefix: string.Empty,
+            Mock.Of<IShapeFactory>(),
+            layout: null,
+            new BoundFormUpdateModel(fields));
+
     public Task<bool> TryUpdateModelAsync<TModel>(TModel model)
         where TModel : class
         => TryUpdateModelAsync(model, string.Empty);

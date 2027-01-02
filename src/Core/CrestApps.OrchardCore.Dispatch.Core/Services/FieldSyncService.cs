@@ -472,6 +472,12 @@ public sealed partial class FieldSyncService : IFieldSyncService
             return [S["The work order doesn't exist."]];
         }
 
+        // Refused before the picture is saved, so none is left that no work order names.
+        if (!WorkOrderStatusRules.IsOpen(workOrder.Status))
+        {
+            return [S["Photos and signatures can't be added to a {0} work order.", workOrder.Status.Text().ToLowerInvariant()]];
+        }
+
         // The command's key names the file, so sending it again writes the same file.
         var kind = command.Kind == FieldCommandKind.Signature ? "signature" : "photo";
         var name = string.Concat(command.Key.Where(c => char.IsAsciiLetterOrDigit(c) || c == '-'));
@@ -482,8 +488,8 @@ public sealed partial class FieldSyncService : IFieldSyncService
         var path = await store.SaveAsync($"work-orders/{folder}/{kind}-{name}{extension}", content, cancellationToken);
 
         return command.Kind == FieldCommandKind.Signature
-            ? (await _workOrderService.SignAsync(workOrder.ItemId, command.Name, path, actor, cancellationToken)).Errors
-            : (await _workOrderService.AttachAsync(workOrder.ItemId, path, actor, cancellationToken)).Errors;
+            ? (await _workOrderService.SignStoredFileAsync(workOrder.ItemId, command.Name, path, actor, cancellationToken)).Errors
+            : (await _workOrderService.AttachStoredFileAsync(workOrder.ItemId, path, actor, cancellationToken)).Errors;
     }
 
     private static FieldWorkOrder ToField(WorkOrder workOrder, WorkOrderType type, IReadOnlyList<WorkOrderNote> notes)

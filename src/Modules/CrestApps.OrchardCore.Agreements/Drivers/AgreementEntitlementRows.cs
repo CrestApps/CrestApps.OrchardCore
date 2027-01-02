@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.ViewModels;
 
@@ -99,6 +100,43 @@ internal static class AgreementEntitlementRows
 
         return entitlements;
     }
+
+    /// <summary>
+    /// Tells whether the posted rows would lose a stored price or overage rate: by removing its entitlement, turning off
+    /// its priced top-up, or changing it to a kind that has none. Someone who can't see prices may not, as they couldn't
+    /// tell what is lost, or give it back.
+    /// </summary>
+    /// <param name="stored">The stored entitlements.</param>
+    /// <param name="rows">The posted rows.</param>
+    /// <returns>Whether a price would be lost.</returns>
+    public static bool LosesPrices(IEnumerable<AgreementEntitlement> stored, IEnumerable<EntitlementRowViewModel> rows)
+    {
+        var kept = (rows ?? []).Where(Keeps).ToList();
+
+        return (stored ?? []).Any(entitlement =>
+        {
+            // What its kind doesn't keep anyway, such as a rate an import left on incidents, isn't lost by a save.
+            var pricedTopUp = entitlement.Kind != EntitlementKind.Unlimited && entitlement.TopUp?.Price > 0;
+            var rated = entitlement.Kind == EntitlementKind.Hours && entitlement.OverageRate is not null;
+
+            if (!pricedTopUp && !rated)
+            {
+                return false;
+            }
+
+            var own = kept.Where(row => !string.IsNullOrEmpty(row.Id) && string.Equals(row.Id, entitlement.Id, StringComparison.Ordinal)).ToList();
+
+            return own.Count == 0 || own.Any(row => (pricedTopUp && (!row.TopUpEnabled || row.Kind == EntitlementKind.Unlimited)) || (rated && row.Kind != EntitlementKind.Hours));
+        });
+    }
+
+    /// <summary>
+    /// Gets row keys that no posted row has, so a refused change draws the stored entitlements, not what was posted.
+    /// </summary>
+    /// <param name="count">How many rows.</param>
+    /// <returns>The keys.</returns>
+    public static IReadOnlyList<string> StoredKeys(int count)
+        => [.. Enumerable.Range(0, count).Select(index => "stored-" + index.ToString(CultureInfo.InvariantCulture))];
 
     /// <summary>
     /// Tells whether a posted row is kept: one marked to remove, or without a kind, is dropped.

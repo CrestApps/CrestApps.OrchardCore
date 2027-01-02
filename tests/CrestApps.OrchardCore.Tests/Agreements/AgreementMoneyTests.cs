@@ -101,6 +101,149 @@ public sealed class AgreementMoneyTests
         Assert.Equal(seesMoney ? ["Launch 1", "Hand over 2"] : ["Launch 5000"], agreement.Milestones.Select(milestone => $"{milestone.Name} {milestone.Amount:0}"));
     }
 
+    // Someone who can't see a price couldn't enter it again, so no change of theirs may drop it.
+    [Theory]
+    [InlineData(false, "Hours", false, false)]
+    [InlineData(false, "Incidents", true, false)]
+    [InlineData(false, "Unlimited", true, false)]
+    [InlineData(false, "Hours", true, true)]
+    [InlineData(true, "Hours", false, false)]
+    [InlineData(true, "Incidents", true, false)]
+    [InlineData(true, "Hours", true, true)]
+    public async Task AChangeThatWouldDropAPrice_IsRefused_ForSomeoneWhoCantSeeIt(bool seesMoney, string kind, bool topsUp, bool removes)
+    {
+        // Arrange
+        var agreement = new Agreement { ItemId = "a1", Entitlements = [PricedHours()] };
+        await using var kit = await CreateKitAsync(seesMoney);
+        var context = BoundFormUpdateModel.CreateContext(removes
+            ? []
+            :
+            [
+                ("AgreementEntitlements.Rows.Index", "0"),
+                ("AgreementEntitlements.Rows[0].Id", "h"),
+                ("AgreementEntitlements.Rows[0].Kind", kind),
+                ("AgreementEntitlements.Rows[0].Amount", "10"),
+                ("AgreementEntitlements.Rows[0].Period", "Month"),
+                ("AgreementEntitlements.Rows[0].TopUpEnabled", topsUp ? "true" : "false"),
+                ("AgreementEntitlements.Rows[0].TopUpThresholdPercent", "90"),
+                ("AgreementEntitlements.Rows[0].TopUpAmount", "2"),
+                ("AgreementEntitlements.Rows[0].TopUpValidMonths", "1"),
+            ]);
+
+        // Act
+        await kit.Harness.RunAsync(
+            services => ((IDisplayDriver<Agreement>)ActivatorUtilities.CreateInstance<AgreementEntitlementsDisplayDriver>(services)).UpdateEditorAsync(agreement, context),
+            commit: false);
+
+        // Assert
+        Assert.Equal(seesMoney, context.Updater.ModelState.IsValid);
+
+        if (!seesMoney)
+        {
+            var entitlement = Assert.Single(agreement.Entitlements);
+            Assert.Equal((EntitlementKind.Hours, 150m, 300m), (entitlement.Kind, entitlement.OverageRate, entitlement.TopUp.Price));
+        }
+    }
+
+    // An entitlement without a price is theirs to change.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnEntitlementWithoutAPrice_CanBeChangedAndRemoved_BySomeoneWhoCantSeePrices(bool removes)
+    {
+        // Arrange
+        var agreement = new Agreement { ItemId = "a1", Entitlements = [new AgreementEntitlement { Id = "h", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, TopUp = new EntitlementTopUp { ThresholdPercent = 90, Amount = 120, ValidMonths = 1 } }] };
+        await using var kit = await CreateKitAsync(seesMoney: false);
+        var context = BoundFormUpdateModel.CreateContext(removes
+            ? []
+            :
+            [
+                ("AgreementEntitlements.Rows.Index", "0"),
+                ("AgreementEntitlements.Rows[0].Id", "h"),
+                ("AgreementEntitlements.Rows[0].Kind", "Incidents"),
+                ("AgreementEntitlements.Rows[0].Amount", "3"),
+                ("AgreementEntitlements.Rows[0].Period", "Month"),
+            ]);
+
+        // Act
+        await kit.Harness.RunAsync(
+            services => ((IDisplayDriver<Agreement>)ActivatorUtilities.CreateInstance<AgreementEntitlementsDisplayDriver>(services)).UpdateEditorAsync(agreement, context),
+            commit: false);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.Equal(removes ? [] : [EntitlementKind.Incidents], agreement.Entitlements.Select(entitlement => entitlement.Kind));
+    }
+
+    // A new agreement, from a type or a copy, loses nothing stored: its prices stay where they came from.
+    [Fact]
+    public async Task ANewAgreement_CanDropWhatItWasFilledWith_BySomeoneWhoCantSeePrices()
+    {
+        // Arrange
+        var agreement = new Agreement { ItemId = "a1", Entitlements = [PricedHours()], Milestones = [new AgreementMilestone { Id = "m", Name = "Go live", Amount = 5000m }] };
+        await using var kit = await CreateKitAsync(seesMoney: false);
+        var context = BoundFormUpdateModel.CreateNewContext();
+
+        // Act
+        await kit.Harness.RunAsync(
+            async services =>
+            {
+                await ((IDisplayDriver<Agreement>)ActivatorUtilities.CreateInstance<AgreementEntitlementsDisplayDriver>(services)).UpdateEditorAsync(agreement, context);
+
+                return await ((IDisplayDriver<Agreement>)ActivatorUtilities.CreateInstance<AgreementLifecycleDisplayDriver>(services)).UpdateEditorAsync(agreement, context);
+            },
+            commit: false);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.Empty(agreement.Entitlements);
+        Assert.Empty(agreement.Milestones);
+    }
+
+    // An import can leave a rate on a kind that has none, which nobody is billed by and no save keeps.
+    [Fact]
+    public async Task ARateLeftOnAKindThatHasNone_DoesntBlockASave()
+    {
+        // Arrange
+        var agreement = new Agreement { ItemId = "a1", Entitlements = [new AgreementEntitlement { Id = "h", Kind = EntitlementKind.Incidents, Amount = 3, Period = EntitlementPeriod.Month, OverageRate = 150m }] };
+        await using var kit = await CreateKitAsync(seesMoney: false);
+        var context = BoundFormUpdateModel.CreateContext(
+            ("AgreementEntitlements.Rows.Index", "0"),
+            ("AgreementEntitlements.Rows[0].Id", "h"),
+            ("AgreementEntitlements.Rows[0].Kind", "Incidents"),
+            ("AgreementEntitlements.Rows[0].Amount", "4"),
+            ("AgreementEntitlements.Rows[0].Period", "Month"));
+
+        // Act
+        await kit.Harness.RunAsync(
+            services => ((IDisplayDriver<Agreement>)ActivatorUtilities.CreateInstance<AgreementEntitlementsDisplayDriver>(services)).UpdateEditorAsync(agreement, context),
+            commit: false);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.Equal(4m, Assert.Single(agreement.Entitlements).Amount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RemovingAMilestoneWithAnAmount_IsRefused_ForSomeoneWhoCantSeeIt(bool seesMoney)
+    {
+        // Arrange
+        var agreement = new Agreement { ItemId = "a1", Milestones = [new AgreementMilestone { Id = "m", Name = "Go live", Amount = 5000m }] };
+        await using var kit = await CreateKitAsync(seesMoney);
+        var context = BoundFormUpdateModel.CreateContext();
+
+        // Act
+        await kit.Harness.RunAsync(
+            services => ((IDisplayDriver<Agreement>)ActivatorUtilities.CreateInstance<AgreementLifecycleDisplayDriver>(services)).UpdateEditorAsync(agreement, context),
+            commit: false);
+
+        // Assert
+        Assert.Equal(seesMoney, context.Updater.ModelState.IsValid);
+        Assert.Equal(seesMoney ? 0 : 1, agreement.Milestones.Count);
+    }
+
     [Theory]
     [InlineData("0", 0)]
     [InlineData("", null)]
@@ -307,6 +450,17 @@ public sealed class AgreementMoneyTests
         Assert.Null(register);
         Assert.Null(amendments);
     }
+
+    private static AgreementEntitlement PricedHours()
+        => new()
+        {
+            Id = "h",
+            Kind = EntitlementKind.Hours,
+            Amount = 600,
+            Period = EntitlementPeriod.Month,
+            OverageRate = 150m,
+            TopUp = new EntitlementTopUp { ThresholdPercent = 90, Amount = 120, ValidMonths = 1, Price = 300m },
+        };
 
     private static Task<AgreementsTests.Kit> CreateKitAsync(bool seesMoney)
     {
