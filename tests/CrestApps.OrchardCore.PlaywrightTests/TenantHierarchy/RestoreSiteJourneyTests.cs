@@ -62,9 +62,10 @@ public sealed class RestoreSiteJourneyTests : IClassFixture<ParentSiteFixture>
         await page.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Button, new() { Name = "Restore" }).ClickAsync();
 
         // Assert 2: the page follows the restore, and the site is what it was.
-        await Assertions.Expect(page.Page.GetByText("The site is being restored")).ToBeVisibleAsync();
-        await page.ScreenshotAsync("site-restore-running");
+        // A site this small can be restored before the page is back.
         var held = page.Page.GetByRole(AriaRole.Region, new() { Name = "Look at the restored site, then let it work" });
+        await Assertions.Expect(page.Page.GetByText("The site is being restored").Or(held)).ToBeVisibleAsync();
+        await page.ScreenshotAsync("site-restore-running");
         await Assertions.Expect(held).ToBeVisibleAsync(_patience);
         Assert.Equal("Before the mistake", await GetNameAsync(site));
         await CheckAsync(page, "site-restore-held");
