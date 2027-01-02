@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.ContentTransfer.Ledger;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Services;
@@ -89,6 +90,35 @@ public sealed class MoodleRunsController : Controller
     }
 
     /// <summary>
+    /// Starts a comparison of the site with Moodle.
+    /// </summary>
+    /// <param name="id">The source.</param>
+    /// <returns>The page of the comparison, or the page of the source when it was refused.</returns>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Admin("learning/moodle/{id}/compare", "LearningMoodleRunsCompare")]
+    public async Task<IActionResult> Compare(string id)
+    {
+        if (!await AuthorizeAsync())
+        {
+            return Forbid();
+        }
+
+        var result = await _service.StartComparisonAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
+
+        if (result.Succeeded)
+        {
+            GoOn();
+
+            return RedirectToAction(nameof(Details), new { runId = result.Run.ItemId });
+        }
+
+        await _notifier.ErrorAsync(H["{0}", _text.DescribeRunError(result).Value]);
+
+        return RedirectToAction("Details", "MoodleMoves", new { id });
+    }
+
+    /// <summary>
     /// Shows a run.
     /// </summary>
     /// <param name="runId">The run.</param>
@@ -102,7 +132,15 @@ public sealed class MoodleRunsController : Controller
             return Forbid();
         }
 
-        return await _pages.BuildRunAsync(runId, HttpContext.RequestAborted) is { } model ? View(model) : NotFound();
+        if (await _pages.BuildRunAsync(runId, HttpContext.RequestAborted) is not { } model)
+        {
+            return NotFound();
+        }
+
+        // What a comparison found has a page of its own.
+        return model.Work.IsComparison && model.Run.Status == ImportRunStatus.Completed
+            ? RedirectToAction("Details", "MoodleComparisons", new { runId })
+            : View(model);
     }
 
     /// <summary>

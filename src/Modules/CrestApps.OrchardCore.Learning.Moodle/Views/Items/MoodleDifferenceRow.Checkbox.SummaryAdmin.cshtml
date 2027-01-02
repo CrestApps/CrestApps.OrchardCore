@@ -1,0 +1,9 @@
+@model ShapeViewModel<MoodleDifferenceRow>
+
+@if (Model.Value.CanSelect)
+{
+    <div class="form-check">
+        <input type="checkbox" class="form-check-input" value="@Model.Value.Key" name="itemIds" id="itemIds-@Model.Value.Entry.ItemId">
+        <label class="form-check-label" for="itemIds-@Model.Value.Entry.ItemId">&nbsp;<span class="visually-hidden">@Model.Value.KindTitle: @Model.Value.Entry.Label</span></label>
+    </div>
+}

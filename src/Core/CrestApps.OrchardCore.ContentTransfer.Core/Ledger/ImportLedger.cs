@@ -268,6 +268,11 @@ public sealed class ImportLedger : IImportLedger
             rows = rows.Where(index => index.ReasonCode == query.ReasonCode);
         }
 
+        if (query.ReasonCodes is { Count: > 0 } codes)
+        {
+            rows = rows.Where(index => index.ReasonCode.IsIn(codes));
+        }
+
         if (!string.IsNullOrEmpty(query.GroupId))
         {
             rows = rows.Where(index => index.GroupId == query.GroupId);

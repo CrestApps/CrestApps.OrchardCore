@@ -1,0 +1,19 @@
+@model MoodleSignatureViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Full name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" maxlength="200" autocomplete="name" required />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["The name of the person who checked the move. The account you are signed in with is kept next to it."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Note">
+    <label asp-for="Note" class="ocat-label">@T["Note"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Note" class="form-control" rows="3" maxlength="2000"></textarea>
+        <span asp-validation-for="Note" class="text-danger"></span>
+        <span class="hint">@T["What was looked at by hand, or what was agreed. It is printed in the document."]</span>
+    </div>
+</div>

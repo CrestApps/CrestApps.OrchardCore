@@ -6,6 +6,11 @@ namespace CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Comparisons;
 public static class MoodleComparisonReasons
 {
     /// <summary>
+    /// Gets the codes somebody has to look at.
+    /// </summary>
+    public static readonly IReadOnlyList<string> Open = [Different, Missing, NotMoved];
+
+    /// <summary>
     /// The record here has the values of Moodle. They follow as field, value in Moodle and value here.
     /// </summary>
     public const string Same = nameof(Same);

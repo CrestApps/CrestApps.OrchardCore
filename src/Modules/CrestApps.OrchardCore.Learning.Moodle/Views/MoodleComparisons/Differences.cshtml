@@ -1,0 +1,58 @@
+@model MoodleDifferencesViewModel
+
+@{
+    var run = Model.Run;
+    var canAccept = Model.CanChange && Model.State == MoodleDifferenceState.Open && Model.Count > 0;
+    var canWithdraw = Model.CanChange && Model.State == MoodleDifferenceState.Accepted && Model.Count > 0;
+}
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleDifferences" title="@T["Differences"]">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+        <breadcrumb-item id="LearningMoodleComparison" action="Details" controller="MoodleComparisons" area="CrestApps.OrchardCore.Learning.Moodle" route-runId="@run.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Comparison"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<form asp-action="Differences" asp-route-runId="@run.ItemId" method="get" id="moodle-differences-filter"></form>
+
+@* The filters in the toolbar belong to the form above, so this one carries their values along. *@
+<form asp-action="Accept" asp-route-runId="@run.ItemId" method="post" class="no-multisubmit" data-list-management data-minimum-selection="1" data-client-side-search="false" data-filter-submit="false" data-selected-label="@T["selected"]">
+    <input type="hidden" name="state" value="@Model.State" />
+    <input type="hidden" name="kind" value="@Model.Kind" />
+    <input type="hidden" name="course" value="@Model.Course" />
+
+    <admin-list name="LearningMoodleDifferences" context="Model.List"
+                show-select-all="@(canAccept || canWithdraw)"
+                empty-message="@(Model.State == MoodleDifferenceState.Open ? T["<strong>Nothing is open!</strong> No difference matches that somebody has to look at."] : T["<strong>Nothing here!</strong> No record matches."])">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column type="Select" />
+            <admin-list-column name="Name" position="20" title="@T["Record"]" />
+            <admin-list-column name="Kind" position="30" title="@T["Kind"]" width="auto" />
+            <admin-list-column name="Course" position="40" title="@T["Course"]" width="auto" />
+            <admin-list-column name="Found" position="50" title="@T["What differs"]" />
+        </admin-list-grid>
+    </admin-list>
+
+    <div class="action-bar-bottom">
+        @if (canAccept)
+        {
+            <button class="btn btn-primary" type="submit">@T["Accept the ticked ones"]</button>
+            @if (Model.Count > 1)
+            {
+                <button class="btn btn-secondary action-bar-secondary" type="submit" name="all" value="true">@T["Accept all {0}", Model.Count.ToString("N0")]</button>
+            }
+        }
+        @if (canWithdraw)
+        {
+            <button class="btn btn-primary" type="submit" asp-action="Withdraw" asp-route-runId="@run.ItemId">@T["Open the ticked ones again"]</button>
+        }
+        <a class="btn btn-secondary cancel" role="button" asp-action="Details" asp-route-runId="@run.ItemId">@T["Back"]</a>
+    </div>
+</form>
+
+<script asp-name="list-management-ui" at="Foot"></script>
+<script asp-name="moodle-move" at="Foot"></script>

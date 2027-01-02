@@ -1,16 +1,20 @@
 @model MoodleRunViewModel
 
+@{
+    var isComparison = Model.Work.IsComparison;
+}
+
 @* The part of the page that is read again while the run is at work. *@
 <div data-moodle-run-state="@Model.Run.Status">
     <div class="d-flex flex-wrap gap-2 align-items-center mb-3" role="status">
         <partial name="_MoodleRunStatus" model="Model.Run.Status" />
         @if (Model.Run.Status == ImportRunStatus.Waiting)
         {
-            <span>@T["The run begins in a moment. If the site restarts, it goes on within five minutes."]</span>
+            <span>@(isComparison ? T["The comparison begins in a moment. If the site restarts, it goes on within five minutes."] : T["The run begins in a moment. If the site restarts, it goes on within five minutes."])</span>
         }
         else if (Model.Run.Status == ImportRunStatus.Running)
         {
-            <span>@T["You can leave this page. The run goes on."]</span>
+            <span>@(isComparison ? T["You can leave this page. The comparison goes on."] : T["You can leave this page. The run goes on."])</span>
         }
         else if (Model.Run.Status == ImportRunStatus.Completed && Model.Run.IsDryRun)
         {
@@ -29,10 +33,10 @@
                 <tr>
                     <th scope="col">@T["Records"]</th>
                     <th scope="col" class="w-25">@T["Progress"]</th>
-                    <th scope="col" class="text-end">@(Model.Run.IsDryRun ? T["Would be carried"] : T["Carried"])</th>
-                    <th scope="col" class="text-end">@T["Left out"]</th>
-                    <th scope="col" class="text-end">@T["Need a decision"]</th>
-                    <th scope="col" class="text-end">@T["Failed"]</th>
+                    <th scope="col" class="text-end">@(isComparison ? T["Same here"] : Model.Run.IsDryRun ? T["Would be carried"] : T["Carried"])</th>
+                    <th scope="col" class="text-end">@(isComparison ? T["Stays in Moodle"] : T["Left out"])</th>
+                    <th scope="col" class="text-end">@(isComparison ? T["Different"] : T["Need a decision"])</th>
+                    <th scope="col" class="text-end">@(isComparison ? T["Not compared"] : T["Failed"])</th>
                     @if (Model.CanRepeat)
                     {
                         <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>

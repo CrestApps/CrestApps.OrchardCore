@@ -1,0 +1,23 @@
+@model IReadOnlyList<MoodleComparedValue>
+
+<div class="table-responsive position-relative">
+    <table class="table table-sm align-middle mb-0">
+        <thead>
+            <tr>
+                <th scope="col" class="w-25"><span class="visually-hidden">@T["Value"]</span></th>
+                <th scope="col" class="fw-normal text-body-secondary">@T["In Moodle"]</th>
+                <th scope="col" class="fw-normal text-body-secondary">@T["Here"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var value in Model)
+            {
+                <tr>
+                    <th scope="row" class="fw-normal">@value.Field</th>
+                    <td class="text-break">@value.InMoodle</td>
+                    <td class="text-break@(value.IsSame ? string.Empty : " text-danger fw-bold")">@value.Here</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

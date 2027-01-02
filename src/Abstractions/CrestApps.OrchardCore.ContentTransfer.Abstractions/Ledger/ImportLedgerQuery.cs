@@ -26,6 +26,11 @@ public sealed class ImportLedgerQuery
     public string ReasonCode { get; set; }
 
     /// <summary>
+    /// Gets or sets the codes of which the reason has to be one, or none for every reason.
+    /// </summary>
+    public IReadOnlyCollection<string> ReasonCodes { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the group, such as the course, or <see langword="null"/> for every group.
     /// </summary>
     public string GroupId { get; set; }

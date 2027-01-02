@@ -2,10 +2,11 @@
 
 @{
     var run = Model.Run;
+    var isComparison = Model.Work.IsComparison;
 }
 
 <zone Name="Title">
-    <breadcrumb name="LearningMoodleRunsDetails" title="@(run.IsDryRun ? T["Dry run"] : T["Run"])">
+    <breadcrumb name="LearningMoodleRunsDetails" title="@(isComparison ? T["Comparison"] : run.IsDryRun ? T["Dry run"] : T["Run"])">
         <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
         @if (Model.Source is not null)
         {
@@ -42,13 +43,13 @@
         {
             <a class="btn btn-primary" role="button" asp-action="Resume" asp-route-runId="@run.ItemId" data-url-af="UnsafeUrl">@T["Go on"]</a>
         }
-        @if (run.Status is not (ImportRunStatus.Waiting or ImportRunStatus.Running))
+        @if (!isComparison && run.Status is not (ImportRunStatus.Waiting or ImportRunStatus.Running))
         {
             <a class="btn @(run.Status.IsEnded() ? "btn-primary" : "btn-secondary")" role="button" asp-controller="MoodleReports" asp-action="Index" asp-route-runId="@run.ItemId">@T["Show report"]</a>
         }
         @if (!run.Status.IsEnded())
         {
-            <a class="btn btn-outline-danger action-bar-secondary" role="button" asp-action="Cancel" asp-route-runId="@run.ItemId" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Cancel the run"]" data-message="@T["End this run now? What was carried so far stays, and another run can go on from it."]">@T["Cancel the run"]</a>
+            <a class="btn btn-outline-danger action-bar-secondary" role="button" asp-action="Cancel" asp-route-runId="@run.ItemId" data-url-af="RemoveUrl UnsafeUrl" data-title="@(isComparison ? T["Cancel the comparison"] : T["Cancel the run"])" data-message="@(isComparison ? T["End this comparison now? You can start another one at any time."] : T["End this run now? What was carried so far stays, and another run can go on from it."])">@(isComparison ? T["Cancel the comparison"] : T["Cancel the run"])</a>
         }
         @if (Model.Source is not null)
         {

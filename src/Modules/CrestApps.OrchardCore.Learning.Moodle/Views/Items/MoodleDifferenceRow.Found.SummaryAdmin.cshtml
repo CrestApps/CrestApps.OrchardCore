@@ -1,0 +1,10 @@
+@model ShapeViewModel<MoodleDifferenceRow>
+
+@if (Model.Value.Values.Count > 0)
+{
+    <partial name="_MoodleComparedValues" model="Model.Value.Values" />
+}
+else if (!string.IsNullOrEmpty(Model.Value.Reason))
+{
+    <div class="admin-list-secondary">@Model.Value.Reason</div>
+}

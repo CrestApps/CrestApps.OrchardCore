@@ -18,7 +18,7 @@
         <span class="me-auto">
             @if (Model.IsInUse)
             {
-                @T["A run is reading these backups. They can't change until it has ended."]
+                @T["A run or comparison is reading these backups. They can't change until it has ended."]
             }
             else
             {
@@ -60,7 +60,7 @@
             @T["Say what each role, profile field and category of Moodle becomes here."]
             @if (Model.Mapping is { } mapping)
             {
-                @T["Answers were saved last on"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(mapping.CreatedUtc, DateTimeKind.Utc), Format: "g"))
+                <span>@T["Answers were saved last on"] </span>@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(mapping.CreatedUtc, DateTimeKind.Utc), Format: "g"))
                 <span>@T["(version {0}).", mapping.Version]</span>
             }
             else
@@ -87,6 +87,27 @@
             </admin-list-grid>
         </admin-list>
     </section>
+
+    @if (Model.CanCompare)
+    {
+        <section class="mb-4" aria-labelledby="moodle-comparison-title">
+            <h2 class="h5" id="moodle-comparison-title">@T["4. Comparison"]</h2>
+            <p>@T["Checks record by record that this site has what the backups have. It changes nothing. When no difference is open, somebody can sign the move off."]</p>
+            @if (Model.Comparison is { Run.Status: ImportRunStatus.Completed } comparison)
+            {
+                <partial name="_MoodleComparisonState" model="comparison" />
+                @if (comparison.SignOffError == MoodleSignOffErrors.Outdated)
+                {
+                    <div class="alert alert-info">@T["There was a run after this comparison. Compare again to see where things stand now."]</div>
+                }
+                <a class="btn btn-secondary" asp-controller="MoodleComparisons" asp-action="Details" asp-route-runId="@comparison.Run.ItemId">@T["Show the comparison"]</a>
+            }
+            @if (canStart)
+            {
+                <a class="btn btn-secondary" role="button" asp-controller="MoodleRuns" asp-action="Compare" asp-route-id="@source.ItemId" data-url-af="UnsafeUrl">@(Model.Comparison is null ? T["Compare with Moodle"] : T["Compare again"])</a>
+            }
+        </section>
+    }
 }
 
 @* The buttons, and the ones of the lists, post with this form's antiforgery token. *@

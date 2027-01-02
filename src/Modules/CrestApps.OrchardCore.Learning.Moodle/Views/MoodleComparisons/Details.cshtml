@@ -1,0 +1,61 @@
+@model MoodleComparisonViewModel
+
+@{
+    var run = Model.Run;
+    var canSign = Model.SignOffError is null;
+}
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleComparison" title="@T["Comparison"]">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+        @if (Model.Source is not null)
+        {
+            <breadcrumb-item id="LearningMoodleMovesDetails" action="Details" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" route-id="@Model.Source.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@Model.Source.Title</breadcrumb-item>
+        }
+    </breadcrumb>
+</zone>
+
+<p class="text-body-secondary">
+    @T["Compared"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(run.EndedUtc ?? run.CreatedUtc, DateTimeKind.Utc), Format: "g"))
+    @if (!string.IsNullOrEmpty(Model.StartedBy))
+    {
+        <span>· @Model.StartedBy</span>
+    }
+</p>
+
+<partial name="_MoodleComparisonState" model="Model" />
+
+@if (Model.SignOff is null && !canSign && Model.OpenCount + Model.FailedCount == 0)
+{
+    <div class="alert alert-info">@Model.SignOffErrorText</div>
+}
+
+<h2 class="h5">@T["What was compared"]</h2>
+<p>@T["Every record of the course backups was looked up on this site. What a run left out on purpose stays in Moodle and is not a difference."]</p>
+<partial name="_CountTable" model="new MoodleComparisonTableViewModel { RunId = run.ItemId, Counts = Model.Counts, Titles = Model.Titles }" />
+
+<div class="action-bar-bottom">
+    @if (Model.SignOff is not null)
+    {
+        <a class="btn btn-primary" role="button" asp-action="Document" asp-route-runId="@run.ItemId">@T["Show the signed document"]</a>
+    }
+    else if (canSign)
+    {
+        <a class="btn btn-primary" role="button" asp-action="Sign" asp-route-runId="@run.ItemId">@T["Sign off"]</a>
+    }
+    @if (Model.OpenCount + Model.AcceptedCount + Model.FailedCount > 0)
+    {
+        var state = Model.OpenCount > 0 ? MoodleDifferenceState.Open : Model.FailedCount > 0 ? MoodleDifferenceState.Failed : MoodleDifferenceState.Accepted;
+
+        <a class="btn @(Model.SignOff is null && !canSign ? "btn-primary" : "btn-secondary")" role="button" asp-action="Differences" asp-route-runId="@run.ItemId" asp-route-state="@state">@T["Show the differences"]</a>
+    }
+    <a class="btn btn-secondary action-bar-secondary" role="button" asp-action="Samples" asp-route-runId="@run.ItemId">@T["Look at samples"]</a>
+    @if (Model.Source is not null)
+    {
+        <a class="btn btn-secondary cancel" role="button" asp-controller="MoodleMoves" asp-action="Details" asp-route-id="@Model.Source.ItemId">@T["Back"]</a>
+    }
+    else
+    {
+        <a class="btn btn-secondary cancel" role="button" asp-controller="MoodleMoves" asp-action="Index">@T["Back"]</a>
+    }
+</div>

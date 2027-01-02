@@ -1,0 +1,44 @@
+@model MoodleComparisonTableViewModel
+
+<div class="table-responsive position-relative">
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr>
+                <th scope="col">@T["Records"]</th>
+                <th scope="col" class="text-end">@T["In Moodle"]</th>
+                <th scope="col" class="text-end">@T["Same here"]</th>
+                <th scope="col" class="text-end">@T["Different"]</th>
+                <th scope="col" class="text-end">@T["Missing here"]</th>
+                <th scope="col" class="text-end">@T["Accepted"]</th>
+                <th scope="col" class="text-end">@T["Stays in Moodle"]</th>
+                <th scope="col" class="text-end">@T["Not compared"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var counts in Model.Counts.Where(counts => counts.InMoodle > 0))
+            {
+                var title = Model.Titles.GetValueOrDefault(counts.Kind, counts.Kind);
+
+                <tr data-moodle-compared="@counts.Kind">
+                    <th scope="row" class="fw-normal">
+                        @if (Model.RunId is not null && counts.Different + counts.Missing > 0)
+                        {
+                            <a asp-controller="MoodleComparisons" asp-action="Differences" asp-route-runId="@Model.RunId" asp-route-kind="@counts.Kind">@title</a>
+                        }
+                        else
+                        {
+                            @title
+                        }
+                    </th>
+                    <td class="text-end">@counts.InMoodle.ToString("N0")</td>
+                    <td class="text-end">@counts.Same.ToString("N0")</td>
+                    <td class="text-end@(counts.Different > 0 ? " text-danger fw-bold" : string.Empty)">@counts.Different.ToString("N0")</td>
+                    <td class="text-end@(counts.Missing > 0 ? " text-danger fw-bold" : string.Empty)">@counts.Missing.ToString("N0")</td>
+                    <td class="text-end">@counts.Accepted.ToString("N0")</td>
+                    <td class="text-end">@counts.LeftOut.ToString("N0")</td>
+                    <td class="text-end@(counts.Failed > 0 ? " text-danger fw-bold" : string.Empty)">@counts.Failed.ToString("N0")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

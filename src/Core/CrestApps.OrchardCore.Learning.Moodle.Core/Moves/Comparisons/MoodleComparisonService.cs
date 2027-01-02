@@ -201,7 +201,7 @@ public sealed class MoodleComparisonService : IMoodleComparisonService
             return MoodleSignOffErrors.Outdated;
         }
 
-        return MoodleComparisonCounts.Of(run.Totals, []).Any(counts => counts.Open > 0) ? MoodleSignOffErrors.OpenDifferences : null;
+        return MoodleComparisonCounts.Of(await _ledger.GetTotalsAsync(run.ItemId, cancellationToken), []).Any(counts => counts.Open > 0) ? MoodleSignOffErrors.OpenDifferences : null;
     }
 
     /// <inheritdoc/>
@@ -241,7 +241,7 @@ public sealed class MoodleComparisonService : IMoodleComparisonService
         => run.SourceSystem[(MoodleConstants.Importer.Length + 1)..];
 
     private static bool IsOpen(ImportReason reason)
-        => reason?.Code is MoodleComparisonReasons.Different or MoodleComparisonReasons.Missing or MoodleComparisonReasons.NotMoved;
+        => reason is not null && MoodleComparisonReasons.Open.Contains(reason.Code, StringComparer.Ordinal);
 
     private static ImportReason ToAccepted(ImportReason reason)
         => new(MoodleComparisonReasons.Accepted, [reason.Code, .. reason.Values ?? []]);
@@ -313,15 +313,12 @@ public sealed class MoodleComparisonService : IMoodleComparisonService
                 RunId = run.ItemId,
                 SourceKind = query.SourceKind,
                 GroupId = query.GroupId,
-                ReasonCode = query.ReasonCode,
+                ReasonCodes = MoodleComparisonReasons.Open,
                 Outcome = ImportOutcome.Conflict,
             },
             cancellationToken))
         {
-            if (IsOpen(entry.Reason))
-            {
-                keys.Add(entry.GetKey());
-            }
+            keys.Add(entry.GetKey());
         }
 
         return keys;

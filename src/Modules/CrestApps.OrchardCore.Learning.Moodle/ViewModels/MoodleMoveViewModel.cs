@@ -42,4 +42,14 @@ public class MoodleMoveViewModel
     /// Gets or sets the runs.
     /// </summary>
     public AdminListContext Runs { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a run brought these backups, so there is something to compare.
+    /// </summary>
+    public bool CanCompare { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last comparison, or <see langword="null"/>.
+    /// </summary>
+    public MoodleComparisonViewModel Comparison { get; set; }
 }

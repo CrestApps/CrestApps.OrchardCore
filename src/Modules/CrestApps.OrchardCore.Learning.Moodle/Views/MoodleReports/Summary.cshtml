@@ -21,25 +21,9 @@
     </breadcrumb>
 </zone>
 
-<style at="Head">
-    @@media print {
-        body * {
-            visibility: hidden;
-        }
+<partial name="_MoodlePrintStyle" />
 
-        .moodle-summary,
-        .moodle-summary * {
-            visibility: visible;
-        }
-
-        .moodle-summary {
-            position: absolute;
-            inset: 0 0 auto 0;
-        }
-    }
-</style>
-
-<article class="moodle-summary" aria-labelledby="moodle-summary-title">
+<article class="moodle-print moodle-summary" aria-labelledby="moodle-summary-title">
     <h2 class="h4" id="moodle-summary-title">@(run.IsDryRun ? T["What a move from '{0}' would bring", run.Title] : T["What came over from '{0}'", run.Title])</h2>
     <p class="text-body-secondary">
         @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(run.EndedUtc ?? run.CreatedUtc, DateTimeKind.Utc), Format: "D"))

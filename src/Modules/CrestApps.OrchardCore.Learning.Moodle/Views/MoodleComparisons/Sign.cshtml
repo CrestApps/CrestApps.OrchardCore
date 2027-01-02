@@ -1,0 +1,26 @@
+@model MoodleSignOffViewModel
+
+@{
+    var comparison = Model.Form.Comparison;
+    var run = comparison.Run;
+}
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleSignOff" title="@T["Sign off"]">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+        <breadcrumb-item id="LearningMoodleComparison" action="Details" controller="MoodleComparisons" area="CrestApps.OrchardCore.Learning.Moodle" route-runId="@run.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Comparison"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<partial name="_MoodleComparisonState" model="comparison" />
+<p>@T["Your signature ends this comparison. Its counts, the differences that were accepted with their reasons, and the backups it read are kept in a document you can print. It can't be taken back. A later comparison can be signed again."]</p>
+
+<form asp-action="Sign" asp-route-runId="@run.ItemId" method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Sign off"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Details" asp-route-runId="@run.ItemId">@T["Cancel"]</a>
+    </div>
+</form>

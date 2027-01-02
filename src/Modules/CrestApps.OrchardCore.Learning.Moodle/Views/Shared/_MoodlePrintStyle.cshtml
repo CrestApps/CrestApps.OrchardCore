@@ -1,0 +1,18 @@
+@* Prints the document of the page without the admin around it. *@
+<style at="Head">
+    @@media print {
+        body * {
+            visibility: hidden;
+        }
+
+        .moodle-print,
+        .moodle-print * {
+            visibility: visible;
+        }
+
+        .moodle-print {
+            position: absolute;
+            inset: 0 0 auto 0;
+        }
+    }
+</style>

@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Comparisons;
 using CrestApps.OrchardCore.Learning.Moodle.ViewModels;
 using OrchardCore.Admin;
 
@@ -18,6 +19,9 @@ public sealed class MoodleMovePages
     private readonly IImportLedger _ledger;
     private readonly LearnerUserLookup _users;
     private readonly MoodleLedgerText _text;
+    private readonly IMoodleRunService _service;
+    private readonly IMoodleComparisonService _comparisons;
+    private readonly MoodleComparisonPages _comparisonPages;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MoodleMovePages"/> class.
@@ -29,6 +33,9 @@ public sealed class MoodleMovePages
     /// <param name="ledger">The ledger.</param>
     /// <param name="users">The names of people.</param>
     /// <param name="text">Names the kinds of records.</param>
+    /// <param name="service">Finds the run that is open, and the last one.</param>
+    /// <param name="comparisons">Finds the last comparison.</param>
+    /// <param name="comparisonPages">Says what it found.</param>
     public MoodleMovePages(
         IMoodleSourceStore sources,
         IMoodleMappingService mappings,
@@ -36,7 +43,10 @@ public sealed class MoodleMovePages
         IMoodleRunStore work,
         IImportLedger ledger,
         LearnerUserLookup users,
-        MoodleLedgerText text)
+        MoodleLedgerText text,
+        IMoodleRunService service,
+        IMoodleComparisonService comparisons,
+        MoodleComparisonPages comparisonPages)
     {
         _sources = sources;
         _mappings = mappings;
@@ -45,6 +55,9 @@ public sealed class MoodleMovePages
         _ledger = ledger;
         _users = users;
         _text = text;
+        _service = service;
+        _comparisons = comparisons;
+        _comparisonPages = comparisonPages;
     }
 
     /// <summary>
@@ -58,7 +71,8 @@ public sealed class MoodleMovePages
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        var open = (await _runs.GetOpenAsync(MoodleConstants.Importer, cancellationToken)) is [var first, ..] ? first : null;
+        var open = await _service.FindOpenAsync(cancellationToken);
+        var compared = source.SiteKey is null ? null : await _comparisons.FindLastAsync(source.GetSourceSystem(), cancellationToken);
         var isInUse = open is not null && (await _work.FindAsync(open.ItemId, cancellationToken))?.SourceId == source.ItemId;
         var (_, all) = await _runs.PageByImporterAsync(MoodleConstants.Importer, 0, maximumRuns, cancellationToken);
         var runs = all.Where(run => run.SourceSystem == source.GetSourceSystem()).ToList();
@@ -70,6 +84,8 @@ public sealed class MoodleMovePages
             Mapping = source.SiteKey is null ? null : await _mappings.GetLatestAsync(source.SiteKey, cancellationToken),
             OpenRun = open is null ? null : ToRow(open, names),
             IsInUse = isInUse,
+            CanCompare = source.SiteKey is not null && await _service.FindLastMoveAsync(source.GetSourceSystem(), cancellationToken) is not null,
+            Comparison = compared is null ? null : await _comparisonPages.BuildAsync(compared, cancellationToken),
             Files = new AdminListContext<MoodleFileRow>
             {
                 Source = [.. source.Files.OrderBy(file => file.Course.FullName, StringComparer.CurrentCultureIgnoreCase).Select(file => new MoodleFileRow { SourceId = source.ItemId, File = file, CanRemove = !isInUse })],
@@ -87,7 +103,7 @@ public sealed class MoodleMovePages
     public async Task<MoodleRunViewModel> BuildRunAsync(string runId, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(runId)
-            || await _runs.FindByIdAsync(runId, cancellationToken) is not { Importer: MoodleConstants.Importer } run
+            || await _runs.FindByIdAsync(runId, cancellationToken) is not { Importer: MoodleConstants.Importer or MoodleConstants.ComparisonImporter } run
             || await _work.FindAsync(runId, cancellationToken) is not { } work)
         {
             return null;
@@ -104,7 +120,7 @@ public sealed class MoodleMovePages
             Source = await _sources.FindByIdAsync(work.SourceId, cancellationToken),
             StartedBy = (await _users.GetUserNamesAsync([run.UserId])).TryGetValue(run.UserId ?? string.Empty, out var name) ? name : null,
             StatusReason = run.StatusReason is null ? null : _text.DescribeReason(run.StatusReason)?.Value ?? run.StatusReason.Code,
-            CanRepeat = newest?.ItemId == runId && run.Status is ImportRunStatus.Paused or ImportRunStatus.Stopped or ImportRunStatus.Completed,
+            CanRepeat = !work.IsComparison && newest?.ItemId == runId && run.Status is ImportRunStatus.Paused or ImportRunStatus.Stopped or ImportRunStatus.Completed,
             Stages = [.. work.Stages.Select(stage => ToStage(stage, [.. totals.Where(total => total.SourceKind == stage.Kind)]))],
         };
     }

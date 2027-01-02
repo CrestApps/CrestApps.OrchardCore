@@ -51,6 +51,7 @@ public sealed class MoveStartup : StartupBase
         services.AddSingleton<IBackgroundTask, MoodleMoveBackgroundTask>();
         services.AddScoped<MoodleMovePages>();
         services.AddScoped<MoodleReportPages>();
+        services.AddScoped<MoodleComparisonPages>();
         services.AddNavigationProvider<MoodleAdminMenu>();
         services.AddResourceConfiguration<MoodleResourceConfiguration>();
         services.AddDisplayDriver<MoodleSource, MoodleSourceDisplayDriver>();
@@ -58,6 +59,9 @@ public sealed class MoveStartup : StartupBase
         services.AddDisplayDriver<MoodleRunRow, MoodleRunRowDisplayDriver>();
         services.AddDisplayDriver<MoodleRecordRow, MoodleRecordRowDisplayDriver>();
         services.AddDisplayDriver<MoodleQuestionnaire, MoodleQuestionnaireDisplayDriver>();
+        services.AddDisplayDriver<MoodleDifferenceRow, MoodleDifferenceRowDisplayDriver>();
+        services.AddDisplayDriver<MoodleAcceptanceForm, MoodleAcceptanceFormDisplayDriver>();
+        services.AddDisplayDriver<MoodleSignOffForm, MoodleSignOffFormDisplayDriver>();
 
         services.AddMoodlePeople();
         services.AddMoodleCourses();
