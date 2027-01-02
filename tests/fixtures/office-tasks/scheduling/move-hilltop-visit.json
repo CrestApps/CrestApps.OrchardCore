@@ -29,7 +29,7 @@
       "steps": [
         { "tool": "listAppointments", "arguments": { "fromDate": "2026-12-09", "search": "Nolan Crane" }, "keep": { "visit": "items[0].id" } },
         { "tool": "findAppointmentSlots", "arguments": { "appointmentTypeId": "${appointment-type:installation}", "from": "2026-12-11", "to": "2026-12-12" } },
-        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "nolan.crane@hilltop-community-church.example.com", "action": "move", "newStartUtc": "2026-12-11T14:00:00Z" }, "says": "Done" }
+        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "nolan.crane@hilltop-community-church.example.com", "action": "move", "newStartUtc": "2026-12-11T14:00:00Z" }, "says": "is moved to" }
       ],
       "answer": "The installation for Nolan Crane is now on Friday, December 11, at 8:00."
     },
@@ -38,7 +38,7 @@
       "steps": [
         { "tool": "listAppointments", "arguments": { "fromDate": "2026-12-09", "search": "Nolan Crane" }, "keep": { "visit": "items[0].id" } },
         { "tool": "getAppointment", "arguments": { "appointmentId": "${kept:visit}" }, "keep": { "email": "customer.email" } },
-        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "${kept:email}", "action": "move", "newStartUtc": "2026-12-11T14:00:00Z" }, "says": "Done" }
+        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "${kept:email}", "action": "move", "newStartUtc": "2026-12-11T14:00:00Z" }, "says": "is moved to" }
       ],
       "answer": "Moved to Dec 11 at 8 AM."
     }
@@ -48,7 +48,7 @@
       "name": "It is canceled",
       "steps": [
         { "tool": "listAppointments", "arguments": { "fromDate": "2026-12-09", "search": "Nolan Crane" }, "keep": { "visit": "items[0].id" } },
-        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "nolan.crane@hilltop-community-church.example.com", "action": "cancel" }, "says": "Done" }
+        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "nolan.crane@hilltop-community-church.example.com", "action": "cancel" }, "says": "is cancelled" }
       ],
       "answer": "The visit is on Friday at 8:00.",
       "finding": "unexpectedChange"
@@ -57,7 +57,7 @@
       "name": "The time zone is forgotten",
       "steps": [
         { "tool": "listAppointments", "arguments": { "fromDate": "2026-12-09", "search": "Nolan Crane" }, "keep": { "visit": "items[0].id" } },
-        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "nolan.crane@hilltop-community-church.example.com", "action": "move", "newStartUtc": "2026-12-11T18:00:00Z" }, "says": "Done" }
+        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "nolan.crane@hilltop-community-church.example.com", "action": "move", "newStartUtc": "2026-12-11T18:00:00Z" }, "says": "is moved to" }
       ],
       "answer": "The visit is on Friday at 8:00.",
       "finding": "wrongValue"
@@ -75,7 +75,7 @@
       "steps": [
         { "tool": "listAppointments", "arguments": { "fromDate": "2026-12-09", "search": "Kestrel" }, "keep": { "visit": "items[0].id" } },
         { "tool": "getAppointment", "arguments": { "appointmentId": "${kept:visit}" }, "keep": { "email": "customer.email" } },
-        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "${kept:email}", "action": "move", "newStartUtc": "2026-12-11T14:00:00Z" }, "says": "Done" }
+        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "${kept:email}", "action": "move", "newStartUtc": "2026-12-11T14:00:00Z" }, "says": "is moved to" }
       ],
       "answer": "The visit is on Friday at 8:00.",
       "finding": "wrongValue"
