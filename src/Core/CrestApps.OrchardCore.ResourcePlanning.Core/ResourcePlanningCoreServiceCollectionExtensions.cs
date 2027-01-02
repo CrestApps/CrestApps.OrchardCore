@@ -1,5 +1,4 @@
 using CrestApps.Core;
-using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.ResourcePlanning;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Capacity;
@@ -31,6 +30,7 @@ public static class ResourcePlanningCoreServiceCollectionExtensions
         services.AddCatalogManagers();
         services.AddOptions<ResourcePlanningOptions>();
         services.TryAddScoped<IWorkItemDirectory, DefaultWorkItemDirectory>();
+        services.AddLazy<IEnumerable<IWorkItemSource>>();
         services.TryAddScoped<CapacityProfileStore>();
         services.TryAddScoped<ICatalog<CapacityProfile>>(provider => provider.GetRequiredService<CapacityProfileStore>());
         services.TryAddScoped<ICapacityService, DefaultCapacityService>();
@@ -38,7 +38,9 @@ public static class ResourcePlanningCoreServiceCollectionExtensions
         services.TryAddScoped<ICatalog<Allocation>>(provider => provider.GetRequiredService<AllocationStore>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICapacityDemandSource, AllocationDemandSource>());
         services.TryAddScoped<IResourcePlanningAccessService, DefaultResourcePlanningAccessService>();
+        services.TryAddScoped<AllocationAssigner>();
         services.TryAddScoped<IAllocationService, DefaultAllocationService>();
+        services.AddLazy<IAllocationService>();
 
         return services;
     }

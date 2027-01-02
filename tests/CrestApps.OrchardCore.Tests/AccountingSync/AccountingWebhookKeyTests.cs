@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.AccountingSync.Endpoints;
 using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.AccountingSync.Services;
 using CrestApps.OrchardCore.AccountingSync.ViewModels;
+using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.SigningKeys;
 using CrestApps.OrchardCore.Webhooks;
@@ -103,10 +104,10 @@ public sealed class AccountingWebhookKeyTests
             services.GetRequiredService<IHttpContextAccessor>(),
             authorization.Object,
             _secrets,
-            services,
             [new FakeAccountingProvider()],
             new FixedOffsetLocalClock(() => new DateTime(2026, 11, 16, 17, 0, 0, DateTimeKind.Utc), TimeSpan.FromHours(-5)),
-            new PassThroughStringLocalizer<AccountingSyncSettingsDisplayDriver>());
+            new PassThroughStringLocalizer<AccountingSyncSettingsDisplayDriver>(),
+            connections: services.GetService<IDataConnectionResolver>());
         var context = PostedFormUpdateModel.CreateContext(new AccountingSyncSettingsViewModel
         {
             ProviderName = FakeAccountingProvider.TechnicalName,

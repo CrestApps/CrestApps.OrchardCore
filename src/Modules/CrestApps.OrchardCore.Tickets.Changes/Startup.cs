@@ -45,6 +45,7 @@ public sealed class Startup : StartupBase
 
         services.TryAddScoped<ChangePlanTracker>();
         services.TryAddScoped<ChangeService>();
+        services.AddLazy<ChangeService>();
         services.TryAddScoped<ChangeOverlapService>();
         services.AddApprovalType<ChangeApprovalTypeHandler>(TicketsCmdbConstants.Changes.ApprovalType, type =>
         {

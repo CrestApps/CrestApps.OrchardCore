@@ -51,9 +51,9 @@ public sealed class RecordLinkServiceTests
         await harness.RunAsync(services => Links(services).LinkAsync(_incident, _asset, "Related", User("ana"), TestContext.Current.CancellationToken));
 
         // Act
-        var fromProblem = await harness.RunAsync(services => Links(services).ListAsync(_problem, User("ana"), TestContext.Current.CancellationToken), commit: false);
-        var fromIncident = await harness.RunAsync(services => Links(services).ListAsync(_incident, User("ana"), TestContext.Current.CancellationToken), commit: false);
-        var fromAsset = await harness.RunAsync(services => Links(services).ListAsync(_asset, User("ana"), TestContext.Current.CancellationToken), commit: false);
+        var fromProblem = await harness.RunAsync(services => Links(services).GetLinksAsync(_problem, User("ana"), TestContext.Current.CancellationToken), commit: false);
+        var fromIncident = await harness.RunAsync(services => Links(services).GetLinksAsync(_incident, User("ana"), TestContext.Current.CancellationToken), commit: false);
+        var fromAsset = await harness.RunAsync(services => Links(services).GetLinksAsync(_asset, User("ana"), TestContext.Current.CancellationToken), commit: false);
 
         // Assert
         var problemView = Assert.Single(fromProblem);
@@ -74,7 +74,7 @@ public sealed class RecordLinkServiceTests
         // Act
         var refused = await harness.RunAsync(services => Links(services).LinkAsync(_incident, _secretAsset, "Related", User("ana"), TestContext.Current.CancellationToken));
         var allowed = await harness.RunAsync(services => Links(services).LinkAsync(_incident, _secretAsset, "Related", User("boss"), TestContext.Current.CancellationToken));
-        var listedForAna = await harness.RunAsync(services => Links(services).ListAsync(_incident, User("ana"), TestContext.Current.CancellationToken), commit: false);
+        var listedForAna = await harness.RunAsync(services => Links(services).GetLinksAsync(_incident, User("ana"), TestContext.Current.CancellationToken), commit: false);
         var unlinkByAna = await harness.RunAsync(services => Links(services).UnlinkAsync(_incident, _secretAsset, "Related", User("ana"), TestContext.Current.CancellationToken));
         var anonymous = await harness.RunAsync(services => Links(services).LinkAsync(_incident, _asset, "Related", new ClaimsPrincipal(new ClaimsIdentity()), TestContext.Current.CancellationToken));
 
@@ -116,8 +116,8 @@ public sealed class RecordLinkServiceTests
 
         // Act
         var removed = await harness.RunAsync(services => Links(services).UnlinkAsync(_problem, _incident, "Incident", User("ana"), TestContext.Current.CancellationToken));
-        var fromProblem = await harness.RunAsync(services => Links(services).ListAsync(_problem, User("ana"), TestContext.Current.CancellationToken), commit: false);
-        var fromIncident = await harness.RunAsync(services => Links(services).ListAsync(_incident, User("ana"), TestContext.Current.CancellationToken), commit: false);
+        var fromProblem = await harness.RunAsync(services => Links(services).GetLinksAsync(_problem, User("ana"), TestContext.Current.CancellationToken), commit: false);
+        var fromIncident = await harness.RunAsync(services => Links(services).GetLinksAsync(_incident, User("ana"), TestContext.Current.CancellationToken), commit: false);
         var exists = await harness.RunAsync(services => Links(services).ExistsAsync(_incident, _problem, "Problem", TestContext.Current.CancellationToken), commit: false);
         var observer = harness.Services.GetRequiredService<RecordingLinkObserver>();
 

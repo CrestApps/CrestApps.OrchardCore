@@ -12,16 +12,15 @@ namespace CrestApps.OrchardCore.Tickets.Core.Services;
 /// </summary>
 public sealed class TicketFulfilmentObserver : ITicketObserver
 {
-    private readonly IServiceProvider _services;
+    private readonly Lazy<TicketFulfilment> _fulfilment;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TicketFulfilmentObserver"/> class.
     /// </summary>
-    /// <param name="services">The services; the fulfilment is resolved when used, as it uses the ticket service that runs
-    /// the observers.</param>
-    public TicketFulfilmentObserver(IServiceProvider services)
+    /// <param name="fulfilment">The ticket fulfilment, resolved when used.</param>
+    public TicketFulfilmentObserver(Lazy<TicketFulfilment> fulfilment)
     {
-        _services = services;
+        _fulfilment = fulfilment;
     }
 
     /// <inheritdoc/>
@@ -36,12 +35,12 @@ public sealed class TicketFulfilmentObserver : ITicketObserver
             return Task.CompletedTask;
         }
 
-        return _services.GetRequiredService<TicketFulfilment>().FulfilWhenReadyAsync(ticketId, cancellationToken);
+        return _fulfilment.Value.FulfilWhenReadyAsync(ticketId, cancellationToken);
     }
 
     /// <inheritdoc/>
     public Task ApprovalDecidedAsync(ContentItem ticket, TicketApprovalState state, CancellationToken cancellationToken = default)
         => state == TicketApprovalState.Approved
-            ? _services.GetRequiredService<TicketFulfilment>().FulfilWhenReadyAsync(ticket.ContentItemId, cancellationToken)
+            ? _fulfilment.Value.FulfilWhenReadyAsync(ticket.ContentItemId, cancellationToken)
             : Task.CompletedTask;
 }

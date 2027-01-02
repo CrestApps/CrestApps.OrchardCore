@@ -214,7 +214,7 @@ public sealed class WorkOrderIntegrationTests
 
     // Without Serial and Lot Tracking: no unit tracker, so every part is counted.
     private static InventoryWorkOrderParts Parts(IInventoryService inventory)
-        => new(inventory, Mock.Of<IStockItemStore>(), Mock.Of<IServiceProvider>(), Mock.Of<Microsoft.AspNetCore.Routing.LinkGenerator>(), Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>(), new NullStringLocalizer<InventoryWorkOrderParts>());
+        => new(inventory, Mock.Of<IStockItemStore>(), Mock.Of<Microsoft.AspNetCore.Routing.LinkGenerator>(), Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>(), new NullStringLocalizer<InventoryWorkOrderParts>());
 
     private sealed class NullStringLocalizer<T> : IStringLocalizer<T>
     {

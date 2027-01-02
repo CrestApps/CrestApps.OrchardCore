@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Rates.Core.Services;
@@ -66,14 +67,8 @@ public sealed class RatePreviewController : Controller
         var cancellationToken = HttpContext.RequestAborted;
 
         model.CanViewCost = await _authorizationService.AuthorizeAsync(User, RatesPermissions.ViewCostRates);
-        model.WorkRoles = (await _workRoles.ListAsync(activeOnly: true, cancellationToken))
-            .Select(role => new SelectListItem(role.Name, role.ItemId))
-            .ToList();
-        model.Stages = (await _stages.GetAllAsync(cancellationToken))
-            .Where(stage => stage.Enabled)
-            .OrderBy(stage => stage.Position)
-            .Select(stage => new SelectListItem(stage.Name, stage.ItemId))
-            .ToList();
+        model.WorkRoles = await _workRoles.GetSelectListAsync(role => role.Name, isOffered: role => role.Active, cancellationToken: cancellationToken);
+        model.Stages = await _stages.GetSelectListAsync(stage => stage.Name, isOffered: stage => stage.Enabled, order: stage => stage.Position, cancellationToken: cancellationToken);
 
         if (_scopeProviders.FirstOrDefault(provider => string.Equals(provider.ScopeKind, RatesConstants.ScopeKinds.Party, StringComparison.OrdinalIgnoreCase)) is { } parties)
         {

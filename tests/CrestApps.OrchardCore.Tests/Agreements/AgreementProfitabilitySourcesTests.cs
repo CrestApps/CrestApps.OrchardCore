@@ -91,7 +91,10 @@ public sealed class AgreementProfitabilitySourcesTests
         var input = new AgreementProfitabilityInput { Currency = "USD", PeriodStart = _from, PeriodEnd = _through };
 
         // Act
-        await new TimeAgreementProfitabilitySource(services, rates.Object).ContributeAsync(new Agreement { ItemId = "agr", Currency = "USD" }, input, TestContext.Current.CancellationToken);
+        await new TimeAgreementProfitabilitySource(
+            new Lazy<ITimeTrackerService>(services.GetRequiredService<ITimeTrackerService>),
+            new Lazy<ITimeApprovalService>(services.GetRequiredService<ITimeApprovalService>),
+            rates.Object).ContributeAsync(new Agreement { ItemId = "agr", Currency = "USD" }, input, TestContext.Current.CancellationToken);
         var result = AgreementProfitabilityCalculator.Calculate(input);
 
         // Assert: 1.5 h x 40, 1 h x 50 and 0.5 h x 48.

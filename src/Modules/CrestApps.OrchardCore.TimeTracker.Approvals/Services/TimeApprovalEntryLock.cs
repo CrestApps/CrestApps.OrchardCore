@@ -79,7 +79,7 @@ internal sealed class TimeEntryLockBypass
 /// The approval being submitted and its time, while Approvals asks the approval type to fill the request; the approver
 /// sources read it.
 /// </summary>
-internal sealed class TimeApprovalSubmission
+public sealed class TimeApprovalSubmission
 {
     /// <summary>
     /// Gets or sets the approval being submitted.

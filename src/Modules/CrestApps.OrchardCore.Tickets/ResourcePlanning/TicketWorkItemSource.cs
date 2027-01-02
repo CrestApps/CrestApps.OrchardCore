@@ -29,7 +29,7 @@ internal sealed class TicketWorkItemSource : IWorkItemSource
     private readonly ISession _session;
     private readonly IContentManager _contentManager;
     private readonly ITicketAccessService _access;
-    private readonly IServiceProvider _services;
+    private readonly Lazy<ITicketService> _tickets;
 
     internal readonly IStringLocalizer S;
 
@@ -37,13 +37,13 @@ internal sealed class TicketWorkItemSource : IWorkItemSource
         ISession session,
         IContentManager contentManager,
         ITicketAccessService access,
-        IServiceProvider services,
+        Lazy<ITicketService> tickets,
         IStringLocalizer<TicketWorkItemSource> stringLocalizer)
     {
         _session = session;
         _contentManager = contentManager;
         _access = access;
-        _services = services;
+        _tickets = tickets;
         S = stringLocalizer;
     }
 
@@ -110,7 +110,7 @@ internal sealed class TicketWorkItemSource : IWorkItemSource
             return [];
         }
 
-        var (tickets, _) = await _services.GetRequiredService<ITicketService>().ListAsync(scoped, cancellationToken);
+        var (tickets, _) = await _tickets.Value.ListAsync(scoped, cancellationToken);
 
         return [.. (await SummariesAsync(tickets, [], viewer, cancellationToken)).Where(item => item.CanView)];
     }
@@ -131,7 +131,7 @@ internal sealed class TicketWorkItemSource : IWorkItemSource
         }
 
         var actorId = actor.FindFirstValue(ClaimTypes.NameIdentifier);
-        var result = await _services.GetRequiredService<ITicketService>().UpdateAsync(id, new TicketUpdate { AssigneeId = person.UserId }, TicketActor.User(actorId, actor.Identity?.Name), cancellationToken);
+        var result = await _tickets.Value.UpdateAsync(id, new TicketUpdate { AssigneeId = person.UserId }, TicketActor.User(actorId, actor.Identity?.Name), cancellationToken);
 
         return result.Succeeded ? new WorkItemAssignResult() : new WorkItemAssignResult { Errors = result.Errors };
     }
@@ -191,13 +191,13 @@ internal sealed class TicketWorkItemSource : IWorkItemSource
 internal sealed class TicketAllocationReleaser : ITicketObserver
 {
     // Resolved when used: the allocation service reaches services that call the observers of this record.
-    private readonly IServiceProvider _services;
+    private readonly Lazy<IAllocationService> _allocations;
 
     internal readonly IStringLocalizer S;
 
-    public TicketAllocationReleaser(IServiceProvider services, IStringLocalizer<TicketAllocationReleaser> stringLocalizer)
+    public TicketAllocationReleaser(Lazy<IAllocationService> allocations, IStringLocalizer<TicketAllocationReleaser> stringLocalizer)
     {
-        _services = services;
+        _allocations = allocations;
         S = stringLocalizer;
     }
 
@@ -205,15 +205,15 @@ internal sealed class TicketAllocationReleaser : ITicketObserver
     {
         if (current?.Category is TicketStatusCategory.Solved or TicketStatusCategory.Closed)
         {
-            await _services.GetRequiredService<IAllocationService>().ReleaseForWorkItemAsync(new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId), S["The ticket was solved or closed."], cancellationToken);
+            await _allocations.Value.ReleaseForWorkItemAsync(new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId), S["The ticket was solved or closed."], cancellationToken);
         }
     }
 
     public Task MergedAsync(ContentItem ticket, ContentItem into, CancellationToken cancellationToken = default)
-        => _services.GetRequiredService<IAllocationService>().ReleaseForWorkItemAsync(new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId), S["The ticket was merged into another."], cancellationToken);
+        => _allocations.Value.ReleaseForWorkItemAsync(new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId), S["The ticket was merged into another."], cancellationToken);
 
     public Task DeletedAsync(ContentItem ticket, CancellationToken cancellationToken = default)
-        => _services.GetRequiredService<IAllocationService>().ReleaseForWorkItemAsync(new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId), S["The ticket was deleted."], cancellationToken);
+        => _allocations.Value.ReleaseForWorkItemAsync(new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId), S["The ticket was deleted."], cancellationToken);
 }
 
 /// <summary>

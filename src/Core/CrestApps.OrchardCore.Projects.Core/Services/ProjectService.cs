@@ -2,7 +2,6 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
-using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.YesSql.Core.Locking;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -25,11 +24,7 @@ public sealed class ProjectService : IProjectService
     private readonly ProjectStore _store;
     private readonly ICatalogManager<Project> _manager;
     private readonly ProjectTaskStore _tasks;
-    private readonly ICatalogManager<ProjectTask> _taskManager;
-    private readonly ChangeOrderStore _changeOrders;
-    private readonly ICatalogManager<ChangeOrder> _changeOrderManager;
-    private readonly IEnumerable<IProjectCostSource> _costSources;
-    private readonly IEnumerable<IProjectUsage> _usages;
+    private readonly ProjectContents _contents;
     private readonly INumberSeries _numbers;
     private readonly IDistributedLock _locks;
     private readonly ISession _session;
@@ -46,11 +41,7 @@ public sealed class ProjectService : IProjectService
         ProjectStore store,
         ICatalogManager<Project> manager,
         ProjectTaskStore tasks,
-        ICatalogManager<ProjectTask> taskManager,
-        ChangeOrderStore changeOrders,
-        ICatalogManager<ChangeOrder> changeOrderManager,
-        IEnumerable<IProjectCostSource> costSources,
-        IEnumerable<IProjectUsage> usages,
+        ProjectContents contents,
         INumberSeries numbers,
         IDistributedLock locks,
         ISession session,
@@ -62,11 +53,7 @@ public sealed class ProjectService : IProjectService
         _store = store;
         _manager = manager;
         _tasks = tasks;
-        _taskManager = taskManager;
-        _changeOrders = changeOrders;
-        _changeOrderManager = changeOrderManager;
-        _costSources = costSources;
-        _usages = usages;
+        _contents = contents;
         _numbers = numbers;
         _locks = locks;
         _session = session;
@@ -81,14 +68,14 @@ public sealed class ProjectService : IProjectService
         => string.IsNullOrEmpty(projectId) ? null : await _store.FindByIdAsync(projectId, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<(IReadOnlyList<Project> Projects, int Count)> ListAsync(ProjectScope scope, ProjectListQuery query, CancellationToken cancellationToken = default)
+    public Task<(IReadOnlyList<Project> Projects, int Count)> PageAsync(ProjectScope scope, ProjectListQuery query, CancellationToken cancellationToken = default)
     {
         if (scope is null)
         {
             return Task.FromResult<(IReadOnlyList<Project>, int)>(([], 0));
         }
 
-        return _store.ListAsync(scope, query ?? new ProjectListQuery(), cancellationToken);
+        return _store.PageAsync(scope, query ?? new ProjectListQuery(), cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -257,35 +244,9 @@ public sealed class ProjectService : IProjectService
                 return [S["Only a project still in planning, or cancelled, can be deleted."].Value];
             }
 
-            if (await ProjectTaskService.FindUsageAsync(_usages, new RecordRef(ProjectsConstants.RecordKinds.Project, projectId), cancellationToken) is { } projectUsage)
+            if (await _contents.DeleteAsync(work, project, cancellationToken) is { Count: > 0 } errors)
             {
-                return [S["The project is in use and can't be deleted: {0}", projectUsage].Value];
-            }
-
-            var tasks = await work.ReadFreshListAsync(() => _tasks.ListByProjectAsync(projectId, cancellationToken), ProjectsConstants.CollectionName);
-
-            foreach (var task in tasks)
-            {
-                if (await ProjectTaskService.HasCostsAsync(_costSources, project, task.ItemId, cancellationToken))
-                {
-                    return [S["The task {0} has costs on the project, such as approved time, so the project can't be deleted.", task.Title].Value];
-                }
-
-                if (await ProjectTaskService.FindUsageAsync(_usages, new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId), cancellationToken) is { } usage)
-                {
-                    return [S["The task {0} is in use, so the project can't be deleted: {1}", task.Title, usage].Value];
-                }
-            }
-
-            // The tasks and change orders go with the project; a cancelled project's tasks can't be deleted one by one.
-            foreach (var task in tasks)
-            {
-                await _taskManager.DeleteAsync(task, cancellationToken);
-            }
-
-            foreach (var changeOrder in await _changeOrders.ListByProjectAsync(projectId, cancellationToken))
-            {
-                await _changeOrderManager.DeleteAsync(changeOrder, cancellationToken);
+                return errors;
             }
 
             await _manager.DeleteAsync(project, cancellationToken);
@@ -312,26 +273,10 @@ public sealed class ProjectService : IProjectService
             var (result, changed) = await change(project);
             var ended = changed && wasOpen && !ProjectLifecycle.IsOpen(project.Status);
 
-            return (result, changed, ended ? await ReturnChangeOrdersAsync(work, projectId, cancellationToken) : []);
+            return (result, changed, ended ? await _contents.ReturnChangeOrdersAsync(work, projectId, cancellationToken) : []);
         }, cancellationToken);
 
         return locked.Locked ? locked.Value : (ProjectResult<Project>.Failure(S["The project is being changed by someone else. Try again."]), false, []);
-    }
-
-    // The change orders of a closed or cancelled project can't move, so those that wait for a decision go back to draft in
-    // the commit that ends it: nobody is left deciding something that can't be applied.
-    private async Task<IReadOnlyList<ChangeOrder>> ReturnChangeOrdersAsync(LockedChange work, string projectId, CancellationToken cancellationToken)
-    {
-        var changeOrders = await work.ReadFreshListAsync(() => _changeOrders.ListByProjectAsync(projectId, cancellationToken), ProjectsConstants.CollectionName);
-        var waiting = changeOrders.Where(changeOrder => changeOrder.Status == ChangeOrderStatus.Submitted).ToList();
-
-        foreach (var changeOrder in waiting)
-        {
-            changeOrder.ReturnToDraft();
-            await _changeOrderManager.UpdateAsync(changeOrder, null, cancellationToken);
-        }
-
-        return waiting;
     }
 
     // Moves a project to a status and saves it alone.

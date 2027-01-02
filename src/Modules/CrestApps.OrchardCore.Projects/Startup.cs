@@ -1,5 +1,7 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Attachments;
+using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Projects.Core.Indexes;
@@ -47,6 +49,9 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<ProjectTemplateIndexProvider>();
         services.AddIndexProvider<ChangeOrderIndexProvider>();
         services.AddDataMigration<ProjectsMigrations>();
+        services.AddAdminLists();
+        services.AddScoped<ProjectEditor>();
+        services.AddScoped<ProjectPageBuilder>();
         services.AddScoped<ProjectReferenceCheck>();
         services.AddScoped<ProjectTimeAccess>();
         services.AddDisplayDriver<Project, ProjectDisplayDriver>();

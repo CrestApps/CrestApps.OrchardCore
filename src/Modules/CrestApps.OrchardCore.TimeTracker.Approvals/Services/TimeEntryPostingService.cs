@@ -1,25 +1,14 @@
 using System.Globalization;
 using CrestApps.Core;
-using CrestApps.OrchardCore.Agreements;
-using CrestApps.OrchardCore.Agreements.Services;
-using CrestApps.OrchardCore.ExchangeRates.Services;
-using CrestApps.OrchardCore.Invoicing.Models;
-using CrestApps.OrchardCore.Invoicing.Services;
-using CrestApps.OrchardCore.Parties.Models;
-using CrestApps.OrchardCore.Rates;
-using CrestApps.OrchardCore.Rates.Models;
-using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Approvals.Models;
 using CrestApps.OrchardCore.TimeTracker.Core.Services;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
-using OrchardCore.Settings;
 using YesSql;
 
 namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
@@ -47,15 +36,10 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
     private readonly TimeApprovalStore _approvals;
     private readonly TimeEntryStore _entries;
     private readonly ITimeTrackerService _tracker;
-    private readonly TimeStageBilling _billing;
-    private readonly IRateResolver _rates;
+    private readonly TimeEntryPricer _pricer;
+    private readonly TimeEntryBiller _biller;
     private readonly IEnumerable<ITimeChargeCoverageProvider> _coverage;
-    private readonly IEnumerable<ITimeEntryPartyResolver> _parties;
-    private readonly IEnumerable<ITimeEntryDefaultsProvider> _defaults;
-    private readonly IEnumerable<ITimeEntryBillingRule> _billingRules;
-    private readonly IEnumerable<ITimeEntryRateScope> _rateScopes;
     private readonly IEnumerable<ITimeApprovalObserver> _observers;
-    private readonly IServiceProvider _services;
     private readonly IDistributedLock _locks;
     private readonly ISession _session;
     private readonly IClock _clock;
@@ -67,15 +51,10 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
         TimeApprovalStore approvals,
         TimeEntryStore entries,
         ITimeTrackerService tracker,
-        TimeStageBilling billing,
-        IRateResolver rates,
+        TimeEntryPricer pricer,
+        TimeEntryBiller biller,
         IEnumerable<ITimeChargeCoverageProvider> coverage,
-        IEnumerable<ITimeEntryPartyResolver> parties,
-        IEnumerable<ITimeEntryDefaultsProvider> defaults,
-        IEnumerable<ITimeEntryBillingRule> billingRules,
-        IEnumerable<ITimeEntryRateScope> rateScopes,
         IEnumerable<ITimeApprovalObserver> observers,
-        IServiceProvider services,
         IDistributedLock locks,
         ISession session,
         IClock clock,
@@ -85,15 +64,10 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
         _approvals = approvals;
         _entries = entries;
         _tracker = tracker;
-        _billing = billing;
-        _rates = rates;
+        _pricer = pricer;
+        _biller = biller;
         _coverage = coverage;
-        _parties = parties;
-        _defaults = defaults;
-        _billingRules = billingRules;
-        _rateScopes = rateScopes;
         _observers = observers;
-        _services = services;
         _locks = locks;
         _session = session;
         _clock = clock;
@@ -146,86 +120,14 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
             }
 
             var entries = await EntriesOfAsync(approval, cancellationToken);
-            var postingEntries = new List<TimePostingEntry>();
-            var snapshots = new Dictionary<string, RateSnapshot>(StringComparer.Ordinal);
-            var taken = new HashSet<string>(StringComparer.Ordinal);
-            IReadOnlyList<string> siteCurrencies = null;
+            var pricing = await _pricer.PriceAsync(approval, entries, cancellationToken);
 
-            // Rate each billable entry that is not work order labor; a snapshot already taken is kept. An entry under a
-            // minute (it rounds to none), time an invoice already bills by hand, and time on a record that isn't billed
-            // (such as a ticket marked no charge) are posted with nothing billed, and never stop the period.
-            foreach (var entry in entries)
+            if (pricing.Error is not null)
             {
-                var minutes = MinutesOf(entry);
-
-                if (minutes <= 0 || !string.IsNullOrEmpty(entry.BilledInvoiceId))
-                {
-                    continue;
-                }
-
-                var billable = await _billing.IsBillableAsync(entry.StageId, cancellationToken) && await RecordBillsAsync(entry, cancellationToken);
-                var workOrder = IsWorkOrder(entry);
-                decimal rate = 0;
-                string currency = null;
-
-                if (billable && !workOrder)
-                {
-                    if (!entry.TryGet<RateSnapshot>(out var snapshot))
-                    {
-                        var request = new RateRequest
-                        {
-                            WorkStartUtc = entry.StartUtc,
-                            TimeZoneId = approval.TimeZoneId,
-                            WorkRoleId = entry.WorkRoleId ?? await DefaultWorkRoleAsync(entry, cancellationToken),
-                            TimeStageId = entry.StageId,
-                            StageBillable = true,
-                            Party = await PartyOfAsync(entry, null, cancellationToken),
-                            Agreement = string.Equals(entry.ChargedTo.Kind, AgreementsConstants.RecordKind, StringComparison.Ordinal) ? entry.ChargedTo : default,
-                            StaffMemberId = approval.StaffMemberId,
-                        };
-
-                        if (!request.Agreement.IsEmpty && _services.GetService<IAgreementManager>() is { } agreements && await agreements.FindByIdAsync(request.Agreement.Id, cancellationToken) is { } agreement)
-                        {
-                            request.PreferredCurrencies.Add(agreement.Currency);
-                        }
-
-                        foreach (var scope in _rateScopes)
-                        {
-                            await scope.ApplyAsync(entry, request, cancellationToken);
-                        }
-
-                        // Between default cards in several currencies, the work's own currency decides, else the site's.
-                        foreach (var siteCurrency in siteCurrencies ??= await SiteCurrenciesAsync(cancellationToken))
-                        {
-                            request.PreferredCurrencies.Add(siteCurrency);
-                        }
-
-                        var resolution = await _rates.ResolveAsync(request, cancellationToken);
-
-                        if (resolution.Error == RatesConstants.Errors.CurrencyRequired)
-                        {
-                            return await FailAsync(approval, resolution.Error, S["The time of {0} can't be priced: the rate cards are in more than one currency, and none is in the currency of the agreement, the project or the site. Add a rate card in one of those currencies, then post again.", entry.UserName ?? entry.UserId], cancellationToken);
-                        }
-
-                        if (!resolution.Succeeded)
-                        {
-                            return await FailAsync(approval, resolution.Error, S["No rate prices the time of {0}: {1}. Add a rate card, then post again.", entry.UserName ?? entry.UserId, resolution.Error], cancellationToken);
-                        }
-
-                        snapshot = RateSnapshot.From(resolution, request, _clock.UtcNow);
-
-                        // On the entry now, so the cover of a money entitlement reads its rate; saved with the posting.
-                        entry.Put(snapshot);
-                        taken.Add(entry.ItemId);
-                    }
-
-                    snapshots[entry.ItemId] = snapshot;
-                    rate = snapshot.BillRate;
-                    currency = snapshot.Currency;
-                }
-
-                postingEntries.Add(new TimePostingEntry(entry.ItemId, entry.StartUtc, minutes, billable, entry.ChargedTo.IsEmpty ? null : entry.ChargedTo.ToString(), workOrder, rate, currency));
+                return await FailAsync(approval, pricing.Code, pricing.Error, cancellationToken);
             }
+
+            var snapshots = pricing.Snapshots;
 
             // The cover of each record the billable time is charged to.
             var covers = new Dictionary<string, TimeChargeCoverage>(StringComparer.Ordinal);
@@ -240,7 +142,7 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
                     : await provider.GetCoverageAsync(chargedTo, [.. group], cancellationToken) ?? new TimeChargeCoverage { Kind = TimeCoverageKind.None };
             }
 
-            var calculation = TimeEntryPostingCalculator.Calculate(postingEntries, covers);
+            var calculation = TimeEntryPostingCalculator.Calculate(pricing.Entries, covers);
 
             if (calculation.Error is not null)
             {
@@ -248,7 +150,6 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
             }
 
             var billed = calculation.Items.ToDictionary(item => item.EntryId, item => item.Minutes, StringComparer.Ordinal);
-            var items = _services.GetService<IBillableItemManager>();
             var posted = new List<(TimeEntry Entry, int Minutes)>();
             var parties = new Dictionary<string, (RecordRef Party, string Name)>(StringComparer.Ordinal);
 
@@ -256,9 +157,9 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
             foreach (var entry in entries.Where(entry => billed.ContainsKey(entry.ItemId)))
             {
                 var cover = entry.ChargedTo.IsEmpty ? null : covers.GetValueOrDefault(entry.ChargedTo.ToString());
-                var party = cover?.Party is { IsEmpty: false } coverParty ? coverParty : await PartyOfAsync(entry, null, cancellationToken);
+                var party = cover?.Party is { IsEmpty: false } coverParty ? coverParty : await _pricer.PartyOfAsync(entry, cancellationToken);
 
-                if (items is not null && party.IsEmpty)
+                if (_biller.Bills && party.IsEmpty)
                 {
                     return await FailAsync(approval, NoCustomer, S["The time of {0} on {1} has billable minutes but no customer: charge it to an agreement or log it on a record with an account.", entry.UserName ?? entry.UserId, TimeApprovalDays.DayOf(entry.StartUtc, approval.TimeZoneId).ToString("d", CultureInfo.CurrentCulture)], cancellationToken);
                 }
@@ -274,14 +175,14 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
 
                 snapshots.TryGetValue(entry.ItemId, out var snapshot);
 
-                if (taken.Contains(entry.ItemId))
+                if (pricing.Taken.Contains(entry.ItemId))
                 {
                     changed = true;
                 }
 
-                if (items is not null)
+                if (_biller.Bills)
                 {
-                    await BillAsync(items, approval, entry, posting, minutes, snapshot, parties.GetValueOrDefault(entry.ItemId), cancellationToken);
+                    await _biller.BillAsync(approval, entry, posting, minutes, snapshot, parties.GetValueOrDefault(entry.ItemId), cancellationToken);
                 }
 
                 posting.BilledMinutes = minutes;
@@ -334,31 +235,9 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
         ArgumentNullException.ThrowIfNull(approval);
         ArgumentNullException.ThrowIfNull(entries);
 
-        var items = _services.GetService<IBillableItemManager>();
-        var found = new List<BillableItem>();
-
-        if (items is not null)
+        if (await _biller.WithdrawAsync(entries, cancellationToken) is { } refused)
         {
-            foreach (var entry in entries)
-            {
-                foreach (var posted in entry.TryGet<TimeEntryPosting>(out var posting) ? posting.Items : [])
-                {
-                    if (await items.FindByIdAsync(posted.ItemId, cancellationToken) is { } item)
-                    {
-                        if (item.IsBilled)
-                        {
-                            return S["The period's time is on an invoice already, so it can't be recalled. Correct it by a reversal on the 'Time entries' page."];
-                        }
-
-                        found.Add(item);
-                    }
-                }
-            }
-
-            foreach (var item in found)
-            {
-                await items.DeleteAsync(item, cancellationToken);
-            }
+            return refused;
         }
 
         // Unapproved time is not unbilled work; the snapshots stay, they never change once taken.
@@ -367,157 +246,6 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
             entry.Put(new TimeEntryPosting());
             entry.PostedBillableItemId = null;
             await _entries.UpdateAsync(entry, cancellationToken);
-        }
-
-        return null;
-    }
-
-    // The currencies the site bills in: the one of new documents, else the one it reports in.
-    private async Task<IReadOnlyList<string>> SiteCurrenciesAsync(CancellationToken cancellationToken)
-    {
-        var documents = _services.GetService<ISiteService>() is { } site ? (await site.GetSettingsAsync<InvoicingSettings>())?.DefaultCurrency : null;
-        var reports = _services.GetService<IExchangeRateService>() is { } rates ? await rates.GetBaseCurrencyAsync(cancellationToken) : null;
-
-        return [documents, reports];
-    }
-
-    // Makes, changes or withdraws the items of an entry so they bill its minutes.
-    private async Task BillAsync(IBillableItemManager items, TimeApproval approval, TimeEntry entry, TimeEntryPosting posting, int minutes, RateSnapshot snapshot, (RecordRef Party, string Name) customer, CancellationToken cancellationToken)
-    {
-        var stored = new List<(TimePostedItem Posted, BillableItem Item)>();
-
-        foreach (var posted in posting.Items)
-        {
-            stored.Add((posted, await items.FindByIdAsync(posted.ItemId, cancellationToken)));
-        }
-
-        // Withdrawn by hand since: it bills nothing any more.
-        stored.RemoveAll(pair => pair.Item is null);
-
-        var invoiced = stored.Where(pair => pair.Item.IsBilled).Sum(pair => pair.Posted.Minutes);
-        var open = stored.FirstOrDefault(pair => !pair.Item.IsBilled);
-        var wanted = minutes - invoiced;
-
-        posting.CreditMinutes = wanted < 0 ? -wanted : 0;
-        wanted = Math.Max(0, wanted);
-
-        if (open.Item is not null)
-        {
-            if (wanted == 0)
-            {
-                await items.DeleteAsync(open.Item, cancellationToken);
-                posting.Items.Remove(open.Posted);
-            }
-            else if (open.Posted.Minutes != wanted || open.Item.UnitCost != snapshot?.BillRate)
-            {
-                Fill(open.Item, approval, entry, wanted, snapshot);
-                await items.UpdateAsync(open.Item, null, cancellationToken);
-                open.Posted.Minutes = wanted;
-            }
-
-            posting.Items = [.. stored.Select(pair => pair.Posted).Where(posted => posting.Items.Contains(posted))];
-
-            return;
-        }
-
-        posting.Items = [.. stored.Select(pair => pair.Posted)];
-
-        if (wanted == 0 || snapshot is null || customer.Party.IsEmpty)
-        {
-            return;
-        }
-
-        // The first item of an entry has an id made from the entry; a later increase, once it is invoiced, its own.
-        var key = posting.Items.Count == 0 ? "time:" + entry.ItemId : $"time:{entry.ItemId}:{posting.Items.Count}";
-        var itemId = ItemIdOf(key);
-        var item = await items.FindByIdAsync(itemId, cancellationToken);
-        var isNew = item is null;
-
-        if (isNew)
-        {
-            item = await items.NewAsync(cancellationToken: cancellationToken);
-            item.ItemId = itemId;
-        }
-
-        item.Party = new PartyRef(customer.Party.Kind, customer.Party.Id);
-        item.PartyName = customer.Name;
-        Fill(item, approval, entry, wanted, snapshot);
-
-        if (isNew)
-        {
-            await items.CreateAsync(item, cancellationToken);
-        }
-        else
-        {
-            await items.UpdateAsync(item, null, cancellationToken);
-        }
-
-        posting.Items.Add(new TimePostedItem { ItemId = itemId, Minutes = wanted });
-    }
-
-    private void Fill(BillableItem item, TimeApproval approval, TimeEntry entry, int minutes, RateSnapshot snapshot)
-    {
-        var day = TimeApprovalDays.DayOf(entry.StartUtc, approval.TimeZoneId);
-
-        item.Kind = DocumentLineKind.Time;
-        item.Date = day;
-        item.Description = string.IsNullOrWhiteSpace(entry.Note)
-            ? S["{0} min of {1} on {2}", minutes, entry.UserName ?? entry.UserId, day.ToString("d", CultureInfo.CurrentCulture)].Value
-            : S["{0} min of {1} on {2}: {3}", minutes, entry.UserName ?? entry.UserId, day.ToString("d", CultureInfo.CurrentCulture), entry.Note].Value;
-
-        // The quantity is exact, so the invoice line comes to the item's amount: minutes / 60 x rate, rounded once.
-        item.Quantity = minutes / 60m;
-        item.Unit = "h";
-        item.UnitCost = snapshot?.BillRate ?? 0m;
-        item.MarkupPercent = 0m;
-        item.Currency = snapshot?.Currency;
-        item.SourceType = SourceType;
-        item.SourceId = entry.ItemId;
-
-        // What billing review filters and groups by (plan M17): the record the time was logged on and its agreement.
-        item.Subject = RecordRef.TryParse(entry.SourceRef, out var subject) ? subject : default;
-        item.AgreementId = string.Equals(entry.ChargedTo.Kind, AgreementsConstants.RecordKind, StringComparison.Ordinal) ? entry.ChargedTo.Id : null;
-    }
-
-    private async Task<RecordRef> PartyOfAsync(TimeEntry entry, RecordRef? fallback, CancellationToken cancellationToken)
-    {
-        foreach (var resolver in _parties)
-        {
-            var party = await resolver.ResolveAsync(entry, cancellationToken);
-
-            if (!party.IsEmpty)
-            {
-                return party;
-            }
-        }
-
-        return fallback ?? default;
-    }
-
-    // Whether every billing rule lets the record the entry is logged on be billed.
-    private async Task<bool> RecordBillsAsync(TimeEntry entry, CancellationToken cancellationToken)
-    {
-        foreach (var rule in _billingRules)
-        {
-            if (!await rule.IsBillableAsync(entry, cancellationToken))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private async Task<string> DefaultWorkRoleAsync(TimeEntry entry, CancellationToken cancellationToken)
-    {
-        var probe = new TimeEntry { UserId = entry.UserId, Source = entry.Source, SourceRef = entry.SourceRef, StageId = entry.StageId };
-
-        foreach (var provider in _defaults.OrderBy(provider => provider.Order))
-        {
-            if ((await provider.GetDefaultsAsync(probe, cancellationToken))?.WorkRoleId is { Length: > 0 } workRoleId)
-            {
-                return workRoleId;
-            }
         }
 
         return null;
@@ -556,9 +284,6 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
 
     private static TimePostingResult Failed(string code, string error)
         => new() { Code = code, Errors = [error] };
-
-    private static int MinutesOf(TimeEntry entry)
-        => entry.EndUtc is { } end ? (int)Math.Round((end - entry.StartUtc).TotalMinutes) : 0;
 
     // Work order labor: Work Orders bills it through its own billing (plan M13 D), so it is never posted here.
     internal static bool IsWorkOrder(TimeEntry entry)

@@ -65,7 +65,6 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Modules/CrestApps.OrchardCore.DataConnectors/Controllers/ConnectedDataSetsController.cs: ConnectedDataSetsController"] = 15,
         ["src/Modules/CrestApps.OrchardCore.Dispatch/Controllers/VisitsController.cs: VisitsController"] = 14,
         ["src/Modules/CrestApps.OrchardCore.Inventory/Controllers/InventoryAdminController.cs: InventoryAdminController"] = 14,
-        ["src/Modules/CrestApps.OrchardCore.Inventory/Controllers/PurchaseOrdersAdminController.cs: PurchaseOrdersAdminController"] = 16, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Controllers/ActivitiesController.cs: ActivitiesController"] = 19,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Drivers/OmnichannelActivityBatchDisplayDriver.cs: OmnichannelActivityBatchDisplayDriver"] = 17, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Drivers/OmnichannelActivityDisplayDriver.cs: OmnichannelActivityDisplayDriver"] = 15,
@@ -78,7 +77,7 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Orders/Services/OrderOperationsService.cs: OrderOperationsService"] = 14, // raised for main's #1582-#1662 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.PointOfSale/Controllers/WebRegisterController.cs: WebRegisterController"] = 15,
         ["src/Modules/CrestApps.OrchardCore.Products/Services/ProductListingService.cs: ProductListingService"] = 19,
-        ["src/Modules/CrestApps.OrchardCore.Proposals/Services/ProposalOfferBuilder.cs: ProposalOfferBuilder"] = 18, // from main's #1666 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Proposals/Services/ProposalOfferBuilder.cs: ProposalOfferBuilder"] = 17, // from main's #1666 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Staff/Controllers/StaffController.cs: StaffController"] = 14,
         ["src/Modules/CrestApps.OrchardCore.TenantHierarchy/Services/ChildTenantManager.cs: ChildTenantManager"] = 16, // raised for main's #1652 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.WorkOrders/Controllers/WorkOrdersController.cs: WorkOrdersController"] = 13,
@@ -110,7 +109,6 @@ public sealed partial class ConstructorDependencyRatchetTests
         // Existing debt from main's #1330 (help desk), baselined when PR #1319 merged main;
         // remove as it is paid down.
         ["src/Core/CrestApps.OrchardCore.Tickets.Core/Services/DefaultTicketService.cs: DefaultTicketService"] = 16,
-        ["src/Modules/CrestApps.OrchardCore.Tickets/Controllers/TicketBoardsController.cs: TicketBoardsController"] = 15,
         ["src/Modules/CrestApps.OrchardCore.Tickets/Controllers/TicketsController.cs: TicketsController"] = 20, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Tickets/Drivers/TicketPartDisplayDriver.cs: TicketPartDisplayDriver"] = 14, // raised for main's #1652 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Tickets/Portal/TicketPortalController.cs: TicketPortalController"] = 15,

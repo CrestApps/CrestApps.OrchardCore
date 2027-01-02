@@ -7,8 +7,11 @@ using CrestApps.OrchardCore.ExchangeRates.Models;
 using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Kpis;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Services;
+using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.TimeTracker.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -30,7 +33,9 @@ public sealed class ProfessionalServicesKpiDataLoaderTests
     {
         // Arrange: every data source is on and empty; the reads are counted by data set.
         var dataSource = new CountingDataSource();
-        var loader = new ProfessionalServicesKpiDataLoader(new SingleDataSourceManager(dataSource), new ServiceCollection().BuildServiceProvider(), NullLogger<ProfessionalServicesKpiDataLoader>.Instance);
+        var loader = new ProfessionalServicesKpiDataLoader(
+            new SingleDataSourceManager(dataSource),
+            NullLogger<ProfessionalServicesKpiDataLoader>.Instance);
 
         // Act
         await loader.LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), new KpiPeriod(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)), TimeZoneInfo.Utc, "USD", new KpiLoadOptions(_november, Projects: true), TestContext.Current.CancellationToken);
@@ -47,7 +52,9 @@ public sealed class ProfessionalServicesKpiDataLoaderTests
         var dataSource = new CountingDataSource();
         dataSource.Failing.Add("Tickets");
         dataSource.Huge.Add("TimeEntries");
-        var loader = new ProfessionalServicesKpiDataLoader(new SingleDataSourceManager(dataSource), new ServiceCollection().BuildServiceProvider(), NullLogger<ProfessionalServicesKpiDataLoader>.Instance);
+        var loader = new ProfessionalServicesKpiDataLoader(
+            new SingleDataSourceManager(dataSource),
+            NullLogger<ProfessionalServicesKpiDataLoader>.Instance);
 
         // Act
         var data = await loader.LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), new KpiPeriod(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)), TimeZoneInfo.Utc, "USD", options: null, TestContext.Current.CancellationToken);
@@ -64,7 +71,16 @@ public sealed class ProfessionalServicesKpiDataLoaderTests
         // Arrange: a year; without a Date condition the capacity data set gives the four weeks from today.
         var dataSource = new CountingDataSource();
         var services = new ServiceCollection().AddSingleton(Mock.Of<IStaffMemberManager>()).BuildServiceProvider();
-        var loader = new ProfessionalServicesKpiDataLoader(new SingleDataSourceManager(dataSource), services, NullLogger<ProfessionalServicesKpiDataLoader>.Instance);
+        var loader = new ProfessionalServicesKpiDataLoader(
+            new SingleDataSourceManager(dataSource),
+            NullLogger<ProfessionalServicesKpiDataLoader>.Instance,
+            stages: services.GetService<ITimeStageManager>(),
+            categories: services.GetService<ITimeCategoryManager>(),
+            staffMembers: services.GetService<IStaffMemberManager>(),
+            rates: services.GetService<IRateResolver>(),
+            exchangeRates: services.GetService<IExchangeRateService>(),
+            profitability: services.GetService<AgreementProfitabilityService>(),
+            authorizationService: services.GetService<IAuthorizationService>());
 
         // Act
         await loader.LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), new KpiPeriod(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)), TimeZoneInfo.Utc, "USD", options: null, TestContext.Current.CancellationToken);
@@ -211,7 +227,16 @@ public sealed class ProfessionalServicesKpiDataLoaderTests
     }
 
     private static Task<ProfessionalServicesKpiData> LoadAsync(CountingDataSource dataSource, IServiceProvider services, KpiLoadOptions options)
-        => new ProfessionalServicesKpiDataLoader(new SingleDataSourceManager(dataSource), services, NullLogger<ProfessionalServicesKpiDataLoader>.Instance)
+        => new ProfessionalServicesKpiDataLoader(
+            new SingleDataSourceManager(dataSource),
+            NullLogger<ProfessionalServicesKpiDataLoader>.Instance,
+            stages: services.GetService<ITimeStageManager>(),
+            categories: services.GetService<ITimeCategoryManager>(),
+            staffMembers: services.GetService<IStaffMemberManager>(),
+            rates: services.GetService<IRateResolver>(),
+            exchangeRates: services.GetService<IExchangeRateService>(),
+            profitability: services.GetService<AgreementProfitabilityService>(),
+            authorizationService: services.GetService<IAuthorizationService>())
             .LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), _november, TimeZoneInfo.Utc, "USD", options, TestContext.Current.CancellationToken);
 
     private sealed class CountingDataSource : IDataSource

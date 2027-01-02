@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.ResourcePlanning.Core.Services;
 /// </summary>
 public sealed class DefaultWorkItemDirectory : IWorkItemDirectory
 {
-    private readonly IServiceProvider _services;
+    private readonly Lazy<IEnumerable<IWorkItemSource>> _registeredSources;
     private readonly IStaffMemberManager _staff;
     private readonly ResourcePlanningOptions _options;
     private Dictionary<string, IWorkItemSource> _sources;
@@ -22,12 +22,12 @@ public sealed class DefaultWorkItemDirectory : IWorkItemDirectory
     /// <summary>
     /// Initializes a new instance of the <see cref="DefaultWorkItemDirectory"/> class.
     /// </summary>
-    /// <param name="services">The services the sources are resolved from.</param>
+    /// <param name="sources">The sources, resolved when used, as a source may reach the directory itself.</param>
     /// <param name="staff">The staff, to find the staff member of a user.</param>
     /// <param name="options">The registered sources.</param>
-    public DefaultWorkItemDirectory(IServiceProvider services, IStaffMemberManager staff, IOptions<ResourcePlanningOptions> options)
+    public DefaultWorkItemDirectory(Lazy<IEnumerable<IWorkItemSource>> sources, IStaffMemberManager staff, IOptions<ResourcePlanningOptions> options)
     {
-        _services = services;
+        _registeredSources = sources;
         _staff = staff;
         _options = options.Value;
     }
@@ -107,7 +107,7 @@ public sealed class DefaultWorkItemDirectory : IWorkItemDirectory
 
     private Dictionary<string, IWorkItemSource> Sources
         => _sources ??= _options.WorkItemSources
-            .Select(entry => _services.GetService(entry.Value) as IWorkItemSource)
+            .Select(entry => _registeredSources.Value.FirstOrDefault(source => source.GetType() == entry.Value))
             .Where(source => source is not null)
             .ToDictionary(source => source.Kind, StringComparer.Ordinal);
 

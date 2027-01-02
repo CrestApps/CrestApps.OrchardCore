@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.Tickets.Drivers;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -92,7 +93,7 @@ internal sealed class TicketEscalationChainDisplayDriver : TicketSettingsDisplay
             RaiseLevel = step.RaiseLevel,
         })];
 
-        model.Desks = [.. (await _desks.GetAllAsync()).OrderBy(desk => desk.Name, StringComparer.CurrentCultureIgnoreCase).Select(desk => new SelectListItem(desk.Name, desk.ItemId, desk.ItemId == chain.DeskId))];
+        model.Desks = await _desks.GetSelectListAsync(desk => desk.Name, chain.DeskId);
         model.Metrics =
         [
             new SelectListItem(S["First response"], ServiceLevelMetrics.FirstResponse),

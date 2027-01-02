@@ -53,8 +53,8 @@ public sealed class TicketAssistantEditorsTests
             assistant,
             access.Object,
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = user } },
-            Services(suggestions),
-            new EvaluationLocalizer<TicketAssistantDisplayDriver>());
+            new EvaluationLocalizer<TicketAssistantDisplayDriver>(),
+            suggestions: Services(suggestions).GetService<IAISuggestionService>());
         var context = new BuildPartDisplayContext(
             new ContentTypePartDefinition(nameof(TicketPart), new ContentPartDefinition(nameof(TicketPart)), []),
             new BuildDisplayContext(Mock.Of<IShape>(), TicketsConstants.DisplayTypes.DetailAdmin, string.Empty, Mock.Of<IShapeFactory>(), null, new PostedFormUpdateModel(null)));
@@ -119,7 +119,11 @@ public sealed class TicketAssistantEditorsTests
     {
         var profiles = new Mock<IAIProfileManager>();
         profiles.Setup(value => value.FindByIdAsync(FakeTicketAssistant.ProfileId, It.IsAny<CancellationToken>())).ReturnsAsync(new AIProfile { ItemId = FakeTicketAssistant.ProfileId, Name = "Help desk", Type = AIProfileType.Chat });
-        var driver = new TicketDeskAIDisplayDriver(profiles.Object, Mock.Of<ISiteService>(), Services(suggestions), new EvaluationLocalizer<TicketDeskAIDisplayDriver>());
+        var driver = new TicketDeskAIDisplayDriver(
+            profiles.Object,
+            Mock.Of<ISiteService>(),
+            new EvaluationLocalizer<TicketDeskAIDisplayDriver>(),
+            suggestions: Services(suggestions).GetService<IAISuggestionService>());
         var context = PostedFormUpdateModel.CreateContext(posted);
 
         await driver.UpdateAsync(desk, context);

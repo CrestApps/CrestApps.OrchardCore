@@ -35,7 +35,7 @@ public sealed class ProfessionalServicesInsightExplainerTests
             .AddSingleton(kind.Object)
             .AddSingleton(suggestions.Object)
             .BuildServiceProvider();
-        var explainer = new ProfessionalServicesInsightExplainer(authorization.Object, services);
+        var explainer = new ProfessionalServicesInsightExplainer(authorization.Object, services.GetServices<IAISuggestionKind>(), suggestions: services.GetService<IAISuggestionService>());
 
         // Act
         var available = await explainer.IsAvailableAsync(TestSecurity.User("pat"), TestContext.Current.CancellationToken);

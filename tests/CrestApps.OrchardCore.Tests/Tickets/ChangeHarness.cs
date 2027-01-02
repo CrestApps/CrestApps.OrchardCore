@@ -15,7 +15,9 @@ using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Admin;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.ContentManagement.Handlers;
@@ -84,7 +86,12 @@ internal sealed class ChangeHarness
 
         var provider = services.BuildServiceProvider();
 
-        Approvals.Types.Others[TicketsCmdbConstants.Changes.ApprovalType] = new ChangeApprovalTypeHandler(provider, RecipeRoundTrip.Localizer<ChangeApprovalTypeHandler>());
+        Approvals.Types.Others[TicketsCmdbConstants.Changes.ApprovalType] = new ChangeApprovalTypeHandler(
+            new Lazy<ChangeService>(provider.GetRequiredService<ChangeService>),
+            new Lazy<ITicketAccessService>(provider.GetRequiredService<ITicketAccessService>),
+            new Lazy<ITicketService>(provider.GetRequiredService<ITicketService>),
+            Options.Create(new AdminOptions()),
+            RecipeRoundTrip.Localizer<ChangeApprovalTypeHandler>());
     }
 
     public ApprovalsTestContext Approvals { get; } = new();

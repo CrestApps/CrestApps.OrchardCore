@@ -1,6 +1,6 @@
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using OrchardCore.Documents;
 using YesSql;
 
@@ -13,17 +13,28 @@ namespace CrestApps.OrchardCore.Tickets.Core.Services;
 /// </summary>
 public sealed class TicketLinkReader
 {
-    private readonly IServiceProvider _services;
+    private readonly ISession _session;
+    private readonly IRecordLinkStore _links;
+    private readonly IDocumentManager<TicketRecordLinksDocument> _documents;
+    private readonly IOptions<RecordLinkOptions> _linkOptions;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TicketLinkReader"/> class.
     /// </summary>
-    /// <param name="services">The scope's services; the record link store and the copy's report are optional.</param>
-    public TicketLinkReader(IServiceProvider services)
+    /// <param name="session">The session.</param>
+    /// <param name="links">The record link store, or <see langword="null"/> when its feature is off.</param>
+    /// <param name="documents">The document manager, or <see langword="null"/> when its feature is off.</param>
+    /// <param name="linkOptions">The options, or <see langword="null"/> when its feature is off.</param>
+    public TicketLinkReader(
+        ISession session,
+        IRecordLinkStore links = null,
+        IDocumentManager<TicketRecordLinksDocument> documents = null,
+        IOptions<RecordLinkOptions> linkOptions = null)
     {
-        ArgumentNullException.ThrowIfNull(services);
-
-        _services = services;
+        _session = session;
+        _links = links;
+        _documents = documents;
+        _linkOptions = linkOptions;
     }
 
     /// <summary>
@@ -31,9 +42,9 @@ public sealed class TicketLinkReader
     /// </summary>
     /// <returns><see langword="true"/> when they do.</returns>
     public async Task<bool> ReadsRecordLinksAsync()
-        => _services.GetService<IRecordLinkStore>() is not null
-            && _services.GetService<IDocumentManager<TicketRecordLinksDocument>>() is { } documents
-            && (await documents.GetOrCreateImmutableAsync()).Verified;
+        => _links is not null
+            && _documents is not null
+            && (await _documents.GetOrCreateImmutableAsync()).Verified;
 
     /// <summary>
     /// The tickets that link to a ticket with a kind, such as the incidents that name a problem.
@@ -49,11 +60,10 @@ public sealed class TicketLinkReader
 
         if (await ReadsRecordLinksAsync())
         {
-            var store = _services.GetRequiredService<IRecordLinkStore>();
             var ticket = DefaultTicketService.SubjectOf(ticketId);
             var inverse = InverseOf(kind);
 
-            return [.. (await store.ListAsync(ticket, cancellationToken))
+            return [.. (await _links.ListAsync(ticket, cancellationToken))
                 .Select(link => RecordLink.Same(link.To, ticket) && Is(link.Kind, kind) ? link.From
                     : RecordLink.Same(link.From, ticket) && Is(link.Kind, inverse) ? link.To
                     : default)
@@ -62,7 +72,7 @@ public sealed class TicketLinkReader
                 .Distinct(StringComparer.Ordinal)];
         }
 
-        return [.. (await _services.GetRequiredService<ISession>().QueryIndex<TicketLinkIndex>(index => index.LinkedTicketId == ticketId && index.Kind == kind).ListAsync(cancellationToken))
+        return [.. (await _session.QueryIndex<TicketLinkIndex>(index => index.LinkedTicketId == ticketId && index.Kind == kind).ListAsync(cancellationToken))
             .Select(index => index.TicketId)
             .Distinct(StringComparer.Ordinal)];
     }
@@ -79,15 +89,14 @@ public sealed class TicketLinkReader
 
         if (await ReadsRecordLinksAsync())
         {
-            var store = _services.GetRequiredService<IRecordLinkStore>();
             var inverse = InverseOf(kind);
-            var targets = (await store.ListToAsync(TicketsConstants.RecordKind, null, kind, cancellationToken))
+            var targets = (await _links.ListToAsync(TicketsConstants.RecordKind, null, kind, cancellationToken))
                 .Where(link => IsTicket(link.From))
                 .Select(link => link.To);
 
             if (!Is(inverse, kind))
             {
-                targets = targets.Concat((await store.ListToAsync(TicketsConstants.RecordKind, null, inverse, cancellationToken))
+                targets = targets.Concat((await _links.ListToAsync(TicketsConstants.RecordKind, null, inverse, cancellationToken))
                     .Where(link => IsTicket(link.To))
                     .Select(link => link.From));
             }
@@ -95,13 +104,13 @@ public sealed class TicketLinkReader
             return [.. targets.Where(IsTicket).Select(record => record.Id).Distinct(StringComparer.Ordinal)];
         }
 
-        return [.. (await _services.GetRequiredService<ISession>().QueryIndex<TicketLinkIndex>(index => index.Kind == kind).ListAsync(cancellationToken))
+        return [.. (await _session.QueryIndex<TicketLinkIndex>(index => index.Kind == kind).ListAsync(cancellationToken))
             .Select(index => index.LinkedTicketId)
             .Distinct(StringComparer.Ordinal)];
     }
 
     private string InverseOf(string kind)
-        => _services.GetService<Microsoft.Extensions.Options.IOptions<RecordLinkOptions>>()?.Value.InverseOf(kind) ?? kind;
+        => _linkOptions?.Value.InverseOf(kind) ?? kind;
 
     private static bool Is(string kind, string other)
         => string.Equals(kind, other, StringComparison.OrdinalIgnoreCase);

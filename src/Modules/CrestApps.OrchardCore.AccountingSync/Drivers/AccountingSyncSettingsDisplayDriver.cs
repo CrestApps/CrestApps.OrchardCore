@@ -3,7 +3,9 @@ using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.AccountingSync.Services;
 using CrestApps.OrchardCore.AccountingSync.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.DataConnectors;
+using CrestApps.OrchardCore.DataConnectors.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -28,7 +30,7 @@ internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<Ac
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly ISecretManager _secretManager;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IDataConnectionResolver _connections;
     private readonly IEnumerable<IAccountingProvider> _providers;
     private readonly ILocalClock _localClock;
 
@@ -38,15 +40,15 @@ internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<Ac
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
         ISecretManager secretManager,
-        IServiceProvider serviceProvider,
         IEnumerable<IAccountingProvider> providers,
         ILocalClock localClock,
-        IStringLocalizer<AccountingSyncSettingsDisplayDriver> stringLocalizer)
+        IStringLocalizer<AccountingSyncSettingsDisplayDriver> stringLocalizer,
+        IDataConnectionResolver connections = null)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
         _secretManager = secretManager;
-        _serviceProvider = serviceProvider;
+        _connections = connections;
         _providers = providers;
         _localClock = localClock;
         S = stringLocalizer;
@@ -67,11 +69,9 @@ internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<Ac
                     model.Secrets = await TextSecretSelectList.BuildAsync(_secretManager, null, S);
 
                     // The connections are a Data Connectors feature's; without it the page says how to turn it on.
-                    if (_httpContextAccessor.HttpContext?.RequestServices.GetService<IDataConnectionResolver>() is { } connections)
+                    if (_connections is not null)
                     {
-                        model.Connections = (await connections.ListAsync([DataConnectorConstants.Connectors.HttpApi]))
-                            .Select(connection => new SelectListItem(string.IsNullOrWhiteSpace(connection.DisplayText) ? connection.Name : connection.DisplayText, connection.ItemId, connection.ItemId == settings.ConnectionId))
-                            .ToList();
+                        model.Connections = await _connections.GetSelectListAsync([DataConnectorConstants.Connectors.HttpApi], settings.ConnectionId);
                     }
 
                     if (_providers.FirstOrDefault(provider => provider.Name == settings.ProviderName) is { } chosen)
@@ -136,7 +136,7 @@ internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<Ac
         settings.ConnectionId = Clean(model.ConnectionId);
         settings.CompanyId = Clean(model.CompanyId);
         settings.RefreshTokenSecretName = Clean(model.RefreshTokenSecretName);
-        (settings.WebhookKey, settings.WebhookKeySecretName) = await _serviceProvider.ApplySecretAsync(
+        (settings.WebhookKey, settings.WebhookKeySecretName) = await _httpContextAccessor.HttpContext.RequestServices.ApplySecretAsync(
             AccountingSyncConstants.WebhookKeyProtectionPurpose,
             new StoredSecret(settings.WebhookKey, settings.WebhookKeySecretName),
             model.WebhookKey,

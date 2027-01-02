@@ -203,7 +203,7 @@ internal sealed class TicketAIEvaluationWorld
         world.Suggestions = AIEvaluationKit.CreateService(model, "CrestApps.OrchardCore.Tickets", world.Prompts, world.Saved);
         world.Assistant = FakeTicketAssistant.Create(world.Desks.Object, world.Priorities.Object, timeline.Object, world.Tickets.Object, model, world.Prompts);
         world.Models = new TicketAssistantModelProvider(world.Assistant);
-        world.Reader = new TicketAIReader(world.Tickets.Object, access.Object, timeline.Object, world.Models, world.Services);
+        world.Reader = new TicketAIReader(world.Tickets.Object, access.Object, timeline.Object, world.Models, portal: world.Services.GetService<TicketPortalAccess>());
         world.SourceProviders = [new UnscopedSourceProvider(input)];
 
         return world;

@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
@@ -10,8 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
-using OrchardCore.Localization;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 
@@ -39,6 +40,8 @@ public sealed class BillingReviewStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<BillingPostingRule>, BillingPostingRuleHandler>());
         services.AddSingleton<IBackgroundTask, BillingPostingRulesBackgroundTask>();
         services.TryAddScoped<IBillingReviewAccessService, BillingReviewAccessService>();
+        services.AddUserPrincipals();
+        services.AddScoped<BillingReviewFilters>();
         services.TryAddScoped<IBillingPostingRuleAuthorizer, BillingPostingRuleAuthorizer>();
 
         // Charges entered by hand are always a source; the modules that make billable items add theirs.

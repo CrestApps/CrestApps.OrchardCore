@@ -103,7 +103,9 @@ public sealed class ProfessionalServicesInsightAccessTests
     private static ProfessionalServicesInsightAccess Access(params Permission[] grants)
         => new(
             TestSecurity.Granting(grants),
-            new ProfessionalServicesKpiDataLoader(Mock.Of<IDataSourceManager>(), new ServiceCollection().BuildServiceProvider(), NullLogger<ProfessionalServicesKpiDataLoader>.Instance));
+            new ProfessionalServicesKpiDataLoader(
+                Mock.Of<IDataSourceManager>(),
+                NullLogger<ProfessionalServicesKpiDataLoader>.Instance));
 
     private static ProfessionalServicesInsight Card()
         => new()

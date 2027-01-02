@@ -58,9 +58,9 @@ public sealed class BillingReviewAccessTests
         await AddAsync(harness, Item("account-a"), Item("account-b"));
 
         // Act
-        var mine = await harness.InScopeAsync(services => services.GetRequiredService<IBillingReviewService>().ListAsync(new BillingReviewQuery { AccountIds = ["account-a"] }, 1, 50, TestContext.Current.CancellationToken));
-        var all = await harness.InScopeAsync(services => services.GetRequiredService<IBillingReviewService>().ListAsync(new BillingReviewQuery(), 1, 50, TestContext.Current.CancellationToken));
-        var none = await harness.InScopeAsync(services => services.GetRequiredService<IBillingReviewService>().ListAsync(new BillingReviewQuery { AccountIds = [] }, 1, 50, TestContext.Current.CancellationToken));
+        var mine = await harness.InScopeAsync(services => services.GetRequiredService<IBillingReviewService>().PageAsync(new BillingReviewQuery { AccountIds = ["account-a"] }, 1, 50, TestContext.Current.CancellationToken));
+        var all = await harness.InScopeAsync(services => services.GetRequiredService<IBillingReviewService>().PageAsync(new BillingReviewQuery(), 1, 50, TestContext.Current.CancellationToken));
+        var none = await harness.InScopeAsync(services => services.GetRequiredService<IBillingReviewService>().PageAsync(new BillingReviewQuery { AccountIds = [] }, 1, 50, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal("account-a", Assert.Single(mine.Items).Party.Id);

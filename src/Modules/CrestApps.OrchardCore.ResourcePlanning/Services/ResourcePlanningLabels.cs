@@ -3,7 +3,6 @@ using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
 using CrestApps.OrchardCore.Staff.Services;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.ResourcePlanning.Services;
 
@@ -15,7 +14,7 @@ public sealed class ResourcePlanningLabels
 {
     private readonly IStaffDirectory _staff;
     private readonly IWorkItemDirectory _workItems;
-    private readonly IServiceProvider _services;
+    private readonly IWorkRoleManager _workRoles;
     private readonly Dictionary<string, string> _people = new(StringComparer.Ordinal);
     private readonly Dictionary<RecordRef, WorkItemSummary> _items = [];
     private Dictionary<string, string> _roles;
@@ -23,11 +22,11 @@ public sealed class ResourcePlanningLabels
     /// <summary>
     /// Initializes a new instance of the <see cref="ResourcePlanningLabels"/> class.
     /// </summary>
-    public ResourcePlanningLabels(IStaffDirectory staff, IWorkItemDirectory workItems, IServiceProvider services)
+    public ResourcePlanningLabels(IStaffDirectory staff, IWorkItemDirectory workItems, IWorkRoleManager workRoles = null)
     {
         _staff = staff;
         _workItems = workItems;
-        _services = services;
+        _workRoles = workRoles;
     }
 
     /// <summary>
@@ -78,9 +77,9 @@ public sealed class ResourcePlanningLabels
         {
             _roles = new Dictionary<string, string>(StringComparer.Ordinal);
 
-            if (_services.GetService<IWorkRoleManager>() is { } roles)
+            if (_workRoles is not null)
             {
-                foreach (var role in await roles.GetAllAsync(cancellationToken))
+                foreach (var role in await _workRoles.GetAllAsync(cancellationToken))
                 {
                     _roles[role.ItemId] = role.Name;
                 }

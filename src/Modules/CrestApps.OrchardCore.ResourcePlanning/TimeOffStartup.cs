@@ -1,4 +1,3 @@
-using CrestApps.Core.Services;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Capacity;
 using CrestApps.OrchardCore.ResourcePlanning.Services;
 using CrestApps.OrchardCore.Workforce;

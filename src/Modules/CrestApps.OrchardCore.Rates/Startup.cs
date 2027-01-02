@@ -50,6 +50,7 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<RatesMigrations>();
         services.AddDisplayDriver<WorkRole, WorkRoleDisplayDriver>();
         services.AddDisplayDriver<RateCard, RateCardDisplayDriver>();
+        services.AddScoped<RateGridAxes>();
         services.AddDisplayDriver<StaffMember, StaffWorkRoleDisplayDriver>();
         services.AddPartyDirectory();
         services.AddRateScope<PartyRateScopeProvider>(RatesConstants.ScopeKinds.Party, LocalizationSource.Create<Startup>("Account"), RateScopeOrders.Party);

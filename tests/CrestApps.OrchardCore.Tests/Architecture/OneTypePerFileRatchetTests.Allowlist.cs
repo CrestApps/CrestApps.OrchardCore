@@ -40,7 +40,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.Agreements.Abstractions/Services/IAgreementUsageProvider.cs"] = 2, // from main's #1648 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Agreements.Invoicing.Abstractions/AgreementInvoicingConstants.cs"] = 2, // from main's #1655 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Assets.Abstractions/AssetsConstants.cs"] = 2,
-        ["src/Abstractions/CrestApps.OrchardCore.Assets.Abstractions/Models/Asset.cs"] = 5,
         ["src/Abstractions/CrestApps.OrchardCore.Assets.Abstractions/Models/AssetMeterReading.cs"] = 2,
         ["src/Abstractions/CrestApps.OrchardCore.Assets.Abstractions/Models/AssetType.cs"] = 5,
         ["src/Abstractions/CrestApps.OrchardCore.Banking.Abstractions/AchOrigination/AchOriginationConstants.cs"] = 2, // from main's #1651 when PR #1319 merged main; lower as it is paid down
@@ -99,7 +98,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.Geo.Abstractions/Services/GeoProviders.cs"] = 9,
         ["src/Abstractions/CrestApps.OrchardCore.Invoicing.Abstractions/Models/EstimateLineOptions.cs"] = 4, // from main's #1666 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Invoicing.Abstractions/Models/EstimateSection.cs"] = 2, // from main's #1666 when PR #1319 merged main; lower as it is paid down
-        ["src/Abstractions/CrestApps.OrchardCore.Invoicing.Abstractions/Services/IEstimateConversionTarget.cs"] = 2, // from main's #1666 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Omnichannel.Messaging.Abstractions/MessagingConstants.cs"] = 2,
         ["src/Abstractions/CrestApps.OrchardCore.Omnichannel.Messaging.Abstractions/Models/MessagingEnums.cs"] = 6,
         ["src/Abstractions/CrestApps.OrchardCore.Omnichannel.Messaging.Abstractions/Notifications/MessagingNotifications.cs"] = 4,
@@ -154,8 +152,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.Telephony.Abstractions/TelephonyConstants.cs"] = 9,
         ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/TenantHierarchyConstants.cs"] = 8,
         ["src/Abstractions/CrestApps.OrchardCore.Theming.Abstractions/ThemingConstants.cs"] = 2, // from main's #1672 when PR #1319 merged main; lower as it is paid down
-        ["src/Abstractions/CrestApps.OrchardCore.TimeTracker.Abstractions/Models/TimeTrackerModels.cs"] = 11,
-        ["src/Abstractions/CrestApps.OrchardCore.TimeTracker.Abstractions/Services/TimeTrackerServices.cs"] = 6, // raised for main's #1330 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.TimeTracker.Abstractions/TimeTrackerConstants.cs"] = 3,
         ["src/Abstractions/CrestApps.OrchardCore.Transactions.Abstractions/Services/IPaymentAttemptStore.cs"] = 2,
         ["src/Abstractions/CrestApps.OrchardCore.Transactions.Abstractions/Services/IPaymentRefundStore.cs"] = 2,
@@ -229,7 +225,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Core/CrestApps.OrchardCore.Agreements.Core/Services/AgreementStore.cs"] = 2, // from main's #1648-#1671 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Agreements.Core/Services/AgreementTypes.cs"] = 4, // from main's #1648-#1666 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Agreements.Core/Services/EntitlementCalculator.cs"] = 4, // from main's #1648 when PR #1319 merged main; lower as it is paid down
-        ["src/Core/CrestApps.OrchardCore.Assets.Core/Indexes/AssetIndexes.cs"] = 7,
         ["src/Core/CrestApps.OrchardCore.Assets.Core/Services/AssetStores.cs"] = 6,
         ["src/Core/CrestApps.OrchardCore.Carts.Core/CartConstants.cs"] = 3,
         ["src/Core/CrestApps.OrchardCore.Carts.Core/Indexes/CartIndex.cs"] = 2,
@@ -527,7 +522,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/Ucp/UcpEmbeddedCheckout.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/Ucp/UcpJsonRpc.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/UcpStartup.cs"] = 3,
-        ["src/Modules/CrestApps.OrchardCore.Agreements.Invoicing/Startup.cs"] = 5, // from main's #1655-#1675 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Agreements.Invoicing/Workflows/AgreementBillingEvents.cs"] = 6, // from main's #1655-#1675 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Agreements.Invoicing/Workflows/CheckAgreementPaymentsTask.cs"] = 4, // from main's #1675 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Agreements/AuditTrail/AgreementsAuditTrail.cs"] = 2, // from main's #1648 when PR #1319 merged main; lower as it is paid down
@@ -548,8 +542,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Agreements/Workflows/AgreementTypeActivities.cs"] = 6, // from main's #1648 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Assets/Recipes/AssetsRecipes.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Assets/RecipesStartup.cs"] = 3,
-        ["src/Modules/CrestApps.OrchardCore.Assets/Startup.cs"] = 6,
-        ["src/Modules/CrestApps.OrchardCore.Assets/ViewModels/AssetsViewModels.cs"] = 8,
         ["src/Modules/CrestApps.OrchardCore.Asterisk/AsteriskConstants.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Asterisk/ConfigurationDeploymentStartup.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Asterisk/Startup.cs"] = 3,
@@ -690,7 +682,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Inventory/RecipeSchemasStartup.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Inventory/Reports/StockMovementsReport.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Inventory/Services/StockAlertService.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Inventory/Startup.cs"] = 16, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Inventory/ViewModels/InventoryViewModels.cs"] = 16,
         ["src/Modules/CrestApps.OrchardCore.Marketing/Indexes/MarketingIndexes.cs"] = 6,
         ["src/Modules/CrestApps.OrchardCore.Marketing/Models/MarketingModels.cs"] = 6,
@@ -897,7 +888,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Taxation/TaxJar/TaxJarSettings.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Taxation/TaxJar/TaxJarStartup.cs"] = 4,
         ["src/Modules/CrestApps.OrchardCore.Teams/RecipesStartup.cs"] = 3,
-        ["src/Modules/CrestApps.OrchardCore.Teams/ViewModels/StaffTeamsEditViewModel.cs"] = 4,
         ["src/Modules/CrestApps.OrchardCore.Telephony/ConfigurationDeploymentStartup.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.Telephony/Indexes/TelephonyInteractionIndex.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Telephony/Models/TelephonyExtensionDirectoryEntry.cs"] = 2,
@@ -921,7 +911,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Transactions/Startup.cs"] = 5,
         ["src/Modules/CrestApps.OrchardCore.Transactions/ViewModels/PaymentLedgerViewModels.cs"] = 5,
         ["src/Modules/CrestApps.OrchardCore.Users/Controllers/EmailSignInController.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Users/Startup.cs"] = 12, // raised for main's #1330 and #1343 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Users/ViewComponents/UserPickerViewModel.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Waivers/Startup.cs"] = 2, // from main's #1650 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.WebSockets/Startup.cs"] = 2,
@@ -1066,7 +1055,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Core/CrestApps.OrchardCore.Taxation.Core/Services/IncomeTaxRules.cs"] = 9,
         ["src/Core/CrestApps.OrchardCore.Taxation.Core/UnitedStates/UnitedStatesFormW4.cs"] = 5,
         ["src/Modules/CrestApps.OrchardCore.Approvals/Reports/ApprovalsReportDataSource.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Approvals/Startup.cs"] = 10,
         ["src/Modules/CrestApps.OrchardCore.Approvals/ViewModels/ApprovalViewModels.cs"] = 6,
         ["src/Modules/CrestApps.OrchardCore.Approvals/Workflows/ApprovalEventActivity.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.Approvals/Workflows/ApprovalTaskDisplayDriver.cs"] = 2,
@@ -1125,7 +1113,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.ExchangeRates.Abstractions/Models/ExchangeRate.cs"] = 3,
         ["src/Abstractions/CrestApps.OrchardCore.ExchangeRates.Abstractions/Services/IExchangeRateService.cs"] = 3,
         ["src/Abstractions/CrestApps.OrchardCore.Invoicing.Abstractions/InvoicingConstants.cs"] = 7,
-        ["src/Abstractions/CrestApps.OrchardCore.Invoicing.Abstractions/Models/BillableItem.cs"] = 3,
         ["src/Abstractions/CrestApps.OrchardCore.Invoicing.Abstractions/Models/Estimate.cs"] = 6, // raised for main's #1650-#1666 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Invoicing.Abstractions/Models/Invoice.cs"] = 4,
         ["src/Abstractions/CrestApps.OrchardCore.Invoicing.Abstractions/Models/InvoiceStatement.cs"] = 6,
@@ -1173,7 +1160,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Invoicing/DeferredDebts/DeferredDebtInvoicing.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/Deployments/InvoicingDocumentDeployment.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/Estimates/EstimatesFeature.cs"] = 5, // raised for main's #1627-#1674 when PR #1319 merged main; lower as it is paid down
-        ["src/Modules/CrestApps.OrchardCore.Invoicing/Estimates/EstimatesIntegrations.cs"] = 13, // raised for main's #1582-#1698 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Invoicing/Orders/OrderDocuments.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/Orders/OrderInvoicing.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/Recurring/RecurringFeature.cs"] = 14,
@@ -1185,7 +1171,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Invoicing/ViewModels/InvoiceDetailViewModel.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/ViewModels/InvoiceEditViewModel.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/ViewModels/LateFeeViewModels.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Invoicing/ViewModels/RecurringPlanViewModels.cs"] = 7,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/Workflows/InvoiceEvents.cs"] = 11,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/Workflows/InvoiceTasks.cs"] = 10,
         ["src/Modules/CrestApps.OrchardCore.Transactions/PartyCollectionSettingsFeature.cs"] = 5,
@@ -1222,13 +1207,10 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Core/CrestApps.OrchardCore.Tickets.Core/Indexes/TicketEmailOutboxItem.cs"] = 4,
         ["src/Core/CrestApps.OrchardCore.Tickets.Core/Indexes/TicketLinkIndex.cs"] = 2,
         ["src/Core/CrestApps.OrchardCore.Tickets.Core/Indexes/TicketProtectedItemDocument.cs"] = 3,
-        ["src/Core/CrestApps.OrchardCore.Tickets.Core/Indexes/TicketSettingsRecordIndexes.cs"] = 7,
         ["src/Core/CrestApps.OrchardCore.Tickets.Core/Indexes/TicketTimeElapsedMark.cs"] = 3,
-        ["src/Core/CrestApps.OrchardCore.Tickets.Core/Services/TicketBoardColumns.cs"] = 3,
         ["src/Core/CrestApps.OrchardCore.Tickets.Core/Services/TicketEmailObserver.cs"] = 3,
         ["src/Core/CrestApps.OrchardCore.Tickets.Core/Services/TicketRequesterEmail.cs"] = 2,
         ["src/Core/CrestApps.OrchardCore.YesSql.Core/Upgrades/ResumableSteps.cs"] = 6,
-        ["src/Modules/CrestApps.OrchardCore.Agreements/Startup.cs"] = 6, // raised for main's #1648-#1655 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.BusinessHours/Startup.cs"] = 6,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/AgentServicesStartup.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.ContentFields/ConditionalFields/ConditionalFieldsStartup.cs"] = 2,
@@ -1239,7 +1221,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.KnowledgeBase/Models/KnowledgeBaseWidgetParts.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.KnowledgeBase/Startup.cs"] = 6,
         ["src/Modules/CrestApps.OrchardCore.KnowledgeBase/ViewModels/KnowledgeBaseViewModels.cs"] = 9,
-        ["src/Modules/CrestApps.OrchardCore.Resources/Startup.cs"] = 3, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.ServiceLevels/Startup.cs"] = 4,
         ["src/Modules/CrestApps.OrchardCore.Tickets.ContactCenter/Models/TicketQueueModels.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Tickets/AI/TicketAITools.cs"] = 7,
@@ -1258,10 +1239,8 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Tickets/Services/TicketProtectedReveals.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.Tickets/Startup.cs"] = 7,
         ["src/Modules/CrestApps.OrchardCore.Tickets/ViewModels/AccountServiceLevelViewModel.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Tickets/ViewModels/TicketApprovalSettingsViewModel.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Tickets/ViewModels/TicketBoardViewModels.cs"] = 6,
         ["src/Modules/CrestApps.OrchardCore.Tickets/ViewModels/TicketFilesViewModels.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Tickets/ViewModels/TicketsViewModels.cs"] = 15,
+        ["src/Modules/CrestApps.OrchardCore.Tickets/ViewModels/TicketsViewModels.cs"] = 14,
         ["src/Modules/CrestApps.OrchardCore.Tickets/WebForm/TicketFormViewModels.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Tickets/WorkOrders/TicketWorkOrders.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Tickets/WorkOrders/WorkOrdersStartup.cs"] = 3,

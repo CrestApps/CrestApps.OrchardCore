@@ -41,7 +41,7 @@ public sealed class TicketTriageKind : TicketSuggestionKind
     private readonly IAuthorizationService _authorizationService;
     private readonly IAISuggestionService _suggestions;
     private readonly TicketAssistant _assistant;
-    private readonly IServiceProvider _services;
+    private readonly ITimelineService _timeline;
 
     internal readonly IStringLocalizer S;
 
@@ -57,8 +57,8 @@ public sealed class TicketTriageKind : TicketSuggestionKind
         IAuthorizationService authorizationService,
         IAISuggestionService suggestions,
         TicketAssistant assistant,
-        IServiceProvider services,
-        IStringLocalizer<TicketTriageKind> stringLocalizer)
+        IStringLocalizer<TicketTriageKind> stringLocalizer,
+        ITimelineService timeline = null)
     {
         _reader = reader;
         _tickets = tickets;
@@ -68,7 +68,7 @@ public sealed class TicketTriageKind : TicketSuggestionKind
         _authorizationService = authorizationService;
         _suggestions = suggestions;
         _assistant = assistant;
-        _services = services;
+        _timeline = timeline;
         S = stringLocalizer;
     }
 
@@ -326,9 +326,9 @@ public sealed class TicketTriageKind : TicketSuggestionKind
         }
 
         // The ticket's history says the triage came from AI, with the suggestion to audit it.
-        if (_services.GetService<ITimelineService>() is { } timeline)
+        if (_timeline is not null)
         {
-            await timeline.AddAsync(new TimelineEntry
+            await _timeline.AddAsync(new TimelineEntry
             {
                 Subject = new RecordRef(TicketsConstants.RecordKind, ticketId),
                 Kind = TicketsConstants.EntryKinds.Note,

@@ -143,14 +143,14 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
     public sealed class BillableItemHandler : CatalogEntryHandlerBase<BillableItem>
     {
         private readonly IClock _clock;
-        private readonly IServiceProvider _serviceProvider;
+        private readonly IPartyDirectory _parties;
 
         internal readonly IStringLocalizer S;
 
-        public BillableItemHandler(IClock clock, IServiceProvider serviceProvider, IStringLocalizer<BillableItemHandler> stringLocalizer)
+        public BillableItemHandler(IClock clock, IStringLocalizer<BillableItemHandler> stringLocalizer, IPartyDirectory parties = null)
         {
             _clock = clock;
-            _serviceProvider = serviceProvider;
+            _parties = parties;
             S = stringLocalizer;
         }
 
@@ -201,9 +201,9 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
         // Lists, filters and billing review show the name kept on the charge, so they would show an id without one.
         private async Task NameCustomerAsync(BillableItem item, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrEmpty(item.PartyName) && !item.Party.IsEmpty && _serviceProvider.GetService<IPartyDirectory>() is { } parties)
+            if (string.IsNullOrEmpty(item.PartyName) && !item.Party.IsEmpty && _parties is not null)
             {
-                item.PartyName = await parties.GetNameAsync(item.Party, cancellationToken);
+                item.PartyName = await _parties.GetNameAsync(item.Party, cancellationToken);
             }
         }
     }

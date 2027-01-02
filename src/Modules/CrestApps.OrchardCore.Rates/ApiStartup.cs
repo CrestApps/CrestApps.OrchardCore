@@ -1,9 +1,6 @@
-using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Rates.Api;
-using CrestApps.OrchardCore.TimeTracker;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Rates;

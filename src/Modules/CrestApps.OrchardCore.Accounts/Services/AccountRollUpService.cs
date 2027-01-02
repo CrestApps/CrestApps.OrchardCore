@@ -52,7 +52,7 @@ internal sealed class AccountRollUpService
         _health = health;
     }
 
-    public async Task<IReadOnlyList<AccountRollUpRow>> ListAsync(string parentId, ClaimsPrincipal viewer, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<AccountRollUpRow>> GetChildrenAsync(string parentId, ClaimsPrincipal viewer, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(parentId) || viewer is null)
         {

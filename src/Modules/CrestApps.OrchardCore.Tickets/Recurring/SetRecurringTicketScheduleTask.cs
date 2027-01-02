@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Tickets.Workflows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Modules;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Models;
@@ -21,7 +22,20 @@ public sealed class SetRecurringTicketScheduleTask : TicketTaskActivity
 
     public const string TurnOff = "Off";
 
-    public SetRecurringTicketScheduleTask(IServiceProvider services, IWorkflowExpressionEvaluator evaluator, IStringLocalizer<SetRecurringTicketScheduleTask> stringLocalizer) : base(services, evaluator, stringLocalizer) { }
+    private readonly ICatalogManager<RecurringTicketSchedule> _schedules;
+    private readonly IClock _clock;
+
+    public SetRecurringTicketScheduleTask(
+        ITicketService tickets,
+        ICatalogManager<RecurringTicketSchedule> schedules,
+        IClock clock,
+        IWorkflowExpressionEvaluator evaluator,
+        IStringLocalizer<SetRecurringTicketScheduleTask> stringLocalizer)
+        : base(tickets, evaluator, stringLocalizer)
+    {
+        _schedules = schedules;
+        _clock = clock;
+    }
 
     public override string Name => nameof(SetRecurringTicketScheduleTask);
 
@@ -37,8 +51,7 @@ public sealed class SetRecurringTicketScheduleTask : TicketTaskActivity
 
     protected override async Task<ActivityExecutionResult> RunAsync(WorkflowExecutionContext workflowContext, ITicketService tickets, string ticketId)
     {
-        var manager = Services.GetRequiredService<ICatalogManager<RecurringTicketSchedule>>();
-        var schedule = await manager.FindByIdAsync(await FieldAsync("ScheduleId", workflowContext));
+        var schedule = await _schedules.FindByIdAsync(await FieldAsync("ScheduleId", workflowContext));
 
         if (schedule is null)
         {
@@ -53,11 +66,11 @@ public sealed class SetRecurringTicketScheduleTask : TicketTaskActivity
         if (enabled && !schedule.Enabled)
         {
             schedule.Enabled = true;
-            RecurringTicketCalendar.SkipPast(schedule, Services.GetRequiredService<global::OrchardCore.Modules.IClock>().UtcNow);
+            RecurringTicketCalendar.SkipPast(schedule, _clock.UtcNow);
         }
 
         schedule.Enabled = enabled;
-        await manager.UpdateAsync(schedule);
+        await _schedules.UpdateAsync(schedule);
 
         return Outcome("Done");
     }

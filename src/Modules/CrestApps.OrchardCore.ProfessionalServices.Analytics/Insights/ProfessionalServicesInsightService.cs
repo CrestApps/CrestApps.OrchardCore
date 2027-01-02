@@ -1,8 +1,8 @@
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Indexes;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Kpis;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Services;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
@@ -27,7 +27,9 @@ public sealed class ProfessionalServicesInsightService
     private readonly ProfessionalServicesKpiDataLoader _loader;
     private readonly ISiteService _siteService;
     private readonly IClock _clock;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly UserPrincipals _principals;
+    private readonly IExchangeRateService _exchangeRates;
+    private readonly IContentManager _contentManager;
 
     public ProfessionalServicesInsightService(
         ISession session,
@@ -35,14 +37,18 @@ public sealed class ProfessionalServicesInsightService
         ProfessionalServicesKpiDataLoader loader,
         ISiteService siteService,
         IClock clock,
-        IServiceProvider serviceProvider)
+        UserPrincipals principals,
+        IExchangeRateService exchangeRates = null,
+        IContentManager contentManager = null)
     {
         _session = session;
         _kpis = kpis;
         _loader = loader;
         _siteService = siteService;
         _clock = clock;
-        _serviceProvider = serviceProvider;
+        _principals = principals;
+        _exchangeRates = exchangeRates;
+        _contentManager = contentManager;
     }
 
     /// <summary>
@@ -62,13 +68,13 @@ public sealed class ProfessionalServicesInsightService
     {
         var settings = await GetSettingsAsync();
 
-        if (!settings.Enabled || await ProfessionalServicesKpiSnapshotService.GetSuperUserAsync(_serviceProvider) is not { } user)
+        if (!settings.Enabled || await _principals.FindSuperUserAsync() is not { } user)
         {
             return null;
         }
 
         var timeZone = await _kpis.GetTimeZoneAsync();
-        var currency = _serviceProvider.GetService<IExchangeRateService>() is { } rates ? await rates.GetBaseCurrencyAsync(cancellationToken) : null;
+        var currency = _exchangeRates is not null ? await _exchangeRates.GetBaseCurrencyAsync(cancellationToken) : null;
         var detector = new ProfessionalServicesInsightDetector(new ProfessionalServicesKpiData(), timeZone, settings);
         var first = new[]
         {
@@ -187,7 +193,7 @@ public sealed class ProfessionalServicesInsightService
     /// <param name="kind">The kind, or <see langword="null"/> for both.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>At most 1,000 insights.</returns>
-    public async Task<IReadOnlyList<ProfessionalServicesInsight>> ListAsync(ProfessionalServicesInsightStatus? status, ProfessionalServicesInsightKind? kind, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ProfessionalServicesInsight>> GetLatestAsync(ProfessionalServicesInsightStatus? status, ProfessionalServicesInsightKind? kind, CancellationToken cancellationToken = default)
     {
         // Values compared in a query are computed first: YesSql doesn't translate a method call such as ToString().
         var cleared = nameof(ProfessionalServicesInsightStatus.Cleared);
@@ -299,12 +305,12 @@ public sealed class ProfessionalServicesInsightService
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
-        if (ids.Length == 0 || _serviceProvider.GetService<IContentManager>() is not { } contentManager)
+        if (ids.Length == 0 || _contentManager is null)
         {
             return;
         }
 
-        var names = (await contentManager.GetAsync(ids))
+        var names = (await _contentManager.GetAsync(ids))
             .Where(item => item is not null)
             .ToDictionary(item => item.ContentItemId, item => item.DisplayText, StringComparer.Ordinal);
 

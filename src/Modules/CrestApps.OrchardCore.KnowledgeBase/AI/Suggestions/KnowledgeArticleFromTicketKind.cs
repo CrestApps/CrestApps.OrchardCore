@@ -1,4 +1,3 @@
-using OrchardCore.Security.Permissions;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Accounts.Models;
@@ -18,6 +17,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using OrchardCore.Contents;
 using OrchardCore.Localization;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.KnowledgeBase.AI.Suggestions;
 
@@ -42,7 +42,7 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
     private readonly IAuthorizationService _authorizationService;
     private readonly IAISuggestionService _suggestions;
     private readonly ITicketAIModelProvider _models;
-    private readonly IServiceProvider _services;
+    private readonly KnowledgeArticleDrafts _drafts;
 
     internal readonly IStringLocalizer S;
 
@@ -57,8 +57,8 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
         IAuthorizationService authorizationService,
         IAISuggestionService suggestions,
         ITicketAIModelProvider models,
-        IServiceProvider services,
-        IStringLocalizer<KnowledgeArticleFromTicketKind> stringLocalizer)
+        IStringLocalizer<KnowledgeArticleFromTicketKind> stringLocalizer,
+        KnowledgeArticleDrafts drafts = null)
     {
         _tickets = tickets;
         _access = access;
@@ -67,7 +67,7 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
         _authorizationService = authorizationService;
         _suggestions = suggestions;
         _models = models;
-        _services = services;
+        _drafts = drafts;
         S = stringLocalizer;
     }
 
@@ -162,7 +162,7 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(suggestion);
 
-        if (_services.GetService<KnowledgeArticleDrafts>() is not { } drafts)
+        if (_drafts is null)
         {
             return AISuggestionApplyResult.Fail(S["Turn on 'Knowledge Article Lifecycle' to write articles from tickets."]);
         }
@@ -173,8 +173,8 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
             AISuggestionGuards.String(result, "summary"),
             string.IsNullOrWhiteSpace(text) ? AISuggestionGuards.String(result, "body") : text);
 
-        // The drafts service checks again that the agent may see the ticket and write articles.
-        if (await drafts.CreateFromTicketAsync(suggestion.Subject.Id, user, draft, cancellationToken) is not { } article)
+        // The _drafts service checks again that the agent may see the ticket and write articles.
+        if (await _drafts.CreateFromTicketAsync(suggestion.Subject.Id, user, draft, cancellationToken) is not { } article)
         {
             return AISuggestionApplyResult.Fail(S["The ticket doesn't exist, or you may not see it or write articles."]);
         }

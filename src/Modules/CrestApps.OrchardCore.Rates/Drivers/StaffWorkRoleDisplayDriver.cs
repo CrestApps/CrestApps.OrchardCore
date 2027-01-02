@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Rates.Core.Services;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.ViewModels;
@@ -88,11 +89,7 @@ internal sealed class StaffWorkRoleDisplayDriver : DisplayDriver<StaffMember>
 
     private async Task<IDisplayResult> EditorAsync(string roleId)
     {
-        var roles = await _workRoles.ListAsync(activeOnly: false);
-        var options = roles
-            .Where(role => role.Active || role.ItemId == roleId)
-            .Select(role => new SelectListItem(role.Active ? role.Name : S["{0} (off)", role.Name].Value, role.ItemId))
-            .ToList();
+        var options = await _workRoles.GetSelectListAsync(role => role.Active ? role.Name : S["{0} (off)", role.Name].Value, roleId, role => role.Active);
 
         return Initialize<StaffWorkRoleViewModel>("StaffWorkRole_Edit", model =>
         {

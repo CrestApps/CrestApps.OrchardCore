@@ -83,7 +83,7 @@ public sealed class ProjectsWorkflowTests
 
         // Assert
         var project = Assert.Single(projects);
-        var tasks = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectTaskService>().ListAsync(project.ItemId, TestContext.Current.CancellationToken));
+        var tasks = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectTaskService>().GetForProjectAsync(project.ItemId, TestContext.Current.CancellationToken));
 
         Assert.All(parallel.Append(again), result => Assert.True(result.Succeeded || result.Errors.Count == 1, string.Join(" ", result.Errors)));
         Assert.Equal(ProjectsConstants.RecordKinds.Project + ":" + project.ItemId, again.Conversion.TargetRef);
@@ -296,7 +296,7 @@ public sealed class ProjectsWorkflowTests
 
             return result.Value;
         });
-        var tasks = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectTaskService>().ListAsync(project.ItemId, TestContext.Current.CancellationToken));
+        var tasks = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectTaskService>().GetForProjectAsync(project.ItemId, TestContext.Current.CancellationToken));
         var audit = tasks.Single(task => task.Title == "Site and asset audit");
         var live = tasks.Single(task => task.Title == "Customer live");
 
@@ -439,7 +439,7 @@ public sealed class ProjectsWorkflowTests
         first.Stop();
 
         var unchanged = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectScheduleService>().RecalculateAsync(projectId, TestContext.Current.CancellationToken));
-        var critical = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IProjectTaskService>().ListAsync(projectId, TestContext.Current.CancellationToken)).Count(task => task.Critical));
+        var critical = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IProjectTaskService>().GetForProjectAsync(projectId, TestContext.Current.CancellationToken)).Count(task => task.Critical));
 
         // The first task slips a day, which moves most of the network.
         await _host.InTenantAsync(tenant, async services =>

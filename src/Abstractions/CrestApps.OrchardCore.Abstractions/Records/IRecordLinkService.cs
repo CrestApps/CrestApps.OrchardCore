@@ -40,7 +40,7 @@ public interface IRecordLinkService
     /// <param name="user">The person reading.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The links, oldest first.</returns>
-    Task<IReadOnlyList<RecordLinkView>> ListAsync(RecordRef record, ClaimsPrincipal user, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<RecordLinkView>> GetLinksAsync(RecordRef record, ClaimsPrincipal user, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns whether two records are linked with a kind, in either direction.

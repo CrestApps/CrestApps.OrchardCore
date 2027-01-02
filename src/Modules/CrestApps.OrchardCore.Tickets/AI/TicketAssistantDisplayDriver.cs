@@ -1,10 +1,8 @@
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Tickets.ViewModels;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
@@ -24,7 +22,7 @@ internal sealed class TicketAssistantDisplayDriver : ContentPartDisplayDriver<Ti
     private readonly TicketAssistant _assistant;
     private readonly ITicketAccessService _access;
     private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IServiceProvider _services;
+    private readonly IAISuggestionService _suggestions;
 
     internal readonly IStringLocalizer S;
 
@@ -33,13 +31,13 @@ internal sealed class TicketAssistantDisplayDriver : ContentPartDisplayDriver<Ti
         TicketAssistant assistant,
         ITicketAccessService access,
         IHttpContextAccessor httpContextAccessor,
-        IServiceProvider services,
-        IStringLocalizer<TicketAssistantDisplayDriver> stringLocalizer)
+        IStringLocalizer<TicketAssistantDisplayDriver> stringLocalizer,
+        IAISuggestionService suggestions = null)
     {
         _assistant = assistant;
         _access = access;
         _httpContextAccessor = httpContextAccessor;
-        _services = services;
+        _suggestions = suggestions;
         S = stringLocalizer;
     }
 
@@ -56,7 +54,7 @@ internal sealed class TicketAssistantDisplayDriver : ContentPartDisplayDriver<Ti
         }
 
         // The panel of AI Suggestions checks what the user may ask for; a closed ticket can still be summarized.
-        if (_services.GetService<IAISuggestionService>() is not null)
+        if (_suggestions is not null)
         {
             return await _access.CanAsync(user, part.ContentItem, TicketOperation.ViewAssigned, cancellationToken)
                 ? Dynamic("AISuggestionsPanel", shape =>

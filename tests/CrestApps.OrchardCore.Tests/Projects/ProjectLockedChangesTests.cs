@@ -154,7 +154,7 @@ public sealed class ProjectLockedChangesTests
         // Act
         var refused = await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().DeleteAsync(worked.ItemId, TestContext.Current.CancellationToken));
         var deleted = await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().DeleteAsync(untouched.ItemId, TestContext.Current.CancellationToken));
-        var left = await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().ListAsync(project.ItemId, TestContext.Current.CancellationToken));
+        var left = await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().GetForProjectAsync(project.ItemId, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Contains("approved time", Assert.Single(refused), StringComparison.Ordinal);
@@ -176,7 +176,7 @@ public sealed class ProjectLockedChangesTests
         var errors = await kit.RunAsync(services => services.GetRequiredService<IProjectService>().DeleteAsync(project.ItemId, TestContext.Current.CancellationToken));
         var (found, tasks) = await kit.RunAsync(async services => (
             await services.GetRequiredService<IProjectService>().FindAsync(project.ItemId, TestContext.Current.CancellationToken),
-            await services.GetRequiredService<IProjectTaskService>().ListAsync(project.ItemId, TestContext.Current.CancellationToken)));
+            await services.GetRequiredService<IProjectTaskService>().GetForProjectAsync(project.ItemId, TestContext.Current.CancellationToken)));
 
         // Assert
         Assert.True(cancelled.Succeeded, string.Join(" ", cancelled.Errors));
@@ -196,7 +196,7 @@ public sealed class ProjectLockedChangesTests
 
         // Act
         var errors = await kit.RunAsync(services => services.GetRequiredService<IProjectService>().DeleteAsync(project.ItemId, TestContext.Current.CancellationToken));
-        var tasks = await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().ListAsync(project.ItemId, TestContext.Current.CancellationToken));
+        var tasks = await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().GetForProjectAsync(project.ItemId, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Single(errors);

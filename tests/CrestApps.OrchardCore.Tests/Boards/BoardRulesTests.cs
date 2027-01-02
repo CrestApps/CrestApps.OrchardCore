@@ -337,26 +337,23 @@ public sealed class BoardRulesTests
 
     private static BoardHandler Handler(UserManager<IUser> users = null)
     {
-        var services = new ServiceCollection().AddSingleton(new StatusSource());
-
-        if (users is not null)
-        {
-            services.AddSingleton(users);
-        }
-
-        var provider = services.BuildServiceProvider();
         var options = new BoardOptions();
         options.Sources[Kind] = typeof(StatusSource);
         var boards = new DefaultBoardService(
             new InMemoryCatalog<Board>(),
             [],
             [],
-            provider,
+            new Lazy<IEnumerable<IBoardSource>>(() => [new StatusSource()]),
             Microsoft.Extensions.Options.Options.Create(options),
             Mock.Of<Microsoft.AspNetCore.Authorization.IAuthorizationService>(),
             RecipeRoundTrip.Localizer<DefaultBoardService>());
 
-        return new BoardHandler(boards, Mock.Of<IClock>(), provider, RecipeRoundTrip.Localizer<BoardHandler>());
+        return new BoardHandler(
+            boards,
+            Mock.Of<IClock>(),
+            new Lazy<IEnumerable<IBoardObserver>>(() => []),
+            RecipeRoundTrip.Localizer<BoardHandler>(),
+            users: users);
     }
 
     /// <summary>

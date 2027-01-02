@@ -34,7 +34,9 @@ public static class ExpensesCoreServiceCollectionExtensions
 
         services.TryAddScoped<IExpenseAccessService, DefaultExpenseAccessService>();
         services.TryAddScoped<IExpensePolicyEvaluator, DefaultExpensePolicyEvaluator>();
+        services.TryAddScoped<ExpenseItemEditor>();
         services.TryAddScoped<IExpenseReportService, DefaultExpenseReportService>();
+        services.AddLazy<IExpenseReportService>();
 
         services.AddNumberSequence();
         services.AddNumberSeries(ExpensesConstants.ReportNumberSeries, LocalizationSource.Create("Expense reports", typeof(ExpensesCoreServiceCollectionExtensions)), new NumberSeriesFormat("EXP-{seq:00000}", 1));

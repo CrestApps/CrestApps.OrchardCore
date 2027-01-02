@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.TimeTracker.Models;
+using CrestApps.OrchardCore.TimeTracker.Services;
 
 namespace CrestApps.OrchardCore.Projects.TimeTracking;
 
@@ -42,4 +43,21 @@ internal static class ProjectTimeEntries
 
         return string.IsNullOrEmpty(projectId) ? null : await projects.FindByIdAsync(projectId, cancellationToken);
     }
+
+    /// <summary>
+    /// Gets the time entries of a project and its tasks.
+    /// </summary>
+    /// <param name="time">The time tracker, or <see langword="null"/> while its feature is off.</param>
+    /// <param name="project">The project.</param>
+    /// <param name="tasks">The project's tasks.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The entries.</returns>
+    public static async Task<IReadOnlyList<TimeEntry>> GetProjectEntriesAsync(this ITimeTrackerService time, Project project, IEnumerable<ProjectTask> tasks, CancellationToken cancellationToken)
+        => time is null
+            ? []
+            : await time.ListAsync(new TimeEntryQuery
+            {
+                Source = ProjectsConstants.TimeSource,
+                SourceRefs = ProjectTime.SourceRefsOf(project.ItemId, (tasks ?? []).Select(task => task.ItemId)),
+            }, cancellationToken);
 }

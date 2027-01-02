@@ -50,9 +50,15 @@ public sealed class Startup : StartupBase
         services.TryAddScoped<TimeApprovalPeriodReader>();
         services.TryAddScoped<TimeApprovalSubmission>();
         services.TryAddScoped<TimeEntryLockBypass>();
+        services.TryAddScoped<TimeApprovalPeriods>();
+        services.TryAddScoped<TimeApprovalTime>();
+        services.TryAddScoped<TimeApprovalRequests>();
         services.TryAddScoped<TimeApprovalService>();
         services.TryAddScoped<ITimeApprovalService>(serviceProvider => serviceProvider.GetRequiredService<TimeApprovalService>());
         services.TryAddScoped<ITimeApprovalAccessService, TimeApprovalAccessService>();
+        services.AddLazy<ITimeApprovalService>();
+        services.AddLazy<ITimeApprovalAccessService>();
+        services.AddLazy<IEnumerable<ITimeApprovalApproverSource>>();
         services.TryAddScoped<TimeApprovalPolicySeeder>();
         services.AddTimeEntryLock<TimeApprovalEntryLock>();
         services.AddPersonalDataContributor<TimeApprovalPersonalDataContributor>();
@@ -68,6 +74,8 @@ public sealed class Startup : StartupBase
         services.AddNavigationProvider<TimeApprovalsAdminMenu>();
 
         // Posting: rate snapshots, billable items with Invoicing Billing on, and the retry of failed postings.
+        services.TryAddScoped<TimeEntryPricer>();
+        services.TryAddScoped<TimeEntryBiller>();
         services.TryAddScoped<ITimeEntryPostingService, TimeEntryPostingService>();
         services.AddBillableItemSource(
             TimeEntryPostingService.SourceType,

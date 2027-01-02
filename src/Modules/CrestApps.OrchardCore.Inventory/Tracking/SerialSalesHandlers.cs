@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.Inventory.Tracking;
@@ -19,49 +18,52 @@ namespace CrestApps.OrchardCore.Inventory.Tracking;
 /// </summary>
 internal sealed class SerialOrderEventHandler : OrderEventHandlerBase
 {
-    private readonly IServiceProvider _serviceProvider;
+    private readonly SerialOrderSales _sales;
+    private readonly IShipmentService _shipments;
 
     internal readonly IStringLocalizer S;
 
-    public SerialOrderEventHandler(IServiceProvider serviceProvider, IStringLocalizer<SerialOrderEventHandler> stringLocalizer)
+    // The serial numbers are there only with Serial and Lot Tracking on, and the shipments with Shipping on.
+    public SerialOrderEventHandler(IStringLocalizer<SerialOrderEventHandler> stringLocalizer, SerialOrderSales sales = null, IShipmentService shipments = null)
     {
-        _serviceProvider = serviceProvider;
+        _sales = sales;
+        _shipments = shipments;
         S = stringLocalizer;
     }
 
     public override async Task PaidAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
     {
         var order = context.Order;
-        var shipped = _serviceProvider.GetService<IShipmentService>() is not null && string.IsNullOrEmpty(order.RegisterId);
+        var shipped = _shipments is not null && string.IsNullOrEmpty(order.RegisterId);
 
-        if (shipped || SerialOrderSales.Find(_serviceProvider) is not { } sales)
+        if (shipped || _sales is null)
         {
             return;
         }
 
-        await sales.IssueOldestAsync(order, S["Sold on order {0}.", order.OrderNumber], actor: null, cancellationToken);
+        await _sales.IssueOldestAsync(order, S["Sold on order {0}.", order.OrderNumber], actor: null, cancellationToken);
     }
 
     public override async Task CanceledAsync(OrderCanceledContext context, CancellationToken cancellationToken = default)
     {
-        if (context.Restock && SerialOrderSales.Find(_serviceProvider) is { } sales)
+        if (context.Restock && _sales is not null)
         {
-            await sales.ReturnAsync(context.Order, null, null, null, null, null, S["Order {0} was canceled.", context.Order.OrderNumber], actor: null, cancellationToken);
+            await _sales.ReturnAsync(context.Order, null, null, null, null, null, S["Order {0} was canceled.", context.Order.OrderNumber], actor: null, cancellationToken);
         }
     }
 
     public override async Task RefundedAsync(OrderRefundedContext context, CancellationToken cancellationToken = default)
     {
-        if (context.Restock && SerialOrderSales.Find(_serviceProvider) is { } sales)
+        if (context.Restock && _sales is not null)
         {
-            await sales.ReturnAsync(context.Order, null, null, null, null, null, S["Order {0} was refunded.", context.Order.OrderNumber], actor: null, cancellationToken);
+            await _sales.ReturnAsync(context.Order, null, null, null, null, null, S["Order {0} was refunded.", context.Order.OrderNumber], actor: null, cancellationToken);
         }
     }
 
     // A return names how many units of a line came back, not which: the units of the line issued last come back.
     public override async Task ReturnedAsync(OrderReturnedContext context, CancellationToken cancellationToken = default)
     {
-        if (SerialOrderSales.Find(_serviceProvider) is not { } sales)
+        if (_sales is null)
         {
             return;
         }
@@ -70,12 +72,12 @@ internal sealed class SerialOrderEventHandler : OrderEventHandlerBase
 
         foreach (var returned in context.Lines.Where(line => line.Restock && line.Quantity > 0))
         {
-            if (await sales.FindSerializedAsync(returned.Line, cancellationToken) is not { } item)
+            if (await _sales.FindSerializedAsync(returned.Line, cancellationToken) is not { } item)
             {
                 continue;
             }
 
-            await sales.ReturnAsync(
+            await _sales.ReturnAsync(
                 context.Order,
                 item.ItemId,
                 returned.Line.LineId,
@@ -97,19 +99,19 @@ internal sealed class SerialOrderEventHandler : OrderEventHandlerBase
 /// </summary>
 internal sealed class SerialShipmentHandler : ShipmentEventHandlerBase, IShipmentSerialNumbers
 {
-    private readonly IServiceProvider _serviceProvider;
+    private readonly SerialOrderSales _sales;
     private readonly LinkGenerator _links;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     internal readonly IStringLocalizer S;
 
     public SerialShipmentHandler(
-        IServiceProvider serviceProvider,
         LinkGenerator links,
         IHttpContextAccessor httpContextAccessor,
-        IStringLocalizer<SerialShipmentHandler> stringLocalizer)
+        IStringLocalizer<SerialShipmentHandler> stringLocalizer,
+        SerialOrderSales sales = null)
     {
-        _serviceProvider = serviceProvider;
+        _sales = sales;
         _links = links;
         _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
@@ -122,20 +124,20 @@ internal sealed class SerialShipmentHandler : ShipmentEventHandlerBase, IShipmen
         var pickers = new Dictionary<string, string>(StringComparer.Ordinal);
         var httpContext = _httpContextAccessor.HttpContext;
 
-        if (httpContext is null || SerialOrderSales.Find(_serviceProvider) is not { } sales)
+        if (httpContext is null || _sales is null)
         {
             return pickers;
         }
 
         foreach (var line in order.Lines ?? [])
         {
-            if (line.Quantity <= 0 || await sales.FindSerializedAsync(line, cancellationToken) is not { } item ||
-                await sales.CountIssuedAsync(order, line.LineId, cancellationToken) >= line.Quantity)
+            if (line.Quantity <= 0 || await _sales.FindSerializedAsync(line, cancellationToken) is not { } item ||
+                await _sales.CountIssuedAsync(order, line.LineId, cancellationToken) >= line.Quantity)
             {
                 continue;
             }
 
-            pickers[line.LineId] = SerialOrderSales.SearchUrl(_links, httpContext, item, await sales.SoldFromAsync(order, item.ItemId, cancellationToken));
+            pickers[line.LineId] = SerialOrderSales.SearchUrl(_links, httpContext, item, await _sales.SoldFromAsync(order, item.ItemId, cancellationToken));
         }
 
         return pickers;
@@ -148,7 +150,7 @@ internal sealed class SerialShipmentHandler : ShipmentEventHandlerBase, IShipmen
 
         var errors = new List<string>();
 
-        if (SerialOrderSales.Find(_serviceProvider) is not { } sales)
+        if (_sales is null)
         {
             return errors;
         }
@@ -166,26 +168,26 @@ internal sealed class SerialShipmentHandler : ShipmentEventHandlerBase, IShipmen
         {
             var orderLine = order.Lines?.FirstOrDefault(entry => entry.LineId == line.LineId);
 
-            if (orderLine is null || await sales.FindSerializedAsync(orderLine, cancellationToken) is not { } item)
+            if (orderLine is null || await _sales.FindSerializedAsync(orderLine, cancellationToken) is not { } item)
             {
                 continue;
             }
 
             // Units handed over already, such as at the register, aren't sent again.
-            if (await sales.CountIssuedAsync(order, orderLine.LineId, cancellationToken) >= orderLine.Quantity)
+            if (await _sales.CountIssuedAsync(order, orderLine.LineId, cancellationToken) >= orderLine.Quantity)
             {
                 line.SerialNumbers = [];
 
                 continue;
             }
 
-            var soldFrom = await sales.SoldFromAsync(order, item.ItemId, cancellationToken);
+            var soldFrom = await _sales.SoldFromAsync(order, item.ItemId, cancellationToken);
 
             line.SerialNumbers = [.. (line.SerialNumbers ?? []).Where(serial => !string.IsNullOrWhiteSpace(serial)).Select(serial => serial.Trim())];
 
             if (line.SerialNumbers.Count == 0)
             {
-                line.SerialNumbers = [.. await sales.PickOldestAsync(item, soldFrom, line.Quantity, setAside, cancellationToken)];
+                line.SerialNumbers = [.. await _sales.PickOldestAsync(item, soldFrom, line.Quantity, setAside, cancellationToken)];
 
                 if (line.SerialNumbers.Count < line.Quantity)
                 {
@@ -201,7 +203,7 @@ internal sealed class SerialShipmentHandler : ShipmentEventHandlerBase, IShipmen
                 continue;
             }
 
-            errors.AddRange(await sales.CheckAsync(item, line.SerialNumbers, soldFrom, setAside, cancellationToken));
+            errors.AddRange(await _sales.CheckAsync(item, line.SerialNumbers, soldFrom, setAside, cancellationToken));
 
             foreach (var serial in line.SerialNumbers)
             {
@@ -214,7 +216,7 @@ internal sealed class SerialShipmentHandler : ShipmentEventHandlerBase, IShipmen
 
     public override async Task ShippedAsync(ShipmentContext context)
     {
-        if (SerialOrderSales.Find(_serviceProvider) is not { } sales)
+        if (_sales is null)
         {
             return;
         }
@@ -225,18 +227,18 @@ internal sealed class SerialShipmentHandler : ShipmentEventHandlerBase, IShipmen
         {
             var orderLine = context.Order.Lines?.FirstOrDefault(entry => entry.LineId == line.LineId);
 
-            if (line.SerialNumbers is not { Count: > 0 } || orderLine is null || await sales.FindSerializedAsync(orderLine) is not { } item)
+            if (line.SerialNumbers is not { Count: > 0 } || orderLine is null || await _sales.FindSerializedAsync(orderLine) is not { } item)
             {
                 continue;
             }
 
-            await sales.IssueAsync(context.Order, orderLine, item, line.SerialNumbers, S["Shipment {0} of order {1}", context.Shipment.Number, context.Order.OrderNumber], actor);
+            await _sales.IssueAsync(context.Order, orderLine, item, line.SerialNumbers, S["Shipment {0} of order {1}", context.Shipment.Number, context.Order.OrderNumber], actor);
         }
     }
 
     public override async Task ReturnedAsync(ShipmentContext context)
     {
-        if (SerialOrderSales.Find(_serviceProvider) is not { } sales)
+        if (_sales is null)
         {
             return;
         }
@@ -250,7 +252,7 @@ internal sealed class SerialShipmentHandler : ShipmentEventHandlerBase, IShipmen
                 continue;
             }
 
-            await sales.ReturnAsync(context.Order, null, line.LineId, line.SerialNumbers, null, null, S["Shipment {0} of order {1} came back.", context.Shipment.Number, context.Order.OrderNumber], actor);
+            await _sales.ReturnAsync(context.Order, null, line.LineId, line.SerialNumbers, null, null, S["Shipment {0} of order {1} came back.", context.Shipment.Number, context.Order.OrderNumber], actor);
         }
     }
 

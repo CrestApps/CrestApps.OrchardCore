@@ -7,8 +7,10 @@ using CrestApps.OrchardCore.Tests.Tickets;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.AI.Suggestions;
 using CrestApps.OrchardCore.Tickets.Core.AI;
+using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
+using CrestApps.OrchardCore.Tickets.Portal;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
@@ -16,7 +18,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
-using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Tests.Architecture.Isolation;
@@ -62,7 +63,7 @@ internal sealed class AISuggestionTicketProbe : IIsolationProbe
         var modelProvider = new Mock<ITicketAIModelProvider>();
         modelProvider.Setup(value => value.FindAsync(It.IsAny<ContentItem>(), It.IsAny<CancellationToken>())).ReturnsAsync(Mock.Of<IAISuggestionModel>());
         var models = modelProvider.Object;
-        var reader = new TicketAIReader(ticketService.Object, access, timeline.Object, models, services);
+        var reader = new TicketAIReader(ticketService.Object, access, timeline.Object, models, portal: services.GetService<TicketPortalAccess>());
         var recorder = new RecordingSuggestions(byId.Keys);
         var sources = new ITicketAISourceProvider[] { new EveryTicketSource(tickets) };
         var principal = Agent(user);
@@ -72,7 +73,7 @@ internal sealed class AISuggestionTicketProbe : IIsolationProbe
             TicketSummaryKind.KindName => new TicketSummaryKind(reader, recorder, new PassThrough<TicketSummaryKind>()),
             TicketResolutionKind.KindName => new TicketResolutionKind(reader, sources, recorder, new PassThrough<TicketResolutionKind>()),
             TicketDraftReplyKind.KindName => new TicketDraftReplyKind(reader, sources, recorder, new PassThrough<TicketDraftReplyKind>()),
-            global::CrestApps.OrchardCore.KnowledgeBase.AI.Suggestions.KnowledgeArticleFromTicketKind.KindName => ArticleKind(ticketService.Object, access, timeline.Object, recorder, models, services),
+            global::CrestApps.OrchardCore.KnowledgeBase.AI.Suggestions.KnowledgeArticleFromTicketKind.KindName => ArticleKind(ticketService.Object, access, timeline.Object, recorder, models),
             _ => new TicketTriageKind(
                 reader,
                 ticketService.Object,
@@ -82,8 +83,8 @@ internal sealed class AISuggestionTicketProbe : IIsolationProbe
                 authorization,
                 recorder,
                 FakeTicketAssistant.Create(desks, Empty<TicketPriority>(), timeline.Object, ticketService.Object, _ => "{}", []),
-                services,
-                new PassThrough<TicketTriageKind>()),
+                new PassThrough<TicketTriageKind>(),
+                timeline: timeline.Object),
         };
 
         foreach (var ticket in tickets)
@@ -115,7 +116,7 @@ internal sealed class AISuggestionTicketProbe : IIsolationProbe
     }
 
     // Article from a ticket (WP15-T04g): anyone may write articles here, so only the ticket access service decides.
-    private static global::CrestApps.OrchardCore.KnowledgeBase.AI.Suggestions.KnowledgeArticleFromTicketKind ArticleKind(ITicketService tickets, ITicketAccessService access, ITimelineService timeline, IAISuggestionService suggestions, ITicketAIModelProvider models, IServiceProvider services)
+    private static global::CrestApps.OrchardCore.KnowledgeBase.AI.Suggestions.KnowledgeArticleFromTicketKind ArticleKind(ITicketService tickets, ITicketAccessService access, ITimelineService timeline, IAISuggestionService suggestions, ITicketAIModelProvider models)
     {
         var contentManager = new Mock<IContentManager>();
         contentManager.Setup(value => value.NewAsync(It.IsAny<string>())).ReturnsAsync((string type) => new ContentItem { ContentType = type });
@@ -132,7 +133,6 @@ internal sealed class AISuggestionTicketProbe : IIsolationProbe
             authorization.Object,
             suggestions,
             models,
-            services,
             new PassThrough<global::CrestApps.OrchardCore.KnowledgeBase.AI.Suggestions.KnowledgeArticleFromTicketKind>());
     }
 
@@ -379,7 +379,7 @@ internal sealed class AISuggestionProjectPlanProbe : IIsolationProbe
             roles.Object,
             services.GetRequiredService<IAuthorizationService>(),
             recorder,
-            services,
+            Mock.Of<global::OrchardCore.Modules.ILocalClock>(),
             new AISuggestionTicketProbe.PassThrough<global::CrestApps.OrchardCore.Projects.AI.Suggestions.ProjectPlanDraftKind>());
 
         var principal = user.Kind == IsolationUserKind.Staff

@@ -20,7 +20,17 @@ public sealed class RunTicketEscalationTask : TicketTaskActivity
 
     public const string Breach = "Breach";
 
-    public RunTicketEscalationTask(IServiceProvider services, IWorkflowExpressionEvaluator evaluator, IStringLocalizer<RunTicketEscalationTask> stringLocalizer) : base(services, evaluator, stringLocalizer) { }
+    private readonly ITicketEscalationService _escalations;
+
+    public RunTicketEscalationTask(
+        ITicketService tickets,
+        ITicketEscalationService escalations,
+        IWorkflowExpressionEvaluator evaluator,
+        IStringLocalizer<RunTicketEscalationTask> stringLocalizer)
+        : base(tickets, evaluator, stringLocalizer)
+    {
+        _escalations = escalations;
+    }
 
     public override string Name => nameof(RunTicketEscalationTask);
 
@@ -44,7 +54,7 @@ public sealed class RunTicketEscalationTask : TicketTaskActivity
             return Outcome("Failed");
         }
 
-        var runs = await Services.GetRequiredService<ITicketEscalationService>().RunAsync(ticketId, timerId, await FieldAsync("Metric", workflowContext), (await FieldAsync("Trigger", workflowContext)) != Warning);
+        var runs = await _escalations.RunAsync(ticketId, timerId, await FieldAsync("Metric", workflowContext), (await FieldAsync("Trigger", workflowContext)) != Warning);
 
         workflowContext.LastResult = runs.Count;
 

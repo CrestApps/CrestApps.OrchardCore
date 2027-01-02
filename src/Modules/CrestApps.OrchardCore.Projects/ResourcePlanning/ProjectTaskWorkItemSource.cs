@@ -287,19 +287,22 @@ internal sealed class ProjectAllocationReleaser : CatalogEntryHandlerBase<Projec
 {
     // The allocation service reaches the work item sources, and the project task source reaches the project services
     // that call every project observer, this one included: resolve it when it is used, not when this is built.
-    private readonly IServiceProvider _services;
+    private readonly Lazy<IAllocationService> _allocations;
     private readonly ISession _session;
 
     internal readonly IStringLocalizer S;
 
-    public ProjectAllocationReleaser(IServiceProvider services, ISession session, IStringLocalizer<ProjectAllocationReleaser> stringLocalizer)
+    public ProjectAllocationReleaser(
+        Lazy<IAllocationService> allocations,
+        ISession session,
+        IStringLocalizer<ProjectAllocationReleaser> stringLocalizer)
     {
-        _services = services;
+        _allocations = allocations;
         _session = session;
         S = stringLocalizer;
     }
 
-    private IAllocationService Allocations => _services.GetRequiredService<IAllocationService>();
+    private IAllocationService Allocations => _allocations.Value;
 
     public async Task OnTaskStatusChangedAsync(Project project, ProjectTask task, ProjectTaskStatus previous, CancellationToken cancellationToken = default)
     {

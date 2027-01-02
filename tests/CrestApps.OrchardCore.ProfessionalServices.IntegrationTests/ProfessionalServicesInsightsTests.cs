@@ -389,8 +389,8 @@ public sealed class ProfessionalServicesInsightsTests
         => _host.InTenantAsync(tenant, services => CardAsync(services, agreementId));
 
     private static async Task<ProfessionalServicesInsight> CardAsync(IServiceProvider services, string agreementId)
-        => (await services.GetRequiredService<ProfessionalServicesInsightService>().ListAsync(null, ProfessionalServicesInsightKind.AtRiskAgreement, TestContext.Current.CancellationToken))
-            .Concat(await services.GetRequiredService<ProfessionalServicesInsightService>().ListAsync(ProfessionalServicesInsightStatus.Cleared, ProfessionalServicesInsightKind.AtRiskAgreement, TestContext.Current.CancellationToken))
+        => (await services.GetRequiredService<ProfessionalServicesInsightService>().GetLatestAsync(null, ProfessionalServicesInsightKind.AtRiskAgreement, TestContext.Current.CancellationToken))
+            .Concat(await services.GetRequiredService<ProfessionalServicesInsightService>().GetLatestAsync(ProfessionalServicesInsightStatus.Cleared, ProfessionalServicesInsightKind.AtRiskAgreement, TestContext.Current.CancellationToken))
             .SingleOrDefault(insight => insight.SubjectId == agreementId);
 
     // An account with an active agreement whose last day is 20 days from today, and no renewal.

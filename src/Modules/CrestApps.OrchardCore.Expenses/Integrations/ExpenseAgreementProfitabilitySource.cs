@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Expenses.Core.Services;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Expenses.Integrations;
 
@@ -19,12 +18,12 @@ internal sealed class ExpenseAgreementProfitabilitySource : IAgreementProfitabil
     private const int PageSize = 100;
 
     private readonly ExpenseReportStore _reports;
-    private readonly IServiceProvider _services;
+    private readonly IProjectService _projects;
 
-    public ExpenseAgreementProfitabilitySource(ExpenseReportStore reports, IServiceProvider services)
+    public ExpenseAgreementProfitabilitySource(ExpenseReportStore reports, IProjectService projects = null)
     {
         _reports = reports;
-        _services = services;
+        _projects = projects;
     }
 
     /// <inheritdoc/>
@@ -74,7 +73,7 @@ internal sealed class ExpenseAgreementProfitabilitySource : IAgreementProfitabil
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
 
-        if (string.IsNullOrEmpty(agreement.AccountId) || _services.GetService<IProjectService>() is not { } projects)
+        if (string.IsNullOrEmpty(agreement.AccountId) || _projects is null)
         {
             return ids;
         }
@@ -83,7 +82,7 @@ internal sealed class ExpenseAgreementProfitabilitySource : IAgreementProfitabil
 
         for (var skip = 0; ; skip += PageSize)
         {
-            var (page, count) = await projects.ListAsync(scope, new ProjectListQuery { AccountId = agreement.AccountId, Skip = skip, Take = PageSize }, cancellationToken);
+            var (page, count) = await _projects.PageAsync(scope, new ProjectListQuery { AccountId = agreement.AccountId, Skip = skip, Take = PageSize }, cancellationToken);
 
             ids.UnionWith(page.Where(project => string.Equals(project.AgreementId, agreement.ItemId, StringComparison.Ordinal)).Select(project => project.ItemId));
 

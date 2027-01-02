@@ -1,8 +1,6 @@
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Workflows;
-using CrestApps.OrchardCore.Rates;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Modules;

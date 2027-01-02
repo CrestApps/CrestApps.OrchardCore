@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Projects;
-using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Projects.TimeTracking;
 using CrestApps.OrchardCore.Tests.Doubles;
@@ -86,5 +85,5 @@ public sealed class ProjectUsageTests
         => kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().DeleteAsync(taskId, TestContext.Current.CancellationToken));
 
     private static async Task<IEnumerable<string>> TasksAsync(ProjectsKit kit, string projectId)
-        => (await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().ListAsync(projectId, TestContext.Current.CancellationToken))).Select(task => task.Title);
+        => (await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().GetForProjectAsync(projectId, TestContext.Current.CancellationToken))).Select(task => task.Title);
 }

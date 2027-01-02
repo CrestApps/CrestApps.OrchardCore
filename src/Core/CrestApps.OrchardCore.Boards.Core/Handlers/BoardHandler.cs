@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.Boards.Models;
 using CrestApps.OrchardCore.Boards.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Users;
@@ -27,7 +26,8 @@ public sealed class BoardHandler : CatalogEntryHandlerBase<Board>
 
     private readonly IBoardService _boards;
     private readonly IClock _clock;
-    private readonly IServiceProvider _services;
+    private readonly Lazy<IEnumerable<IBoardObserver>> _observers;
+    private readonly UserManager<IUser> _users;
 
     internal readonly IStringLocalizer S;
 
@@ -36,13 +36,20 @@ public sealed class BoardHandler : CatalogEntryHandlerBase<Board>
     /// </summary>
     /// <param name="boards">The board service, which knows the sources.</param>
     /// <param name="clock">The clock.</param>
-    /// <param name="services">The services, for the user manager when users are on.</param>
+    /// <param name="observers">The board observers, resolved when used.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public BoardHandler(IBoardService boards, IClock clock, IServiceProvider services, IStringLocalizer<BoardHandler> stringLocalizer)
+    /// <param name="users">The user manager, or <see langword="null"/> when its feature is off.</param>
+    public BoardHandler(
+        IBoardService boards,
+        IClock clock,
+        Lazy<IEnumerable<IBoardObserver>> observers,
+        IStringLocalizer<BoardHandler> stringLocalizer,
+        UserManager<IUser> users = null)
     {
         _boards = boards;
         _clock = clock;
-        _services = services;
+        _observers = observers;
+        _users = users;
         S = stringLocalizer;
     }
 
@@ -80,7 +87,7 @@ public sealed class BoardHandler : CatalogEntryHandlerBase<Board>
     public override async Task DeletedAsync(DeletedContext<Board> context, CancellationToken cancellationToken = default)
     {
         // Resolved here, as an observer may reach the boards (and so this handler) itself.
-        foreach (var observer in _services.GetServices<IBoardObserver>())
+        foreach (var observer in _observers.Value)
         {
             await observer.BoardDeletedAsync(context.Model, cancellationToken);
         }
@@ -107,8 +114,8 @@ public sealed class BoardHandler : CatalogEntryHandlerBase<Board>
             context.Result.Fail(OwnerNotFound(board.Name, unknownName));
         }
         else if (!string.IsNullOrEmpty(board.OwnerId)
-            && _services.GetService<UserManager<IUser>>() is { } users
-            && await users.FindByIdAsync(board.OwnerId) is null)
+            && _users is not null
+            && await _users.FindByIdAsync(board.OwnerId) is null)
         {
             context.Result.Fail(OwnerNotFound(board.Name, board.OwnerId));
         }
@@ -238,12 +245,11 @@ public sealed class BoardHandler : CatalogEntryHandlerBase<Board>
             return;
         }
 
-        var users = _services.GetService<UserManager<IUser>>();
-        var user = users is null ? null : await users.FindByNameAsync(userName.Trim());
+        var user = _users is null ? null : await _users.FindByNameAsync(userName.Trim());
 
         if (user is not null)
         {
-            board.OwnerId = await users.GetUserIdAsync(user);
+            board.OwnerId = await _users.GetUserIdAsync(user);
             _unknownOwners.Remove(board);
         }
         else

@@ -2,7 +2,6 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.TimeTracker.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
@@ -14,18 +13,36 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 /// </summary>
 public sealed class TimeApprovalTypeHandler : ApprovalTypeHandlerBase
 {
-    private readonly IServiceProvider _services;
+    private readonly TimeApprovalSubmission _submission;
+    private readonly Lazy<ITimeApprovalService> _approvals;
+    private readonly Lazy<ITimeApprovalAccessService> _access;
+    private readonly Lazy<IEnumerable<ITimeApprovalApproverSource>> _approverSources;
+    private readonly IApprovalDelegationService _delegations;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TimeApprovalTypeHandler"/> class.
     /// </summary>
-    /// <param name="services">The services, to reach the time approvals when a request or a decision comes.</param>
+    /// <param name="submission">The time approval submission.</param>
+    /// <param name="approvals">The time approval service, resolved when used.</param>
+    /// <param name="access">The time approval access service, resolved when used.</param>
+    /// <param name="approverSources">The time approval approver sources, resolved when used.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public TimeApprovalTypeHandler(IServiceProvider services, IStringLocalizer<TimeApprovalTypeHandler> stringLocalizer)
+    /// <param name="delegations">The approval delegation service, or <see langword="null"/> when its feature is off.</param>
+    public TimeApprovalTypeHandler(
+        TimeApprovalSubmission submission,
+        Lazy<ITimeApprovalService> approvals,
+        Lazy<ITimeApprovalAccessService> access,
+        Lazy<IEnumerable<ITimeApprovalApproverSource>> approverSources,
+        IStringLocalizer<TimeApprovalTypeHandler> stringLocalizer,
+        IApprovalDelegationService delegations = null)
     {
-        _services = services;
+        _submission = submission;
+        _approvals = approvals;
+        _access = access;
+        _approverSources = approverSources;
+        _delegations = delegations;
         S = stringLocalizer;
     }
 
@@ -34,18 +51,16 @@ public sealed class TimeApprovalTypeHandler : ApprovalTypeHandlerBase
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var submission = _services.GetRequiredService<TimeApprovalSubmission>();
-
-        if (submission.Approval is null || !string.Equals(submission.Approval.ItemId, context.Request.SubjectId, StringComparison.Ordinal))
+        if (_submission.Approval is null || !string.Equals(_submission.Approval.ItemId, context.Request.SubjectId, StringComparison.Ordinal))
         {
             context.Refuse(S["Submit time from 'My week' or the time approval's page."]);
 
             return;
         }
 
-        foreach (var source in _services.GetServices<ITimeApprovalApproverSource>())
+        foreach (var source in _approverSources.Value)
         {
-            var userIds = await source.GetApproverUserIdsAsync(submission.Approval, submission.Entries, cancellationToken);
+            var userIds = await source.GetApproverUserIdsAsync(_submission.Approval, _submission.Entries, cancellationToken);
 
             if (userIds is { Count: > 0 })
             {
@@ -64,12 +79,12 @@ public sealed class TimeApprovalTypeHandler : ApprovalTypeHandlerBase
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        if (await _services.GetRequiredService<ITimeApprovalService>().FindByIdAsync(request.SubjectId, cancellationToken) is not { } approval)
+        if (await _approvals.Value.FindByIdAsync(request.SubjectId, cancellationToken) is not { } approval)
         {
             return false;
         }
 
-        var access = _services.GetRequiredService<ITimeApprovalAccessService>();
+        var access = _access.Value;
 
         if (await access.CanManageAsync(user, approval, cancellationToken))
         {
@@ -92,12 +107,12 @@ public sealed class TimeApprovalTypeHandler : ApprovalTypeHandlerBase
 
         // A delegate decides for the approver who handed their approvals over: one named on the request, or the
         // person's manager.
-        if (_services.GetService<IApprovalDelegationService>() is not { } delegations)
+        if (_delegations is null)
         {
             return false;
         }
 
-        foreach (var delegation in await delegations.ListForDelegateAsync(userId, request.SubjectKind, cancellationToken))
+        foreach (var delegation in await _delegations.ListForDelegateAsync(userId, request.SubjectKind, cancellationToken))
         {
             if (string.IsNullOrEmpty(delegation.DelegatorUserId))
             {
@@ -142,7 +157,7 @@ public sealed class TimeApprovalTypeHandler : ApprovalTypeHandlerBase
     }
 
     private Task ClosedAsync(ApprovalRequest request, CancellationToken cancellationToken)
-        => _services.GetRequiredService<ITimeApprovalService>() is TimeApprovalService service
+        => _approvals.Value is TimeApprovalService service
             ? service.RequestClosedAsync(request, cancellationToken)
             : Task.CompletedTask;
 }

@@ -1,8 +1,6 @@
-using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Portability;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Deployment;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.AI.Suggestions;

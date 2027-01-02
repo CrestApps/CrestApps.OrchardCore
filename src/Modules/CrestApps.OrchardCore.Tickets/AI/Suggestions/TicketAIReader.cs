@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.Tickets.Portal;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 
 namespace CrestApps.OrchardCore.Tickets.AI.Suggestions;
@@ -26,18 +25,23 @@ public sealed class TicketAIReader
     private readonly ITicketAccessService _access;
     private readonly ITimelineService _timeline;
     private readonly ITicketAIModelProvider _models;
-    private readonly IServiceProvider _services;
+    private readonly TicketPortalAccess _portal;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TicketAIReader"/> class.
     /// </summary>
-    public TicketAIReader(ITicketService tickets, ITicketAccessService access, ITimelineService timeline, ITicketAIModelProvider models, IServiceProvider services)
+    public TicketAIReader(
+        ITicketService tickets,
+        ITicketAccessService access,
+        ITimelineService timeline,
+        ITicketAIModelProvider models,
+        TicketPortalAccess portal = null)
     {
         _tickets = tickets;
         _access = access;
         _timeline = timeline;
         _models = models;
-        _services = services;
+        _portal = portal;
     }
 
     /// <summary>
@@ -95,9 +99,9 @@ public sealed class TicketAIReader
 
         // A customer reads their own requests, or their account's, through the portal's rule.
         return operation == TicketOperation.ViewAssigned
-            && _services.GetService<TicketPortalAccess>() is { } portal
-            && await portal.GetViewerAsync(user, cancellationToken) is { } viewer
-            && await portal.CanSeeAsync(viewer, ticket, cancellationToken)
+            && _portal is not null
+            && await _portal.GetViewerAsync(user, cancellationToken) is { } viewer
+            && await _portal.CanSeeAsync(viewer, ticket, cancellationToken)
                 ? ticket
                 : null;
     }

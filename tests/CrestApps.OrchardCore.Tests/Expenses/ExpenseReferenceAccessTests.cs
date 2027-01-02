@@ -123,15 +123,20 @@ public sealed class ExpenseReferenceAccessTests
             controller = new ExpenseReportsController(
                 services.GetRequiredService<IExpenseReportService>(),
                 services.GetRequiredService<ExpenseReportStore>(),
-                services.GetRequiredService<ExpenseCategoryStore>(),
+                new ExpenseReportPageBuilder(
+                    services.GetRequiredService<ExpenseCategoryStore>(),
+                    access.Object,
+                    attachments.Object,
+                    Records(),
+                    References(),
+                    TestSecurity.Granting([ExpensesPermissions.SubmitExpenses]),
+                    new FixedOffsetLocalClock(() => ExpensesTestHarness.Now, TimeSpan.Zero)),
                 access.Object,
                 attachments.Object,
-                Records(),
                 References(),
                 TestSecurity.Granting([ExpensesPermissions.SubmitExpenses]),
                 new RecordingNotifier(),
                 new FixedOffsetLocalClock(() => ExpensesTestHarness.Now, TimeSpan.Zero),
-                [],
                 new EchoHtmlLocalizer<ExpenseReportsController>(),
                 RecipeRoundTrip.Localizer<ExpenseReportsController>())
             {

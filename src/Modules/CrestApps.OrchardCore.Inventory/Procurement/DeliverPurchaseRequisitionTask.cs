@@ -2,7 +2,6 @@ using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
@@ -17,12 +16,15 @@ namespace CrestApps.OrchardCore.Inventory.Procurement;
 /// </summary>
 public sealed class DeliverPurchaseRequisitionTask : ProcurementTaskActivity<DeliverPurchaseRequisitionTask>
 {
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IPurchaseRequisitionDelivery _delivery;
 
-    public DeliverPurchaseRequisitionTask(IServiceProvider serviceProvider, IWorkflowExpressionEvaluator expressionEvaluator, IStringLocalizer<DeliverPurchaseRequisitionTask> stringLocalizer)
+    public DeliverPurchaseRequisitionTask(
+        IWorkflowExpressionEvaluator expressionEvaluator,
+        IStringLocalizer<DeliverPurchaseRequisitionTask> stringLocalizer,
+        IPurchaseRequisitionDelivery delivery = null)
         : base(expressionEvaluator, stringLocalizer)
     {
-        _serviceProvider = serviceProvider;
+        _delivery = delivery;
     }
 
     public override LocalizedString DisplayText => S["Deliver Purchase Requisition"];
@@ -35,12 +37,12 @@ public sealed class DeliverPurchaseRequisitionTask : ProcurementTaskActivity<Del
         var ids = await RequisitionIdsAsync(workflowContext);
         var id = ids.Count > 0 ? ids[0] : null;
 
-        if (_serviceProvider.GetService<IPurchaseRequisitionDelivery>() is not { } delivery || string.IsNullOrEmpty(id))
+        if (_delivery is null || string.IsNullOrEmpty(id))
         {
             return Outcome("Refused");
         }
 
-        var result = await delivery.DeliverAsync(id, new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal), new StockActor(null, S["Workflow"].Value));
+        var result = await _delivery.DeliverAsync(id, new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal), new StockActor(null, S["Workflow"].Value));
 
         workflowContext.LastResult = result.Errors.Count == 0 ? result.Delivered : string.Join(" ", result.Errors);
 

@@ -441,6 +441,7 @@ public sealed class TicketsControllerTests
             configure?.Invoke(serviceCollection);
             var services = serviceCollection
                 .AddSingleton(fieldStates.Object)
+                .AddSingleton(new global::CrestApps.OrchardCore.Tickets.Services.TicketCreateDesks(deskCatalog.Object, authorization.Object))
                 .AddSingleton(new global::CrestApps.OrchardCore.Tickets.Services.TicketUploads([], Microsoft.Extensions.Options.Options.Create(new global::CrestApps.OrchardCore.Attachments.Models.AttachmentOptions()), Doubles.RecipeRoundTrip.Localizer<global::CrestApps.OrchardCore.Tickets.Services.TicketUploads>()))
                 .BuildServiceProvider();
             var httpContext = new DefaultHttpContext { User = CalendarTestHarness.User("ben"), RequestServices = services };

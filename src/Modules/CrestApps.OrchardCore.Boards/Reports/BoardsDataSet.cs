@@ -25,12 +25,16 @@ public sealed class BoardsDataSet : IndexedReportDataSet<Board, BoardIndex>, IBo
     /// </summary>
     public const string DataSetName = "Boards";
 
-    private readonly IServiceProvider _services;
+    private readonly ITeamMembershipService _memberships;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BoardsDataSet"/> class.
     /// </summary>
-    public BoardsDataSet(ISession session, IAuthorizationService authorizationService, IServiceProvider services, IStringLocalizer<BoardsDataSet> stringLocalizer)
+    public BoardsDataSet(
+        ISession session,
+        IAuthorizationService authorizationService,
+        IStringLocalizer<BoardsDataSet> stringLocalizer,
+        ITeamMembershipService memberships = null)
         : base(
             new DataSetDescriptor(DataSetName, stringLocalizer["Boards"], stringLocalizer["One row per board you may open: its source, columns, limits and who it is shared with."]),
             session,
@@ -38,7 +42,7 @@ public sealed class BoardsDataSet : IndexedReportDataSet<Board, BoardIndex>, IBo
             BoardsConstants.CollectionName,
             BoardsPermissions.ManageOwnBoards)
     {
-        _services = services;
+        _memberships = memberships;
 
         var S = stringLocalizer;
         var group = S["Board"].Value;
@@ -84,9 +88,9 @@ public sealed class BoardsDataSet : IndexedReportDataSet<Board, BoardIndex>, IBo
     {
         // The same boards the reader may open: shared with everybody, with one of their teams, or their own.
         var userId = context?.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-        var teams = string.IsNullOrEmpty(userId) || _services.GetService<ITeamMembershipService>() is not { } memberships
+        var teams = string.IsNullOrEmpty(userId) || _memberships is null
             ? []
-            : (await memberships.GetMembershipsAsync(userId, cancellationToken: cancellationToken)).Select(member => member.TeamId).Distinct(StringComparer.Ordinal).ToArray();
+            : (await _memberships.GetMembershipsAsync(userId, cancellationToken: cancellationToken)).Select(member => member.TeamId).Distinct(StringComparer.Ordinal).ToArray();
 
         if (teams.Length == 0)
         {

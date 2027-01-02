@@ -27,7 +27,7 @@ public sealed class AISuggestionStore : DocumentCatalog<AISuggestion, AISuggesti
     /// <param name="query">The filter and page.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The suggestions and how many match.</returns>
-    public async Task<(IReadOnlyList<AISuggestion> Suggestions, int Count)> ListAsync(AISuggestionScope scope, AISuggestionQuery query, CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyList<AISuggestion> Suggestions, int Count)> PageAsync(AISuggestionScope scope, AISuggestionQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(query);

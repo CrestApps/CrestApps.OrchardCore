@@ -2,7 +2,6 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.AI.Suggestions;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.ProfessionalServices.Analytics.Insights;
 
@@ -12,22 +11,27 @@ namespace CrestApps.OrchardCore.ProfessionalServices.Analytics.Insights;
 /// </summary>
 internal sealed class ProfessionalServicesInsightExplainer
 {
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IEnumerable<IAISuggestionKind> _kinds;
+    private readonly IAISuggestionService _suggestions;
     private readonly IAuthorizationService _authorizationService;
     private bool? _available;
 
-    public ProfessionalServicesInsightExplainer(IAuthorizationService authorizationService, IServiceProvider serviceProvider)
+    public ProfessionalServicesInsightExplainer(
+        IAuthorizationService authorizationService,
+        IEnumerable<IAISuggestionKind> kinds,
+        IAISuggestionService suggestions = null)
     {
         _authorizationService = authorizationService;
-        _serviceProvider = serviceProvider;
+        _kinds = kinds;
+        _suggestions = suggestions;
     }
 
     /// <summary>
     /// Whether a person may ask for an explanation of the cards they may change.
     /// </summary>
     public async Task<bool> IsAvailableAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
-        => _available ??= _serviceProvider.GetServices<IAISuggestionKind>().Any(kind => kind.Name == ProfessionalServicesInsightExplanationKind.KindName)
-            && _serviceProvider.GetService<IAISuggestionService>() is { } suggestions
+        => _available ??= _kinds.Any(kind => kind.Name == ProfessionalServicesInsightExplanationKind.KindName)
+            && _suggestions is not null
             && await _authorizationService.AuthorizeAsync(user, AISuggestionsPermissions.RequestAISuggestions)
-            && await suggestions.IsAvailableAsync(cancellationToken);
+            && await _suggestions.IsAvailableAsync(cancellationToken);
 }

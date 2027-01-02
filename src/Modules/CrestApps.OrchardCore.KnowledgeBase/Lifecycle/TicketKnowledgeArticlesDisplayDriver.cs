@@ -40,7 +40,7 @@ internal sealed class TicketKnowledgeArticlesDisplayDriver : ContentPartDisplayD
             model.TicketId = part.ContentItem.ContentItemId;
             model.CanCreate = await _authorizationService.AuthorizeAsync(user, CommonPermissions.EditContent, await _contentManager.NewAsync(KnowledgeBaseConstants.ArticleType));
 
-            var ids = (await _links.ListAsync(new RecordRef(TicketsConstants.RecordKind, part.ContentItem.ContentItemId), user))
+            var ids = (await _links.GetLinksAsync(new RecordRef(TicketsConstants.RecordKind, part.ContentItem.ContentItemId), user))
                 .Where(link => link.Kind == KnowledgeLifecycleConstants.DocumentedBy && link.Record.Kind == RecordKinds.ContentItem)
                 .Select(link => link.Record.Id)
                 .Distinct(StringComparer.Ordinal)

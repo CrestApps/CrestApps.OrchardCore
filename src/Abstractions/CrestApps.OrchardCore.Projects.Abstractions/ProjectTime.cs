@@ -45,4 +45,13 @@ public static class ProjectTime
         => sourceRef is { Length: > 0 } && sourceRef.StartsWith(ProjectPrefix, StringComparison.Ordinal) && sourceRef.Length > ProjectPrefix.Length
             ? sourceRef[ProjectPrefix.Length..]
             : null;
+
+    /// <summary>
+    /// The source references of all the time of a project: the project's own, and that of its tasks.
+    /// </summary>
+    /// <param name="projectId">The project.</param>
+    /// <param name="taskIds">Its tasks.</param>
+    /// <returns>The references.</returns>
+    public static string[] SourceRefsOf(string projectId, IEnumerable<string> taskIds)
+        => [SourceRefOfProject(projectId), .. (taskIds ?? []).Select(SourceRefOf)];
 }

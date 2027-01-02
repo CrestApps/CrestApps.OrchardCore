@@ -18,7 +18,10 @@ public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
 {
     private readonly KnowledgeArticleGovernance _governance;
     private readonly KnowledgeArticlePublishGate _gate;
-    private readonly IServiceProvider _services;
+    private readonly Lazy<IContentManager> _contentManager;
+    private readonly Lazy<IEnumerable<IKnowledgeArticleLifecycleObserver>> _observers;
+    private readonly Lazy<IKnowledgeArticleApprovalGateway> _approvals;
+    private readonly INotifier _notifier;
     private readonly ILogger _logger;
 
     internal readonly IHtmlLocalizer H;
@@ -29,13 +32,19 @@ public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
     public KnowledgeArticleLifecycleHandler(
         KnowledgeArticleGovernance governance,
         KnowledgeArticlePublishGate gate,
-        IServiceProvider services,
+        Lazy<IContentManager> contentManager,
+        Lazy<IEnumerable<IKnowledgeArticleLifecycleObserver>> observers,
         ILogger<KnowledgeArticleLifecycleHandler> logger,
-        IHtmlLocalizer<KnowledgeArticleLifecycleHandler> htmlLocalizer)
+        IHtmlLocalizer<KnowledgeArticleLifecycleHandler> htmlLocalizer,
+        Lazy<IKnowledgeArticleApprovalGateway> approvals = null,
+        INotifier notifier = null)
     {
         _governance = governance;
         _gate = gate;
-        _services = services;
+        _contentManager = contentManager;
+        _observers = observers;
+        _approvals = approvals;
+        _notifier = notifier;
         _logger = logger;
         H = htmlLocalizer;
     }
@@ -73,7 +82,7 @@ public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
         // What an earlier publish of this request noted no longer counts.
         _gate.TakeSuperseded(article.ContentItemId);
 
-        var gateway = _gate.IsApproved(article.ContentItemId) ? null : _services.GetService<IKnowledgeArticleApprovalGateway>();
+        var gateway = _gate.IsApproved(article.ContentItemId) ? null : _approvals?.Value;
 
         if (gateway is not null && !_gate.IsImporting(article.ContentItemId) && await _governance.IsGovernedAsync(article))
         {
@@ -84,7 +93,7 @@ public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
             // canceled, so it is made a draft again. A publish of a draft has not marked it published yet.
             article.Published = false;
 
-            var contentManager = _services.GetRequiredService<IContentManager>();
+            var contentManager = _contentManager.Value;
             var previous = part.State;
 
             // Saved first: what other modules complete on a save, such as Autoroute's path, is then part of what the
@@ -109,11 +118,11 @@ public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
                 await contentManager.UpdateAsync(article);
             }
 
-            if (_services.GetService<INotifier>() is { } notifier)
+            if (_notifier is not null)
             {
                 await (errors.Count == 0
-                    ? notifier.WarningAsync(H["The article's category needs approval before it is published. Approval was asked; the article is published once approved."])
-                    : notifier.ErrorAsync(H["The article's category needs approval before it is published, and approval couldn't be asked: {0}", string.Join(" ", errors)]));
+                    ? _notifier.WarningAsync(H["The article's category needs approval before it is published. Approval was asked; the article is published once approved."])
+                    : _notifier.ErrorAsync(H["The article's category needs approval before it is published, and approval couldn't be asked: {0}", string.Join(" ", errors)]));
             }
 
             await TellAsync(article, previous, part.State);
@@ -165,7 +174,7 @@ public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
         }
 
         // The latest version keeps the state.
-        var contentManager = _services.GetRequiredService<IContentManager>();
+        var contentManager = _contentManager.Value;
         var latest = await contentManager.GetAsync(article.ContentItemId, VersionOptions.Latest) ?? article;
         var part = latest.GetOrCreate<KnowledgeArticleLifecyclePart>();
         var before = part.State;
@@ -184,7 +193,7 @@ public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
             return;
         }
 
-        foreach (var observer in _services.GetServices<IKnowledgeArticleLifecycleObserver>())
+        foreach (var observer in _observers.Value)
         {
             try
             {

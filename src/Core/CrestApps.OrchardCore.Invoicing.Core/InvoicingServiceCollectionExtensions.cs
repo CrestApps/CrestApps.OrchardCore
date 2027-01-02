@@ -114,6 +114,7 @@ public static class InvoicingServiceCollectionExtensions
     /// <param name="services">The services.</param>
     public static IServiceCollection AddInvoicingBillingReview(this IServiceCollection services)
     {
+        services.TryAddScoped<BillingReviewInvoices>();
         services.TryAddScoped<IBillingReviewService, DefaultBillingReviewService>();
         services.AddInvoiceGroupingPolicy<CombinedInvoiceGroupingPolicy>();
         services.AddInvoiceGroupingPolicy<SubjectInvoiceGroupingPolicy>();
@@ -136,6 +137,9 @@ public static class InvoicingServiceCollectionExtensions
         services.TryAddScoped<IEstimateStore, EstimateStore>();
         services.TryAddScoped<IEstimateManager, EstimateManager>();
         services.AddAssentEvidence();
+        services.TryAddScoped<EstimateHistory>();
+        services.TryAddScoped<EstimatePricing>();
+        services.TryAddScoped<EstimateInvoices>();
         services.TryAddScoped<IEstimateCommandService, DefaultEstimateCommandService>();
         services.TryAddScoped<IEstimateMarginService, DefaultEstimateMarginService>();
         services.TryAddScoped<EstimateShareLinkService>();

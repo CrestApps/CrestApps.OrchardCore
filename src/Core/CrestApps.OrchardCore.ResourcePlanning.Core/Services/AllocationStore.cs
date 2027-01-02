@@ -128,7 +128,7 @@ public sealed class AllocationStore : DocumentCatalog<Allocation, AllocationInde
     /// <param name="query">The filter and page.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The allocations and how many match.</returns>
-    public async Task<(IReadOnlyList<Allocation> Allocations, int Count)> ListAsync(ResourcePlanScope scope, AllocationListQuery query, CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyList<Allocation> Allocations, int Count)> PageAsync(ResourcePlanScope scope, AllocationListQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(query);

@@ -22,21 +22,20 @@ public sealed class TicketProblemCascade
     private readonly TicketProblemObserver _observer;
     private readonly TicketLinkReader _links;
 
-    public TicketProblemCascade(ISession session, ITicketService tickets, IEnumerable<ITicketObserver> observers)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TicketProblemCascade"/> class.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="tickets">The ticket service.</param>
+    /// <param name="observers">The ticket observers, one of which solves the incidents.</param>
+    /// <param name="links">Reads the problems from the shared record links once the tickets' links were copied there, or
+    /// <see langword="null"/> to read the tickets' own link index.</param>
+    public TicketProblemCascade(ISession session, ITicketService tickets, IEnumerable<ITicketObserver> observers, TicketLinkReader links = null)
     {
         _session = session;
         _tickets = tickets;
         _observer = observers.OfType<TicketProblemObserver>().FirstOrDefault();
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="TicketProblemCascade"/> class that reads the problems from the shared
-    /// record links once the tickets' links were copied there (<see cref="TicketLinkReader"/>).
-    /// </summary>
-    public TicketProblemCascade(ISession session, ITicketService tickets, IEnumerable<ITicketObserver> observers, IServiceProvider services)
-        : this(session, tickets, observers)
-    {
-        _links = new TicketLinkReader(services);
+        _links = links;
     }
 
     /// <summary>

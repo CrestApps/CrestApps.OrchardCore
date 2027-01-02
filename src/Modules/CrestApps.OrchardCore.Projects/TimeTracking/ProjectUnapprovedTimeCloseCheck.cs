@@ -2,7 +2,6 @@ using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Projects.TimeTracking;
 
@@ -13,14 +12,17 @@ namespace CrestApps.OrchardCore.Projects.TimeTracking;
 internal sealed class ProjectUnapprovedTimeCloseCheck : IProjectCloseCheck
 {
     private readonly ITimeTrackerService _time;
-    private readonly IServiceProvider _services;
+    private readonly Lazy<ITimeApprovalService> _approvals;
 
     internal readonly Microsoft.Extensions.Localization.IStringLocalizer S;
 
-    public ProjectUnapprovedTimeCloseCheck(ITimeTrackerService time, IServiceProvider services, Microsoft.Extensions.Localization.IStringLocalizer<ProjectUnapprovedTimeCloseCheck> stringLocalizer)
+    public ProjectUnapprovedTimeCloseCheck(
+        ITimeTrackerService time,
+        Microsoft.Extensions.Localization.IStringLocalizer<ProjectUnapprovedTimeCloseCheck> stringLocalizer,
+        Lazy<ITimeApprovalService> approvals = null)
     {
         _time = time;
-        _services = services;
+        _approvals = approvals;
         S = stringLocalizer;
     }
 
@@ -28,14 +30,10 @@ internal sealed class ProjectUnapprovedTimeCloseCheck : IProjectCloseCheck
     {
         ArgumentNullException.ThrowIfNull(project);
 
-        var entries = await _time.ListAsync(new TimeEntryQuery
-        {
-            Source = ProjectsConstants.TimeSource,
-            SourceRefs = [ProjectTime.SourceRefOfProject(project.ItemId), .. (tasks ?? []).Select(task => ProjectTime.SourceRefOf(task.ItemId))],
-        }, cancellationToken);
+        var entries = await _time.GetProjectEntriesAsync(project, tasks, cancellationToken);
 
         // Without Time Approval, nothing is ever approved, so only running time keeps a project open.
-        var approving = _services.GetService<ITimeApprovalService>() is not null;
+        var approving = _approvals?.Value is not null;
         var unapproved = entries.Count(entry => entry.EndUtc is null || (approving && entry.ApprovalState is TimeEntryApprovalState.Open or TimeEntryApprovalState.Submitted));
 
         return unapproved == 0

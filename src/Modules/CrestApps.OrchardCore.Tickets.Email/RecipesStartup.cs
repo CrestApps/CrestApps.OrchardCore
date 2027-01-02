@@ -1,4 +1,3 @@
-using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Tickets.Email.Recipes;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;

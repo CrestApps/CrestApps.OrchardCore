@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DataSources;
 using OrchardCore.Users.Models;
@@ -23,7 +22,7 @@ public sealed class AccessReviewUsersDataSet : RecordDataSet<AccessReviewUserRow
     private readonly ISession _session;
     private readonly IAuthorizationService _authorizationService;
     private readonly IAccessReviewSignIns _signIns;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IRoleGrantService _roleGrantService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AccessReviewUsersDataSet"/> class.
@@ -32,8 +31,8 @@ public sealed class AccessReviewUsersDataSet : RecordDataSet<AccessReviewUserRow
         ISession session,
         IAuthorizationService authorizationService,
         IAccessReviewSignIns signIns,
-        IServiceProvider serviceProvider,
-        IStringLocalizer<AccessReviewUsersDataSet> stringLocalizer)
+        IStringLocalizer<AccessReviewUsersDataSet> stringLocalizer,
+        IRoleGrantService roleGrantService = null)
         : base(new DataSetDescriptor(DataSetName, stringLocalizer["Users to review"], stringLocalizer["One row per user: whether they may sign in, their sign-in factors, roles and what granted them, and their last sign-in."])
         {
             References = [AccessReviewSupport.UserReference],
@@ -42,7 +41,7 @@ public sealed class AccessReviewUsersDataSet : RecordDataSet<AccessReviewUserRow
         _session = session;
         _authorizationService = authorizationService;
         _signIns = signIns;
-        _serviceProvider = serviceProvider;
+        _roleGrantService = roleGrantService;
 
         var S = stringLocalizer;
         var user = S["User"].Value;
@@ -74,15 +73,13 @@ public sealed class AccessReviewUsersDataSet : RecordDataSet<AccessReviewUserRow
     /// <inheritdoc />
     protected override async IAsyncEnumerable<AccessReviewUserRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var grants = _serviceProvider.GetService<IRoleGrantService>();
-
         await foreach (var page in AccessReviewSupport.ReadUserPagesAsync(_session, cancellationToken))
         {
             var signIns = await _signIns.GetLastSignInsAsync([.. page.Select(user => user.UserId)], cancellationToken);
 
             foreach (var user in page)
             {
-                IReadOnlyList<RoleGrant> userGrants = grants is null ? [] : await grants.ListAsync(user.UserId);
+                IReadOnlyList<RoleGrant> userGrants = _roleGrantService is null ? [] : await _roleGrantService.ListAsync(user.UserId);
 
                 yield return new AccessReviewUserRow(user, signIns.TryGetValue(user.UserId, out var last) ? last : null, userGrants ?? []);
             }

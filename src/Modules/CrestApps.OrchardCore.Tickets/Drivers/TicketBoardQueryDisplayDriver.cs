@@ -1,5 +1,6 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Boards.Models;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Tickets.Boards;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.ViewModels;
@@ -51,7 +52,7 @@ internal sealed class TicketBoardQueryDisplayDriver : DisplayDriver<Board>
         }
 
         var query = TicketBoardSource.TicketQueryOf(board);
-        var desks = (await _desks.GetAllAsync()).OrderBy(desk => desk.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var desks = await _desks.GetSelectListAsync(desk => desk.Name);
         var types = (await _contentDefinitionManager.ListTypeDefinitionsAsync())
             .Where(type => type.Parts.Any(part => part.PartDefinition.Name == TicketsConstants.PartName))
             .OrderBy(type => type.DisplayName, StringComparer.CurrentCultureIgnoreCase)
@@ -64,7 +65,7 @@ internal sealed class TicketBoardQueryDisplayDriver : DisplayDriver<Board>
             model.ContentTypes = [.. query.ContentTypes ?? []];
             model.Assignee = query.Assignee;
             model.Sort = query.Sort;
-            model.Desks = [.. desks.Select(desk => new SelectListItem(desk.Name, desk.ItemId, model.DeskIds.Contains(desk.ItemId)))];
+            model.Desks = [.. desks.Select(desk => new SelectListItem(desk.Text, desk.Value, model.DeskIds.Contains(desk.Value)))];
             model.Types = [.. types.Select(type => new SelectListItem(type.DisplayName, type.Name, model.ContentTypes.Contains(type.Name)))];
         }).Location(l => l.Zone("Content", "1").Card(_whichTicketsItShowsSource, "30"));
     }

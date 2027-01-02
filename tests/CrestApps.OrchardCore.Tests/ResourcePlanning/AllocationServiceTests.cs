@@ -5,13 +5,11 @@ using CrestApps.OrchardCore.Dispatch.ResourcePlanning;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.ResourcePlanning;
-using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ResourcePlanning;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
 using CrestApps.OrchardCore.ResourcePlanning.Services;
 using CrestApps.OrchardCore.Staff.Services;
-using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.ResourcePlanning;
@@ -200,7 +198,10 @@ public sealed class AllocationServiceTests
     {
         // Arrange
         var allocations = new Mock<IAllocationService>();
-        var releaser = new ProjectAllocationReleaser(Services(allocations.Object), Mock.Of<global::YesSql.ISession>(), Localizer<ProjectAllocationReleaser>());
+        var releaser = new ProjectAllocationReleaser(
+            new Lazy<IAllocationService>(Services(allocations.Object).GetRequiredService<IAllocationService>),
+            Mock.Of<global::YesSql.ISession>(),
+            Localizer<ProjectAllocationReleaser>());
         var task = new ProjectTask { ItemId = "task-1", Status = ProjectTaskStatus.Cancelled };
 
         // Act
@@ -215,7 +216,7 @@ public sealed class AllocationServiceTests
     {
         // Arrange
         var allocations = new Mock<IAllocationService>();
-        var releaser = new TicketAllocationReleaser(Services(allocations.Object), Localizer<TicketAllocationReleaser>());
+        var releaser = new TicketAllocationReleaser(new Lazy<IAllocationService>(Services(allocations.Object).GetRequiredService<IAllocationService>), Localizer<TicketAllocationReleaser>());
         var ticket = new ContentItem { ContentItemId = "t-1" };
 
         // Act
@@ -232,7 +233,7 @@ public sealed class AllocationServiceTests
     {
         // Arrange
         var allocations = new Mock<IAllocationService>();
-        var releaser = new VisitAllocationReleaser(Services(allocations.Object), Localizer<VisitAllocationReleaser>());
+        var releaser = new VisitAllocationReleaser(new Lazy<IAllocationService>(Services(allocations.Object).GetRequiredService<IAllocationService>), Localizer<VisitAllocationReleaser>());
 
         // Act
         await releaser.OnEventAsync(new ServiceVisit { ItemId = "v-1", Status = VisitStatus.Scheduled }, DispatchConstants.Events.StatusChanged, null, TestContext.Current.CancellationToken);

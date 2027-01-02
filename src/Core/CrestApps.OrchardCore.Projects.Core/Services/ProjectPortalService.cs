@@ -55,7 +55,7 @@ public sealed class ProjectPortalService
     /// <param name="userId">The user.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The projects.</returns>
-    public async Task<IReadOnlyList<PortalProject>> ListAsync(string userId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<PortalProject>> GetProjectsAsync(string userId, CancellationToken cancellationToken = default)
     {
         var accounts = await GetAccountIdsAsync(userId, PartyAccess.Member, cancellationToken);
 
@@ -87,7 +87,7 @@ public sealed class ProjectPortalService
             return null;
         }
 
-        var milestones = (await _tasks.ListAsync(project.ItemId, cancellationToken))
+        var milestones = (await _tasks.GetForProjectAsync(project.ItemId, cancellationToken))
             .Where(task => task.IsMilestone && task.Status != ProjectTaskStatus.Cancelled)
             .OrderBy(task => task.FinishUtc ?? task.StartUtc ?? DateTime.MaxValue)
             .ToList();

@@ -31,7 +31,7 @@ public sealed class ProjectStore : DocumentCatalog<Project, ProjectIndex>
     /// <param name="query">The filter and page.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The projects and how many match.</returns>
-    public async Task<(IReadOnlyList<Project> Projects, int Count)> ListAsync(ProjectScope scope, ProjectListQuery query, CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyList<Project> Projects, int Count)> PageAsync(ProjectScope scope, ProjectListQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(query);

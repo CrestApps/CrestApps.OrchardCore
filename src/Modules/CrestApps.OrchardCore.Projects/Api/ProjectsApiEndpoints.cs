@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Projects.TimeTracking;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -135,7 +136,7 @@ internal static class ProjectsApiEndpoints
 
         var pageSkip = ProjectApiPaging.ClampSkip(skip);
         var pageTake = ProjectApiPaging.ClampTake(take);
-        var (items, total) = await projects.ListAsync(scope, new ProjectListQuery
+        var (items, total) = await projects.PageAsync(scope, new ProjectListQuery
         {
             Search = string.IsNullOrWhiteSpace(q) ? null : q.Trim(),
             Status = statusFilter,
@@ -303,71 +304,7 @@ internal static class ProjectsApiEndpoints
 
         // Everything is read before anything is saved, so a bad value changes nothing.
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        var startDate = default(DateOnly?);
-        var targetEnd = default(DateOnly?);
-        var billing = default(ProjectBillingMethod?);
-        var health = default(ProjectHealth?);
-        var status = default(ProjectStatus?);
-
-        if (request.StartDate is not null)
-        {
-            if (ProjectApiDates.TryParse(request.StartDate, out var day))
-            {
-                startDate = day;
-            }
-            else
-            {
-                errors[nameof(request.StartDate)] = ["Give the start as yyyy-MM-dd."];
-            }
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.TargetEndDate))
-        {
-            if (ProjectApiDates.TryParse(request.TargetEndDate, out var day))
-            {
-                targetEnd = day;
-            }
-            else
-            {
-                errors[nameof(request.TargetEndDate)] = ["Give the target end as yyyy-MM-dd, or an empty text to clear it."];
-            }
-        }
-
-        if (request.BillingMethod is not null)
-        {
-            if (TryParse<ProjectBillingMethod>(request.BillingMethod, out var method))
-            {
-                billing = method;
-            }
-            else
-            {
-                errors[nameof(request.BillingMethod)] = ["Give the billing method as TimeAndMaterials, FixedPrice, Retainer or NonBillable."];
-            }
-        }
-
-        if (request.Health is not null)
-        {
-            if (TryParse<ProjectHealth>(request.Health, out var parsed))
-            {
-                health = parsed;
-            }
-            else
-            {
-                errors[nameof(request.Health)] = ["Give the health as Green, Amber or Red."];
-            }
-        }
-
-        if (request.Status is not null)
-        {
-            if (TryParse<ProjectStatus>(request.Status, out var parsed))
-            {
-                status = parsed;
-            }
-            else
-            {
-                errors[nameof(request.Status)] = ["Give a status from Planning, Active, OnHold, Completed, Closed and Cancelled."];
-            }
-        }
+        var changes = ProjectApiChanges.Read(request, errors);
 
         await CheckReferencesAsync(references, httpContext, project.AccountId, project.AgreementId, request.AccountId, request.AgreementId, errors);
 
@@ -376,33 +313,15 @@ internal static class ProjectsApiEndpoints
             return ApiProblems.Validation(errors);
         }
 
-        var changesValues = request.Name is not null || request.Description is not null || request.TypeId is not null || request.AccountId is not null
-            || request.StartDate is not null || request.TargetEndDate is not null || request.HoursScheduleId is not null || request.ManagerUserId is not null
-            || request.Team is not null || request.AgreementId is not null || request.Currency is not null || billing is not null
-            || health is not null || request.HealthComment is not null;
-
-        if (changesValues)
+        if (changes.ChangesValues)
         {
             // The values and the status are saved together, so a refused move saves nothing either.
             var result = await projects.UpdateAsync(project.ItemId, fresh =>
             {
-                fresh.Name = request.Name is null ? fresh.Name : request.Name.Trim();
-                fresh.Description = request.Description is null ? fresh.Description : Empty(request.Description);
-                fresh.TypeId = request.TypeId is null ? fresh.TypeId : Empty(request.TypeId);
-                fresh.AccountId = request.AccountId is null ? fresh.AccountId : Empty(request.AccountId);
-                fresh.StartDate = startDate ?? fresh.StartDate;
-                fresh.TargetEndDate = request.TargetEndDate is null ? fresh.TargetEndDate : targetEnd;
-                fresh.HoursScheduleId = request.HoursScheduleId is null ? fresh.HoursScheduleId : Empty(request.HoursScheduleId);
-                fresh.ManagerUserId = request.ManagerUserId is null ? fresh.ManagerUserId : Empty(request.ManagerUserId);
-                fresh.Team = Team(request.Team) ?? fresh.Team;
-                fresh.AgreementId = request.AgreementId is null ? fresh.AgreementId : Empty(request.AgreementId);
-                fresh.Currency = request.Currency is null ? fresh.Currency : Empty(request.Currency);
-                fresh.BillingMethod = billing ?? fresh.BillingMethod;
-                fresh.Health = health ?? fresh.Health;
-                fresh.HealthComment = request.HealthComment is null ? fresh.HealthComment : Empty(request.HealthComment);
+                changes.Apply(fresh);
 
                 return Task.CompletedTask;
-            }, status, request.CloseOverrideReason, cancellationToken);
+            }, changes.Status, request.CloseOverrideReason, cancellationToken);
 
             if (!result.Succeeded)
             {
@@ -410,12 +329,12 @@ internal static class ProjectsApiEndpoints
             }
 
             // A new start or calendar moves every date, as the project editor does.
-            if (startDate is not null || request.HoursScheduleId is not null)
+            if (changes.StartDate is not null || request.HoursScheduleId is not null)
             {
                 await schedule.RecalculateAsync(project.ItemId, cancellationToken);
             }
         }
-        else if (status is { } next)
+        else if (changes.Status is { } next)
         {
             var actor = httpContext.User.Identity?.Name;
             var result = next == ProjectStatus.Closed
@@ -448,14 +367,8 @@ internal static class ProjectsApiEndpoints
             return ApiProblems.NotFound();
         }
 
-        var list = await tasks.ListAsync(project.ItemId, cancellationToken);
-        var entries = services.GetService<ITimeTrackerService>() is not { } time
-            ? []
-            : await time.ListAsync(new TimeEntryQuery
-            {
-                Source = ProjectsConstants.TimeSource,
-                SourceRefs = [ProjectTime.SourceRefOfProject(project.ItemId), .. list.Select(task => ProjectTime.SourceRefOf(task.ItemId))],
-            }, cancellationToken);
+        var list = await tasks.GetForProjectAsync(project.ItemId, cancellationToken);
+        var entries = await services.GetService<ITimeTrackerService>().GetProjectEntriesAsync(project, list, cancellationToken);
 
         var byTask = entries.ToLookup(entry => ProjectTime.TaskIdOf(entry.SourceRef), StringComparer.Ordinal);
         var rows = list.Select(task => new ProjectTaskTimeApiRow
@@ -510,7 +423,7 @@ internal static class ProjectsApiEndpoints
             return ApiProblems.NotFound();
         }
 
-        IReadOnlyList<ProjectTaskApiModel> models = [.. (await tasks.ListAsync(project.ItemId, httpContext.RequestAborted)).Select(ProjectTaskApiModel.From)];
+        IReadOnlyList<ProjectTaskApiModel> models = [.. (await tasks.GetForProjectAsync(project.ItemId, httpContext.RequestAborted)).Select(ProjectTaskApiModel.From)];
 
         return TypedResults.Ok(models);
     }
@@ -741,7 +654,7 @@ internal static class ProjectsApiEndpoints
     private static ValidationProblem Refused(IReadOnlyList<string> errors, string field = "")
         => ApiProblems.Validation(new Dictionary<string, string[]>(StringComparer.Ordinal) { [field] = [.. errors] });
 
-    private static List<ProjectMember> Team(List<ProjectApiMember> team)
+    internal static List<ProjectMember> Team(List<ProjectApiMember> team)
         => team?
             .Where(member => !string.IsNullOrWhiteSpace(member?.UserId))
             .DistinctBy(member => member.UserId.Trim(), StringComparer.Ordinal)
@@ -808,13 +721,13 @@ internal static class ProjectsApiEndpoints
     private static bool IsApproved(TimeEntry entry)
         => entry.ApprovalState is TimeEntryApprovalState.Approved or TimeEntryApprovalState.Posted;
 
-    private static bool TryParse<TEnum>(string value, out TEnum result)
+    internal static bool TryParse<TEnum>(string value, out TEnum result)
         where TEnum : struct, Enum
         => Enum.TryParse(value?.Trim(), ignoreCase: true, out result) && Enum.IsDefined(result) && !int.TryParse(value, out _);
 
     private static string UserIdOf(ClaimsPrincipal user)
         => user?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId ? userId : null;
 
-    private static string Empty(string value)
+    internal static string Empty(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Extensions.Features;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Security;
@@ -13,12 +12,12 @@ namespace CrestApps.OrchardCore.Users.AccessReview;
 internal sealed class SecurityConfigurationAuditTrailHandler : FeatureEventHandler, IRoleCreatedEventHandler, IRoleUpdatedEventHandler, IRoleRemovedEventHandler
 {
     private readonly SecurityConfigurationAuditTrailRecorder _recorder;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly Lazy<IRoleService> _roles;
 
-    public SecurityConfigurationAuditTrailHandler(SecurityConfigurationAuditTrailRecorder recorder, IServiceProvider serviceProvider)
+    public SecurityConfigurationAuditTrailHandler(SecurityConfigurationAuditTrailRecorder recorder, Lazy<IRoleService> roles = null)
     {
         _recorder = recorder;
-        _serviceProvider = serviceProvider;
+        _roles = roles;
     }
 
     public Task RoleCreatedAsync(string roleName)
@@ -27,7 +26,7 @@ internal sealed class SecurityConfigurationAuditTrailHandler : FeatureEventHandl
     public async Task RoleUpdatedAsync(string roleName)
     {
         // The role service is resolved here, as the role store raises this event and the service reads the store.
-        var roleService = _serviceProvider.GetService<IRoleService>();
+        var roleService = _roles?.Value;
         var claims = roleService is null ? [] : await roleService.GetRoleClaimsAsync(roleName);
         var permissions = claims
             .Where(claim => claim.Type == Permission.ClaimType)

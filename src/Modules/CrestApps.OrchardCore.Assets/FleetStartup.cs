@@ -1,6 +1,5 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Assets.Fleet;
-using CrestApps.OrchardCore.Assets.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Modules;

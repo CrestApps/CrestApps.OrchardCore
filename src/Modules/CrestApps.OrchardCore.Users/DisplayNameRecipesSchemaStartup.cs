@@ -1,10 +1,7 @@
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Users.Schemas;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Users;
 

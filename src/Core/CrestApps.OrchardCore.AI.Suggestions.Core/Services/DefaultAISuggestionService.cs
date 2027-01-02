@@ -4,7 +4,6 @@ using CrestApps.Core.Support;
 using CrestApps.Core.Templates.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
@@ -19,7 +18,8 @@ public sealed class DefaultAISuggestionService : IAISuggestionService
 {
     private readonly ICatalogManager<AISuggestion> _manager;
     private readonly IAISuggestionModel _model;
-    private readonly IServiceProvider _services;
+    private readonly IEnumerable<IAISuggestionObserver> _observers;
+    private readonly ITemplateService _templates;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -30,21 +30,24 @@ public sealed class DefaultAISuggestionService : IAISuggestionService
     /// </summary>
     /// <param name="manager">The suggestion manager.</param>
     /// <param name="model">The model.</param>
-    /// <param name="services">The services, for the template service and the observers, resolved on use.</param>
+    /// <param name="observers">The ai suggestion observers.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="templates">The template service, or <see langword="null"/> when its feature is off.</param>
     public DefaultAISuggestionService(
         ICatalogManager<AISuggestion> manager,
         IAISuggestionModel model,
-        IServiceProvider services,
+        IEnumerable<IAISuggestionObserver> observers,
         IClock clock,
         ILogger<DefaultAISuggestionService> logger,
-        IStringLocalizer<DefaultAISuggestionService> stringLocalizer)
+        IStringLocalizer<DefaultAISuggestionService> stringLocalizer,
+        ITemplateService templates = null)
     {
         _manager = manager;
         _model = model;
-        _services = services;
+        _observers = observers;
+        _templates = templates;
         _clock = clock;
         _logger = logger;
         S = stringLocalizer;
@@ -71,8 +74,7 @@ public sealed class DefaultAISuggestionService : IAISuggestionService
             return AISuggestionResult.Fail(S["No AI model is set up. An administrator sets one under 'Artificial intelligence'."]);
         }
 
-        var templates = _services.GetService<ITemplateService>();
-        var systemPrompt = templates is null ? null : await templates.RenderAsync(request.TemplateId, request.Arguments, cancellationToken);
+        var systemPrompt = _templates is null ? null : await _templates.RenderAsync(request.TemplateId, request.Arguments, cancellationToken);
 
         if (string.IsNullOrWhiteSpace(systemPrompt))
         {
@@ -139,7 +141,7 @@ public sealed class DefaultAISuggestionService : IAISuggestionService
 
         await _manager.CreateAsync(suggestion, cancellationToken: cancellationToken);
 
-        foreach (var observer in _services.GetServices<IAISuggestionObserver>())
+        foreach (var observer in _observers)
         {
             await observer.OnSuggestedAsync(suggestion, cancellationToken);
         }
@@ -180,7 +182,7 @@ public sealed class DefaultAISuggestionService : IAISuggestionService
 
         await _manager.UpdateAsync(suggestion, cancellationToken: cancellationToken);
 
-        foreach (var observer in _services.GetServices<IAISuggestionObserver>())
+        foreach (var observer in _observers)
         {
             await observer.OnDecidedAsync(suggestion, previous, cancellationToken);
         }

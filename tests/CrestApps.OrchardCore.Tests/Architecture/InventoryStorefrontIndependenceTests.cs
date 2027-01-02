@@ -17,10 +17,13 @@ public sealed class InventoryStorefrontIndependenceTests
     // The order integration: the handler of order events, the cart holds read through IOrderStore only when the Orders
     // feature registers it, the fulfillment location provider, the payment gate that CheckoutStartup registers only with
     // Orders and Checkout on, the serial numbers of orders and shipments (registered by OrdersStartup, and with Shipping
-    // by OrderShippingStartup), and the startup that registers them.
+    // by OrderShippingStartup), and the startups that register them.
     private static readonly string[] _orderIntegrationFiles =
     [
-        "Startup.cs",
+        "CheckoutStartup.cs",
+        "OrderShippingStartup.cs",
+        "OrderTrackingStartup.cs",
+        "OrdersStartup.cs",
         "Handlers/InventoryHoldPaymentGate.cs",
         "Handlers/InventoryOrderEventHandler.cs",
         "Services/InventoryAvailabilityProvider.cs",
@@ -73,11 +76,12 @@ public sealed class InventoryStorefrontIndependenceTests
     public void OrderServices_AreRegisteredOnlyByTheOrdersStartup()
     {
         // Arrange
-        var path = Path.Combine(ProjectReferenceRulesTests.FindRepositoryRoot(), InventoryModule.Replace('/', Path.DirectorySeparatorChar), "Startup.cs");
-        var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(path), cancellationToken: TestContext.Current.CancellationToken);
+        var root = Path.Combine(ProjectReferenceRulesTests.FindRepositoryRoot(), InventoryModule.Replace('/', Path.DirectorySeparatorChar));
 
         // Act
-        var registering = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<ClassDeclarationSyntax>()
+        var registering = Directory.EnumerateFiles(root, "*Startup.cs")
+            .Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), cancellationToken: TestContext.Current.CancellationToken))
+            .SelectMany(tree => tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<ClassDeclarationSyntax>())
             .Where(type => type.ToString().Contains("IOrderEventHandler", StringComparison.Ordinal) ||
                 type.ToString().Contains("IFulfillmentLocationProvider", StringComparison.Ordinal) ||
                 type.ToString().Contains("ExpiredStockHoldsBackgroundTask", StringComparison.Ordinal))

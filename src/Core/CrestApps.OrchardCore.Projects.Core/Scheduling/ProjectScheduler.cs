@@ -40,6 +40,61 @@ public sealed class ProjectScheduler : IProjectScheduler
             }
         }
 
+        if (FindRefusal(tasks, indexOf) is { } refusal)
+        {
+            return refusal;
+        }
+
+        var (predecessors, successors) = LinkTasks(tasks, indexOf);
+
+        // What is never ready to be placed is on a cycle.
+        var (order, unplaced) = Order(predecessors, successors);
+
+        if (unplaced is { } onCycle)
+        {
+            return Refused(ProjectsConstants.ScheduleErrors.Cycle, tasks[onCycle].Id);
+        }
+
+        var timeline = new WorkingTimeline(network.Calendar, network.ProjectStart);
+        var pins = new int?[count];
+
+        for (var i = 0; i < count; i++)
+        {
+            if (tasks[i].PinnedStartLocal is { } pinned)
+            {
+                var pin = timeline.IndexAtOrAfter(pinned);
+
+                if (pin < 0)
+                {
+                    return Refused(ProjectsConstants.ScheduleErrors.PinBeforeProjectStart, tasks[i].Id);
+                }
+
+                pins[i] = pin;
+            }
+        }
+
+        var durations = tasks.Select(task => task.Minutes).ToArray();
+        var (earlyStart, conflict, projectFinish) = FindEarlyStarts(order, predecessors, durations, pins);
+        var lateStart = FindLateStarts(order, successors, durations, pins, projectFinish);
+        var scheduled = new ScheduledTask[count];
+
+        for (var i = 0; i < count; i++)
+        {
+            scheduled[i] = Place(timeline, tasks[i].Id, earlyStart[i], durations[i], lateStart[i], conflict[i]);
+        }
+
+        return new ScheduleResult
+        {
+            ProjectStartLocal = timeline.StartOfMinute(0),
+            ProjectFinishLocal = count == 0 ? timeline.StartOfMinute(0) : scheduled.Max(task => task.FinishLocal),
+            Tasks = scheduled,
+            Phases = RollUp(network.Phases ?? [], tasks, scheduled),
+        };
+    }
+
+    // Why the tasks can't be scheduled, or null: a negative duration, or a dependency that says nothing.
+    private static ScheduleResult FindRefusal(IReadOnlyList<ScheduleTask> tasks, Dictionary<string, int> indexOf)
+    {
         foreach (var task in tasks)
         {
             if (task.Minutes < 0)
@@ -61,10 +116,15 @@ public sealed class ProjectScheduler : IProjectScheduler
             }
         }
 
-        // Links as (predecessor, successor, type, lag), and the successors of each task for the backward pass.
+        return null;
+    }
+
+    // Links as (predecessor, successor, type, lag), and the successors of each task for the backward pass.
+    private static (List<Link>[] Predecessors, List<Link>[] Successors) LinkTasks(IReadOnlyList<ScheduleTask> tasks, Dictionary<string, int> indexOf)
+    {
+        var count = tasks.Count;
         var predecessors = new List<Link>[count];
         var successors = new List<Link>[count];
-        var inDegree = new int[count];
 
         for (var i = 0; i < count; i++)
         {
@@ -80,11 +140,17 @@ public sealed class ProjectScheduler : IProjectScheduler
 
                 predecessors[successor].Add(link);
                 successors[link.Predecessor].Add(link);
-                inDegree[successor]++;
             }
         }
 
-        // Kahn's algorithm: a task is ready once all its predecessors are placed; what is never ready is on a cycle.
+        return (predecessors, successors);
+    }
+
+    // Kahn's algorithm: a task is ready once all its predecessors are placed. A task that is never ready is on a cycle.
+    private static (int[] Order, int? OnCycle) Order(List<Link>[] predecessors, List<Link>[] successors)
+    {
+        var count = predecessors.Length;
+        var inDegree = predecessors.Select(links => links.Count).ToArray();
         var order = new int[count];
         var placed = 0;
         var ready = new Queue<int>();
@@ -110,32 +176,13 @@ public sealed class ProjectScheduler : IProjectScheduler
             }
         }
 
-        if (placed < count)
-        {
-            var onCycle = Enumerable.Range(0, count).First(i => inDegree[i] > 0);
+        return (order, placed < count ? Enumerable.Range(0, count).First(i => inDegree[i] > 0) : null);
+    }
 
-            return Refused(ProjectsConstants.ScheduleErrors.Cycle, tasks[onCycle].Id);
-        }
-
-        var timeline = new WorkingTimeline(network.Calendar, network.ProjectStart);
-        var pins = new int?[count];
-
-        for (var i = 0; i < count; i++)
-        {
-            if (tasks[i].PinnedStartLocal is { } pinned)
-            {
-                var pin = timeline.IndexAtOrAfter(pinned);
-
-                if (pin < 0)
-                {
-                    return Refused(ProjectsConstants.ScheduleErrors.PinBeforeProjectStart, tasks[i].Id);
-                }
-
-                pins[i] = pin;
-            }
-        }
-
-        var durations = tasks.Select(task => task.Minutes).ToArray();
+    // The forward pass: each task starts once its predecessors let it, or on its pinned day.
+    private static (int[] EarlyStart, bool[] Conflict, int ProjectFinish) FindEarlyStarts(int[] order, List<Link>[] predecessors, int[] durations, int?[] pins)
+    {
+        var count = order.Length;
         var earlyStart = new int[count];
         var conflict = new bool[count];
         var projectFinish = 0;
@@ -168,6 +215,13 @@ public sealed class ProjectScheduler : IProjectScheduler
             projectFinish = Math.Max(projectFinish, start + durations[index]);
         }
 
+        return (earlyStart, conflict, projectFinish);
+    }
+
+    // The backward pass: how late each task can start without moving the end of the project.
+    private static int[] FindLateStarts(int[] order, List<Link>[] successors, int[] durations, int?[] pins, int projectFinish)
+    {
+        var count = order.Length;
         var lateStart = new int[count];
 
         for (var position = count - 1; position >= 0; position--)
@@ -194,47 +248,39 @@ public sealed class ProjectScheduler : IProjectScheduler
             lateStart[index] = pins[index] is { } pin ? Math.Min(pin, late) : late;
         }
 
-        var scheduled = new ScheduledTask[count];
+        return lateStart;
+    }
 
-        for (var i = 0; i < count; i++)
+    // A task on the calendar, from its working minutes.
+    private static ScheduledTask Place(WorkingTimeline timeline, string taskId, int start, int duration, int lateStart, bool isConflict)
+    {
+        var finish = start + duration;
+        DateTime startLocal;
+        DateTime finishLocal;
+
+        if (duration == 0)
         {
-            var start = earlyStart[i];
-            var finish = start + durations[i];
-            DateTime startLocal;
-            DateTime finishLocal;
-
-            if (durations[i] == 0)
-            {
-                startLocal = finishLocal = start == 0 ? timeline.StartOfMinute(0) : timeline.EndOfMinute(start - 1);
-            }
-            else
-            {
-                startLocal = timeline.StartOfMinute(start);
-                finishLocal = timeline.EndOfMinute(finish - 1);
-            }
-
-            var slack = lateStart[i] - start;
-
-            scheduled[i] = new ScheduledTask
-            {
-                Id = tasks[i].Id,
-                StartLocal = startLocal,
-                FinishLocal = finishLocal,
-                EarlyStart = start,
-                EarlyFinish = finish,
-                LateStart = lateStart[i],
-                TotalSlackMinutes = slack,
-                Critical = slack <= 0,
-                PinConflict = conflict[i],
-            };
+            startLocal = finishLocal = start == 0 ? timeline.StartOfMinute(0) : timeline.EndOfMinute(start - 1);
+        }
+        else
+        {
+            startLocal = timeline.StartOfMinute(start);
+            finishLocal = timeline.EndOfMinute(finish - 1);
         }
 
-        return new ScheduleResult
+        var slack = lateStart - start;
+
+        return new ScheduledTask
         {
-            ProjectStartLocal = timeline.StartOfMinute(0),
-            ProjectFinishLocal = count == 0 ? timeline.StartOfMinute(0) : scheduled.Max(task => task.FinishLocal),
-            Tasks = scheduled,
-            Phases = RollUp(network.Phases ?? [], tasks, scheduled),
+            Id = taskId,
+            StartLocal = startLocal,
+            FinishLocal = finishLocal,
+            EarlyStart = start,
+            EarlyFinish = finish,
+            LateStart = lateStart,
+            TotalSlackMinutes = slack,
+            Critical = slack <= 0,
+            PinConflict = isConflict,
         };
     }
 

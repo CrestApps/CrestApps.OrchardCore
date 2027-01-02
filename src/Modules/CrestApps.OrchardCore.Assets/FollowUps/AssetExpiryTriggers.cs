@@ -2,7 +2,6 @@ using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Assets.Models;
 using CrestApps.OrchardCore.Records;
-using Microsoft.Extensions.DependencyInjection;
 using Asset = CrestApps.OrchardCore.Assets.Models.Asset;
 
 namespace CrestApps.OrchardCore.Assets.FollowUps;
@@ -13,16 +12,15 @@ namespace CrestApps.OrchardCore.Assets.FollowUps;
 /// </summary>
 internal sealed class AssetWarrantyFollowUpTrigger : CatalogEntryHandlerBase<Asset>
 {
-    private readonly IServiceProvider _services;
+    private readonly Lazy<AssetExpiryScheduler> _scheduler;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AssetWarrantyFollowUpTrigger"/> class.
     /// </summary>
-    /// <param name="services">The services; the scheduler is resolved when used, as what it uses may need the asset
-    /// manager, which is built from the asset handlers.</param>
-    public AssetWarrantyFollowUpTrigger(IServiceProvider services)
+    /// <param name="scheduler">The asset expiry scheduler, resolved when used.</param>
+    public AssetWarrantyFollowUpTrigger(Lazy<AssetExpiryScheduler> scheduler)
     {
-        _services = services;
+        _scheduler = scheduler;
     }
 
     public override Task CreatedAsync(CreatedContext<Asset> context, CancellationToken cancellationToken = default)
@@ -32,10 +30,10 @@ internal sealed class AssetWarrantyFollowUpTrigger : CatalogEntryHandlerBase<Ass
         => SyncAsync(context.Model, cancellationToken);
 
     public override Task DeletedAsync(DeletedContext<Asset> context, CancellationToken cancellationToken = default)
-        => _services.GetRequiredService<AssetExpiryScheduler>().CancelDeletedAsync(new RecordRef(AssetsConstants.RecordKind, context.Model.ItemId), cancellationToken);
+        => _scheduler.Value.CancelDeletedAsync(new RecordRef(AssetsConstants.RecordKind, context.Model.ItemId), cancellationToken);
 
     private Task<bool> SyncAsync(Asset asset, CancellationToken cancellationToken)
-        => _services.GetRequiredService<AssetExpiryScheduler>().SyncAsync(
+        => _scheduler.Value.SyncAsync(
             AssetsConstants.FollowUpKinds.WarrantyEnding,
             new RecordRef(AssetsConstants.RecordKind, asset.ItemId),
             AssetExpiryScheduler.EndDateOf(asset),
@@ -48,15 +46,15 @@ internal sealed class AssetWarrantyFollowUpTrigger : CatalogEntryHandlerBase<Ass
 /// </summary>
 internal sealed class SoftwareLicenseFollowUpTrigger : CatalogEntryHandlerBase<SoftwareLicense>
 {
-    private readonly IServiceProvider _services;
+    private readonly Lazy<AssetExpiryScheduler> _scheduler;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SoftwareLicenseFollowUpTrigger"/> class.
     /// </summary>
-    /// <param name="services">The services; the scheduler is resolved when used.</param>
-    public SoftwareLicenseFollowUpTrigger(IServiceProvider services)
+    /// <param name="scheduler">The asset expiry scheduler, resolved when used.</param>
+    public SoftwareLicenseFollowUpTrigger(Lazy<AssetExpiryScheduler> scheduler)
     {
-        _services = services;
+        _scheduler = scheduler;
     }
 
     public override Task CreatedAsync(CreatedContext<SoftwareLicense> context, CancellationToken cancellationToken = default)
@@ -66,10 +64,10 @@ internal sealed class SoftwareLicenseFollowUpTrigger : CatalogEntryHandlerBase<S
         => SyncAsync(context.Model, cancellationToken);
 
     public override Task DeletedAsync(DeletedContext<SoftwareLicense> context, CancellationToken cancellationToken = default)
-        => _services.GetRequiredService<AssetExpiryScheduler>().CancelDeletedAsync(new RecordRef(AssetsConstants.SoftwareLicenseRecordKind, context.Model.ItemId), cancellationToken);
+        => _scheduler.Value.CancelDeletedAsync(new RecordRef(AssetsConstants.SoftwareLicenseRecordKind, context.Model.ItemId), cancellationToken);
 
     private Task<bool> SyncAsync(SoftwareLicense license, CancellationToken cancellationToken)
-        => _services.GetRequiredService<AssetExpiryScheduler>().SyncAsync(
+        => _scheduler.Value.SyncAsync(
             AssetsConstants.FollowUpKinds.SoftwareLicenseExpiring,
             new RecordRef(AssetsConstants.SoftwareLicenseRecordKind, license.ItemId),
             license.ExpiresOn,

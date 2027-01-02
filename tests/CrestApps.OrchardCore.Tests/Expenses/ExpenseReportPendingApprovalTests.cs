@@ -92,15 +92,13 @@ public sealed class ExpenseReportPendingApprovalTests
         var controller = new ExpenseReportsController(
             reports,
             store: null,
-            categories: null,
+            page: null,
             access: null,
             attachments: null,
-            records: null,
             references: null,
             TestSecurity.Granting([ExpensesPermissions.ApproveExpenses]),
             notifier,
             new FixedOffsetLocalClock(() => DateTime.UtcNow, TimeSpan.Zero),
-            [],
             new EchoHtmlLocalizer<ExpenseReportsController>(),
             RecipeRoundTrip.Localizer<ExpenseReportsController>());
 

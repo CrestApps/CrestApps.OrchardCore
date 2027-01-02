@@ -1,6 +1,7 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Integrations.Rmm.Core.Services;
 using CrestApps.OrchardCore.Integrations.Rmm.Models;
 using CrestApps.OrchardCore.Integrations.Rmm.ViewModels;
@@ -54,13 +55,11 @@ public sealed class RmmAlertsController : Controller
 
         var pager = new Pager(pagerParameters, pagerOptions.Value);
         var (alerts, count) = await _alerts.PageAsync(options.ConnectionId, options.Status, pager.GetStartIndex(), pager.PageSize, options.Search, HttpContext.RequestAborted);
-        var connections = await _connections.GetAllAsync(HttpContext.RequestAborted);
 
         options.Connections =
         [
             new SelectListItem(S["Any connection"], string.Empty, string.IsNullOrEmpty(options.ConnectionId)),
-            .. connections.OrderBy(connection => connection.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(connection => new SelectListItem(connection.Name, connection.ItemId, connection.ItemId == options.ConnectionId)),
+            .. await _connections.GetSelectListAsync(connection => connection.Name, options.ConnectionId, cancellationToken: HttpContext.RequestAborted),
         ];
         options.Statuses =
         [

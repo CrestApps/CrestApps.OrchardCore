@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Boards.Models;
 using CrestApps.OrchardCore.Boards.Services;
 using CrestApps.OrchardCore.Teams.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
@@ -22,7 +21,8 @@ public sealed class DefaultBoardService : IBoardService
     private readonly ICatalog<Board> _boards;
     private readonly IEnumerable<IBoardFallbackProvider> _fallbacks;
     private readonly IEnumerable<IBoardObserver> _observers;
-    private readonly IServiceProvider _services;
+    private readonly Lazy<IEnumerable<IBoardSource>> _registeredSources;
+    private readonly ITeamMembershipService _memberships;
     private readonly BoardOptions _options;
     private readonly IAuthorizationService _authorizationService;
     private readonly Dictionary<string, IBoardSource> _sources = new(StringComparer.Ordinal);
@@ -36,15 +36,17 @@ public sealed class DefaultBoardService : IBoardService
         ICatalog<Board> boards,
         IEnumerable<IBoardFallbackProvider> fallbacks,
         IEnumerable<IBoardObserver> observers,
-        IServiceProvider services,
+        Lazy<IEnumerable<IBoardSource>> sources,
         IOptions<BoardOptions> options,
         IAuthorizationService authorizationService,
-        IStringLocalizer<DefaultBoardService> stringLocalizer)
+        IStringLocalizer<DefaultBoardService> stringLocalizer,
+        ITeamMembershipService memberships = null)
     {
         _boards = boards;
         _fallbacks = fallbacks;
         _observers = observers;
-        _services = services;
+        _registeredSources = sources;
+        _memberships = memberships;
         _options = options.Value;
         _authorizationService = authorizationService;
         S = stringLocalizer;
@@ -60,7 +62,7 @@ public sealed class DefaultBoardService : IBoardService
 
         if (!_sources.TryGetValue(kind, out var source))
         {
-            source = (IBoardSource)_services.GetService(type);
+            source = _registeredSources.Value.FirstOrDefault(item => item.GetType() == type);
 
             if (source is null)
             {
@@ -357,9 +359,9 @@ public sealed class DefaultBoardService : IBoardService
     }
 
     private async Task<IReadOnlySet<string>> TeamsOfAsync(string userId, CancellationToken cancellationToken)
-        => string.IsNullOrEmpty(userId) || _services.GetService<ITeamMembershipService>() is not { } memberships
+        => string.IsNullOrEmpty(userId) || _memberships is null
             ? _noTeams
-            : (await memberships.GetMembershipsAsync(userId, cancellationToken: cancellationToken)).Select(member => member.TeamId).ToHashSet(StringComparer.Ordinal);
+            : (await _memberships.GetMembershipsAsync(userId, cancellationToken: cancellationToken)).Select(member => member.TeamId).ToHashSet(StringComparer.Ordinal);
 
     private static string UserIdOf(ClaimsPrincipal user)
         => user.FindFirstValue(ClaimTypes.NameIdentifier);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Core.Services;
 using CrestApps.OrchardCore.TimeTracker.Models;
@@ -15,7 +16,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
-using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Navigation;
@@ -304,11 +304,7 @@ public sealed class TimeEntriesController : Controller
 
     private async Task PopulateAsync(TimeEntryEditViewModel model)
     {
-        model.StageOptions = [.. (await _stages.GetAllAsync(HttpContext.RequestAborted))
-            .Where(stage => stage.Enabled || stage.ItemId == model.StageId)
-            .OrderBy(stage => stage.Position)
-            .ThenBy(stage => stage.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(stage => new SelectListItem(stage.Name, stage.ItemId, stage.ItemId == model.StageId))];
+        model.StageOptions = await _stages.GetSelectListAsync(stage => stage.Name, model.StageId, stage => stage.Enabled, stage => stage.Position, cancellationToken: HttpContext.RequestAborted);
         model.WorkRoleOptions = [.. (await WorkRolesAsync())
             .Where(role => role.Active || role.Id == model.WorkRoleId)
             .Select(role => new SelectListItem(role.Name, role.Id, role.Id == model.WorkRoleId))];

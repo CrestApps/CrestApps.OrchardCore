@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.Tickets.Email;
 /// <summary>
 /// The names of the Tickets E-mail bridge.
 /// </summary>
-public static class TicketsEmailConstants
+public static partial class TicketsEmailConstants
 {
     /// <summary>
     /// The feature.
@@ -34,20 +34,4 @@ public static class TicketsEmailConstants
     /// The property of a reply's timeline entry that holds the e-mail's <c>Message-ID</c>.
     /// </summary>
     public const string MessageIdProperty = "Email.MessageId";
-
-    /// <summary>
-    /// The names of the workflow events.
-    /// </summary>
-    public static class Events
-    {
-        /// <summary>
-        /// An e-mail address was mapped, changed or unmapped.
-        /// </summary>
-        public const string AddressChanged = "TicketEmailAddressChangedEvent";
-
-        /// <summary>
-        /// An e-mail was added to a ticket: it opened one, or replied on one.
-        /// </summary>
-        public const string EmailReceived = "TicketEmailReceivedEvent";
-    }
 }

@@ -102,7 +102,7 @@ public sealed class RecordLinkService : IRecordLinkService
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<RecordLinkView>> ListAsync(RecordRef record, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<RecordLinkView>> GetLinksAsync(RecordRef record, ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
         if (record.IsEmpty || user is null)
         {

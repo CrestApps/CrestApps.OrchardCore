@@ -1,4 +1,6 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Capacity;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Indexes;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Services;
@@ -34,6 +36,7 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddInvariantNumberInputs();
+        services.AddAdminLists();
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(ResourcePlanningConstants.CollectionName));
         services.AddResourcePlanningCore();
 

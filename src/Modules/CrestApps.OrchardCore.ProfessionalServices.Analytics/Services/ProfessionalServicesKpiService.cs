@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Kpis;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.ProfessionalServices.Analytics.Services;
@@ -15,14 +14,18 @@ public sealed class ProfessionalServicesKpiService
     private readonly ProfessionalServicesKpiDataLoader _loader;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IExchangeRateService _exchangeRates;
 
-    public ProfessionalServicesKpiService(ProfessionalServicesKpiDataLoader loader, ILocalClock localClock, IClock clock, IServiceProvider serviceProvider)
+    public ProfessionalServicesKpiService(
+        ProfessionalServicesKpiDataLoader loader,
+        ILocalClock localClock,
+        IClock clock,
+        IExchangeRateService exchangeRates = null)
     {
         _loader = loader;
         _localClock = localClock;
         _clock = clock;
-        _serviceProvider = serviceProvider;
+        _exchangeRates = exchangeRates;
     }
 
     /// <summary>
@@ -76,7 +79,7 @@ public sealed class ProfessionalServicesKpiService
     public async Task<ProfessionalServicesKpiCalculator> ComputeAsync(ClaimsPrincipal user, KpiPeriod period, KpiLoadOptions options, CancellationToken cancellationToken = default)
     {
         var timeZone = await GetTimeZoneAsync();
-        var currency = _serviceProvider.GetService<IExchangeRateService>() is { } rates ? await rates.GetBaseCurrencyAsync(cancellationToken) : null;
+        var currency = _exchangeRates is not null ? await _exchangeRates.GetBaseCurrencyAsync(cancellationToken) : null;
         var data = await _loader.LoadAsync(user, period, timeZone, currency, options, cancellationToken);
 
         return new ProfessionalServicesKpiCalculator(data, timeZone);

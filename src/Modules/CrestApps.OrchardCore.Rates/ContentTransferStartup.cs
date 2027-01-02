@@ -1,5 +1,3 @@
-using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Rates.ContentTransfer;
 using Microsoft.Extensions.DependencyInjection;

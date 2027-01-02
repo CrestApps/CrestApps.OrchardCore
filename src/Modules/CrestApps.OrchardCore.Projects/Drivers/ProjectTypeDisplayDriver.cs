@@ -1,7 +1,7 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.ViewModels;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
@@ -60,10 +60,7 @@ internal sealed class ProjectTypeDisplayDriver : DisplayDriver<ProjectType>
             model.BillingMethod = type.BillingMethod;
             model.DefaultTemplateId = type.DefaultTemplateId;
             model.Active = type.Active;
-            model.Templates = [.. (await _templates.GetAllAsync())
-                .Where(template => template.Active || template.ItemId == type.DefaultTemplateId)
-                .OrderBy(template => template.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(template => new SelectListItem(template.Name, template.ItemId, template.ItemId == type.DefaultTemplateId))];
+            model.Templates = await _templates.GetSelectListAsync(template => template.Name, type.DefaultTemplateId, template => template.Active);
         }).Location(l => l.Zone("Content", "1").Card(_projectTypeSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(ProjectType type, UpdateEditorContext context)

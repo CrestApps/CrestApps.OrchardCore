@@ -12,7 +12,6 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Records;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 
@@ -35,7 +34,9 @@ internal sealed class ExpenseBiller
 {
     private readonly IBillableItemManager _items;
     private readonly ExpenseCategoryStore _categories;
-    private readonly IServiceProvider _services;
+    private readonly IAgreementManager _agreements;
+    private readonly IProjectService _projects;
+    private readonly IRecordDirectory _records;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -43,13 +44,17 @@ internal sealed class ExpenseBiller
     public ExpenseBiller(
         IBillableItemManager items,
         ExpenseCategoryStore categories,
-        IServiceProvider services,
         ILogger<ExpenseBiller> logger,
-        IStringLocalizer<ExpenseBiller> stringLocalizer)
+        IStringLocalizer<ExpenseBiller> stringLocalizer,
+        IAgreementManager agreements = null,
+        IProjectService projects = null,
+        IRecordDirectory records = null)
     {
         _items = items;
         _categories = categories;
-        _services = services;
+        _agreements = agreements;
+        _projects = projects;
+        _records = records;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -75,10 +80,6 @@ internal sealed class ExpenseBiller
             return billed;
         }
 
-        var agreements = _services.GetService<IAgreementManager>();
-        var projects = _services.GetService<IProjectService>();
-        var records = _services.GetService<IRecordDirectory>();
-
         foreach (var expense in report.Items ?? [])
         {
             if (!expense.Billable || expense.Status != ExpenseItemStatus.Approved || !string.IsNullOrEmpty(expense.BillableItemId))
@@ -86,9 +87,9 @@ internal sealed class ExpenseBiller
                 continue;
             }
 
-            var project = string.IsNullOrEmpty(expense.ProjectId) || projects is null ? null : await projects.FindAsync(expense.ProjectId, cancellationToken);
+            var project = string.IsNullOrEmpty(expense.ProjectId) || _projects is null ? null : await _projects.FindAsync(expense.ProjectId, cancellationToken);
             var agreementId = expense.AgreementId ?? project?.AgreementId;
-            var agreement = string.IsNullOrEmpty(agreementId) || agreements is null ? null : await agreements.FindByIdAsync(agreementId, cancellationToken);
+            var agreement = string.IsNullOrEmpty(agreementId) || _agreements is null ? null : await _agreements.FindByIdAsync(agreementId, cancellationToken);
             var terms = agreement is not null && agreement.TryGet<AgreementExpenseTerms>(out var kept) ? kept : null;
 
             if (string.Equals(agreement?.Kind, AgreementKinds.FixedPrice, StringComparison.Ordinal)
@@ -127,7 +128,7 @@ internal sealed class ExpenseBiller
 
             item.ItemId = id;
             item.Party = new PartyRef(PartyKinds.Account, accountId);
-            item.PartyName = records is null ? null : (await records.GetSummariesAsync([account], cancellationToken)).GetValueOrDefault(account)?.Title;
+            item.PartyName = _records is null ? null : (await _records.GetSummariesAsync([account], cancellationToken)).GetValueOrDefault(account)?.Title;
             item.Kind = DocumentLineKind.Expense;
             item.Date = expense.Date;
             item.Description = Describe(expense);
@@ -166,13 +167,13 @@ internal sealed class ExpenseBiller
 internal sealed class ExpenseBillingObserver : IExpenseObserver
 {
     private readonly ExpenseBiller _biller;
-    private readonly IServiceProvider _services;
+    private readonly Lazy<IExpenseReportService> _reports;
 
     // The report service hears this observer, so it is read when the approval is heard, not when this is made.
-    public ExpenseBillingObserver(ExpenseBiller biller, IServiceProvider services)
+    public ExpenseBillingObserver(ExpenseBiller biller, Lazy<IExpenseReportService> reports)
     {
         _biller = biller;
-        _services = services;
+        _reports = reports;
     }
 
     public async Task OnApprovedAsync(ExpenseReport report, CancellationToken cancellationToken = default)
@@ -181,7 +182,7 @@ internal sealed class ExpenseBillingObserver : IExpenseObserver
 
         if (billed.Count > 0)
         {
-            await _services.GetRequiredService<IExpenseReportService>().RecordBillableItemsAsync(report.ItemId, billed, cancellationToken);
+            await _reports.Value.RecordBillableItemsAsync(report.ItemId, billed, cancellationToken);
         }
     }
 }

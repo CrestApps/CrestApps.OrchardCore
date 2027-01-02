@@ -22,7 +22,7 @@ public interface IProjectService
     /// <param name="query">The filter and page.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The projects and how many match.</returns>
-    Task<(IReadOnlyList<Project> Projects, int Count)> ListAsync(ProjectScope scope, ProjectListQuery query, CancellationToken cancellationToken = default);
+    Task<(IReadOnlyList<Project> Projects, int Count)> PageAsync(ProjectScope scope, ProjectListQuery query, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a project: gives it its number and checks its rules.

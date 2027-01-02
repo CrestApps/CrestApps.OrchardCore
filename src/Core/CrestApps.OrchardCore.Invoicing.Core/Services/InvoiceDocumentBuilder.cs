@@ -85,43 +85,7 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
             business.ShipToTitle = S["Ship to"];
         }
 
-        // Dates are dates in the site's time zone, kept as dates: printed as they are.
-        if (document.IssueDate is { } issueDate)
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Date"], issueDate.ToString("d", culture ?? CultureInfo.CurrentCulture)));
-        }
-
-        if (invoice?.DueDate is { } dueDate)
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Due"], string.IsNullOrEmpty(invoice.PaymentTermName)
-                ? dueDate.ToString("d", culture ?? CultureInfo.CurrentCulture)
-                : S["{0} ({1})", dueDate.ToString("d", culture ?? CultureInfo.CurrentCulture), invoice.PaymentTermName]));
-        }
-
-        if (creditNote is not null)
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Credits invoice"], creditNote.InvoiceNumber));
-        }
-
-        if (estimate?.ExpiryDate is { } expiryDate)
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Valid until"], expiryDate.ToString("d", culture ?? CultureInfo.CurrentCulture)));
-        }
-
-        if (!string.IsNullOrEmpty(document.PurchaseOrderNumber))
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Purchase order"], document.PurchaseOrderNumber));
-        }
-
-        if (!string.IsNullOrEmpty(document.Reference) && creditNote is null)
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Reference"], document.Reference));
-        }
-
-        if (!string.IsNullOrEmpty(currency))
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Currency"], currency));
-        }
+        AddFields(business, document, culture);
 
         business.Columns =
         [
@@ -243,6 +207,49 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
         await _templateManager.ApplyAsync(business, document.TemplateId, cancellationToken);
 
         return business;
+    }
+
+    private void AddFields(BusinessDocument business, InvoicingDocument document, CultureInfo culture)
+    {
+        var format = culture ?? CultureInfo.CurrentCulture;
+
+        // Dates are dates in the site's time zone, kept as dates: printed as they are.
+        if (document.IssueDate is { } issueDate)
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Date"], issueDate.ToString("d", format)));
+        }
+
+        if (document is Invoice { DueDate: { } dueDate } invoice)
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Due"], string.IsNullOrEmpty(invoice.PaymentTermName)
+                ? dueDate.ToString("d", format)
+                : S["{0} ({1})", dueDate.ToString("d", format), invoice.PaymentTermName]));
+        }
+
+        if (document is CreditNote creditNote)
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Credits invoice"], creditNote.InvoiceNumber));
+        }
+
+        if (document is Estimate { ExpiryDate: { } expiryDate })
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Valid until"], expiryDate.ToString("d", format)));
+        }
+
+        if (!string.IsNullOrEmpty(document.PurchaseOrderNumber))
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Purchase order"], document.PurchaseOrderNumber));
+        }
+
+        if (!string.IsNullOrEmpty(document.Reference) && document is not CreditNote)
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Reference"], document.Reference));
+        }
+
+        if (!string.IsNullOrEmpty(document.Currency))
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Currency"], document.Currency));
+        }
     }
 
     private BusinessDocumentRow GetRow(DocumentLine line, Func<decimal, string> money, CultureInfo culture)

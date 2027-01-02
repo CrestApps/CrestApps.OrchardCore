@@ -41,7 +41,7 @@ var result = await attachmentService.AddAsync(
 
 `AddAsync` checks every file before it stores any, so a refused file never leaves the ones before it behind. A file is refused when the upload carries more than `MaxFilesPerUpload` files, when it is larger than `MaxFileBytes`, when its bytes match none of the allowed formats, or when a scanner refuses it. The format comes from the bytes wherever the format has a signature, never from the name or type the sender gave, so an SVG or HTML page named `.png` is refused rather than stored as a picture. The record keeps the format's media type; the file name is kept for downloads.
 
-`ListAsync(owner)` lists a record's files newest first, `GetAsync(ids)` and `FindAsync(id)` load records, `ReadAsync(attachment)` reads the bytes and `DeleteAsync(id)` removes the record and the bytes.
+`ListAsync(owner)` lists a record's files newest first, `GetAsync(ids)` and `FindAsync(id)` load records, `ReadAsync(attachment)` reads the bytes and `DeleteAsync(id)` removes the record and the bytes. `DeleteAllAsync(owner)` removes every file of a record, for when the record itself is deleted.
 
 ## Upload policy
 

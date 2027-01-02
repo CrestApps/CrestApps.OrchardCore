@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Calendars;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Projects.ViewModels;
@@ -180,8 +181,5 @@ public sealed class ProjectTaskTimeController : Controller
     }
 
     private static async Task<IList<SelectListItem>> StagesAsync(ITimeStageManager stages, string selected)
-        => [.. (await stages.GetAllAsync())
-            .Where(stage => stage.Enabled && stage.SelfService)
-            .OrderBy(stage => stage.Position)
-            .Select(stage => new SelectListItem(stage.Name, stage.ItemId, stage.ItemId == selected))];
+        => await stages.GetSelectListAsync(stage => stage.Name, selected, stage => stage.Enabled && stage.SelfService, stage => stage.Position);
 }

@@ -67,7 +67,7 @@ public sealed class ProfessionalServicesInsightsController : Controller
             : Enum.TryParse<ProfessionalServicesInsightStatus>(options.Status, out var chosen) ? chosen : ProfessionalServicesInsightStatus.Open;
         ProfessionalServicesInsightKind? kind = Enum.TryParse<ProfessionalServicesInsightKind>(options.Kind, out var chosenKind) ? chosenKind : null;
 
-        var visible = await _access.FilterAsync(User, await _insights.ListAsync(status, kind, HttpContext.RequestAborted), HttpContext.RequestAborted);
+        var visible = await _access.FilterAsync(User, await _insights.GetLatestAsync(status, kind, HttpContext.RequestAborted), HttpContext.RequestAborted);
         var pager = new Pager(pagerParameters, pagerOptions.Value);
 
         options.Statuses =

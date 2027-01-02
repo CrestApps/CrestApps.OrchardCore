@@ -34,7 +34,7 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceOfferSynchronizationService.cs: ReconcileEndedOfferAsync"] = 228,
         ["src/Core/CrestApps.OrchardCore.DataConnectors.Core/Http/DataConnectorHttpClient.cs: SendWithRetriesAsync"] = 156,
         ["src/Core/CrestApps.OrchardCore.DataConnectors.Core/Services/DataSetRefreshService.cs: ImportAsync"] = 169,
-        ["src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/InvoiceDocumentBuilder.cs: BuildAsync"] = 188, // from main's #1650-#1666 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/InvoiceDocumentBuilder.cs: BuildAsync"] = 158, // from main's #1650-#1666 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Core/Services/MessagingConversationTransferService.cs: TransferAsync"] = 156,
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Core/Services/MessagingInboundProcessor.cs: ProcessLockedAsync"] = 173, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/RealtimeVoiceConversationRunner.Pumps.cs: PumpAssistantAudioAsync"] = 465,
@@ -50,8 +50,6 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Core/CrestApps.OrchardCore.Subscriptions.Core/Services/DefaultInstallmentPlanService.cs: CreatePlanAsync"] = 217, // raised for main's #1582-#1671 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxContactCenterVoiceProvider.cs: ConnectToAgentAsync"] = 153,
         ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxOutboundBridgeOrchestrator.cs: AdvanceAsync"] = 295,
-        ["src/Core/CrestApps.OrchardCore.TimeTracker.Core/Services/DefaultTimeTrackerService.cs: InsertAsync"] = 152, // from main's #1648-#1655 when PR #1319 merged main; lower as it is paid down
-        ["src/Core/CrestApps.OrchardCore.TimeTracker.Core/Services/DefaultTimeTrackerService.cs: SyncAsync"] = 201, // raised for main's #1648-#1655 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Waivers.Core/Services/WaiverSignatureService.cs: SignAsync"] = 194, // from main's #1650 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Workforce.Core/Services/DefaultSchedulePlanningService.cs: PublishAsync"] = 202,
         ["src/Core/CrestApps.OrchardCore.Workforce.Core/Services/DefaultTimeClockService.cs: PunchAsync"] = 167,
@@ -128,7 +126,7 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Staff/Recipes/StaffRecipeStep.cs: HandleAsync"] = 182, // raised for main's #1332 and #1394 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Stripe/Endpoints/CreateWebhookEndpoint.cs: DispatchCoreAsync"] = 365,
         ["src/Modules/CrestApps.OrchardCore.Telephony/Hubs/TelephonyHub.CallQuality.cs: ReportCallQuality"] = 156,
-        ["src/Modules/CrestApps.OrchardCore.Telephony/Services/TelephonyInteractionSynchronizationService.cs: RefreshInteractionAsync"] = 195,
+        ["src/Modules/CrestApps.OrchardCore.Telephony/Services/TelephonyInteractionSynchronizationService.cs: RefreshInteractionAsync"] = 167,
         ["src/Modules/CrestApps.OrchardCore.Telnyx/Endpoints/TelnyxWebhookEndpoint.cs: HandleCoreAsync"] = 252,
 
         // Existing debt from main's #1332 (Payroll, Banking, Approvals, Income Tax, PDF), baselined when PR #1319 merged main;
@@ -141,14 +139,13 @@ public sealed partial class MethodLengthRatchetTests
         // remove as it is paid down.
         ["src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultCreditNoteCommandService.cs: IssueAsync"] = 195, // raised for main's #1582-#1662 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultInvoiceCommandService.cs: IssueCoreAsync"] = 247,
-        ["src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultRecurringPlanService.cs: RunOccurrenceAsync"] = 233, // raised for main's #1582-#1656 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Subscriptions.Core/Services/DefaultInstallmentPlanService.cs: CreateScheduleAsync"] = 152,
         ["src/Modules/CrestApps.OrchardCore.Transactions/Services/TransactionCreditSettlement.cs: SettleAsync"] = 185,
 
         // Existing debt from main's #1330 (help desk), baselined when PR #1319 merged main;
         // remove as it is paid down.
         ["src/Core/CrestApps.OrchardCore.Tickets.Core/Services/DefaultTicketService.cs: ApplyAsync"] = 161,
-        ["src/Core/CrestApps.OrchardCore.Tickets.Core/Services/DefaultTicketService.cs: CreateAsync"] = 224,
+        ["src/Core/CrestApps.OrchardCore.Tickets.Core/Services/DefaultTicketService.cs: CreateAsync"] = 210,
         ["src/Core/CrestApps.OrchardCore.Tickets.Core/Services/DefaultTicketService.cs: ReplyAsync"] = 194,
         ["src/Modules/CrestApps.OrchardCore.Tickets/Reports/TicketAccountHealthReport.cs: RunAsync"] = 154,
 
@@ -217,7 +214,7 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/AI/ListConfigurationTool.cs: InvokeAsync"] = 171, // from main's #1291 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/AI/StuckWorkTool.cs: InvokeAsync"] = 157, // from main's #1291 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.ContentAccessControl/AI/SetContentItemAccessRolesTool.cs: InvokeAsync"] = 160,
-        ["src/Modules/CrestApps.OrchardCore.Inventory/AI/SavePurchaseOrderTool.cs: InvokeAsync"] = 153,
+        ["src/Modules/CrestApps.OrchardCore.Inventory/AI/SavePurchaseOrderTool.cs: InvokeAsync"] = 151,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/AI/PreviewCreditNoteTool.cs: InvokeAsync"] = 241,
         ["src/Modules/CrestApps.OrchardCore.MailingLists.Mailchimp/Endpoints/MailchimpWebhookEndpoint.cs: HandleCoreAsync"] = 189,
         ["src/Modules/CrestApps.OrchardCore.Orders/AI/GetOrderTool.cs: InvokeAsync"] = 176,

@@ -1,6 +1,8 @@
 using CrestApps.Core;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.DataConnectors;
+using CrestApps.OrchardCore.DataConnectors.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
@@ -69,9 +71,7 @@ internal sealed class EmailOAuthDisplayDriver : DisplayDriver<OmnichannelChannel
                 new SelectListItem(S["Google Workspace or Gmail"], EmailOAuthProviders.Google),
             ];
 
-            model.Connections = (await _connections.ListAsync([DataConnectorConstants.Connectors.HttpApi]))
-                .Select(item => new SelectListItem(string.IsNullOrWhiteSpace(item.DisplayText) ? item.Name : item.DisplayText, item.ItemId))
-                .ToArray();
+            model.Connections = await _connections.GetSelectListAsync([DataConnectorConstants.Connectors.HttpApi]);
         }).Location("Content:3%Email;3");
     }
 

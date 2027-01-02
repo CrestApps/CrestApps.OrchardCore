@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Approvals.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.ContentManagement;
@@ -91,13 +90,18 @@ internal sealed class KnowledgeArticleApprovalGateway : IKnowledgeArticleApprova
 /// </summary>
 internal sealed class KnowledgeArticleApprovalHandler : ApprovalTypeHandlerBase
 {
-    private readonly IServiceProvider _services;
+    private readonly Lazy<IContentManager> _contentManager;
+    private readonly KnowledgeArticlePublishGate _gate;
 
     internal readonly IStringLocalizer S;
 
-    public KnowledgeArticleApprovalHandler(IServiceProvider services, IStringLocalizer<KnowledgeArticleApprovalHandler> stringLocalizer)
+    public KnowledgeArticleApprovalHandler(
+        Lazy<IContentManager> contentManager,
+        KnowledgeArticlePublishGate gate,
+        IStringLocalizer<KnowledgeArticleApprovalHandler> stringLocalizer)
     {
-        _services = services;
+        _contentManager = contentManager;
+        _gate = gate;
         S = stringLocalizer;
     }
 
@@ -112,14 +116,14 @@ internal sealed class KnowledgeArticleApprovalHandler : ApprovalTypeHandlerBase
 
     // A request made without a version, as the workflow Request approval task makes it, is about the article as it is.
     public override async Task<string> GetSubjectVersionAsync(ApprovalSubmission submission, CancellationToken cancellationToken = default)
-        => await _services.GetRequiredService<IContentManager>().GetAsync(submission.SubjectId.Trim(), VersionOptions.Latest) is { } article
+        => await _contentManager.Value.GetAsync(submission.SubjectId.Trim(), VersionOptions.Latest) is { } article
             ? KnowledgeArticleFingerprint.Compute(article)
             : null;
 
     // The owner is who the request is about, so they don't decide it, whoever asked: the workflow task names nobody.
     public override async Task RequestingAsync(ApprovalRequestingContext context, CancellationToken cancellationToken = default)
     {
-        if (await _services.GetRequiredService<IContentManager>().GetAsync(context.Request.SubjectId, VersionOptions.Latest) is { } article
+        if (await _contentManager.Value.GetAsync(context.Request.SubjectId, VersionOptions.Latest) is { } article
             && article.GetOrCreate<KnowledgeArticleLifecyclePart>().OwnerId is { Length: > 0 } owner
             && !context.Request.SubjectUserIds.Contains(owner, StringComparer.Ordinal))
         {
@@ -129,7 +133,7 @@ internal sealed class KnowledgeArticleApprovalHandler : ApprovalTypeHandlerBase
 
     public override async Task DecidingAsync(ApprovalDecidingContext context, CancellationToken cancellationToken = default)
     {
-        var article = await _services.GetRequiredService<IContentManager>().GetAsync(context.Request.SubjectId, VersionOptions.Latest);
+        var article = await _contentManager.Value.GetAsync(context.Request.SubjectId, VersionOptions.Latest);
 
         if (article is null)
         {
@@ -143,14 +147,14 @@ internal sealed class KnowledgeArticleApprovalHandler : ApprovalTypeHandlerBase
 
     public override async Task ApprovedAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
     {
-        var contentManager = _services.GetRequiredService<IContentManager>();
+        var contentManager = _contentManager.Value;
 
         if (await contentManager.GetAsync(request.SubjectId, VersionOptions.Latest) is not { } article)
         {
             return;
         }
 
-        _services.GetRequiredService<KnowledgeArticlePublishGate>().Approve(article.ContentItemId);
+        _gate.Approve(article.ContentItemId);
         await contentManager.PublishAsync(article);
     }
 
@@ -165,7 +169,7 @@ internal sealed class KnowledgeArticleApprovalHandler : ApprovalTypeHandlerBase
 
     private async Task BackToDraftAsync(ApprovalRequest request)
     {
-        var contentManager = _services.GetRequiredService<IContentManager>();
+        var contentManager = _contentManager.Value;
 
         if (await contentManager.GetAsync(request.SubjectId, VersionOptions.Latest) is { } article
             && article.TryGet<KnowledgeArticleLifecyclePart>(out var part)

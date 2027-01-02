@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 
@@ -19,7 +18,7 @@ public sealed class TicketFulfilment
 
     private readonly ITicketService _tickets;
     private readonly ITicketTemplateService _templates;
-    private readonly IServiceProvider _services;
+    private readonly ITicketCategoryService _categories;
 
     internal readonly IStringLocalizer S;
 
@@ -28,13 +27,17 @@ public sealed class TicketFulfilment
     /// </summary>
     /// <param name="tickets">The ticket service.</param>
     /// <param name="templates">The ticket templates.</param>
-    /// <param name="services">The services, for the categories when categories are on.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public TicketFulfilment(ITicketService tickets, ITicketTemplateService templates, IServiceProvider services, IStringLocalizer<TicketFulfilment> stringLocalizer)
+    /// <param name="categories">The ticket category service, or <see langword="null"/> when its feature is off.</param>
+    public TicketFulfilment(
+        ITicketService tickets,
+        ITicketTemplateService templates,
+        IStringLocalizer<TicketFulfilment> stringLocalizer,
+        ITicketCategoryService categories = null)
     {
         _tickets = tickets;
         _templates = templates;
-        _services = services;
+        _categories = categories;
         S = stringLocalizer;
     }
 
@@ -54,8 +57,8 @@ public sealed class TicketFulfilment
         // A request waiting for approval is fulfilled when approved; a refused one never.
         if (part.Approval?.State is TicketApprovalState.Pending or TicketApprovalState.Rejected
             || part.RunKeys?.Contains(RunKey, StringComparer.Ordinal) == true
-            || _services.GetService<ITicketCategoryService>() is not { } categories
-            || await categories.FindAsync(ticket.ContentType, part.CategoryId, cancellationToken) is not { FulfilmentTemplateId.Length: > 0 } category
+            || _categories is null
+            || await _categories.FindAsync(ticket.ContentType, part.CategoryId, cancellationToken) is not { FulfilmentTemplateId.Length: > 0 } category
             || await _templates.FindAsync(category.FulfilmentTemplateId, cancellationToken) is not { } template
             || !await _tickets.TryMarkOnceAsync(ticketId, RunKey, cancellationToken))
         {

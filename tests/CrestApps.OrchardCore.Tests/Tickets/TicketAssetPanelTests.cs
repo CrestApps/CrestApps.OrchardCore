@@ -53,7 +53,7 @@ public sealed class TicketAssetPanelTests
         {
             var panel = Panel(services, ticket, earlier, hidden);
 
-            return (await panel.ListAsync(ticket, User(), TestContext.Current.CancellationToken), await panel.ListTicketsAsync(server.ItemId, User(), 10, TestContext.Current.CancellationToken));
+            return (await panel.GetItemsAsync(ticket, User(), TestContext.Current.CancellationToken), await panel.ListTicketsAsync(server.ItemId, User(), 10, TestContext.Current.CancellationToken));
         }, commit: false);
 
         // Assert

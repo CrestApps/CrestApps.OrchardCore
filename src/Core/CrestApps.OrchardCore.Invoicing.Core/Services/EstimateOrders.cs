@@ -114,11 +114,11 @@ public static class EstimateOrders
     {
         var lines = GetLinesToInvoice(estimate, leftOut);
 
-        invoice.Lines = [.. lines.Select(line => DefaultEstimateCommandService.CopyLine(line, keepId: false))];
+        invoice.Lines = [.. lines.Select(line => EstimateCopies.CopyLine(line, keepId: false))];
 
         if (leftOut.Count == 0)
         {
-            invoice.Charges = [.. estimate.Charges.Select(DefaultEstimateCommandService.CopyCharge)];
+            invoice.Charges = [.. estimate.Charges.Select(EstimateCopies.CopyCharge)];
 
             return;
         }
@@ -147,7 +147,7 @@ public static class EstimateOrders
 
         foreach (var charge in estimate.Charges.Where(charge => charge is not null && (withFees || charge.Kind == DocumentChargeKind.Discount)))
         {
-            var copy = DefaultEstimateCommandService.CopyCharge(charge);
+            var copy = EstimateCopies.CopyCharge(charge);
 
             if (charge.Kind == DocumentChargeKind.Discount && charge.Amount is { } amount)
             {

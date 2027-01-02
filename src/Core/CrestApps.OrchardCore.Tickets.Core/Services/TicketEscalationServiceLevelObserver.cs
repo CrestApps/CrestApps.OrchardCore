@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.ServiceLevels.Services;
 using CrestApps.OrchardCore.Tickets.Services;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tickets.Core.Services;
 
@@ -11,16 +10,15 @@ namespace CrestApps.OrchardCore.Tickets.Core.Services;
 /// </summary>
 public sealed class TicketEscalationServiceLevelObserver : IServiceLevelObserver
 {
-    private readonly IServiceProvider _services;
+    private readonly Lazy<ITicketEscalationService> _escalations;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TicketEscalationServiceLevelObserver"/> class.
     /// </summary>
-    /// <param name="services">The services; the escalation service is resolved when used, as it reaches the ticket service
-    /// whose tracker constructs this observer.</param>
-    public TicketEscalationServiceLevelObserver(IServiceProvider services)
+    /// <param name="escalations">The ticket escalation service, resolved when used.</param>
+    public TicketEscalationServiceLevelObserver(Lazy<ITicketEscalationService> escalations)
     {
-        _services = services;
+        _escalations = escalations;
     }
 
     /// <inheritdoc/>
@@ -33,6 +31,6 @@ public sealed class TicketEscalationServiceLevelObserver : IServiceLevelObserver
 
     private Task RunAsync(ServiceLevelTimer timer, bool breached, CancellationToken cancellationToken)
         => string.Equals(timer?.Subject.Kind, TicketsConstants.RecordKind, StringComparison.Ordinal)
-            ? _services.GetRequiredService<ITicketEscalationService>().RunAsync(timer.Subject.Id, timer.ItemId, timer.Metric, breached, cancellationToken)
+            ? _escalations.Value.RunAsync(timer.Subject.Id, timer.ItemId, timer.Metric, breached, cancellationToken)
             : Task.CompletedTask;
 }

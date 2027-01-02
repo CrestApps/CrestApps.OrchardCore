@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Integrations.Rmm.Core.Services;
 using CrestApps.OrchardCore.Integrations.Rmm.Models;
 using CrestApps.OrchardCore.Integrations.Rmm.Services;
@@ -87,16 +88,12 @@ public sealed class RmmAccountMappingDisplayDriver : DisplayDriver<RmmAccountMap
                 model.AccountName = account.DisplayText;
             }
 
-            var connections = await _connections.GetAllAsync();
-            model.Connections =
-            [
-                .. connections
-                    .OrderBy(connection => connection.Name, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(connection => new SelectListItem(connection.Name, connection.ItemId, connection.ItemId == mapping.ConnectionId)),
-            ];
+            var connections = await _connections.GetSelectListAsync(candidate => candidate.Name, mapping.ConnectionId);
+            model.Connections = connections;
 
             // The organizations the chosen (or only) connection's tool lists; typed by id when it can't be reached.
-            var connection = connections.FirstOrDefault(candidate => candidate.ItemId == mapping.ConnectionId) ?? (connections.Count == 1 ? connections.First() : null);
+            var connectionId = connections.Find(candidate => candidate.Selected)?.Value ?? (connections.Count == 1 ? connections[0].Value : null);
+            var connection = connectionId is null ? null : await _connections.FindByIdAsync(connectionId);
 
             if (connection is not null)
             {

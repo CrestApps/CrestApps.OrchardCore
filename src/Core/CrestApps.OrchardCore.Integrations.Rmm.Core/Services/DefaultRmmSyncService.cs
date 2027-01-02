@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.Integrations.Rmm.Models;
 using CrestApps.OrchardCore.Integrations.Rmm.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
@@ -33,7 +32,7 @@ public sealed class DefaultRmmSyncService : IRmmSyncService
     private readonly RmmConnectionStore _connections;
     private readonly IRmmAlertService _alerts;
     private readonly IEnumerable<IRmmObserver> _observers;
-    private readonly IServiceProvider _services;
+    private readonly IDataConnectionResolver _dataConnections;
     private readonly IDistributedLock _distributedLock;
     private readonly ISession _session;
     private readonly IClock _clock;
@@ -51,12 +50,12 @@ public sealed class DefaultRmmSyncService : IRmmSyncService
         RmmConnectionStore connections,
         IRmmAlertService alerts,
         IEnumerable<IRmmObserver> observers,
-        IServiceProvider services,
         IDistributedLock distributedLock,
         ISession session,
         IClock clock,
         ILogger<DefaultRmmSyncService> logger,
-        IStringLocalizer<DefaultRmmSyncService> stringLocalizer)
+        IStringLocalizer<DefaultRmmSyncService> stringLocalizer,
+        IDataConnectionResolver dataConnections = null)
     {
         _providers = providers;
         _devices = devices;
@@ -64,7 +63,7 @@ public sealed class DefaultRmmSyncService : IRmmSyncService
         _connections = connections;
         _alerts = alerts;
         _observers = observers;
-        _services = services;
+        _dataConnections = dataConnections;
         _distributedLock = distributedLock;
         _session = session;
         _clock = clock;
@@ -260,7 +259,7 @@ public sealed class DefaultRmmSyncService : IRmmSyncService
             return (null, null, S["Turn on the {0} provider feature.", connection.Provider]);
         }
 
-        var resolution = await _services.GetService<IDataConnectionResolver>().ResolveForAsync(connection.DataConnectionId, [DataConnectorConstants.Connectors.HttpApi], cancellationToken);
+        var resolution = await _dataConnections.ResolveForAsync(connection.DataConnectionId, [DataConnectorConstants.Connectors.HttpApi], cancellationToken);
 
         return resolution.Succeeded ? (provider, resolution.Context, null) : (null, null, resolution.Error);
     }

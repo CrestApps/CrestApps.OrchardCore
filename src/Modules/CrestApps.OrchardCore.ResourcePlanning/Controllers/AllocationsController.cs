@@ -1,6 +1,6 @@
 using System.Globalization;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.AdminLists;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Core.Validation;
 using CrestApps.OrchardCore.Records;
@@ -14,10 +14,8 @@ using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
-using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Navigation;
 
@@ -35,12 +33,10 @@ public sealed class AllocationsController : Controller
     private readonly ICatalogManager<Allocation> _manager;
     private readonly IResourcePlanningAccessService _access;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDisplayManager<Allocation> _displayManager;
-    private readonly IUpdateModelAccessor _updateModelAccessor;
+    private readonly ModelEditor<Allocation> _editor;
     private readonly ResourcePlanningLabels _labels;
     private readonly AllocationEditorState _state;
-    private readonly IShapeFactory _shapeFactory;
-    private readonly PagerOptions _pagerOptions;
+    private readonly AdminListShapes _lists;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
@@ -55,12 +51,10 @@ public sealed class AllocationsController : Controller
         ICatalogManager<Allocation> manager,
         IResourcePlanningAccessService access,
         IAuthorizationService authorizationService,
-        IDisplayManager<Allocation> displayManager,
-        IUpdateModelAccessor updateModelAccessor,
+        ModelEditor<Allocation> editor,
         ResourcePlanningLabels labels,
         AllocationEditorState state,
-        IShapeFactory shapeFactory,
-        IOptions<PagerOptions> pagerOptions,
+        AdminListShapes lists,
         INotifier notifier,
         IHtmlLocalizer<AllocationsController> htmlLocalizer,
         IStringLocalizer<AllocationsController> stringLocalizer)
@@ -70,12 +64,10 @@ public sealed class AllocationsController : Controller
         _manager = manager;
         _access = access;
         _authorizationService = authorizationService;
-        _displayManager = displayManager;
-        _updateModelAccessor = updateModelAccessor;
+        _editor = editor;
         _labels = labels;
         _state = state;
-        _shapeFactory = shapeFactory;
-        _pagerOptions = pagerOptions.Value;
+        _lists = lists;
         _notifier = notifier;
         H = htmlLocalizer;
         S = stringLocalizer;
@@ -96,8 +88,8 @@ public sealed class AllocationsController : Controller
 
         options ??= new AllocationListViewModel();
 
-        var pager = new Pager(pagerParameters, _pagerOptions);
-        var (allocations, count) = await _store.ListAsync(scope, new AllocationListQuery
+        var pager = _lists.CreatePager(pagerParameters);
+        var (allocations, count) = await _store.PageAsync(scope, new AllocationListQuery
         {
             Status = options.Status,
             Kind = options.Kind,
@@ -132,7 +124,7 @@ public sealed class AllocationsController : Controller
         options.List = new AdminListContext<Allocation>
         {
             Source = allocations,
-            ToolbarActions = await _shapeFactory.CreateAdminListFiltersAsync(
+            ToolbarActions = await _lists.FiltersAsync(
                 "Allocations",
                 "allocations-filter",
                 new AdminListFilter(nameof(options.Status),
@@ -152,7 +144,7 @@ public sealed class AllocationsController : Controller
                     new SelectListItem(S["All"], "false", !options.Conflicts),
                     new SelectListItem(S["Over capacity"], "true", options.Conflicts),
                 ], S["Show"], S["Show"])),
-            Pager = await _shapeFactory.PagerAsync(pager, count, routeData),
+            Pager = await _lists.PagerAsync(pager, count, routeData),
         };
 
         return View(options);
@@ -187,7 +179,7 @@ public sealed class AllocationsController : Controller
         return View(new EditCatalogEntryViewModel
         {
             DisplayName = S["New allocation"],
-            Editor = await _displayManager.BuildEditorAsync(allocation, _updateModelAccessor.ModelUpdater, isNew: true),
+            Editor = await _editor.BuildAsync(allocation, isNew: true),
         });
     }
 
@@ -206,10 +198,10 @@ public sealed class AllocationsController : Controller
         }
 
         var allocation = await _manager.NewAsync();
-        var editor = await _displayManager.UpdateEditorAsync(allocation, _updateModelAccessor.ModelUpdater, isNew: true);
+        var editor = await _editor.UpdateAsync(allocation, isNew: true);
 
         // The allocation's rules are checked here, on what the editor bound, so they show on their fields.
-        await CatalogEntryValidation.ValidateAsync(_manager, allocation, _updateModelAccessor.ModelUpdater, nameof(Allocation), HttpContext.RequestAborted);
+        await CatalogEntryValidation.ValidateAsync(_manager, allocation, _editor.Updater, nameof(Allocation), HttpContext.RequestAborted);
 
         if (ModelState.IsValid)
         {
@@ -249,7 +241,7 @@ public sealed class AllocationsController : Controller
         return View(new EditCatalogEntryViewModel
         {
             DisplayName = S["Allocation"],
-            Editor = await _displayManager.BuildEditorAsync(allocation, _updateModelAccessor.ModelUpdater, isNew: false),
+            Editor = await _editor.BuildAsync(allocation, isNew: false),
         });
     }
 
@@ -273,10 +265,10 @@ public sealed class AllocationsController : Controller
             return Forbid();
         }
 
-        var editor = await _displayManager.UpdateEditorAsync(allocation, _updateModelAccessor.ModelUpdater, isNew: false);
+        var editor = await _editor.UpdateAsync(allocation, isNew: false);
 
         // The allocation's rules are checked here, on what the editor bound, so they show on their fields.
-        await CatalogEntryValidation.ValidateAsync(_manager, allocation, _updateModelAccessor.ModelUpdater, nameof(Allocation), HttpContext.RequestAborted);
+        await CatalogEntryValidation.ValidateAsync(_manager, allocation, _editor.Updater, nameof(Allocation), HttpContext.RequestAborted);
 
         if (ModelState.IsValid)
         {

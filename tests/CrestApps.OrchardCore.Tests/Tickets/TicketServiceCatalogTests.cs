@@ -153,6 +153,7 @@ public sealed class TicketServiceCatalogTests
             services.AddSingleton<ICatalog<TicketTemplate>>(templates);
             services.AddScoped<ITicketTemplateService, DefaultTicketTemplateService>();
             services.AddScoped<TicketFulfilment>();
+            services.AddLazy<TicketFulfilment>();
 
             if (withApprovals)
             {

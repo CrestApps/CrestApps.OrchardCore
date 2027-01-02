@@ -28,6 +28,7 @@ public static class TicketTemplatesServiceCollectionExtensions
 
         // A service catalog category's fulfilment opens its template's child tickets under an approved request.
         services.TryAddScoped<TicketFulfilment>();
+        services.AddLazy<TicketFulfilment>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITicketObserver, TicketFulfilmentObserver>());
 
         return services;

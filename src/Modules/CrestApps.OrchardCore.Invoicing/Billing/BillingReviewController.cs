@@ -40,8 +40,8 @@ namespace CrestApps.OrchardCore.Invoicing.Billing;
 [Feature(InvoicingConstants.Features.Billing)]
 public sealed class BillingReviewController : Controller
 {
-    private const string Open = "Open";
-    private const string All = "All";
+    private const string Open = BillingReviewFilters.Open;
+    private const string All = BillingReviewFilters.All;
     private const int FilterRows = 2000;
 
     // The record kinds of agreements and projects, whose titles the record directory gives when their modules are on.
@@ -50,6 +50,7 @@ public sealed class BillingReviewController : Controller
 
     private readonly IBillingReviewService _review;
     private readonly IBillableItemManager _items;
+    private readonly BillingReviewFilters _filters;
     private readonly IRecordDirectory _records;
     private readonly IAuthorizationService _authorizationService;
     private readonly ISiteService _siteService;
@@ -57,8 +58,6 @@ public sealed class BillingReviewController : Controller
     private readonly ISession _session;
     private readonly INotifier _notifier;
     private readonly IBillingReviewAccessService _access;
-    private readonly BillableItemSourceOptions _sources;
-    private readonly IStringLocalizerFactory _localizerFactory;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -66,6 +65,7 @@ public sealed class BillingReviewController : Controller
     public BillingReviewController(
         IBillingReviewService review,
         IBillableItemManager items,
+        BillingReviewFilters filters,
         IRecordDirectory records,
         IAuthorizationService authorizationService,
         ISiteService siteService,
@@ -73,13 +73,12 @@ public sealed class BillingReviewController : Controller
         ISession session,
         INotifier notifier,
         IBillingReviewAccessService access,
-        IOptions<BillableItemSourceOptions> sources,
-        IStringLocalizerFactory localizerFactory,
         IHtmlLocalizer<BillingReviewController> htmlLocalizer,
         IStringLocalizer<BillingReviewController> stringLocalizer)
     {
         _review = review;
         _items = items;
+        _filters = filters;
         _records = records;
         _authorizationService = authorizationService;
         _siteService = siteService;
@@ -87,8 +86,6 @@ public sealed class BillingReviewController : Controller
         _session = session;
         _notifier = notifier;
         _access = access;
-        _sources = sources.Value;
-        _localizerFactory = localizerFactory;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -117,11 +114,11 @@ public sealed class BillingReviewController : Controller
         var pager = new Pager(pagerParameters, pagerOptions.Value);
         var query = QueryOf(options);
         query.AccountIds = scope.AccountIdsOrAll();
-        var page = await _review.ListAsync(query, pager.Page, pager.PageSize, HttpContext.RequestAborted);
+        var page = await _review.PageAsync(query, pager.Page, pager.PageSize, HttpContext.RequestAborted);
         var canPost = await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.PostBilling);
         var rows = await RowsAsync(page.Items, canPost);
 
-        await BuildFiltersAsync(options, scope);
+        await _filters.FillAsync(options, scope, HttpContext.RequestAborted);
         options.BulkActions =
         [
             new SelectListItem(S["Approve"], BillableReviewActions.Approve),
@@ -602,81 +599,6 @@ public sealed class BillingReviewController : Controller
 
         return query;
     }
-
-    // The choices of the filters: the customers, agreements, projects and sources of the open items, and the last months.
-    private async Task BuildFiltersAsync(BillingReviewIndexOptions options, AccountScope scope)
-    {
-        var open = new[] { nameof(BillableReviewState.Pending), nameof(BillableReviewState.Approved), nameof(BillableReviewState.Deferred) };
-        var search = _session.QueryIndex<BillableItemReviewIndex>(index => index.ReviewState.IsIn(open), collection: InvoicingConstants.CollectionName);
-
-        if (!scope.All)
-        {
-            var accounts = scope.AccountIds.ToArray();
-            var account = PartyKinds.Account;
-            search = search.Where(index => index.PartyKind == account && index.PartyId.IsIn(accounts));
-        }
-
-        var rows = (await search
-            .OrderByDescending(index => index.Date)
-            .Take(FilterRows)
-            .ListAsync(HttpContext.RequestAborted)).ToList();
-
-        options.States =
-        [
-            new SelectListItem(S["Open"], Open, options.State == Open),
-            new SelectListItem(S["Waiting"], nameof(BillableReviewState.Pending), options.State == nameof(BillableReviewState.Pending)),
-            new SelectListItem(S["Approved"], nameof(BillableReviewState.Approved), options.State == nameof(BillableReviewState.Approved)),
-            new SelectListItem(S["Deferred"], nameof(BillableReviewState.Deferred), options.State == nameof(BillableReviewState.Deferred)),
-            new SelectListItem(S["Non-billable"], nameof(BillableReviewState.NonBillable), options.State == nameof(BillableReviewState.NonBillable)),
-            new SelectListItem(S["Posted"], nameof(BillableReviewState.Posted), options.State == nameof(BillableReviewState.Posted)),
-            new SelectListItem(S["All"], All, options.State == All),
-        ];
-
-        options.Parties = [new SelectListItem(S["Any account"], string.Empty, string.IsNullOrEmpty(options.Party))];
-        options.Parties.AddRange(rows
-            .Where(row => !string.IsNullOrEmpty(row.PartyId))
-            .GroupBy(row => row.PartyKind + ":" + row.PartyId, StringComparer.Ordinal)
-            .Select(group => new SelectListItem(group.First().PartyName ?? group.First().PartyId, group.Key, group.Key == options.Party))
-            .OrderBy(item => item.Text, StringComparer.CurrentCultureIgnoreCase));
-
-        var agreements = rows.Where(row => !string.IsNullOrEmpty(row.AgreementId)).Select(row => row.AgreementId).Distinct(StringComparer.Ordinal).ToList();
-        var projects = rows.Where(row => !string.IsNullOrEmpty(row.ProjectId)).Select(row => row.ProjectId).Distinct(StringComparer.Ordinal).ToList();
-        var titles = await _records.GetSummariesAsync([.. agreements.Select(id => new RecordRef(AgreementKind, id)), .. projects.Select(id => new RecordRef(ProjectKind, id))], HttpContext.RequestAborted);
-
-        options.Agreements = [new SelectListItem(S["Any agreement"], string.Empty, string.IsNullOrEmpty(options.Agreement))];
-        options.Agreements.AddRange(agreements
-            .Select(id => new SelectListItem(TitleOf(titles, AgreementKind, id), id, id == options.Agreement))
-            .OrderBy(item => item.Text, StringComparer.CurrentCultureIgnoreCase));
-
-        options.Projects = [new SelectListItem(S["Any project"], string.Empty, string.IsNullOrEmpty(options.Project))];
-        options.Projects.AddRange(projects
-            .Select(id => new SelectListItem(TitleOf(titles, ProjectKind, id), id, id == options.Project))
-            .OrderBy(item => item.Text, StringComparer.CurrentCultureIgnoreCase));
-
-        options.Sources = [new SelectListItem(S["Any source"], string.Empty, string.IsNullOrEmpty(options.Source))];
-        options.Sources.AddRange(rows
-            .Select(row => row.SourceType ?? BillingReviewQuery.ManualSource)
-            .Append(options.Source)
-            .Where(source => !string.IsNullOrEmpty(source))
-            .Distinct(StringComparer.Ordinal)
-            .Select(source => new SelectListItem(SourceName(source), source, source == options.Source))
-            .OrderBy(item => item.Text, StringComparer.CurrentCultureIgnoreCase));
-
-        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
-        options.Periods = [new SelectListItem(S["Any period"], string.Empty, string.IsNullOrEmpty(options.Period))];
-
-        for (var back = 0; back < 12; back++)
-        {
-            var month = new DateOnly(today.Year, today.Month, 1).AddMonths(-back);
-            var value = month.ToString("yyyy-MM", CultureInfo.InvariantCulture);
-
-            options.Periods.Add(new SelectListItem(month.ToString("Y", CultureInfo.CurrentCulture), value, value == options.Period));
-        }
-    }
-
-    // The name of a source its module registered (AddBillableItemSource); a source of a module now off shows its type.
-    private string SourceName(string source)
-        => _sources.Sources.TryGetValue(source, out var registered) ? _localizerFactory.Localize(registered.DisplayName).Value : source;
 
     private static void AddRouteValues(BillingReviewIndexOptions options, RouteValueDictionary values)
     {

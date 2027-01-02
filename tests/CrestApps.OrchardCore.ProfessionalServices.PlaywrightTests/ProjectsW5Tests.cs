@@ -85,9 +85,9 @@ public sealed class ProjectsW5Tests
             var state = await _site.Host.InTenantAsync(_site.Tenant, async services =>
             {
                 var scope = new ProjectScope { All = true };
-                var (projects, _) = await services.GetRequiredService<IProjectService>().ListAsync(scope, new ProjectListQuery { Search = name }, TestContext.Current.CancellationToken);
+                var (projects, _) = await services.GetRequiredService<IProjectService>().PageAsync(scope, new ProjectListQuery { Search = name }, TestContext.Current.CancellationToken);
                 var project = Assert.Single(projects);
-                var projectTasks = await services.GetRequiredService<IProjectTaskService>().ListAsync(project.ItemId, TestContext.Current.CancellationToken);
+                var projectTasks = await services.GetRequiredService<IProjectTaskService>().GetForProjectAsync(project.ItemId, TestContext.Current.CancellationToken);
 
                 return (project, projectTasks);
             });

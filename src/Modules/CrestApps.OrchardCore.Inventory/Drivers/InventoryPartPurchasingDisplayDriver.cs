@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Assets.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -9,7 +10,6 @@ using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
-using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Inventory.Drivers;
 
@@ -22,13 +22,21 @@ internal sealed class InventoryPartPurchasingDisplayDriver : ContentPartDisplayD
 {
     private static readonly LocalizationSource _purchasingSource = LocalizationSource.Create<InventoryPartPurchasingDisplayDriver>("Purchasing");
 
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IEnumerable<IStockUnitTracker> _trackers;
+    private readonly ISupplierDirectory _suppliers;
+    private readonly AssetTypeStore _assetTypes;
 
     internal readonly IStringLocalizer S;
 
-    public InventoryPartPurchasingDisplayDriver(IServiceProvider serviceProvider, IStringLocalizer<InventoryPartPurchasingDisplayDriver> stringLocalizer)
+    public InventoryPartPurchasingDisplayDriver(
+        IEnumerable<IStockUnitTracker> trackers,
+        IStringLocalizer<InventoryPartPurchasingDisplayDriver> stringLocalizer,
+        ISupplierDirectory suppliers = null,
+        AssetTypeStore assetTypes = null)
     {
-        _serviceProvider = serviceProvider;
+        _trackers = trackers;
+        _suppliers = suppliers;
+        _assetTypes = assetTypes;
         S = stringLocalizer;
     }
 
@@ -39,21 +47,21 @@ internal sealed class InventoryPartPurchasingDisplayDriver : ContentPartDisplayD
             model.Tracking = part.Tracking;
             model.AssetTypeId = part.AssetTypeId;
 
-            if (_serviceProvider.GetService<ISupplierDirectory>() is { } suppliers)
+            if (_suppliers is not null)
             {
-                model.Suppliers = [.. (await suppliers.ListAsync()).Select(supplier => new SelectListItem(supplier.Name, supplier.AccountId, supplier.AccountId == part.PreferredSupplierAccountId))];
+                model.Suppliers = await _suppliers.GetSelectListAsync(part.PreferredSupplierAccountId);
                 model.ShowSuppliers = true;
             }
 
-            model.ShowTracking = _serviceProvider.GetServices<IStockUnitTracker>().Any();
+            model.ShowTracking = _trackers.Any();
 
-            if (_serviceProvider.GetService<AssetTypeStore>() is { } assetTypes)
+            if (_assetTypes is not null)
             {
-                model.AssetTypes = [.. (await assetTypes.PageAsync(0, 200)).Items.Select(type => new SelectListItem(type.Name, type.ItemId, type.ItemId == part.AssetTypeId))];
+                model.AssetTypes = [.. (await _assetTypes.PageAsync(0, 200)).Items.Select(type => new SelectListItem(type.Name, type.ItemId, type.ItemId == part.AssetTypeId))];
                 model.ShowAssetTypes = true;
             }
         })
-        .RenderWhen(() => Task.FromResult(_serviceProvider.GetService<ISupplierDirectory>() is not null || _serviceProvider.GetServices<IStockUnitTracker>().Any()))
+        .RenderWhen(() => Task.FromResult(_suppliers is not null || _trackers.Any()))
         .Location(l => l.Zone("Parts", "2").Card(_purchasingSource, "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(InventoryPart part, UpdatePartEditorContext context)
@@ -62,19 +70,19 @@ internal sealed class InventoryPartPurchasingDisplayDriver : ContentPartDisplayD
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (_serviceProvider.GetService<ISupplierDirectory>() is { } suppliers)
+        if (_suppliers is not null)
         {
-            part.PreferredSupplierAccountId = string.IsNullOrWhiteSpace(model.PreferredSupplierAccountId) || await suppliers.FindAsync(model.PreferredSupplierAccountId) is null
+            part.PreferredSupplierAccountId = string.IsNullOrWhiteSpace(model.PreferredSupplierAccountId) || await _suppliers.FindAsync(model.PreferredSupplierAccountId) is null
                 ? null
                 : model.PreferredSupplierAccountId.Trim();
         }
 
-        if (_serviceProvider.GetServices<IStockUnitTracker>().Any() && Enum.IsDefined(model.Tracking))
+        if (_trackers.Any() && Enum.IsDefined(model.Tracking))
         {
             part.Tracking = model.Tracking;
         }
 
-        if (_serviceProvider.GetService<AssetTypeStore>() is not null)
+        if (_assetTypes is not null)
         {
             part.AssetTypeId = string.IsNullOrWhiteSpace(model.AssetTypeId) ? null : model.AssetTypeId.Trim();
         }

@@ -30,10 +30,8 @@ internal sealed class ProposalOfferBuilder
     private readonly IAgreementManager _agreements;
     private readonly IAgreementRenewalService _renewals;
     private readonly IAgreementBillingForecaster _forecaster;
-    private readonly IInvoicePrepaymentService _prepayments;
-    private readonly IDocumentCalculator _calculator;
+    private readonly ProposalFirstInvoice _firstInvoice;
     private readonly IInvoiceDocumentBuilder _documents;
-    private readonly IEstimateStore _estimates;
     private readonly ProposalSigners _signers;
     private readonly ICatalog<WaiverDocument> _waivers;
     private readonly ProposalSenderAccess _access;
@@ -51,10 +49,8 @@ internal sealed class ProposalOfferBuilder
         IAgreementManager agreements,
         IAgreementRenewalService renewals,
         IAgreementBillingForecaster forecaster,
-        IInvoicePrepaymentService prepayments,
-        IDocumentCalculator calculator,
+        ProposalFirstInvoice firstInvoice,
         IInvoiceDocumentBuilder documents,
-        IEstimateStore estimates,
         ProposalSigners signers,
         ICatalog<WaiverDocument> waivers,
         ProposalSenderAccess access,
@@ -71,10 +67,8 @@ internal sealed class ProposalOfferBuilder
         _agreements = agreements;
         _renewals = renewals;
         _forecaster = forecaster;
-        _prepayments = prepayments;
-        _calculator = calculator;
+        _firstInvoice = firstInvoice;
         _documents = documents;
-        _estimates = estimates;
         _signers = signers;
         _waivers = waivers;
         _access = access;
@@ -90,8 +84,6 @@ internal sealed class ProposalOfferBuilder
 
     // How far ahead the amounts of an agreement without an end are worked out.
     private const int OpenEndedMonths = 24;
-
-    private const int PageSize = 200;
 
     /// <summary>
     /// Freezes the offer onto an estimate that is being sent. The estimate has its number and dates already. Its optional
@@ -147,7 +139,7 @@ internal sealed class ProposalOfferBuilder
             return errors;
         }
 
-        if (await SetFirstInvoiceAsync(estimate, terms, offer, cancellationToken) is { } depositError)
+        if (await _firstInvoice.SetAsync(estimate, terms, offer, cancellationToken) is { } depositError)
         {
             return [depositError];
         }
@@ -535,113 +527,6 @@ internal sealed class ProposalOfferBuilder
             agreement.RenewalPolicy.AutoRenew = false;
             agreement.RenewalPolicy.ByProposal = false;
         }
-    }
-
-    // Says why the first invoice could never be made: after the client signs it is too late to find out.
-    private async Task<string> SetFirstInvoiceAsync(Estimate estimate, ProposalTerms terms, ProposalOffer offer, CancellationToken cancellationToken)
-    {
-        estimate.PrepaymentCredits = [];
-
-        if (!EstimateSections.OneTimeLines(estimate).Any(line => line.HasAmount))
-        {
-            estimate.OnAcceptance = EstimateConversion.None;
-
-            return null;
-        }
-
-        var total = estimate.Totals?.Total ?? 0m;
-
-        // Accepting is what makes the first invoice.
-        if (estimate.OnAcceptance == EstimateConversion.None)
-        {
-            estimate.OnAcceptance = EstimateConversion.Full;
-        }
-
-        offer.IssueFirstInvoice = terms.IssueFirstInvoice;
-
-        if (estimate.OnAcceptance == EstimateConversion.Deposit)
-        {
-            // What was paid before is deducted from the final invoice then, which staff make once the work is done.
-            offer.FirstInvoiceTotal = estimate.DepositAmount is > 0m and var deposit
-                ? deposit
-                : Math.Round(total * (estimate.DepositPercent ?? 0m) / 100m, 2, MidpointRounding.AwayFromZero);
-
-            return offer.FirstInvoiceTotal > 0m ? null : S["Say how much the deposit is, or choose what accepting does without one."].Value;
-        }
-
-        // What becomes an order when it is accepted is paid with the order, not on this invoice.
-        var toOrder = EstimateOrders.GetOrderedOnAcceptance(estimate);
-
-        if (!EstimateOrders.GetLinesToInvoice(estimate, toOrder).Any(line => line.HasAmount))
-        {
-            estimate.OnAcceptance = EstimateConversion.None;
-
-            return null;
-        }
-
-        total = await EstimateOrders.GetTotalToInvoiceAsync(_calculator, estimate, toOrder, await _siteService.GetSettingsAsync<InvoicingSettings>(), cancellationToken);
-
-        if (terms.DeductPrepayments && estimate.BillTo?.Party is { IsEmpty: false } party)
-        {
-            var promised = await ListPromisedAsync(estimate, party, cancellationToken);
-            var left = total;
-
-            foreach (var prepayment in await _prepayments.ListAvailableAsync(party, estimate.Currency, cancellationToken))
-            {
-                var amount = Math.Min(prepayment.AmountPaid, left);
-
-                if (amount <= 0m)
-                {
-                    break;
-                }
-
-                if (promised.Contains(prepayment.ItemId))
-                {
-                    continue;
-                }
-
-                estimate.PrepaymentCredits.Add(new EstimatePrepaymentCredit
-                {
-                    InvoiceId = prepayment.ItemId,
-                    InvoiceNumber = prepayment.Number,
-                    Amount = amount,
-                });
-                left -= amount;
-            }
-
-            total = left;
-        }
-
-        offer.FirstInvoiceTotal = total;
-
-        return null;
-    }
-
-    // The prepayments another proposal deducts already, one the client can still sign or one that is accepted and not
-    // converted yet: one payment isn't promised twice.
-    private async Task<HashSet<string>> ListPromisedAsync(Estimate estimate, PartyRef party, CancellationToken cancellationToken)
-    {
-        var promised = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var status in new[] { EstimateStatus.Sent, EstimateStatus.Accepted })
-        {
-            for (var page = 1; ; page++)
-            {
-                var entries = ((await _estimates.PageAsync(page, PageSize, new EstimateQuery { BillTo = [party], Status = status }, cancellationToken)).Entries ?? []).ToList();
-
-                promised.UnionWith(entries
-                    .Where(other => !string.Equals(other.ItemId, estimate.ItemId, StringComparison.Ordinal) && other.GetProposalConversion() is not { ConvertedUtc: not null })
-                    .SelectMany(other => other.PrepaymentCredits ?? [])
-                    .Select(credit => credit.InvoiceId));
-
-                if (entries.Count < PageSize)
-                {
-                    break;
-                }
-            }
-        }
-
-        return promised;
     }
 
     // The type's term: it is kept as days on the new agreement, which are known only once the client signs.

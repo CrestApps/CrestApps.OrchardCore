@@ -9,6 +9,8 @@ using CrestApps.OrchardCore.Tickets.AI.Suggestions;
 using CrestApps.OrchardCore.Tickets.Core.AI;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
+using CrestApps.OrchardCore.Timeline.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
 
@@ -248,8 +250,8 @@ public sealed class TicketTriageEvaluationTests
             TicketAIEvaluationWorld.AllowAll(),
             world.Suggestions,
             world.Assistant,
-            world.Services,
-            new EvaluationLocalizer<TicketTriageKind>());
+            new EvaluationLocalizer<TicketTriageKind>(),
+            timeline: world.Services.GetService<ITimelineService>());
     }
 
     private static string Plural(string label)

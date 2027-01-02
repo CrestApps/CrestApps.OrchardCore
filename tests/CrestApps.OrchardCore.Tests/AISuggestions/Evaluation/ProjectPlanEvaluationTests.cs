@@ -16,6 +16,7 @@ using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.AISuggestions.Evaluation;
 
@@ -174,7 +175,6 @@ public sealed partial class ProjectPlanEvaluationTests
         staffManager.Setup(value => value.SearchAsync(It.IsAny<StaffQuery>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => (staff.Count, (IReadOnlyList<StaffMember>)staff));
 
-        var services = new ServiceCollection().AddSingleton(staffManager.Object).BuildServiceProvider();
         var denied = new Mock<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
         denied.Setup(value => value.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<Microsoft.AspNetCore.Authorization.IAuthorizationRequirement>>()))
             .ReturnsAsync(Microsoft.AspNetCore.Authorization.AuthorizationResult.Failed());
@@ -185,8 +185,9 @@ public sealed partial class ProjectPlanEvaluationTests
             workRoles.Object,
             authorization,
             AIEvaluationKit.CreateService(FakePlanModel, "CrestApps.OrchardCore.Projects", prompts),
-            services,
-            new EvaluationLocalizer<ProjectPlanDraftKind>());
+            Mock.Of<ILocalClock>(),
+            new EvaluationLocalizer<ProjectPlanDraftKind>(),
+            staffMembers: staffManager.Object);
     }
 
     private static Estimate Estimate(JsonNode quote)

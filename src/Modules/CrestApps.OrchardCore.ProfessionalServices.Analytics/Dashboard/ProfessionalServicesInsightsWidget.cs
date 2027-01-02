@@ -66,7 +66,7 @@ internal sealed class ProfessionalServicesInsightsWidgetPartDisplayDriver : Cont
                 return;
             }
 
-            var visible = await _access.FilterAsync(user, await _insights.ListAsync(ProfessionalServicesInsightStatus.Open, null, httpContext.RequestAborted), httpContext.RequestAborted);
+            var visible = await _access.FilterAsync(user, await _insights.GetLatestAsync(ProfessionalServicesInsightStatus.Open, null, httpContext.RequestAborted), httpContext.RequestAborted);
 
             model.Open = visible.Count;
             model.Insights = [.. visible.Take(Math.Clamp(part.MaxCards, 1, 20))];

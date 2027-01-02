@@ -93,11 +93,10 @@ public sealed class AgreementBillableItemsProfitabilityTests
     public async Task WithoutBillingReview_AddsNothing()
     {
         // Arrange
-        await using var services = new ServiceCollection().BuildServiceProvider();
         var input = new AgreementProfitabilityInput { Currency = "USD", PeriodStart = _from, PeriodEnd = _through };
 
         // Act
-        await new AgreementBillableItemsProfitabilitySource(Mock.Of<ICreditNoteStore>(), services)
+        await new AgreementBillableItemsProfitabilitySource(Mock.Of<ICreditNoteStore>(), Mock.Of<IInvoiceManager>())
             .ContributeAsync(new Agreement { ItemId = "agreement" }, input, TestContext.Current.CancellationToken);
 
         // Assert

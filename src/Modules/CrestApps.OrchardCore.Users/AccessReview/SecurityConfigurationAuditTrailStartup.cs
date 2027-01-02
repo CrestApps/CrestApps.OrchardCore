@@ -6,6 +6,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
 using OrchardCore.Security;
+using OrchardCore.Security.Services;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Users.AccessReview;
@@ -22,6 +23,7 @@ public sealed class SecurityConfigurationAuditTrailStartup : StartupBase
         services.AddTransient<IConfigureOptions<AuditTrailOptions>, SecurityConfigurationAuditTrailEvents>();
         services.TryAddScoped<SecurityConfigurationAuditTrailRecorder>();
         services.TryAddScoped<SecurityConfigurationAuditTrailHandler>();
+        services.AddLazy<IRoleService>();
         services.AddScoped<IRoleCreatedEventHandler>(serviceProvider => serviceProvider.GetRequiredService<SecurityConfigurationAuditTrailHandler>());
         services.AddScoped<IRoleUpdatedEventHandler>(serviceProvider => serviceProvider.GetRequiredService<SecurityConfigurationAuditTrailHandler>());
         services.AddScoped<IRoleRemovedEventHandler>(serviceProvider => serviceProvider.GetRequiredService<SecurityConfigurationAuditTrailHandler>());

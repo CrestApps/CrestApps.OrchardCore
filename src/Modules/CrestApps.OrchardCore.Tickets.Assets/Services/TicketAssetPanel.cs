@@ -56,7 +56,7 @@ public sealed class TicketAssetPanel
     /// <param name="user">The person reading.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The assets.</returns>
-    public async Task<IReadOnlyList<TicketAssetItem>> ListAsync(ContentItem ticket, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<TicketAssetItem>> GetItemsAsync(ContentItem ticket, ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ticket);
 

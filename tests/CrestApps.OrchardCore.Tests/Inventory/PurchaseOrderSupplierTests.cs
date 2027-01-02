@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.AdminLists;
 using CrestApps.OrchardCore.Inventory;
 using CrestApps.OrchardCore.Inventory.Controllers;
 using CrestApps.OrchardCore.Inventory.Core.Models;
@@ -9,12 +10,10 @@ using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.Modules;
-using OrchardCore.Navigation;
 using OrchardCore.Settings;
 using YesSqlSession = YesSql.ISession;
 
@@ -97,26 +96,30 @@ public sealed class PurchaseOrderSupplierTests
         var currencies = new Mock<IProductCurrencyProvider>();
         currencies.Setup(provider => provider.GetCurrenciesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
 
-        return new PurchaseOrdersAdminController(
+        var editor = new PurchaseOrderEditor(
             _orders.Object,
             Mock.Of<IStockItemStore>(),
             locations.Object,
-            receiver: null,
-            new PurchaseOrderOrdering(_orders.Object, [], clock.Object),
             currencies.Object,
             Mock.Of<ISiteService>(),
             new InMemoryNumberSequence(),
             clock.Object,
+            new PassThroughStringLocalizer<PurchaseOrderEditor>(),
+            withSuppliers ? _suppliers.Object : null);
+
+        // The services the form and delete actions do not use are passed as null.
+        return new PurchaseOrdersAdminController(
+            _orders.Object,
+            editor,
+            receiver: null,
+            new PurchaseOrderOrdering(_orders.Object, [], clock.Object),
             TestSecurity.Granting(InventoryPermissions.ManageInventory),
-            shapeFactory: null,
-            Mock.Of<IDisplayManager<PurchaseOrderEditViewModel>>(),
-            Mock.Of<IUpdateModelAccessor>(),
+            lists: null,
+            new ModelEditor<PurchaseOrderEditViewModel>(Mock.Of<IDisplayManager<PurchaseOrderEditViewModel>>(), Mock.Of<IUpdateModelAccessor>()),
             new RecordingNotifier(),
             Mock.Of<YesSqlSession>(),
-            Options.Create(new PagerOptions()),
             new PassThroughStringLocalizer<PurchaseOrdersAdminController>(),
-            new EchoHtmlLocalizer<PurchaseOrdersAdminController>(),
-            withSuppliers ? _suppliers.Object : null)
+            new EchoHtmlLocalizer<PurchaseOrdersAdminController>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = TestSecurity.User("buyer") } },
             Url = Mock.Of<IUrlHelper>(),

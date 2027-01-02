@@ -50,7 +50,7 @@ internal sealed class TicketAssetsDisplayDriver : ContentPartDisplayDriver<Ticke
             return null;
         }
 
-        var items = await _panel.ListAsync(part.ContentItem, user, cancellationToken);
+        var items = await _panel.GetItemsAsync(part.ContentItem, user, cancellationToken);
         var canEdit = await _access.CanAsync(user, part.ContentItem, TicketOperation.Edit, cancellationToken);
         var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
 

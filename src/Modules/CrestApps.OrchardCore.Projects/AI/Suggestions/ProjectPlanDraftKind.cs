@@ -1,5 +1,3 @@
-using OrchardCore.Security.Permissions;
-using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -9,7 +7,6 @@ using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
-using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Projects.Core.AI;
 using CrestApps.OrchardCore.Projects.Core.Services;
@@ -26,6 +23,7 @@ using OrchardCore;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Projects.AI.Suggestions;
 
@@ -47,7 +45,10 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
     private readonly ICatalog<WorkRole> _workRoles;
     private readonly IAuthorizationService _authorizationService;
     private readonly IAISuggestionService _suggestions;
-    private readonly IServiceProvider _services;
+    private readonly ILocalClock _localClock;
+    private readonly ICatalogManager<Project> _projectManager;
+    private readonly IStaffMemberManager _staffMembers;
+    private readonly ProjectDrafts _drafts;
 
     internal readonly IStringLocalizer S;
 
@@ -59,14 +60,20 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
         ICatalog<WorkRole> workRoles,
         IAuthorizationService authorizationService,
         IAISuggestionService suggestions,
-        IServiceProvider services,
-        IStringLocalizer<ProjectPlanDraftKind> stringLocalizer)
+        ILocalClock localClock,
+        IStringLocalizer<ProjectPlanDraftKind> stringLocalizer,
+        ICatalogManager<Project> projectManager = null,
+        IStaffMemberManager staffMembers = null,
+        ProjectDrafts drafts = null)
     {
         _estimates = estimates;
         _workRoles = workRoles;
         _authorizationService = authorizationService;
         _suggestions = suggestions;
-        _services = services;
+        _localClock = localClock;
+        _projectManager = projectManager;
+        _staffMembers = staffMembers;
+        _drafts = drafts;
         S = stringLocalizer;
     }
 
@@ -140,7 +147,7 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
             return AISuggestionApplyResult.Fail(S["The estimate doesn't exist, or you may not manage estimates and projects."]);
         }
 
-        if (_services.GetService<ProjectDrafts>() is not { } drafts || _services.GetService<ICatalogManager<Project>>() is not { } projects)
+        if (_drafts is null || _projectManager is null)
         {
             return AISuggestionApplyResult.Fail(S["Turn on 'Projects' to create a project from a plan."]);
         }
@@ -162,9 +169,7 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
             });
         }
 
-        var project = await projects.NewAsync(cancellationToken: cancellationToken);
-        var localClock = _services.GetRequiredService<ILocalClock>();
-
+        var project = await _projectManager.NewAsync(cancellationToken: cancellationToken);
         project.Name = S["Plan for estimate {0}", estimate.Number ?? estimate.ItemId];
         project.AccountId = estimate.BillTo?.Party is { Kind: PartyKinds.Account, IsEmpty: false } party ? party.Id : null;
         project.EstimateId = estimate.ItemId;
@@ -172,7 +177,7 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
         // The estimate prices this work, and its invoice bills it: the time isn't billed again.
         project.BillingMethod = ProjectBillingMethod.FixedPrice;
         project.Currency = estimate.Currency;
-        project.StartDate = DateOnly.FromDateTime((await localClock.GetLocalNowAsync()).DateTime);
+        project.StartDate = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
         project.Phases = phases;
 
         var tasks = (result["tasks"] as JsonArray ?? []).OfType<JsonObject>()
@@ -192,7 +197,7 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
             })
             .ToList();
 
-        var created = await drafts.CreateAsync(project, tasks, cancellationToken);
+        var created = await _drafts.CreateAsync(project, tasks, cancellationToken);
 
         if (!created.Succeeded)
         {
@@ -259,12 +264,12 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
     // A plan never names people: the staff's names are taken out of what the model reads and of what it writes.
     private async Task<IReadOnlyList<string>> StaffNamesAsync(CancellationToken cancellationToken)
     {
-        if (_services.GetService<IStaffMemberManager>() is not { } staff)
+        if (_staffMembers is null)
         {
             return [];
         }
 
-        var (_, members) = await staff.SearchAsync(new StaffQuery { Status = StaffStatus.Active }, 0, StaffNamesRead, cancellationToken);
+        var (_, members) = await _staffMembers.SearchAsync(new StaffQuery { Status = StaffStatus.Active }, 0, StaffNamesRead, cancellationToken);
 
         return [.. members
             .Select(member => member.DisplayName)

@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Core.Services;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 
@@ -25,16 +24,18 @@ internal sealed class TimeAgreementUsageProvider : IAgreementUsageProvider
     /// </summary>
     public const string SourceRefPrefix = TimeTrackerConstants.EntryRecordKind + ":";
 
-    private readonly IServiceProvider _services;
+    private readonly Lazy<ITimeTrackerService> _tracker;
+    private readonly Lazy<IAgreementVersionService> _versions;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TimeAgreementUsageProvider"/> class. The time tracker is resolved
     /// when usage is read, not here: the tracker's charge resolvers read agreement coverage, which reads every usage
     /// provider, so taking the tracker in the constructor makes a dependency cycle that never resolves.
     /// </summary>
-    public TimeAgreementUsageProvider(IServiceProvider services)
+    public TimeAgreementUsageProvider(Lazy<ITimeTrackerService> tracker, Lazy<IAgreementVersionService> versions)
     {
-        _services = services;
+        _tracker = tracker;
+        _versions = versions;
     }
 
     public string Name => "Time";
@@ -48,11 +49,11 @@ internal sealed class TimeAgreementUsageProvider : IAgreementUsageProvider
             return [];
         }
 
-        var tracker = _services.GetRequiredService<ITimeTrackerService>();
+        var tracker = _tracker.Value;
         var entries = new List<TimeEntry>();
 
         // Time logged after an earlier version ended was charged to that version; done in this one's days, it counts here.
-        foreach (var id in await _services.GetRequiredService<IAgreementVersionService>().ListIdsAsync(agreement, cancellationToken))
+        foreach (var id in await _versions.Value.ListIdsAsync(agreement, cancellationToken))
         {
             entries.AddRange(await tracker.ListAsync(new TimeEntryQuery
             {

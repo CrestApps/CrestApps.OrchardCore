@@ -142,7 +142,7 @@ public sealed class WorkItemSourceTests
             services.GetRequiredService<ISession>(),
             Mock.Of<IContentManager>(),
             access.Object,
-            services,
+            new Lazy<ITicketService>(services.GetRequiredService<ITicketService>),
             services.GetRequiredService<IStringLocalizer<TicketWorkItemSource>>()).ListAsync(query, CalendarTestHarness.User("lead"), TestContext.Current.CancellationToken), commit: false);
 
         // Assert: t1 on a desk the viewer sees, t2 masked; no unplanned, later, other person's or solved ticket.
@@ -202,16 +202,14 @@ public sealed class WorkItemSourceTests
         var staff = new Mock<IStaffMemberManager>();
         staff.Setup(manager => manager.GetByUserIdsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([new StaffMember { ItemId = "staff-ana", UserId = "ana" }]);
-        var services = new ServiceCollection()
-            .AddSingleton(new FakeSource(leaky))
-            .BuildServiceProvider();
+        var sources = new Lazy<IEnumerable<IWorkItemSource>>(() => [new FakeSource(leaky)]);
         var options = new ResourcePlanningOptions();
         options.WorkItemSources["Fake"] = typeof(FakeSource);
-        var directory = new DefaultWorkItemDirectory(services, staff.Object, Options.Create(options));
+        var directory = new DefaultWorkItemDirectory(sources, staff.Object, Options.Create(options));
 
         // Act
         var items = await directory.ListAsync(new WorkItemQuery { FromUtc = _weekStart, ToUtc = _weekEnd }, null, TestContext.Current.CancellationToken);
-        var none = await new DefaultWorkItemDirectory(services, staff.Object, Options.Create(new ResourcePlanningOptions())).ListAsync(new WorkItemQuery(), null, TestContext.Current.CancellationToken);
+        var none = await new DefaultWorkItemDirectory(sources, staff.Object, Options.Create(new ResourcePlanningOptions())).ListAsync(new WorkItemQuery(), null, TestContext.Current.CancellationToken);
 
         // Assert
         var item = Assert.Single(items);

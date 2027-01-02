@@ -28,7 +28,10 @@ public static class TimeTrackerServiceCollectionExtensions
         services.TryAddScoped<ITimeStageManager>(serviceProvider => serviceProvider.GetRequiredService<TimeStageManager>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TimeCategory>, TimeCategoryHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TimeStage>, TimeStageHandler>());
+        services.TryAddScoped<TimeEntryRules>();
+        services.TryAddScoped<TimeEntrySynchronizer>();
         services.TryAddScoped<ITimeTrackerService, DefaultTimeTrackerService>();
+        services.AddLazy<ITimeTrackerService>();
         services.AddResumableStep<TimeEntryChargeStep>();
 
         return services;

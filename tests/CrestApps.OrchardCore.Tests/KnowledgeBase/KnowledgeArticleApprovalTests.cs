@@ -377,6 +377,9 @@ public sealed class KnowledgeArticleApprovalTests
                 .AddSingleton<IStringLocalizer<KnowledgeArticleApprovalGateway>>(RecipeRoundTrip.Localizer<KnowledgeArticleApprovalGateway>())
                 .AddSingleton<IHtmlLocalizer<KnowledgeArticleLifecycleHandler>>(new EchoHtmlLocalizer<KnowledgeArticleLifecycleHandler>())
                 .AddSingleton<Microsoft.Extensions.Logging.ILogger<KnowledgeArticleLifecycleHandler>>(NullLogger<KnowledgeArticleLifecycleHandler>.Instance)
+                .AddLazy<IContentManager>()
+                .AddLazy<IEnumerable<IKnowledgeArticleLifecycleObserver>>()
+                .AddLazy<IKnowledgeArticleApprovalGateway>()
                 .AddSingleton<KnowledgeArticleLifecycleHandler>()
                 .AddSingleton(shellHost.Object)
                 .BuildServiceProvider();

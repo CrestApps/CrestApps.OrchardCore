@@ -110,7 +110,7 @@ public sealed class AccountHealthTests
         var rollUp = new AccountRollUpService(children, authorization.Object, health);
 
         // Act
-        var rows = await rollUp.ListAsync("parent", TestSecurity.User("pat"), TestContext.Current.CancellationToken);
+        var rows = await rollUp.GetChildrenAsync("parent", TestSecurity.User("pat"), TestContext.Current.CancellationToken);
 
         // Assert
         var row = Assert.Single(rows);

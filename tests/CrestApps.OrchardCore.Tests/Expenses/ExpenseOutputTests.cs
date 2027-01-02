@@ -10,7 +10,6 @@ using CrestApps.OrchardCore.Expenses.Billing;
 using CrestApps.OrchardCore.Expenses.Core.Services;
 using CrestApps.OrchardCore.Expenses.Integrations;
 using CrestApps.OrchardCore.Expenses.Models;
-using CrestApps.OrchardCore.Expenses.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Payroll.Models;
@@ -143,7 +142,7 @@ public sealed class ExpenseOutputTests
         // Act
         await harness.InScopeAsync(async services =>
         {
-            await new ExpenseAgreementProfitabilitySource(services.GetRequiredService<ExpenseReportStore>(), services)
+            await new ExpenseAgreementProfitabilitySource(services.GetRequiredService<ExpenseReportStore>(), projects: services.GetService<IProjectService>())
                 .ContributeAsync(new Agreement { ItemId = "agr", AccountId = "account-1", Currency = "EUR" }, input, TestContext.Current.CancellationToken);
 
             return true;
@@ -191,7 +190,7 @@ public sealed class ExpenseOutputTests
         var projects = new Mock<IProjectService>();
         IReadOnlyList<Project> listed = [new Project { ItemId = projectId, AgreementId = agreementId }, new Project { ItemId = "unrelated" }];
 
-        projects.Setup(service => service.ListAsync(It.IsAny<ProjectScope>(), It.Is<ProjectListQuery>(query => query.AccountId == "account-1" && query.Skip == 0), It.IsAny<CancellationToken>()))
+        projects.Setup(service => service.PageAsync(It.IsAny<ProjectScope>(), It.Is<ProjectListQuery>(query => query.AccountId == "account-1" && query.Skip == 0), It.IsAny<CancellationToken>()))
             .ReturnsAsync((listed, 2));
 
         return projects.Object;

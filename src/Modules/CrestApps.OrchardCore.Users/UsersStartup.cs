@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Users.Recipes;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
 using OrchardCore.Recipes.Services;

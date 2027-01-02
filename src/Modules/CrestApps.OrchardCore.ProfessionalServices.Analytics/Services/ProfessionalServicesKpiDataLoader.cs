@@ -1,8 +1,6 @@
-using System.Globalization;
 using System.Security.Claims;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Services;
-using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Kpis;
 using CrestApps.OrchardCore.Rates.Services;
@@ -37,13 +35,34 @@ public sealed class ProfessionalServicesKpiDataLoader
     private const int CapacityDaysPerRead = 92;
 
     private readonly IDataSourceManager _dataSources;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly ITimeStageManager _stages;
+    private readonly ITimeCategoryManager _categories;
+    private readonly IStaffMemberManager _staffMembers;
+    private readonly IRateResolver _rates;
+    private readonly IExchangeRateService _exchangeRates;
+    private readonly AgreementProfitabilityService _profitability;
+    private readonly IAuthorizationService _authorizationService;
     private readonly ILogger _logger;
 
-    public ProfessionalServicesKpiDataLoader(IDataSourceManager dataSources, IServiceProvider serviceProvider, ILogger<ProfessionalServicesKpiDataLoader> logger)
+    public ProfessionalServicesKpiDataLoader(
+        IDataSourceManager dataSources,
+        ILogger<ProfessionalServicesKpiDataLoader> logger,
+        ITimeStageManager stages = null,
+        ITimeCategoryManager categories = null,
+        IStaffMemberManager staffMembers = null,
+        IRateResolver rates = null,
+        IExchangeRateService exchangeRates = null,
+        AgreementProfitabilityService profitability = null,
+        IAuthorizationService authorizationService = null)
     {
         _dataSources = dataSources;
-        _serviceProvider = serviceProvider;
+        _stages = stages;
+        _categories = categories;
+        _staffMembers = staffMembers;
+        _rates = rates;
+        _exchangeRates = exchangeRates;
+        _profitability = profitability;
+        _authorizationService = authorizationService;
         _logger = logger;
     }
 
@@ -71,7 +90,7 @@ public sealed class ProfessionalServicesKpiDataLoader
 
         data.Currency = string.IsNullOrEmpty(currency) ? MostUsedCurrency(invoices, billingItems, recurringLines) : currency;
 
-        var money = new MoneyConverter(data, _serviceProvider.GetService<IExchangeRateService>());
+        var money = new KpiMoneyConverter(data, _exchangeRates);
 
         await LoadStagesAsync(data, cancellationToken);
 
@@ -138,21 +157,18 @@ public sealed class ProfessionalServicesKpiDataLoader
 
     private async Task LoadStagesAsync(ProfessionalServicesKpiData data, CancellationToken cancellationToken)
     {
-        var stages = _serviceProvider.GetService<ITimeStageManager>();
-        var categories = _serviceProvider.GetService<ITimeCategoryManager>();
-
-        if (stages is null || categories is null)
+        if (_stages is null || _categories is null)
         {
             return;
         }
 
-        var billable = (await categories.GetAllAsync(cancellationToken))
+        var billable = (await _categories.GetAllAsync(cancellationToken))
             .Where(category => string.Equals(category.Code, ProfessionalServicesAnalyticsConstants.BillableCategoryCode, StringComparison.OrdinalIgnoreCase))
             .SelectMany(category => new[] { category.ItemId, category.Name, category.Code })
             .Where(value => !string.IsNullOrEmpty(value))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var stage in await stages.GetAllAsync(cancellationToken))
+        foreach (var stage in await _stages.GetAllAsync(cancellationToken))
         {
             var isBillable = stage.CategoryIds?.Any(billable.Contains) == true;
 
@@ -162,10 +178,9 @@ public sealed class ProfessionalServicesKpiDataLoader
 
     private async Task LoadStaffAsync(ProfessionalServicesKpiData data, ClaimsPrincipal user, KpiPeriod period, IReadOnlyList<KpiRow> timeEntries, CancellationToken cancellationToken)
     {
-        var staffMembers = _serviceProvider.GetService<IStaffMemberManager>();
         var capacityByUser = new Dictionary<string, decimal>(StringComparer.Ordinal);
 
-        if (staffMembers is not null)
+        if (_staffMembers is not null)
         {
             // The data set gives the days its Date condition asks for (without one, the next four weeks from today), at
             // most 92 per read: the period is read in parts of that size.
@@ -185,14 +200,13 @@ public sealed class ProfessionalServicesKpiDataLoader
 
             foreach (var group in capacityByMember)
             {
-                if (await staffMembers.FindByIdAsync(group.Key, cancellationToken) is { UserId: { Length: > 0 } userId })
+                if (await _staffMembers.FindByIdAsync(group.Key, cancellationToken) is { UserId: { Length: > 0 } userId })
                 {
                     capacityByUser[userId] = group.Sum(row => row.Decimal("CapacityHours") ?? 0);
                 }
             }
         }
 
-        var rates = _serviceProvider.GetService<IRateResolver>();
         var people = data.TimeEntries.Select(entry => entry.Staff).Concat(capacityByUser.Keys).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal);
         var workRoles = WorkRoles(timeEntries);
 
@@ -200,10 +214,10 @@ public sealed class ProfessionalServicesKpiDataLoader
         {
             var role = workRoles.GetValueOrDefault(person);
 
-            if (rates is not null && !string.IsNullOrEmpty(role))
+            if (_rates is not null && !string.IsNullOrEmpty(role))
             {
-                var member = staffMembers is null ? null : await staffMembers.FindByUserIdAsync(person, cancellationToken);
-                var resolution = await rates.ResolveAsync(new RateRequest { Date = period.End, WorkRoleId = role, StageBillable = true, StaffMemberId = member?.ItemId, Currency = data.Currency }, cancellationToken);
+                var member = _staffMembers is null ? null : await _staffMembers.FindByUserIdAsync(person, cancellationToken);
+                var resolution = await _rates.ResolveAsync(new RateRequest { Date = period.End, WorkRoleId = role, StageBillable = true, StaffMemberId = member?.ItemId, Currency = data.Currency }, cancellationToken);
 
                 if (resolution.Succeeded && resolution.BillRate is { } bill && !data.StandardRates.ContainsKey(role))
                 {
@@ -278,7 +292,7 @@ public sealed class ProfessionalServicesKpiDataLoader
     // day; a cancelled one until the day it was cancelled; an expired or renewed one until the day after its last day.
     // Drafts, agreements waiting for a signature and paused ones bill nothing. A renewal continues the agreement it
     // renews: the old version ends the day before the new one starts, so the two are never counted together.
-    private async Task LoadAgreementsAsync(ProfessionalServicesKpiData data, ClaimsPrincipal user, KpiPeriod period, IReadOnlyList<KpiRow> recurringLines, MoneyConverter money, Func<DateTime, DateOnly> local, CancellationToken cancellationToken)
+    private async Task LoadAgreementsAsync(ProfessionalServicesKpiData data, ClaimsPrincipal user, KpiPeriod period, IReadOnlyList<KpiRow> recurringLines, KpiMoneyConverter money, Func<DateTime, DateOnly> local, CancellationToken cancellationToken)
     {
         var recurring = new Dictionary<string, decimal>(StringComparer.Ordinal);
 
@@ -354,18 +368,18 @@ public sealed class ProfessionalServicesKpiDataLoader
     // What each agreement in force in the period earned and cost, as the Agreements block computes it from every source
     // registered with it: the same figures as the agreement's own, at the reporting currency's rate of the period's last
     // day. The service doesn't check who asks, so this does.
-    private async Task LoadProfitabilityAsync(ProfessionalServicesKpiData data, ClaimsPrincipal user, KpiPeriod period, MoneyConverter money, CancellationToken cancellationToken)
+    private async Task LoadProfitabilityAsync(ProfessionalServicesKpiData data, ClaimsPrincipal user, KpiPeriod period, KpiMoneyConverter money, CancellationToken cancellationToken)
     {
         var agreements = data.Agreements
             .Where(agreement => !string.IsNullOrEmpty(agreement.Id) && agreement.Start <= period.End && (agreement.CancelledOn is not { } ended || ended > period.Start))
             .ToList();
 
-        if (agreements.Count == 0 || _serviceProvider.GetService<AgreementProfitabilityService>() is not { } profitability)
+        if (agreements.Count == 0 || _profitability is null)
         {
             return;
         }
 
-        if (_serviceProvider.GetService<IAuthorizationService>() is not { } authorization || !await authorization.AuthorizeAsync(user, AgreementsPermissions.ViewAgreementFinancials))
+        if (_authorizationService is null || !await _authorizationService.AuthorizeAsync(user, AgreementsPermissions.ViewAgreementFinancials))
         {
             AddIssue(data, new KpiDataIssue("Agreements", AgreementProfitabilityName, KpiDataIssueKind.NotPermitted));
 
@@ -376,7 +390,7 @@ public sealed class ProfessionalServicesKpiDataLoader
 
         foreach (var agreement in agreements)
         {
-            if (await profitability.GetAsync(agreement.Id, period.Start, period.End, cancellationToken) is not { } result)
+            if (await _profitability.GetAsync(agreement.Id, period.Start, period.End, cancellationToken) is not { } result)
             {
                 continue;
             }
@@ -419,7 +433,7 @@ public sealed class ProfessionalServicesKpiDataLoader
     // reporting currency. What was paid is dated by the payments and the credit notes; what is no longer due without
     // either (an adjustment or a write-off) is dated on the issue day. Unbilled work is the approved items not on an
     // invoice, at the rate of their day.
-    private async Task LoadBillingAsync(ProfessionalServicesKpiData data, ClaimsPrincipal user, IReadOnlyList<KpiRow> invoices, IReadOnlyList<KpiRow> items, IReadOnlyList<KpiRow> projectTasks, MoneyConverter money, Func<DateTime, DateOnly> local, CancellationToken cancellationToken)
+    private async Task LoadBillingAsync(ProfessionalServicesKpiData data, ClaimsPrincipal user, IReadOnlyList<KpiRow> invoices, IReadOnlyList<KpiRow> items, IReadOnlyList<KpiRow> projectTasks, KpiMoneyConverter money, Func<DateTime, DateOnly> local, CancellationToken cancellationToken)
     {
         var itemsByInvoice = items
             .Where(row => !string.IsNullOrEmpty(row.Text("InvoiceId")))
@@ -452,7 +466,7 @@ public sealed class ProfessionalServicesKpiDataLoader
             var currency = row.Text("Currency");
 
             // The rate the invoice was issued at, when it is to the reporting currency; else the rate of its issue day.
-            var rate = row.Decimal("ExchangeRate") is { } issuedRate && MoneyConverter.Same(row.Text("BaseCurrency"), data.Currency)
+            var rate = row.Decimal("ExchangeRate") is { } issuedRate && KpiMoneyConverter.Same(row.Text("BaseCurrency"), data.Currency)
                 ? issuedRate
                 : await money.RateAsync(currency, issued, "Invoicing", "Invoices", cancellationToken);
 
@@ -473,7 +487,7 @@ public sealed class ProfessionalServicesKpiDataLoader
                     AgreementInvoiceLines.ProjectOf(line.Text("SourceId"), milestoneProjects),
                     ToReporting((line.Decimal("Net") ?? 0) - (line.Decimal("DocumentDiscount") ?? 0)))))
                 .ToList();
-            var totalInReporting = row.Decimal("TotalInBaseCurrency") is { } baseTotal && MoneyConverter.Same(row.Text("BaseCurrency"), data.Currency)
+            var totalInReporting = row.Decimal("TotalInBaseCurrency") is { } baseTotal && KpiMoneyConverter.Same(row.Text("BaseCurrency"), data.Currency)
                 ? baseTotal
                 : ToReporting(total);
             var rest = totalInReporting - lines.Sum(line => line.Amount);
@@ -531,7 +545,7 @@ public sealed class ProfessionalServicesKpiDataLoader
         }
     }
 
-    private async Task LoadProjectsAsync(ProfessionalServicesKpiData data, ClaimsPrincipal user, KpiPeriod period, IReadOnlyList<KpiRow> projectTasks, MoneyConverter money, CancellationToken cancellationToken)
+    private async Task LoadProjectsAsync(ProfessionalServicesKpiData data, ClaimsPrincipal user, KpiPeriod period, IReadOnlyList<KpiRow> projectTasks, KpiMoneyConverter money, CancellationToken cancellationToken)
     {
         // The project's own budget, actual cost and forecast, the figures its page shows, in its currency.
         var budgets = new Dictionary<string, (decimal Budget, decimal Actual, decimal? Forecast)>(StringComparer.Ordinal);
@@ -693,139 +707,5 @@ public sealed class ProfessionalServicesKpiDataLoader
         {
             data.Issues.Add(issue);
         }
-    }
-
-    /// <summary>
-    /// Converts amounts to the reporting currency at the rate of their day, and counts the amounts of each data set and
-    /// currency it has no rate for.
-    /// </summary>
-    private sealed class MoneyConverter
-    {
-        private readonly ProfessionalServicesKpiData _data;
-        private readonly IExchangeRateService _rates;
-        private readonly Dictionary<(string Currency, DateOnly Date), decimal?> _cache = [];
-        private readonly Dictionary<(string Source, string DataSet, string Currency), int> _missing = [];
-
-        public MoneyConverter(ProfessionalServicesKpiData data, IExchangeRateService rates)
-        {
-            _data = data;
-            _rates = rates;
-        }
-
-        public static bool Same(string currency, string other)
-            => !string.IsNullOrEmpty(currency) && string.Equals(currency, other, StringComparison.OrdinalIgnoreCase);
-
-        // An amount of the reporting currency, rounded to its minor unit.
-        public decimal Round(decimal amount)
-            => CurrencyScale.Round(amount, _data.Currency);
-
-        // What one unit of the currency was worth in the reporting currency on a day: 1 for the same currency (or an
-        // amount without a currency, or no reporting currency), null when no rate is known.
-        public async Task<decimal?> RateAsync(string currency, DateOnly date, string source, string dataSet, CancellationToken cancellationToken)
-        {
-            if (string.IsNullOrEmpty(currency) || string.IsNullOrEmpty(_data.Currency) || Same(currency, _data.Currency))
-            {
-                return 1;
-            }
-
-            var key = (currency.ToUpperInvariant(), date);
-
-            if (!_cache.TryGetValue(key, out var rate))
-            {
-                rate = _rates is null ? null : (await _rates.GetRateAsync(currency, _data.Currency, date, cancellationToken))?.Rate;
-                _cache[key] = rate;
-            }
-
-            if (rate is null)
-            {
-                var missing = (source, dataSet, currency.ToUpperInvariant());
-                _missing[missing] = _missing.GetValueOrDefault(missing) + 1;
-            }
-
-            return rate;
-        }
-
-        public async Task<decimal?> ConvertAsync(decimal amount, string currency, DateOnly date, string source, string dataSet, CancellationToken cancellationToken)
-            => await RateAsync(currency, date, source, dataSet, cancellationToken) is { } rate
-                ? (rate == 1 ? amount : Round(amount * rate))
-                : null;
-
-        public void AddIssues()
-        {
-            foreach (var ((source, dataSet, currency), count) in _missing.OrderBy(pair => pair.Key.DataSet, StringComparer.Ordinal).ThenBy(pair => pair.Key.Currency, StringComparer.Ordinal))
-            {
-                _data.Issues.Add(new KpiDataIssue(source, dataSet, KpiDataIssueKind.NoExchangeRate, currency, count));
-            }
-        }
-    }
-
-    /// <summary>
-    /// A row of a data set, read by field name.
-    /// </summary>
-    internal sealed class KpiRow
-    {
-        private readonly IReadOnlyDictionary<string, int> _fields;
-        private readonly IReadOnlyList<object> _values;
-
-        public KpiRow(IReadOnlyDictionary<string, int> fields, IReadOnlyList<object> values)
-        {
-            _fields = fields;
-            _values = values;
-        }
-
-        public string Text(string field)
-            => Value(field) switch
-            {
-                null => null,
-                string text => text,
-                IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
-                var other => other.ToString(),
-            };
-
-        public decimal? Decimal(string field)
-            => Value(field) switch
-            {
-                null => null,
-                decimal value => value,
-                double value => (decimal)value,
-                float value => (decimal)value,
-                long value => value,
-                int value => value,
-                string text when decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed) => parsed,
-                _ => null,
-            };
-
-        public bool Flag(string field)
-            => Value(field) switch
-            {
-                bool value => value,
-                string text => bool.TryParse(text, out var parsed) && parsed,
-                _ => false,
-            };
-
-        public long Long(string field)
-            => (long)Math.Round(Decimal(field) ?? 0);
-
-        public DateTime? Utc(string field)
-            => Value(field) switch
-            {
-                DateTime value => DateTime.SpecifyKind(value, DateTimeKind.Utc),
-                DateTimeOffset value => value.UtcDateTime,
-                string text when DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var parsed) => parsed,
-                _ => null,
-            };
-
-        public DateOnly? Date(string field)
-            => Value(field) switch
-            {
-                DateOnly value => value,
-                DateTime value => DateOnly.FromDateTime(value),
-                DateTimeOffset value => DateOnly.FromDateTime(value.DateTime),
-                string text when DateOnly.TryParse(text, CultureInfo.InvariantCulture, out var parsed) => parsed,
-                _ => null,
-            };
-
-        private object Value(string field)
-            => _fields.TryGetValue(field, out var index) && index < _values.Count ? _values[index] : null;
     }
 }

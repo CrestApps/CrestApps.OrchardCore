@@ -10,7 +10,6 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Records;
-using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.Tickets.BackgroundTasks;
 using CrestApps.OrchardCore.Tickets.Boards;
 using CrestApps.OrchardCore.Tickets.Categories;
@@ -19,8 +18,8 @@ using CrestApps.OrchardCore.Tickets.Core.Handlers;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Deployments;
-using CrestApps.OrchardCore.Tickets.Integrations;
 using CrestApps.OrchardCore.Tickets.Drivers;
+using CrestApps.OrchardCore.Tickets.Integrations;
 using CrestApps.OrchardCore.Tickets.Migrations;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Navigation;
@@ -36,13 +35,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
-using OrchardCore.ContentTypes.Editors;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Handlers;
+using OrchardCore.ContentTypes.Editors;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -52,6 +51,7 @@ using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Notifications;
 using OrchardCore.Recipes;
+using OrchardCore.Recipes.Services;
 using OrchardCore.ResourceManagement;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
@@ -108,6 +108,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IContentFieldVisibilityProvider, TicketCustomerFieldsVisibility>();
         services.AddScoped<IContentTypePartDefinitionDisplayDriver, TicketPartSettingsDisplayDriver>();
         services.AddScoped<TicketUploads>();
+        services.AddScoped<TicketCreateDesks>();
         services.AddScoped<TicketPresence>();
         services.AddDisplayDriver<TicketRow, TicketRowDisplayDriver>();
         services.AddDisplayDriver<TicketCreateViewModel, TicketCreateEditDisplayDriver>();
@@ -139,6 +140,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<TicketView, TicketViewDisplayDriver>();
         // The ticket boards are boards of the Boards building block, whose source is tickets. The boards kept before move
         // to Boards with a resumable step, and show from where they were until it has checked them.
+        services.AddScoped<TicketBoardCards>();
         services.AddBoardSource<TicketBoardSource>(TicketBoardSource.SourceKind);
         services.AddDisplayDriver<Board, TicketBoardQueryDisplayDriver>();
         services.AddResumableStep<TicketBoardsToBoardsStep>();
@@ -274,6 +276,7 @@ public sealed class RecipesStartup : StartupBase
         services.AddRecipeExecutionStep<TicketDesksRecipeStep>();
         services.AddRecipeExecutionStep<TicketViewsRecipeStep>();
         services.AddRecipeExecutionStep<TicketBoardsRecipeStep>();
+        services.AddLazy<IEnumerable<IRecipeStepHandler>>();
         services.AddRecipeExecutionStep<NewTicketsRecipeStep>();
     }
 }

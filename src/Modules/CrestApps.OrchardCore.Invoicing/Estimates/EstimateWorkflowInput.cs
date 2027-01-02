@@ -1,11 +1,5 @@
-using CrestApps.OrchardCore.Core.Deployments;
 using System.Globalization;
 using CrestApps.OrchardCore.Invoicing.Models;
-using CrestApps.OrchardCore.Rates;
-using CrestApps.OrchardCore.Reports.DataSources;
-using CrestApps.OrchardCore.Reports.Designer.DataSources;
-using Json.Schema;
-using Microsoft.Extensions.DependencyInjection;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Invoicing.Estimates;

@@ -16,7 +16,20 @@ namespace CrestApps.OrchardCore.Tickets.Recurring;
 /// </summary>
 public sealed class RunRecurringTicketScheduleTask : TicketTaskActivity
 {
-    public RunRecurringTicketScheduleTask(IServiceProvider services, IWorkflowExpressionEvaluator evaluator, IStringLocalizer<RunRecurringTicketScheduleTask> stringLocalizer) : base(services, evaluator, stringLocalizer) { }
+    private readonly ICatalog<RecurringTicketSchedule> _schedules;
+    private readonly IRecurringTicketService _recurringTickets;
+
+    public RunRecurringTicketScheduleTask(
+        ITicketService tickets,
+        ICatalog<RecurringTicketSchedule> schedules,
+        IRecurringTicketService recurringTickets,
+        IWorkflowExpressionEvaluator evaluator,
+        IStringLocalizer<RunRecurringTicketScheduleTask> stringLocalizer)
+        : base(tickets, evaluator, stringLocalizer)
+    {
+        _schedules = schedules;
+        _recurringTickets = recurringTickets;
+    }
 
     public override string Name => nameof(RunRecurringTicketScheduleTask);
 
@@ -33,14 +46,14 @@ public sealed class RunRecurringTicketScheduleTask : TicketTaskActivity
     {
         var scheduleId = await FieldAsync("ScheduleId", workflowContext);
 
-        if (string.IsNullOrEmpty(scheduleId) || await Services.GetRequiredService<ICatalog<RecurringTicketSchedule>>().FindByIdAsync(scheduleId) is null)
+        if (string.IsNullOrEmpty(scheduleId) || await _schedules.FindByIdAsync(scheduleId) is null)
         {
             workflowContext.LastResult = S["The recurring ticket schedule wasn't found."].Value;
 
             return Outcome("Failed");
         }
 
-        var occurrences = await Services.GetRequiredService<IRecurringTicketService>().RunAsync(scheduleId);
+        var occurrences = await _recurringTickets.RunAsync(scheduleId);
 
         workflowContext.LastResult = occurrences.Count(occurrence => occurrence.TicketId is not null);
 

@@ -52,7 +52,7 @@ public sealed class ProjectTemplatesTests
 
             return await services.GetRequiredService<IProjectTemplateService>().CreateProjectAsync(template.ItemId, project, TestContext.Current.CancellationToken);
         });
-        var tasks = await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().ListAsync(result.Value.ItemId, TestContext.Current.CancellationToken));
+        var tasks = await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().GetForProjectAsync(result.Value.ItemId, TestContext.Current.CancellationToken));
 
         // Assert: the structure, roles, links and budget are the template's, under the project's own ids.
         Assert.True(result.Succeeded, string.Join(" ", result.Errors));

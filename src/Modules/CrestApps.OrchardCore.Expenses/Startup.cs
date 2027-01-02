@@ -1,7 +1,8 @@
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Attachments;
-using CrestApps.OrchardCore.Expenses.Core.Indexes;
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Attachments;
+using CrestApps.OrchardCore.Core.ModelBinding;
+using CrestApps.OrchardCore.Expenses.Core.Indexes;
 using CrestApps.OrchardCore.Expenses.Drivers;
 using CrestApps.OrchardCore.Expenses.Integrations;
 using CrestApps.OrchardCore.Expenses.Migrations;
@@ -50,6 +51,7 @@ public sealed class Startup : StartupBase
         services.AddNavigationProvider<ExpensesAdminMenu>();
         services.AddAttachmentAccessProvider<ExpenseReceiptAccess>();
         services.AddScoped<ExpenseReferenceAccess>();
+        services.AddScoped<ExpenseReportPageBuilder>();
         services.AddPersonalDataContributor<ExpensePersonalDataContributor>();
     }
 }

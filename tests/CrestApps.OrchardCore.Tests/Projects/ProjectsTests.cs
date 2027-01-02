@@ -281,8 +281,8 @@ public sealed class ProjectsTests
             var adminScope = await access.GetScopeAsync(admin, TestContext.Current.CancellationToken);
 
             return (
-                (await projects.ListAsync(annScope, new ProjectListQuery(), TestContext.Current.CancellationToken)).Projects.Select(project => project.ItemId).ToList(),
-                (await projects.ListAsync(adminScope, new ProjectListQuery(), TestContext.Current.CancellationToken)).Projects.Select(project => project.ItemId).ToList(),
+                (await projects.PageAsync(annScope, new ProjectListQuery(), TestContext.Current.CancellationToken)).Projects.Select(project => project.ItemId).ToList(),
+                (await projects.PageAsync(adminScope, new ProjectListQuery(), TestContext.Current.CancellationToken)).Projects.Select(project => project.ItemId).ToList(),
                 await access.GetScopeAsync(stranger, TestContext.Current.CancellationToken),
                 await access.CanViewAsync(ann, await projects.FindAsync(other.ItemId, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken));
         });

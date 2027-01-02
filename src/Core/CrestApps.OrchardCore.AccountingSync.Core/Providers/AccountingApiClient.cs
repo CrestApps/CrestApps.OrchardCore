@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.OAuth;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Settings;
 
@@ -22,7 +21,7 @@ namespace CrestApps.OrchardCore.AccountingSync.Core.Providers;
 /// </summary>
 public sealed class AccountingApiClient
 {
-    private readonly IServiceProvider _services;
+    private readonly IDataConnectionResolver _connections;
     private readonly ISiteService _siteService;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly OAuthRefreshTokenService _refreshTokens;
@@ -33,14 +32,14 @@ public sealed class AccountingApiClient
     /// Initializes a new instance of the <see cref="AccountingApiClient"/> class.
     /// </summary>
     public AccountingApiClient(
-        IServiceProvider services,
         ISiteService siteService,
         IHttpClientFactory httpClientFactory,
         OAuthRefreshTokenService refreshTokens,
         OAuthAccessTokenCache accessTokens,
-        ILogger<AccountingApiClient> logger)
+        ILogger<AccountingApiClient> logger,
+        IDataConnectionResolver connections = null)
     {
-        _services = services;
+        _connections = connections;
         _siteService = siteService;
         _httpClientFactory = httpClientFactory;
         _refreshTokens = refreshTokens;
@@ -73,12 +72,12 @@ public sealed class AccountingApiClient
             return (null, "Choose the secret that holds the refresh token in the accounting settings.");
         }
 
-        if (_services.GetService<IDataConnectionResolver>() is not { } resolver)
+        if (_connections is null)
         {
             return (null, "Enable the Data Connectors feature: the accounting package's credentials are a Data Connection.");
         }
 
-        var context = await resolver.ResolveAsync(settings.ConnectionId, cancellationToken);
+        var context = await _connections.ResolveAsync(settings.ConnectionId, cancellationToken);
 
         if (context is null)
         {

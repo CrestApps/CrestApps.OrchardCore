@@ -163,7 +163,13 @@ public sealed class TimePostingReviewFixTests
         // Act
         var access = await kit.Harness.RunAsync(async services =>
         {
-            var handler = new TimeApprovalTypeHandler(services, Mock.Of<IStringLocalizer<TimeApprovalTypeHandler>>());
+            var handler = new TimeApprovalTypeHandler(
+                services.GetRequiredService<TimeApprovalSubmission>(),
+                new Lazy<ITimeApprovalService>(services.GetRequiredService<ITimeApprovalService>),
+                new Lazy<ITimeApprovalAccessService>(services.GetRequiredService<ITimeApprovalAccessService>),
+                new Lazy<IEnumerable<ITimeApprovalApproverSource>>(services.GetRequiredService<IEnumerable<ITimeApprovalApproverSource>>),
+                Mock.Of<IStringLocalizer<TimeApprovalTypeHandler>>(),
+                delegations: services.GetService<IApprovalDelegationService>());
 
             return (
                 Manager: await handler.CanAccessAsync(request, CalendarTestHarness.User("pm-ann")),

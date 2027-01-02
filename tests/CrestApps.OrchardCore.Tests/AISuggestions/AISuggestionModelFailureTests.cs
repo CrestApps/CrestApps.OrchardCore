@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.AISuggestions.Evaluation;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Modules;
@@ -63,9 +62,10 @@ public sealed class AISuggestionModelFailureTests
         return new DefaultAISuggestionService(
             manager.Object,
             model.Object,
-            new ServiceCollection().AddSingleton(templates.Object).BuildServiceProvider(),
+            [],
             Mock.Of<IClock>(),
             NullLogger<DefaultAISuggestionService>.Instance,
-            new EvaluationLocalizer<DefaultAISuggestionService>());
+            new EvaluationLocalizer<DefaultAISuggestionService>(),
+            templates: templates.Object);
     }
 }

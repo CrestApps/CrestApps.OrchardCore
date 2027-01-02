@@ -86,7 +86,7 @@ public sealed class AISuggestionsController : Controller
         options ??= new AISuggestionListOptions();
 
         var pager = new Pager(pagerParameters, pagerOptions.Value);
-        var (suggestions, count) = await _store.ListAsync(scope, new AISuggestionQuery
+        var (suggestions, count) = await _store.PageAsync(scope, new AISuggestionQuery
         {
             Kind = options.Kind,
             Status = options.Status,

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Indexes;
 using CrestApps.OrchardCore.Inventory.Core.Models;
@@ -31,6 +32,8 @@ public sealed class PurchaseOrdersStartup : StartupBase
         services.AddScoped<IPurchaseOrderStore, PurchaseOrderStore>();
         services.AddScoped<PurchaseOrderReceiver>();
         services.AddScoped<PurchaseOrderOrdering>();
+        services.AddAdminLists();
+        services.AddScoped<PurchaseOrderEditor>();
         services.AddScoped<IPurchaseCurrencyProvider, PurchaseCurrencyProvider>();
         services.AddDisplayDriver<PurchaseOrder, PurchaseOrderDisplayDriver>();
         services.AddDisplayDriver<PurchaseOrderEditViewModel, PurchaseOrderEditDisplayDriver>();

@@ -263,7 +263,7 @@ internal sealed class TicketPartDisplayDriver : ContentPartDisplayDriver<TicketP
         model.Links = await BuildLinkViewsAsync(part);
 
         // The tickets that name this one as their problem: solving it solves them.
-        var incidents = (await new Core.Services.TicketLinkReader(_serviceProvider).LinkingTicketIdsAsync(ticket.ContentItemId, TicketLinkKinds.Problem, CancellationToken))
+        var incidents = (await _serviceProvider.GetRequiredService<Core.Services.TicketLinkReader>().LinkingTicketIdsAsync(ticket.ContentItemId, TicketLinkKinds.Problem, CancellationToken))
             .Select(id => new RecordRef(TicketsConstants.RecordKind, id))
             .ToList();
         // Only the incidents the user may see are named; the others are counted.

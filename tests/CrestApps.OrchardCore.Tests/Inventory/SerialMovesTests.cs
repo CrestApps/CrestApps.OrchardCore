@@ -196,13 +196,12 @@ public sealed class SerialMovesTests : IAsyncLifetime
         var order = Order(quantity: 1);
         order.RegisterId = "register-1";
         var shipment = Shipment(1);
-        var none = new ServiceCollection().BuildServiceProvider();
-        var shipments = new SerialShipmentHandler(none, Mock.Of<LinkGenerator>(), Mock.Of<IHttpContextAccessor>(), new PassThroughStringLocalizer<SerialShipmentHandler>());
+        var shipments = new SerialShipmentHandler(Mock.Of<LinkGenerator>(), Mock.Of<IHttpContextAccessor>(), new PassThroughStringLocalizer<SerialShipmentHandler>());
 
         // Act
         var errors = await shipments.PrepareAsync(order, shipment, [], TestContext.Current.CancellationToken);
         await shipments.ShippedAsync(new ShipmentContext(order, shipment));
-        await new SerialOrderEventHandler(none, new PassThroughStringLocalizer<SerialOrderEventHandler>()).PaidAsync(new OrderPaidContext(order), TestContext.Current.CancellationToken);
+        await new SerialOrderEventHandler(new PassThroughStringLocalizer<SerialOrderEventHandler>()).PaidAsync(new OrderPaidContext(order), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(errors);
@@ -291,34 +290,33 @@ public sealed class SerialMovesTests : IAsyncLifetime
     private static Shipment Shipment(int quantity, params string[] serials)
         => new() { Number = 2, Status = ShipmentStatus.Pending, Lines = [new ShipmentLine { LineId = "line-1", Quantity = quantity, SerialNumbers = [.. serials] }] };
 
-    // The services of a site with Serial and Lot Tracking on.
-    private ServiceProvider Tracking(ISession session, IStockIssueObserver observer = null)
+    // What sells serialized stock on a site with Serial and Lot Tracking on.
+    private SerialOrderSales Sales(ISession session, IStockIssueObserver observer = null)
     {
         var services = _store.Open(session, issueObservers: observer is null ? [] : [observer]);
-        var sales = new SerialOrderSales(services.Items, services.Units, services.Tracker, services.Issues, session, NullLogger<SerialOrderSales>.Instance, new PassThroughStringLocalizer<SerialOrderSales>());
 
-        return new ServiceCollection()
-            .AddSingleton(sales)
-            .AddSingleton(services.Tracker)
-            .BuildServiceProvider();
+        return new SerialOrderSales(services.Items, services.Units, services.Tracker, services.Issues, session, NullLogger<SerialOrderSales>.Instance, new PassThroughStringLocalizer<SerialOrderSales>());
     }
 
     private SerialShipmentHandler Shipments(ISession session, IStockIssueObserver observer = null)
-        => new(Tracking(session, observer), Mock.Of<LinkGenerator>(), Mock.Of<IHttpContextAccessor>(), new PassThroughStringLocalizer<SerialShipmentHandler>());
+        => new(Mock.Of<LinkGenerator>(), Mock.Of<IHttpContextAccessor>(), new PassThroughStringLocalizer<SerialShipmentHandler>(), Sales(session, observer));
 
     // An order of a site without Shipping: nobody ships it.
     private SerialOrderEventHandler Orders(ISession session)
-        => new(Tracking(session), new PassThroughStringLocalizer<SerialOrderEventHandler>());
+        => new(new PassThroughStringLocalizer<SerialOrderEventHandler>(), Sales(session));
 
     private InventoryWorkOrderParts WorkOrderParts(ISession session, IStockIssueObserver observer)
     {
         var services = _store.Open(session, issueObservers: [observer]);
-        var provider = new ServiceCollection()
-            .AddSingleton<IStockIssueService>(services.Issues)
-            .AddSingleton<IStockUnitTracker>(services.Tracker)
-            .BuildServiceProvider();
 
-        return new InventoryWorkOrderParts(services.Inventory, services.Items, provider, Mock.Of<LinkGenerator>(), Mock.Of<IHttpContextAccessor>(), new PassThroughStringLocalizer<InventoryWorkOrderParts>());
+        return new InventoryWorkOrderParts(
+            services.Inventory,
+            services.Items,
+            Mock.Of<LinkGenerator>(),
+            Mock.Of<IHttpContextAccessor>(),
+            new PassThroughStringLocalizer<InventoryWorkOrderParts>(),
+            issues: services.Issues,
+            tracker: services.Tracker);
     }
 
     private async Task ReceiveAsync(string stockItemId, IReadOnlyList<string> serials, string locationId = InventoryConstants.DefaultLocationId)

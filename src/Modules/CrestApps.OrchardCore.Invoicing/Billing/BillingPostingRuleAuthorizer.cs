@@ -1,25 +1,23 @@
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Invoicing.Billing;
 
 /// <summary>
-/// A posting rule posts with the permission of the person who saved it to post, only while they may still post
-/// billing: someone who may only review billing can't make the hourly task post for them.
+/// A posting rule posts with the permission of the person who saved it to post, only while they may still sign in
+/// and post billing: someone who may only review billing can't make the hourly task post for them.
 /// </summary>
 internal sealed class BillingPostingRuleAuthorizer : IBillingPostingRuleAuthorizer
 {
-    private readonly IServiceProvider _serviceProvider;
+    private readonly UserPrincipals _principals;
     private readonly IAuthorizationService _authorizationService;
 
-    public BillingPostingRuleAuthorizer(IServiceProvider serviceProvider, IAuthorizationService authorizationService)
+    public BillingPostingRuleAuthorizer(UserPrincipals principals, IAuthorizationService authorizationService)
     {
-        _serviceProvider = serviceProvider;
+        _principals = principals;
         _authorizationService = authorizationService;
     }
 
@@ -27,15 +25,8 @@ internal sealed class BillingPostingRuleAuthorizer : IBillingPostingRuleAuthoriz
     {
         ArgumentNullException.ThrowIfNull(rule);
 
-        if (!rule.PostImmediately
-            || string.IsNullOrEmpty(rule.PostingAuthorizedByUserId)
-            || _serviceProvider.GetService<UserManager<IUser>>() is not { } users
-            || _serviceProvider.GetService<IUserClaimsPrincipalFactory<IUser>>() is not { } principals
-            || await users.FindByIdAsync(rule.PostingAuthorizedByUserId) is not { } user)
-        {
-            return false;
-        }
-
-        return await _authorizationService.AuthorizeAsync(await principals.CreateAsync(user), InvoicingPermissions.PostBilling);
+        return rule.PostImmediately
+            && await _principals.FindEnabledAsync(rule.PostingAuthorizedByUserId) is { } principal
+            && await _authorizationService.AuthorizeAsync(principal, InvoicingPermissions.PostBilling);
     }
 }

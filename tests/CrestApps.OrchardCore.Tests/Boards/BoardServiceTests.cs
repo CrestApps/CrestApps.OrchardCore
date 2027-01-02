@@ -168,9 +168,6 @@ public sealed class BoardServiceTests
 
     private static (DefaultBoardService Service, InMemoryCatalog<Board> Boards) Create(FakeSource source, IBoardObserver observer = null)
     {
-        var services = new ServiceCollection();
-        services.AddSingleton(source);
-        var provider = services.BuildServiceProvider();
         var options = new BoardOptions();
         options.Sources[Kind] = typeof(FakeSource);
         var boards = new InMemoryCatalog<Board>();
@@ -182,7 +179,7 @@ public sealed class BoardServiceTests
             boards,
             [],
             observer is null ? [] : [observer],
-            provider,
+            new Lazy<IEnumerable<IBoardSource>>(() => [source]),
             Options.Create(options),
             authorization.Object,
             RecipeRoundTrip.Localizer<DefaultBoardService>());

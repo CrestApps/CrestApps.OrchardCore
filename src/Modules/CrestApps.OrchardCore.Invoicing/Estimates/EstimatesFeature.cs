@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.BusinessDocuments;
-using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
@@ -15,7 +14,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
-using OrchardCore.Admin;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
@@ -58,6 +56,7 @@ public sealed class EstimatesStartup : StartupBase
             .AddNavigationProvider<EstimatesAdminMenu>()
             .AddNavigationProvider<EstimatesAccountMenu>()
             .AddScoped<EstimateConversionTargetNames>()
+            .AddScoped<EstimateEditorChoices>()
             .AddBusinessDocumentKind(InvoicingConstants.BusinessDocumentKinds.Estimate, _kindTitle)
             .AddCommerceEmailKind(
                 InvoicingConstants.EmailKinds.EstimateSent,

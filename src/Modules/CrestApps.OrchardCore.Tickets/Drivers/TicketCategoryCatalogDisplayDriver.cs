@@ -1,11 +1,12 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Tickets.ViewModels;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.DisplayManagement.Views;
@@ -22,12 +23,12 @@ internal sealed class TicketCategoryCatalogDisplayDriver : ContentPartDisplayDri
     private const int MaxPriceLength = 100;
 
     private readonly ICatalog<TicketStatus> _statuses;
-    private readonly IServiceProvider _services;
+    private readonly ITicketTemplateService _templates;
 
-    public TicketCategoryCatalogDisplayDriver(ICatalog<TicketStatus> statuses, IServiceProvider services)
+    public TicketCategoryCatalogDisplayDriver(ICatalog<TicketStatus> statuses, ITicketTemplateService templates = null)
     {
         _statuses = statuses;
-        _services = services;
+        _templates = templates;
     }
 
     public override IDisplayResult Edit(TicketCategoryPart part, BuildPartEditorContext context)
@@ -45,16 +46,17 @@ internal sealed class TicketCategoryCatalogDisplayDriver : ContentPartDisplayDri
             model.FulfilmentTemplateId = part.FulfilmentTemplateId;
             model.Accounts = [.. (part.AccountIds ?? []).Select(id => new PartyRef(PartyKinds.Account, id).ToString())];
             model.DisplayedPrice = part.DisplayedPrice;
-            model.Statuses = [.. (await _statuses.GetAllAsync())
-                .Where(status => status.Category is TicketStatusCategory.Pending or TicketStatusCategory.OnHold)
-                .OrderBy(status => status.Order)
-                .Select(status => new SelectListItem(status.Name, status.ItemId, status.ItemId == part.ApprovalWaitingStatusId))];
+            model.Statuses = await _statuses.GetSelectListAsync(
+                status => status.Name,
+                part.ApprovalWaitingStatusId,
+                status => status.Category is TicketStatusCategory.Pending or TicketStatusCategory.OnHold,
+                status => status.Order);
 
             // The fulfilment template is offered when ticket templates are on.
-            if (_services.GetService<ITicketTemplateService>() is { } templates)
+            if (_templates is not null)
             {
                 model.CanFulfil = true;
-                model.Templates = [.. (await templates.ListAsync()).Select(template => new SelectListItem(template.Name, template.ItemId, template.ItemId == part.FulfilmentTemplateId))];
+                model.Templates = await _templates.GetSelectListAsync(part.FulfilmentTemplateId);
             }
         }).Location("Content:20");
 
@@ -84,7 +86,7 @@ internal sealed class TicketCategoryCatalogDisplayDriver : ContentPartDisplayDri
         part.DisplayedPrice = price?.Length > MaxPriceLength ? price[..MaxPriceLength] : price;
 
         // A site without ticket templates keeps the template chosen before.
-        if (_services.GetService<ITicketTemplateService>() is not null)
+        if (_templates is not null)
         {
             part.FulfilmentTemplateId = Blank(model.FulfilmentTemplateId);
         }

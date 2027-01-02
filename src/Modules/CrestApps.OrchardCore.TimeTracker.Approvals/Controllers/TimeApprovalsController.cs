@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 using CrestApps.OrchardCore.TimeTracker.Approvals.ViewModels;
-using CrestApps.OrchardCore.TimeTracker.Core.Indexes;
 using CrestApps.OrchardCore.TimeTracker.Core.Services;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
@@ -81,7 +80,7 @@ public sealed class TimeApprovalsController : Controller
         var day = DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? parsed
             : DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
-        var approval = await ((TimeApprovalService)_approvals).GetOrNewAsync(userId, day, HttpContext.RequestAborted);
+        var approval = await HttpContext.RequestServices.GetRequiredService<TimeApprovalPeriods>().GetOrNewAsync(userId, day, HttpContext.RequestAborted);
         var (days, total, billable) = await HttpContext.RequestServices.GetRequiredService<TimeApprovalPeriodReader>().ReadAsync(userId, approval.PeriodStart, approval.PeriodEnd, approval.TimeZoneId, cancellationToken: HttpContext.RequestAborted);
         var running = days.SelectMany(d => d.Entries).Any(entry => entry.Entry.IsOpen);
         var model = new MyWeekViewModel

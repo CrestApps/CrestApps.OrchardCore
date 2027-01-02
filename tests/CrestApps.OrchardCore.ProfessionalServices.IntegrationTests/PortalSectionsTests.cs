@@ -84,7 +84,7 @@ public sealed partial class PortalSectionsTests
 
             Assert.Equal([a.AgreementId], (await agreements.ListAsync(ann, token)).Select(item => item.Id));
             Assert.Null(await agreements.FindAsync(ann, b.AgreementId, token));
-            Assert.Equal([a.ProjectId], (await projects.ListAsync(ann, token)).Select(item => item.Id));
+            Assert.Equal([a.ProjectId], (await projects.GetProjectsAsync(ann, token)).Select(item => item.Id));
             Assert.Null(await projects.FindAsync(ann, b.ProjectId, token));
             Assert.Equal([a.EstimateId], (await estimates.ListAsync(ann, token)).Select(item => item.ItemId));
             Assert.Null(await estimates.FindAsync(ann, b.EstimateId, token));

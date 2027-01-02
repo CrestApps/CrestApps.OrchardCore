@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Integrations.Rmm.Models;
 using CrestApps.OrchardCore.Integrations.Rmm.Services;
 using CrestApps.OrchardCore.Webhooks;
 using CrestApps.OrchardCore.Webhooks.Models;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Integrations.Rmm.Core.Services;
@@ -20,7 +19,8 @@ public sealed class RmmWebhookReceiver
     private readonly RmmConnectionStore _connections;
     private readonly IEnumerable<IRmmProvider> _providers;
     private readonly IEnumerable<IWebhookSignatureValidator> _validators;
-    private readonly IServiceProvider _services;
+    private readonly IProviderWebhookInbox _inbox;
+    private readonly IDataConnectionResolver _dataConnections;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -30,13 +30,15 @@ public sealed class RmmWebhookReceiver
         RmmConnectionStore connections,
         IEnumerable<IRmmProvider> providers,
         IEnumerable<IWebhookSignatureValidator> validators,
-        IServiceProvider services,
-        ILogger<RmmWebhookReceiver> logger)
+        ILogger<RmmWebhookReceiver> logger,
+        IProviderWebhookInbox inbox = null,
+        IDataConnectionResolver dataConnections = null)
     {
         _connections = connections;
         _providers = providers;
         _validators = validators;
-        _services = services;
+        _inbox = inbox;
+        _dataConnections = dataConnections;
         _logger = logger;
     }
 
@@ -64,7 +66,7 @@ public sealed class RmmWebhookReceiver
             return new RmmWebhookReceipt(RmmWebhookReceiptStatus.Unauthorized);
         }
 
-        if (_services.GetService<IProviderWebhookInbox>() is not { } inbox)
+        if (_inbox is null)
         {
             _logger.LogError("The provider webhook inbox is not registered, so an RMM webhook could not be stored.");
 
@@ -73,7 +75,7 @@ public sealed class RmmWebhookReceiver
 
         try
         {
-            var acceptance = await inbox.AcceptAsync(
+            var acceptance = await _inbox.AcceptAsync(
                 new ProviderWebhookInboxDelivery
                 {
                     ProviderName = RmmConstants.WebhookProviderName,
@@ -81,7 +83,7 @@ public sealed class RmmWebhookReceiver
                     HandlerName = RmmConstants.WebhookHandlerName,
                     Payload = RmmWebhookEnvelope.Write(connection.ItemId, body),
 
-                    // The signed alert time, so a replayed webhook older than the inbox's freshness window is refused.
+                    // The signed alert time, so a replayed webhook older than the _inbox's freshness window is refused.
                     OccurredUtc = provider.ReadWebhook(body ?? string.Empty)?.OccurredUtc,
                 },
                 cancellationToken);
@@ -112,7 +114,7 @@ public sealed class RmmWebhookReceiver
             return false;
         }
 
-        var resolution = await _services.GetService<IDataConnectionResolver>().ResolveForAsync(connection.DataConnectionId, [DataConnectorConstants.Connectors.HttpApi], cancellationToken);
+        var resolution = await _dataConnections.ResolveForAsync(connection.DataConnectionId, [DataConnectorConstants.Connectors.HttpApi], cancellationToken);
         var secret = resolution.Succeeded ? resolution.Context.Secrets.Get(RmmConstants.WebhookSecretName) : null;
 
         // No webhook secret: the connection takes no webhooks.

@@ -24,7 +24,7 @@ public static class ResourcePlanningServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(kind);
 
-        services.TryAddScoped<TSource>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IWorkItemSource, TSource>());
         services.Configure<ResourcePlanningOptions>(options => options.WorkItemSources[kind] = typeof(TSource));
 
         return services;

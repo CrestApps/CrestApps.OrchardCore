@@ -29,7 +29,7 @@ public sealed class ExpenseReportStore : DocumentCatalog<ExpenseReport, ExpenseR
     /// <param name="query">The filter and page.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The reports and how many match.</returns>
-    public async Task<(IReadOnlyList<ExpenseReport> Reports, int Count)> ListAsync(ExpenseScope scope, ExpenseReportQuery query, CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyList<ExpenseReport> Reports, int Count)> PageAsync(ExpenseScope scope, ExpenseReportQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(query);

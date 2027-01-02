@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.WorkOrders.Integrations;
@@ -22,7 +21,8 @@ internal sealed class InventoryWorkOrderParts : IWorkOrderPartsService
 {
     private readonly IInventoryService _inventory;
     private readonly IStockItemStore _items;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IStockIssueService _issues;
+    private readonly IStockUnitTracker _tracker;
     private readonly LinkGenerator _links;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
@@ -33,21 +33,24 @@ internal sealed class InventoryWorkOrderParts : IWorkOrderPartsService
     /// </summary>
     /// <param name="inventory">The inventory service.</param>
     /// <param name="items">The stock items.</param>
-    /// <param name="serviceProvider">The services, for the issue of serial numbers when Serial and Lot Tracking is on.</param>
     /// <param name="links">The link generator.</param>
     /// <param name="httpContextAccessor">The current request.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="issues">The stock issue service, or <see langword="null"/> when its feature is off.</param>
+    /// <param name="tracker">The stock unit tracker, or <see langword="null"/> when its feature is off.</param>
     public InventoryWorkOrderParts(
         IInventoryService inventory,
         IStockItemStore items,
-        IServiceProvider serviceProvider,
         LinkGenerator links,
         IHttpContextAccessor httpContextAccessor,
-        IStringLocalizer<InventoryWorkOrderParts> stringLocalizer)
+        IStringLocalizer<InventoryWorkOrderParts> stringLocalizer,
+        IStockIssueService issues = null,
+        IStockUnitTracker tracker = null)
     {
         _inventory = inventory;
         _items = items;
-        _serviceProvider = serviceProvider;
+        _issues = issues;
+        _tracker = tracker;
         _links = links;
         _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
@@ -109,7 +112,7 @@ internal sealed class InventoryWorkOrderParts : IWorkOrderPartsService
     // Serial numbers move only when Serial and Lot Tracking is on.
     private async Task<StockItem> FindSerializedAsync(WorkOrderLine line, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(line?.StockItemId) || _serviceProvider.GetService<IStockIssueService>() is null || _serviceProvider.GetService<IStockUnitTracker>() is null)
+        if (string.IsNullOrEmpty(line?.StockItemId) || _issues is null || _tracker is null)
         {
             return null;
         }
@@ -126,8 +129,7 @@ internal sealed class InventoryWorkOrderParts : IWorkOrderPartsService
             return S["Choose a serial number for each of the {0} units of {1}, or none to use the units received first.", quantity, line.Description];
         }
 
-        var issues = _serviceProvider.GetRequiredService<IStockIssueService>();
-        var result = await issues.IssueAsync(new StockIssue
+        var result = await _issues.IssueAsync(new StockIssue
         {
             StockItemId = item.ItemId,
             LocationId = line.LocationId,

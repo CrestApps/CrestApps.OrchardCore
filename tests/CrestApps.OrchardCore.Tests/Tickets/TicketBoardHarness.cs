@@ -5,7 +5,6 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Teams.Models;
 using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
-using CrestApps.OrchardCore.Tickets.Core.Handlers;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Recipes;
@@ -293,6 +292,8 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
         services.AddScoped<ICatalogEntryHandler<global::CrestApps.OrchardCore.Boards.Models.Board>, global::CrestApps.OrchardCore.Boards.Core.Handlers.BoardHandler>();
         services.AddScoped<global::OrchardCore.Recipes.Services.IRecipeStepHandler, global::CrestApps.OrchardCore.Boards.Recipes.BoardsRecipeStep>();
         services.AddScoped<global::CrestApps.OrchardCore.Boards.Services.IBoardService, global::CrestApps.OrchardCore.Boards.Core.Services.DefaultBoardService>();
+        services.AddLazy<IEnumerable<global::CrestApps.OrchardCore.Boards.Services.IBoardObserver>>();
+        services.AddScoped<global::CrestApps.OrchardCore.Tickets.Boards.TicketBoardCards>();
         services.AddBoardSource<global::CrestApps.OrchardCore.Tickets.Boards.TicketBoardSource>(global::CrestApps.OrchardCore.Tickets.Boards.TicketBoardSource.SourceKind);
 
         // What the cards show around the ticket (local times, links) is not what these tests pin.
@@ -446,7 +447,7 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
     /// <param name="step">The step.</param>
     /// <returns>The errors it reported.</returns>
     public Task<IList<string>> ImportAsync(JsonObject step)
-        => _kit.RunAsync(services => RecipeRoundTrip.RunAsync(new TicketBoardsRecipeStep(services), step));
+        => _kit.RunAsync(services => RecipeRoundTrip.RunAsync(new TicketBoardsRecipeStep(new Lazy<IEnumerable<global::OrchardCore.Recipes.Services.IRecipeStepHandler>>(services.GetRequiredService<IEnumerable<global::OrchardCore.Recipes.Services.IRecipeStepHandler>>)), step));
 
     private static global::CrestApps.OrchardCore.Boards.Services.IBoardService Boards(IServiceProvider services)
         => services.GetRequiredService<global::CrestApps.OrchardCore.Boards.Services.IBoardService>();

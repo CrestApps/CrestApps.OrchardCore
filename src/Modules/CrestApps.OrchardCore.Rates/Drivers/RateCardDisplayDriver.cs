@@ -1,11 +1,9 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Products.Core.Services;
-using CrestApps.OrchardCore.Rates.Core.Services;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Rates.ViewModels;
 using CrestApps.OrchardCore.Records;
-using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -30,8 +28,7 @@ internal sealed class RateCardDisplayDriver : DisplayDriver<RateCard>
     private const int ScopeChoices = 200;
     private const string DefaultChoice = RatesConstants.ScopeKinds.Default;
 
-    private readonly WorkRoleStore _workRoles;
-    private readonly ITimeStageManager _stages;
+    private readonly RateGridAxes _axes;
     private readonly IEnumerable<IRateScopeProvider> _scopeProviders;
     private readonly RateScopeOptions _scopeOptions;
     private readonly IStringLocalizerFactory _localizerFactory;
@@ -40,16 +37,14 @@ internal sealed class RateCardDisplayDriver : DisplayDriver<RateCard>
     internal readonly IStringLocalizer S;
 
     public RateCardDisplayDriver(
-        WorkRoleStore workRoles,
-        ITimeStageManager stages,
+        RateGridAxes axes,
         IEnumerable<IRateScopeProvider> scopeProviders,
         IOptions<RateScopeOptions> scopeOptions,
         IStringLocalizerFactory localizerFactory,
         IEnumerable<IProductCurrencyProvider> currencies,
         IStringLocalizer<RateCardDisplayDriver> stringLocalizer)
     {
-        _workRoles = workRoles;
-        _stages = stages;
+        _axes = axes;
         _scopeProviders = scopeProviders;
         _scopeOptions = scopeOptions.Value;
         _localizerFactory = localizerFactory;
@@ -92,10 +87,8 @@ internal sealed class RateCardDisplayDriver : DisplayDriver<RateCard>
     public override async Task<IDisplayResult> EditAsync(RateCard card, BuildEditorContext context)
     {
         var choices = await BuildScopeChoicesAsync(card);
-        var roles = await _workRoles.ListAsync(activeOnly: false);
-        var stages = await _stages.GetAllAsync();
-        var usedRoles = card.Lines.Select(line => line.WorkRoleId).Where(id => id is not null).ToHashSet(StringComparer.Ordinal);
-        var usedStages = card.Lines.Select(line => line.TimeStageId).Where(id => id is not null).ToHashSet(StringComparer.Ordinal);
+        var roles = await _axes.GetRolesAsync(card);
+        var stages = await _axes.GetStagesAsync(card);
         var currencies = await _currencies.GetSelectListAsync(card.Currency);
 
         return Combine(
@@ -115,16 +108,8 @@ internal sealed class RateCardDisplayDriver : DisplayDriver<RateCard>
             Initialize<RateCardGridViewModel>("RateCardGrid_Edit", model =>
             {
                 model.Currency = card.Currency;
-                model.Roles = roles
-                    .Where(role => role.Active || usedRoles.Contains(role.ItemId))
-                    .Select(role => new RateGridAxis(role.ItemId, role.Name, !role.Active))
-                    .ToList();
-                model.Stages = stages
-                    .Where(stage => stage.Enabled || usedStages.Contains(stage.ItemId))
-                    .OrderBy(stage => stage.Position)
-                    .ThenBy(stage => stage.Name, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(stage => new RateGridAxis(stage.ItemId, stage.Name, !stage.Enabled))
-                    .ToList();
+                model.Roles = roles;
+                model.Stages = stages;
                 model.Cells = card.Lines.Select(line => new RateGridCell
                 {
                     RoleId = line.WorkRoleId,

@@ -43,7 +43,7 @@ internal sealed class AccountHealthDisplayDriver : ContentDisplayDriver
         }
 
         var health = await _health.GetHealthAsync(contentItem.ContentItemId, user, httpContext.RequestAborted);
-        var children = await _rollUp.ListAsync(contentItem.ContentItemId, user, httpContext.RequestAborted);
+        var children = await _rollUp.GetChildrenAsync(contentItem.ContentItemId, user, httpContext.RequestAborted);
         var results = new List<IDisplayResult>();
 
         if (health.Score is not null)

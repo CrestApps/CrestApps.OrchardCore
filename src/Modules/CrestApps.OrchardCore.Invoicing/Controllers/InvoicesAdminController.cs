@@ -287,22 +287,11 @@ public sealed class InvoicesAdminController : Controller
     /// </summary>
     public async Task<IActionResult> Detail(string itemId)
     {
-        if (await GetScopeAsync() is not { } scope)
-        {
-            return Forbid();
-        }
+        var (invoice, refused) = await FindReadableAsync(itemId);
 
-        var invoice = await FindAsync(itemId);
-
-        if (invoice is null)
+        if (refused is not null)
         {
-            return NotFound();
-        }
-
-        // A member of staff who sees only the accounts they look after gets no other account's invoice.
-        if (!scope.Includes(invoice))
-        {
-            return Forbid();
+            return refused;
         }
 
         // Catches up anything the ledger recorded while the invoice was busy, so the page shows what is paid and due now.
@@ -320,22 +309,11 @@ public sealed class InvoicesAdminController : Controller
     /// </summary>
     public async Task<IActionResult> Document(string itemId, [FromServices] IInvoiceDocumentBuilder builder)
     {
-        if (await GetScopeAsync() is not { } scope)
-        {
-            return Forbid();
-        }
+        var (invoice, refused) = await FindReadableAsync(itemId);
 
-        var invoice = await FindAsync(itemId);
-
-        if (invoice is null)
+        if (refused is not null)
         {
-            return NotFound();
-        }
-
-        // A member of staff who sees only the accounts they look after gets no other account's invoice.
-        if (!scope.Includes(invoice))
-        {
-            return Forbid();
+            return refused;
         }
 
         return View(new InvoiceDocumentPageViewModel
@@ -352,22 +330,11 @@ public sealed class InvoicesAdminController : Controller
     /// </summary>
     public async Task<IActionResult> Pdf(string itemId, [FromServices] IInvoicePdfService pdfService)
     {
-        if (await GetScopeAsync() is not { } scope)
-        {
-            return Forbid();
-        }
+        var (invoice, refused) = await FindReadableAsync(itemId);
 
-        var invoice = await FindAsync(itemId);
-
-        if (invoice is null)
+        if (refused is not null)
         {
-            return NotFound();
-        }
-
-        // A member of staff who sees only the accounts they look after gets no other account's invoice.
-        if (!scope.Includes(invoice))
-        {
-            return Forbid();
+            return refused;
         }
 
         var pdf = await pdfService.GetAsync(invoice, HttpContext.RequestAborted);
@@ -754,6 +721,23 @@ public sealed class InvoicesAdminController : Controller
 
     private Task<AccountScope> GetScopeAsync()
         => HttpContext.RequestServices.GetRequiredService<IInvoiceAccessService>().GetScopeAsync(User, HttpContext.RequestAborted);
+
+    // An invoice the user may read, or why not. A member of staff who sees only the accounts they look after gets no
+    // other account's invoice.
+    private async Task<(Invoice Invoice, IActionResult Refused)> FindReadableAsync(string itemId)
+    {
+        if (await GetScopeAsync() is not { } scope)
+        {
+            return (null, Forbid());
+        }
+
+        if (await FindAsync(itemId) is not { } invoice)
+        {
+            return (null, NotFound());
+        }
+
+        return scope.Includes(invoice) ? (invoice, null) : (null, Forbid());
+    }
 
     private async Task<Invoice> FindAsync(string itemId)
         => string.IsNullOrEmpty(itemId) ? null : await _invoiceManager.FindByIdAsync(itemId);

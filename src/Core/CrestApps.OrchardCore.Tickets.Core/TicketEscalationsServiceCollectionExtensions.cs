@@ -26,6 +26,7 @@ public static class TicketEscalationsServiceCollectionExtensions
 
         services.TryAddScoped<ICatalog<TicketEscalationChain>, TicketSettingsStore<TicketEscalationChain, TicketEscalationChainIndex>>();
         services.TryAddScoped<ITicketEscalationService, DefaultTicketEscalationService>();
+        services.AddLazy<ITicketEscalationService>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IServiceLevelObserver, TicketEscalationServiceLevelObserver>());
 
         return services;

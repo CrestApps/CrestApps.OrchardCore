@@ -1,4 +1,4 @@
-using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.AdminLists;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Models;
@@ -14,7 +14,6 @@ using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement;
-using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -37,13 +36,11 @@ public sealed class TrackedUnitsAdminController : Controller
     private readonly IStockIssueService _issues;
     private readonly IInventoryLocationService _locations;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IShapeFactory _shapeFactory;
-    private readonly IDisplayManager<TrackedUnitEditViewModel> _editorDisplayManager;
-    private readonly IUpdateModelAccessor _updateModelAccessor;
+    private readonly AdminListShapes _lists;
+    private readonly ModelEditor<TrackedUnitEditViewModel> _editor;
     private readonly IContentManager _contentManager;
     private readonly INotifier _notifier;
     private readonly ISession _session;
-    private readonly PagerOptions _pagerOptions;
 
     internal readonly IStringLocalizer S;
     internal readonly IHtmlLocalizer H;
@@ -54,13 +51,11 @@ public sealed class TrackedUnitsAdminController : Controller
         IStockIssueService issues,
         IInventoryLocationService locations,
         IAuthorizationService authorizationService,
-        IShapeFactory shapeFactory,
-        IDisplayManager<TrackedUnitEditViewModel> editorDisplayManager,
-        IUpdateModelAccessor updateModelAccessor,
+        AdminListShapes lists,
+        ModelEditor<TrackedUnitEditViewModel> editor,
         IContentManager contentManager,
         INotifier notifier,
         ISession session,
-        IOptions<PagerOptions> pagerOptions,
         IStringLocalizer<TrackedUnitsAdminController> stringLocalizer,
         IHtmlLocalizer<TrackedUnitsAdminController> htmlLocalizer)
     {
@@ -69,13 +64,11 @@ public sealed class TrackedUnitsAdminController : Controller
         _issues = issues;
         _locations = locations;
         _authorizationService = authorizationService;
-        _shapeFactory = shapeFactory;
-        _editorDisplayManager = editorDisplayManager;
-        _updateModelAccessor = updateModelAccessor;
+        _lists = lists;
+        _editor = editor;
         _contentManager = contentManager;
         _notifier = notifier;
         _session = session;
-        _pagerOptions = pagerOptions.Value;
         S = stringLocalizer;
         H = htmlLocalizer;
     }
@@ -90,7 +83,7 @@ public sealed class TrackedUnitsAdminController : Controller
 
         options ??= new TrackedUnitIndexOptions();
 
-        var pager = new Pager(pagerParameters, _pagerOptions);
+        var pager = _lists.CreatePager(pagerParameters);
         var query = new TrackedUnitQuery { Search = options.Search };
 
         if (Enum.TryParse<TrackedUnitStatus>(options.Show, ignoreCase: true, out var status))
@@ -125,8 +118,8 @@ public sealed class TrackedUnitsAdminController : Controller
             List = new AdminListContext<TrackedUnit>
             {
                 Source = units,
-                Pager = await _shapeFactory.PagerAsync(pager, count, routeData),
-                ToolbarActions = await _shapeFactory.CreateAdminListFiltersAsync("TrackedUnits", "tracked-units-filter", new AdminListFilter("Options.Show", options.Filters, S["Show"], S["Show"])),
+                Pager = await _lists.PagerAsync(pager, count, routeData),
+                ToolbarActions = await _lists.FiltersAsync("TrackedUnits", "tracked-units-filter", new AdminListFilter("Options.Show", options.Filters, S["Show"], S["Show"])),
             },
         });
     }
@@ -173,7 +166,7 @@ public sealed class TrackedUnitsAdminController : Controller
         var model = new TrackedUnitEditViewModel();
 
         await PopulateAsync(model, unit);
-        model.Editor = await _editorDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+        model.Editor = await _editor.BuildAsync(model, isNew: false);
 
         return View(model);
     }

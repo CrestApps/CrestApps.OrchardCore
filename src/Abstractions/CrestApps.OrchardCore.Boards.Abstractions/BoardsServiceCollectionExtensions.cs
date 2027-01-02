@@ -23,7 +23,7 @@ public static class BoardsServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(kind);
 
-        services.TryAddScoped<TSource>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IBoardSource, TSource>());
         services.Configure<BoardOptions>(options => options.Sources[kind] = typeof(TSource));
 
         return services;

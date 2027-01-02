@@ -624,12 +624,12 @@ public sealed class AccountingProviderTests
                 new FixedClock { UtcNow = new DateTime(2026, 11, 16, 17, 0, 0, DateTimeKind.Utc) });
 
             _api = new AccountingApiClient(
-                provider,
                 _siteService,
                 httpClients,
                 refreshTokens,
                 accessTokens,
-                NullLogger<AccountingApiClient>.Instance);
+                NullLogger<AccountingApiClient>.Instance,
+                connections: resolver.Object);
         }
 
         public StubHttpHandler Handler { get; }

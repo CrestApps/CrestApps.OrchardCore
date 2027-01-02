@@ -1,14 +1,8 @@
-using CrestApps.Core.Services;
 using CrestApps.Core.Support;
-using CrestApps.OrchardCore.Attachments.Models;
-using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
-using CrestApps.OrchardCore.Omnichannel.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Email;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine;
@@ -18,7 +12,6 @@ using CrestApps.OrchardCore.Tickets.Email.Models;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
@@ -43,15 +36,16 @@ namespace CrestApps.OrchardCore.Tickets.Email.Services;
 /// </summary>
 public sealed class TicketEmailIntake : IEmailInboundConsumer
 {
-    private readonly ICatalog<TicketEmailAddress> _mappings;
-    private readonly IOmnichannelChannelEndpointManager _endpoints;
+    private readonly TicketEmailDesks _desks;
     private readonly ITicketService _tickets;
     private readonly ITicketEmailThreads _threads;
     private readonly TicketEmailReferences _references;
     private readonly IEmailQuarantine _quarantine;
     private readonly ITicketEmailPeople _people;
     private readonly TicketEmailSenders _senders;
-    private readonly IServiceProvider _services;
+    private readonly IContentManager _contentManager;
+    private readonly TicketEmailFiles _files;
+    private readonly IEnumerable<ITicketEmailObserver> _observers;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -60,27 +54,29 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
     /// Initializes a new instance of the <see cref="TicketEmailIntake"/> class.
     /// </summary>
     public TicketEmailIntake(
-        ICatalog<TicketEmailAddress> mappings,
-        IOmnichannelChannelEndpointManager endpoints,
+        TicketEmailDesks desks,
         ITicketService tickets,
         ITicketEmailThreads threads,
         TicketEmailReferences references,
         IEmailQuarantine quarantine,
         ITicketEmailPeople people,
         TicketEmailSenders senders,
-        IServiceProvider services,
+        IContentManager contentManager,
+        TicketEmailFiles files,
+        IEnumerable<ITicketEmailObserver> observers,
         ILogger<TicketEmailIntake> logger,
         IStringLocalizer<TicketEmailIntake> stringLocalizer)
     {
-        _mappings = mappings;
-        _endpoints = endpoints;
+        _desks = desks;
         _tickets = tickets;
         _threads = threads;
         _references = references;
         _quarantine = quarantine;
         _people = people;
         _senders = senders;
-        _services = services;
+        _contentManager = contentManager;
+        _files = files;
+        _observers = observers;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -95,7 +91,7 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
     /// or a note, or holds an automatic one in the quarantine.
     /// </remarks>
     public async Task<bool> TakesAsync(OmnichannelMessage message, CancellationToken cancellationToken = default)
-        => await FindMappingAsync(message, cancellationToken) is not null;
+        => await _desks.FindAsync(message, cancellationToken) is not null;
 
     /// <summary>
     /// Makes a ticket, a reply or a note of an e-mail sent to a mapped address.
@@ -108,7 +104,7 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        if (await FindMappingAsync(message, cancellationToken) is not { } found)
+        if (await _desks.FindAsync(message, cancellationToken) is not { } found)
         {
             return false;
         }
@@ -189,7 +185,7 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
             await AddParticipantsAsync(made, metadata, sender, endpoint.Value, cancellationToken);
         }
 
-        foreach (var observer in _services.GetServices<ITicketEmailObserver>())
+        foreach (var observer in _observers)
         {
             await observer.ReceivedAsync(made, endpoint.ItemId, sender, kind, cancellationToken);
         }
@@ -319,13 +315,12 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
             return (opened, TicketEmailKind.NewTicket, null);
         }
 
-        var contentManager = _services.GetRequiredService<IContentManager>();
-        var ticket = await contentManager.NewAsync(string.IsNullOrEmpty(mapping.TicketType) ? TicketsConstants.DefaultContentType : mapping.TicketType);
+        var ticket = await _contentManager.NewAsync(string.IsNullOrEmpty(mapping.TicketType) ? TicketsConstants.DefaultContentType : mapping.TicketType);
 
         ticket.ContentItemId = ticketId ?? ticket.ContentItemId;
 
         var (requester, unverified) = await ResolveRequesterAsync(mapping, sender, metadata.FromName, metadata.IsFromDomainAuthenticated, cancellationToken);
-        var attachmentIds = await CopyFilesAsync(message, ticket.ContentItemId, requester, cancellationToken);
+        var attachmentIds = await _files.CopyAsync(message, ticket.ContentItemId, requester, cancellationToken);
 
         var created = await _tickets.CreateAsync(new TicketCreateRequest
         {
@@ -372,7 +367,7 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         var isAgent = !isNote && writer.Role == TicketEmailSenderRole.Agent;
         var author = isNote ? default : writer.Party;
 
-        var attachmentIds = await CopyFilesAsync(message, ticket.ContentItemId, author, cancellationToken);
+        var attachmentIds = await _files.CopyAsync(message, ticket.ContentItemId, author, cancellationToken);
         var reply = new TicketReply
         {
             Body = isNote ? Fit($"(Unverified sender {sender}) {body}") : body,
@@ -431,22 +426,6 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
             TicketEmailSenderRole.Unconfirmed => S["Unverified sender: the account hasn't confirmed this e-mail address"].Value,
             _ => null,
         };
-    }
-
-    // The address an inbound e-mail was sent to and its enabled desk mapping, or null when the e-mail isn't the desk's.
-    private async Task<(OmnichannelChannelEndpoint Endpoint, TicketEmailAddress Mapping)?> FindMappingAsync(OmnichannelMessage message, CancellationToken cancellationToken)
-    {
-        if (message is null || !message.IsInbound || !string.Equals(message.Channel, EmailChannelConstants.ChannelName, StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        var endpoint = await _endpoints.GetByServiceAddressAsync(EmailChannelConstants.ChannelName, message.ServiceAddress, cancellationToken);
-        var mapping = endpoint is null
-            ? null
-            : (await _mappings.GetAllAsync(cancellationToken)).FirstOrDefault(candidate => candidate.Enabled && string.Equals(candidate.AddressId, endpoint.ItemId, StringComparison.Ordinal));
-
-        return mapping is null ? null : (endpoint, mapping);
     }
 
     // The requester is whoever the sender is to the site: a user who confirmed the address, else a contact, else a new
@@ -526,51 +505,5 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
 
             return Task.FromResult(true);
         }, TicketActor.Site, cancellationToken);
-    }
-
-    // The e-mail's files are kept on the ticket, in the attachment store, when the Attachments feature is on.
-    private async Task<List<string>> CopyFilesAsync(OmnichannelMessage message, string ticketId, PartyRef uploadedBy, CancellationToken cancellationToken)
-    {
-        var files = message.GetAttachments();
-
-        if (files.Count == 0
-            || _services.GetService<IAttachmentService>() is not { } attachments
-            || _services.GetService<IMessagingAttachmentStore>() is not { } store)
-        {
-            return [];
-        }
-
-        var uploads = new List<AttachmentUpload>();
-
-        foreach (var file in files)
-        {
-            var content = await store.ReadAsync(file.Id, cancellationToken);
-
-            if (content is { Length: > 0 })
-            {
-                uploads.Add(new AttachmentUpload
-                {
-                    Owner = new RecordRef(TicketsConstants.RecordKind, ticketId),
-                    FileName = string.IsNullOrWhiteSpace(file.FileName) ? "attachment" : file.FileName,
-                    DeclaredContentType = file.ContentType,
-                    Content = content,
-                    UploadedBy = uploadedBy,
-                });
-            }
-        }
-
-        if (uploads.Count == 0)
-        {
-            return [];
-        }
-
-        var result = await attachments.AddAsync(uploads, cancellationToken);
-
-        if (!result.Succeeded)
-        {
-            _logger.LogWarning("Some files of an e-mail were not kept on ticket '{TicketId}': {Errors}", ticketId.SanitizeLogValue(), string.Join("; ", result.Errors).SanitizeLogValue());
-        }
-
-        return result.Attachments.Select(attachment => attachment.ItemId).ToList();
     }
 }

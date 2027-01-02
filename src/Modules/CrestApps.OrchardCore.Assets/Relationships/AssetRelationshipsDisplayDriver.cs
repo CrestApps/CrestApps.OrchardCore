@@ -56,7 +56,7 @@ internal sealed class AssetRelationshipsDisplayDriver : DisplayDriver<Asset>
 
         var cancellationToken = _httpContextAccessor.HttpContext.RequestAborted;
         var record = new RecordRef(AssetsConstants.RecordKind, asset.ItemId);
-        var links = (await _links.ListAsync(record, user, cancellationToken))
+        var links = (await _links.GetLinksAsync(record, user, cancellationToken))
             .Where(link => AssetLinkKinds.IsRelationship(link.Kind) && string.Equals(link.Record.Kind, AssetsConstants.RecordKind, StringComparison.OrdinalIgnoreCase))
             .ToList();
         var impact = await _impact.GetImpactAsync(asset.ItemId, cancellationToken: cancellationToken);

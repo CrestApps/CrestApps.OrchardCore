@@ -1,5 +1,3 @@
-using CrestApps.Core.AI;
-using CrestApps.OrchardCore.AI.Suggestions;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Recipes;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;

@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine;
-using Microsoft.Extensions.DependencyInjection;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Tickets.Email.Services;
@@ -16,17 +15,17 @@ namespace CrestApps.OrchardCore.Tickets.Email.Services;
 public sealed class TicketEmailQuarantineReleaseHandler : IEmailQuarantineReleaseHandler
 {
     private readonly ISession _session;
-    private readonly IServiceProvider _services;
+    private readonly Lazy<TicketEmailIntake> _intake;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TicketEmailQuarantineReleaseHandler"/> class.
     /// </summary>
     /// <param name="session">The YesSql session the e-mail is read with.</param>
-    /// <param name="services">The services the intake is resolved from when an e-mail is released.</param>
-    public TicketEmailQuarantineReleaseHandler(ISession session, IServiceProvider services)
+    /// <param name="intake">The ticket email intake, resolved when used.</param>
+    public TicketEmailQuarantineReleaseHandler(ISession session, Lazy<TicketEmailIntake> intake)
     {
         _session = session;
-        _services = services;
+        _intake = intake;
     }
 
     /// <inheritdoc/>
@@ -50,6 +49,6 @@ public sealed class TicketEmailQuarantineReleaseHandler : IEmailQuarantineReleas
             .FirstOrDefaultAsync(cancellationToken);
 
         return message is not null
-            && await _services.GetRequiredService<TicketEmailIntake>().ReceiveAsync(message, released: true, cancellationToken);
+            && await _intake.Value.ReceiveAsync(message, released: true, cancellationToken);
     }
 }

@@ -124,8 +124,8 @@ internal sealed class RecurringTicketScheduleDisplayDriver : TicketSettingsDispl
         model.WhenPreviousOpen = schedule.WhenPreviousOpen;
         model.OccurrenceCount = schedule.OccurrenceCount;
         model.LastOccurrence = schedule.LastOccurrence;
-        model.Templates = [.. (await _templates.ListAsync()).Select(template => new SelectListItem(template.Name, template.ItemId, template.ItemId == schedule.TemplateId))];
-        model.Desks = [.. (await _desks.GetAllAsync()).OrderBy(desk => desk.Name, StringComparer.CurrentCultureIgnoreCase).Select(desk => new SelectListItem(desk.Name, desk.ItemId, desk.ItemId == schedule.DeskId))];
+        model.Templates = await _templates.GetSelectListAsync(schedule.TemplateId);
+        model.Desks = await _desks.GetSelectListAsync(desk => desk.Name, schedule.DeskId);
         model.TimeZones = [.. await _timeZones.GetTimeZoneOptionsAsync(schedule.TimeZoneId)];
 
         // The occurrences still to come, as wall-clock times of the schedule's own time zone.

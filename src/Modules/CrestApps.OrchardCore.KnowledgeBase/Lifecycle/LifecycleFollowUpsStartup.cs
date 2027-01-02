@@ -27,6 +27,7 @@ public sealed class LifecycleFollowUpsStartup : StartupBase
     {
         services.TryAddScoped<SiteCalendar>();
         services.TryAddScoped<KnowledgeArticleReviewScheduler>();
+        services.AddLazy<KnowledgeArticleReviewScheduler>();
         services.AddFollowUpKind<KnowledgeArticleReviewFollowUpHandler>(KnowledgeLifecycleConstants.ReviewFollowUpKind, kind =>
         {
             kind.DisplayName = LocalizationSource.Create<LifecycleFollowUpsStartup>("Knowledge article review");

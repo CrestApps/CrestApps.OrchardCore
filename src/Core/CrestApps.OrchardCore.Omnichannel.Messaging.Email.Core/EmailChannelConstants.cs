@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email;
 /// <summary>
 /// The constants of the email messaging channel.
 /// </summary>
-public static class EmailChannelConstants
+public static partial class EmailChannelConstants
 {
     /// <summary>
     /// The channel's name, the same value as <c>OmnichannelConstants.Channels.Email</c>. It is spelled out rather than read
@@ -70,27 +70,6 @@ public static class EmailChannelConstants
     /// The largest inbound email accepted, in bytes, attachments included.
     /// </summary>
     public const long MaxInboundEmailBytes = 30L * 1024 * 1024;
-
-    /// <summary>
-    /// The features the email channel's module adds to the Email Messaging Channel.
-    /// </summary>
-    public static class Features
-    {
-        /// <summary>
-        /// OAuth 2.0 sign-in of an address's mailbox (Microsoft 365, Google), with XOAUTH2 for IMAP and SMTP.
-        /// </summary>
-        public const string OAuth = "CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth";
-
-        /// <summary>
-        /// Microsoft Graph change notifications and delta query as an inbound source.
-        /// </summary>
-        public const string MicrosoftGraph = "CrestApps.OrchardCore.Omnichannel.Messaging.Email.MicrosoftGraph";
-
-        /// <summary>
-        /// Gmail push (Pub/Sub) and history as an inbound source.
-        /// </summary>
-        public const string Gmail = "CrestApps.OrchardCore.Omnichannel.Messaging.Email.Gmail";
-    }
 
     /// <summary>
     /// The technical names of the built-in sending transports.

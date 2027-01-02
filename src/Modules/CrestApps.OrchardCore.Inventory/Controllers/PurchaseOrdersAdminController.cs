@@ -1,6 +1,5 @@
-using System.Security.Claims;
 using CrestApps.Core;
-using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.AdminLists;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Models;
@@ -8,8 +7,6 @@ using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Endpoints;
 using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Inventory.ViewModels;
-using CrestApps.OrchardCore.Numbering;
-using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -19,12 +16,10 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
-using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
-using OrchardCore.Settings;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Inventory.Controllers;
@@ -36,69 +31,40 @@ namespace CrestApps.OrchardCore.Inventory.Controllers;
 public sealed class PurchaseOrdersAdminController : Controller
 {
     private readonly IPurchaseOrderStore _orders;
-    private readonly IStockItemStore _items;
-    private readonly IInventoryLocationService _locations;
+    private readonly PurchaseOrderEditor _orderEditor;
     private readonly PurchaseOrderReceiver _receiver;
-    private readonly IProductCurrencyProvider _currencyProvider;
-    private readonly ISiteService _siteService;
-    private readonly INumberSequence _numberSequence;
-    private readonly IClock _clock;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IShapeFactory _shapeFactory;
-    private readonly IDisplayManager<PurchaseOrderEditViewModel> _editorDisplayManager;
-    private readonly IUpdateModelAccessor _updateModelAccessor;
+    private readonly AdminListShapes _lists;
+    private readonly ModelEditor<PurchaseOrderEditViewModel> _editor;
     private readonly INotifier _notifier;
     private readonly ISession _session;
-    private readonly PagerOptions _pagerOptions;
-    private readonly ISupplierDirectory _suppliers;
     private readonly PurchaseOrderOrdering _ordering;
-    private readonly ISupplierPriceService _prices;
 
     internal readonly IStringLocalizer S;
     internal readonly IHtmlLocalizer H;
 
     public PurchaseOrdersAdminController(
         IPurchaseOrderStore orders,
-        IStockItemStore items,
-        IInventoryLocationService locations,
+        PurchaseOrderEditor orderEditor,
         PurchaseOrderReceiver receiver,
         PurchaseOrderOrdering ordering,
-        IProductCurrencyProvider currencyProvider,
-        ISiteService siteService,
-        INumberSequence numberSequence,
-        IClock clock,
         IAuthorizationService authorizationService,
-        IShapeFactory shapeFactory,
-        IDisplayManager<PurchaseOrderEditViewModel> editorDisplayManager,
-        IUpdateModelAccessor updateModelAccessor,
+        AdminListShapes lists,
+        ModelEditor<PurchaseOrderEditViewModel> editor,
         INotifier notifier,
         ISession session,
-        IOptions<PagerOptions> pagerOptions,
         IStringLocalizer<PurchaseOrdersAdminController> stringLocalizer,
-        IHtmlLocalizer<PurchaseOrdersAdminController> htmlLocalizer,
-        ISupplierDirectory suppliers = null,
-        ISupplierPriceService prices = null)
+        IHtmlLocalizer<PurchaseOrdersAdminController> htmlLocalizer)
     {
         _orders = orders;
-        _items = items;
-        _locations = locations;
+        _orderEditor = orderEditor;
         _receiver = receiver;
         _ordering = ordering;
-        _currencyProvider = currencyProvider;
-        _siteService = siteService;
-        _numberSequence = numberSequence;
-        _clock = clock;
         _authorizationService = authorizationService;
-        _shapeFactory = shapeFactory;
-        _editorDisplayManager = editorDisplayManager;
-        _updateModelAccessor = updateModelAccessor;
+        _lists = lists;
+        _editor = editor;
         _notifier = notifier;
         _session = session;
-        _pagerOptions = pagerOptions.Value;
-
-        // Registered when the Accounts feature is on: a supplier can then be an account with a supplier part.
-        _suppliers = suppliers;
-        _prices = prices;
         S = stringLocalizer;
         H = htmlLocalizer;
     }
@@ -113,7 +79,7 @@ public sealed class PurchaseOrdersAdminController : Controller
 
         options ??= new PurchaseOrderIndexOptions();
 
-        var pager = new Pager(pagerParameters, _pagerOptions);
+        var pager = _lists.CreatePager(pagerParameters);
         var query = new PurchaseOrderQuery { Search = options.Search };
 
         if (string.Equals(options.Show, "all", StringComparison.OrdinalIgnoreCase))
@@ -146,7 +112,7 @@ public sealed class PurchaseOrdersAdminController : Controller
             routeData.Values.TryAdd(key, value);
         }
 
-        var pagerShape = await _shapeFactory.PagerAsync(pager, count, routeData);
+        var pagerShape = await _lists.PagerAsync(pager, count, routeData);
 
         return View(new PurchaseOrderIndexViewModel
         {
@@ -156,7 +122,7 @@ public sealed class PurchaseOrdersAdminController : Controller
             {
                 Source = orders,
                 Pager = pagerShape,
-                ToolbarActions = await _shapeFactory.CreateAdminListFiltersAsync("PurchaseOrders", "purchase-orders-filter", new AdminListFilter("Options.Show", options.Filters, S["Show"], S["Show"])),
+                ToolbarActions = await _lists.FiltersAsync("PurchaseOrders", "purchase-orders-filter", new AdminListFilter("Options.Show", options.Filters, S["Show"], S["Show"])),
             },
         });
     }
@@ -187,7 +153,7 @@ public sealed class PurchaseOrdersAdminController : Controller
 
         await PopulateAsync(model, order: null);
 
-        model.Editor = await _editorDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
+        model.Editor = await _editor.BuildAsync(model, isNew: true);
 
         return View(model);
     }
@@ -202,46 +168,25 @@ public sealed class PurchaseOrdersAdminController : Controller
             return Forbid();
         }
 
-        var now = _clock.UtcNow;
-        var order = new PurchaseOrder
-        {
-            ItemId = UniqueId.GenerateId(),
-            Number = await PurchaseOrderRules.NewNumberAsync(_numberSequence, now, HttpContext.RequestAborted),
-            Status = PurchaseOrderStatus.Draft,
-            CreatedUtc = now,
-            ModifiedUtc = now,
-            OwnerId = User.FindFirstValue(ClaimTypes.NameIdentifier),
-            Author = User.Identity?.Name,
-        };
+        var order = await _orderEditor.NewAsync(User, HttpContext.RequestAborted);
 
         var dateGiven = model.ExpectedDate is not null;
 
-        await ApplyDetailsAsync(order, model);
+        await _orderEditor.ApplyDetailsAsync(order, model, ModelState, HttpContext.RequestAborted);
 
         if (!ModelState.IsValid)
         {
             await PopulateAsync(model, order: null);
 
             // The editor shows the lists PopulateAsync fills, so it is built once they are there.
-            model.Editor = await _editorDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
+            model.Editor = await _editor.UpdateAsync(model, isNew: true);
 
             return View(model);
         }
 
         if (model.StartWithLowStock)
         {
-            order.Lines = await PurchaseOrderRules.LowStockLinesAsync(_items, order.LocationId, HttpContext.RequestAborted);
-
-            // The lines start at the supplier's prices, and the stock is expected after the longest lead time.
-            if (_prices is not null)
-            {
-                var pricing = await _prices.PriceOrderAsync(order, cancellationToken: HttpContext.RequestAborted);
-
-                if (!dateGiven && pricing.LeadTimeDays is { } days)
-                {
-                    order.ExpectedUtc = DateTime.SpecifyKind(_clock.UtcNow.Date.AddDays(days).AddHours(12), DateTimeKind.Utc);
-                }
-            }
+            await _orderEditor.AddLowStockAsync(order, dateGiven, HttpContext.RequestAborted);
         }
 
         await _orders.CreateAsync(order, HttpContext.RequestAborted);
@@ -272,7 +217,7 @@ public sealed class PurchaseOrdersAdminController : Controller
 
         await PopulateAsync(model, order);
 
-        model.Editor = await _editorDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+        model.Editor = await _editor.BuildAsync(model, isNew: false);
 
         return View(model);
     }
@@ -303,8 +248,8 @@ public sealed class PurchaseOrdersAdminController : Controller
 
         var terms = PurchaseOrderTerms.Of(order);
 
-        await ApplyDetailsAsync(order, model);
-        await ApplyLinesAsync(order, model);
+        await _orderEditor.ApplyDetailsAsync(order, model, ModelState, HttpContext.RequestAborted);
+        await _orderEditor.ApplyLinesAsync(order, model, ModelState, HttpContext.RequestAborted);
 
         // An ordered order is ordered on its supplier, currency and costs: changing them asks again, and goes back for
         // approval when a policy wants one.
@@ -312,31 +257,19 @@ public sealed class PurchaseOrdersAdminController : Controller
             ? await _ordering.TermsChangedAsync(order, terms, User, HttpContext.RequestAborted)
             : PurchaseOrderOrderingOutcome.Unchanged;
 
-        if (outcome == PurchaseOrderOrderingOutcome.RefusedWhilePending)
-        {
-            ModelState.AddModelError(string.Empty, S["This purchase order is waiting for approval: its supplier, currency and costs can't change until it's decided."]);
-        }
-        else if (outcome == PurchaseOrderOrderingOutcome.RefusedAfterReceipt)
-        {
-            ModelState.AddModelError(string.Empty, S["This change needs an approval, but stock has already arrived for this purchase order. Cancel the rest and start another order instead."]);
-        }
-        else if (outcome == PurchaseOrderOrderingOutcome.UnknownCurrency)
-        {
-            ModelState.AddModelError(nameof(PurchaseOrderEditViewModel.Currency), S["{0} is not one of the site's currencies. Choose another one.", order.Currency]);
-        }
+        _orderEditor.AddError(order, outcome, ModelState);
 
         if (!ModelState.IsValid)
         {
             await PopulateAsync(model, order, keepPosted: true);
 
             // The editor shows the lists PopulateAsync fills, so it is built once they are there.
-            model.Editor = await _editorDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+            model.Editor = await _editor.UpdateAsync(model, isNew: false);
 
             return View(model);
         }
 
-        order.ModifiedUtc = _clock.UtcNow;
-        await _orders.UpdateAsync(order, HttpContext.RequestAborted);
+        await _orderEditor.SaveAsync(order, HttpContext.RequestAborted);
 
         if (outcome == PurchaseOrderOrderingOutcome.PendingApproval)
         {
@@ -447,7 +380,7 @@ public sealed class PurchaseOrdersAdminController : Controller
             return RedirectToAction(nameof(Edit), new { purchaseOrderId });
         }
 
-        var location = (await _locations.GetLocationsAsync()).FirstOrDefault(entry => entry.LocationId == order.LocationId)?.Name ?? order.LocationId;
+        var location = await _orderEditor.LocationNameAsync(order);
 
         await _notifier.SuccessAsync(order.Status == PurchaseOrderStatus.Received
             ? H["Received {0} at {1}. Purchase order {2} is complete.", received, location, order.Number]
@@ -526,133 +459,12 @@ public sealed class PurchaseOrdersAdminController : Controller
     private async Task<PurchaseOrder> FindAsync(string purchaseOrderId)
         => string.IsNullOrEmpty(purchaseOrderId) ? null : await _orders.FindByIdAsync(purchaseOrderId, HttpContext.RequestAborted);
 
-    private async Task ApplyDetailsAsync(PurchaseOrder order, PurchaseOrderEditViewModel model)
-    {
-        var supplierAccountGiven = await ApplySupplierAccountAsync(order, model);
-
-        var supplierGiven = PurchaseOrderRules.ApplyDetails(order, new PurchaseOrderDetails
-        {
-            Supplier = model.Supplier,
-            SupplierEmail = model.SupplierEmail,
-            LocationId = model.LocationId,
-            Currency = model.Currency,
-            ExpectedDate = model.ExpectedDate,
-            Note = model.Note,
-        }, await _locations.GetLocationsAsync());
-
-        if (!supplierGiven && supplierAccountGiven)
-        {
-            ModelState.AddModelError(nameof(model.Supplier), S["Enter who the stock is ordered from."]);
-        }
-    }
-
-    // A supplier account fills in the supplier's name, and its order e-mail when none is given. Returns false when the
-    // account given is not a supplier, whose error is already added.
-    private async Task<bool> ApplySupplierAccountAsync(PurchaseOrder order, PurchaseOrderEditViewModel model)
-    {
-        if (string.IsNullOrWhiteSpace(model.SupplierAccountId))
-        {
-            order.SupplierAccountId = null;
-
-            return true;
-        }
-
-        var supplier = _suppliers is null ? null : await _suppliers.FindAsync(model.SupplierAccountId, HttpContext.RequestAborted);
-
-        if (supplier is null)
-        {
-            ModelState.AddModelError(nameof(model.SupplierAccountId), S["The account chosen is not a supplier."]);
-
-            return false;
-        }
-
-        order.SupplierAccountId = supplier.AccountId;
-        model.Supplier = supplier.Name;
-
-        if (string.IsNullOrWhiteSpace(model.SupplierEmail))
-        {
-            model.SupplierEmail = supplier.OrderEmail;
-        }
-
-        // A new order expects its stock after the supplier's lead time, unless a date is given.
-        if (order.Status == PurchaseOrderStatus.Draft && order.Lines.Count == 0 && model.ExpectedDate is null && supplier.LeadTimeDays is { } days)
-        {
-            model.ExpectedDate = _clock.UtcNow.Date.AddDays(days);
-        }
-
-        return true;
-    }
-
-    private async Task ApplyLinesAsync(PurchaseOrder order, PurchaseOrderEditViewModel model)
-    {
-        var before = SupplierPricing.Snapshot(order);
-        var problems = await PurchaseOrderRules.ApplyLinesAsync(
-            order,
-            (model.Lines ?? []).Where(posted => posted is not null).Select(posted => new PurchaseOrderLineChange(posted.LineId, posted.Ordered, posted.UnitCost, posted.Remove)),
-            model.AddStockItemIds,
-            _items,
-            HttpContext.RequestAborted);
-
-        foreach (var problem in problems)
-        {
-            ModelState.AddModelError(nameof(model.Lines), problem.Kind == PurchaseOrderLineProblemKind.Quantity
-                ? S["Enter how many of {0} to order, or remove it.", problem.Line.Title]
-                : S["A cost can't be negative."]);
-        }
-
-        // An item added starts at the supplier's price, and a quantity change follows the price list while the cost is
-        // still the list's; a cost the buyer typed is kept.
-        if (_prices is not null && problems.Count == 0)
-        {
-            await _prices.PriceOrderAsync(order, before, HttpContext.RequestAborted);
-        }
-    }
-
     private async Task PopulateAsync(PurchaseOrderEditViewModel model, PurchaseOrder order, bool keepPosted = false)
     {
-        var locations = await _locations.GetLocationsAsync();
-        var currencies = await _currencyProvider.GetCurrenciesAsync(HttpContext.RequestAborted);
+        await _orderEditor.PopulateAsync(model, order, keepPosted, HttpContext.RequestAborted);
 
-        if (order is not null && !keepPosted)
-        {
-            model.PurchaseOrderId = order.ItemId;
-            model.Supplier = order.Supplier;
-            model.SupplierAccountId = order.SupplierAccountId;
-            model.SupplierEmail = order.SupplierEmail;
-            model.LocationId = order.LocationId;
-            model.Currency = order.Currency;
-            model.ExpectedDate = order.ExpectedUtc?.Date;
-            model.Note = order.Note;
-        }
-
-        model.Order = order;
-        model.PurchaseOrderId ??= order?.ItemId;
-        model.LocationId ??= locations[0].LocationId;
-        model.Currency ??= await PurchaseCurrencyDefaults.GetAsync(_siteService, currencies);
-        model.Locations = locations.Select(location => new SelectListItem(location.Name, location.LocationId, location.LocationId == model.LocationId)).ToArray();
-        model.LocationName = locations.FirstOrDefault(location => location.LocationId == (order?.LocationId ?? model.LocationId))?.Name ?? order?.LocationId;
-        model.Currencies = currencies.ToSelectList(model.Currency) ?? [];
-        model.Suppliers = await _orders.ListSuppliersAsync(HttpContext.RequestAborted);
-        model.SupplierAccounts = _suppliers is null
-            ? []
-            : (await _suppliers.ListAsync(HttpContext.RequestAborted)).Select(supplier => new SelectListItem(supplier.Name, supplier.AccountId, supplier.AccountId == model.SupplierAccountId)).ToArray();
         model.CanManage = await _authorizationService.AuthorizeAsync(User, InventoryPermissions.ManageInventory);
         model.SearchEndpoint = Url.RouteUrl(StockItemSearchEndpoints.RouteName);
-
-        if (order?.CanReceive == true)
-        {
-            var tracking = new Dictionary<string, StockTracking>(StringComparer.Ordinal);
-
-            foreach (var line in order.Lines.Where(line => line.Outstanding > 0))
-            {
-                if (await _items.FindByIdAsync(line.StockItemId, HttpContext.RequestAborted) is { Tracking: not StockTracking.None } item)
-                {
-                    tracking[line.LineId] = item.Tracking;
-                }
-            }
-
-            model.LineTracking = tracking;
-        }
     }
 
     private static RouteValueDictionary FilterRouteValues(PurchaseOrderIndexOptions options, PagerParameters pagerParameters)

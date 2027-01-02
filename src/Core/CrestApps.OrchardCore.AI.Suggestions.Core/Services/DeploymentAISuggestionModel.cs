@@ -15,42 +15,41 @@ namespace CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 /// </summary>
 internal sealed class DeploymentAISuggestionModel : IAISuggestionModel
 {
-    private readonly IServiceProvider _services;
+    private readonly IAIDeploymentManager _deployments;
+    private readonly IAIClientFactory _clients;
 
     // The AI services are resolved on use: AI may be on without a connection.
-    public DeploymentAISuggestionModel(IServiceProvider services)
+    public DeploymentAISuggestionModel(IAIDeploymentManager deployments = null, IAIClientFactory clients = null)
     {
-        _services = services;
+        _deployments = deployments;
+        _clients = clients;
     }
 
     public async Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
-        => _services.GetService<IAIDeploymentManager>() is { } deployments
-            && await deployments.ResolveUtilityOrDefaultAsync() is not null;
+        => _deployments is not null
+            && await _deployments.ResolveUtilityOrDefaultAsync() is not null;
 
     public async Task<AIModelAnswer> CompleteAsync(AIModelPrompt prompt, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(prompt);
 
-        var deployments = _services.GetService<IAIDeploymentManager>();
-        var clients = _services.GetService<IAIClientFactory>();
-
-        if (deployments is null || clients is null)
+        if (_deployments is null || _clients is null)
         {
             return null;
         }
 
         var deployment = !string.IsNullOrEmpty(prompt.DeploymentName)
-            ? await deployments.ResolveSlotAsync(AIDeploymentSlotNames.Chat, deploymentName: prompt.DeploymentName, cancellationToken: cancellationToken)
+            ? await _deployments.ResolveSlotAsync(AIDeploymentSlotNames.Chat, deploymentName: prompt.DeploymentName, cancellationToken: cancellationToken)
             : null;
 
-        deployment ??= await deployments.ResolveUtilityOrDefaultAsync();
+        deployment ??= await _deployments.ResolveUtilityOrDefaultAsync();
 
         if (deployment is null)
         {
             return null;
         }
 
-        var client = await clients.CreateChatClientAsync(deployment, builder => builder
+        var client = await _clients.CreateChatClientAsync(deployment, builder => builder
             .UseDefaultResilience()
             .UseUsageLabels(purpose: AISuggestionsConstants.UsagePurpose));
 

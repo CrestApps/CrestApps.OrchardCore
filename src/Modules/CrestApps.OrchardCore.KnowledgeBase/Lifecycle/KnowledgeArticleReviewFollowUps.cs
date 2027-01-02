@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.FollowUps.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
@@ -126,16 +125,18 @@ internal sealed class KnowledgeArticleReviewScheduler
 /// </summary>
 internal sealed class KnowledgeArticleReviewFollowUpTrigger : ContentHandlerBase
 {
-    private readonly IServiceProvider _services;
+    private readonly Lazy<IContentManager> _contentManager;
+    private readonly Lazy<KnowledgeArticleReviewScheduler> _scheduler;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="KnowledgeArticleReviewFollowUpTrigger"/> class.
     /// </summary>
-    /// <param name="services">The services; the scheduler is resolved when used, as what it uses may need the content
-    /// manager, which is built from the content handlers.</param>
-    public KnowledgeArticleReviewFollowUpTrigger(IServiceProvider services)
+    /// <param name="contentManager">The content manager, resolved when used.</param>
+    /// <param name="scheduler">The knowledge article review scheduler, resolved when used.</param>
+    public KnowledgeArticleReviewFollowUpTrigger(Lazy<IContentManager> contentManager, Lazy<KnowledgeArticleReviewScheduler> scheduler)
     {
-        _services = services;
+        _contentManager = contentManager;
+        _scheduler = scheduler;
     }
 
     public override Task CreatedAsync(CreateContentContext context)
@@ -161,7 +162,7 @@ internal sealed class KnowledgeArticleReviewFollowUpTrigger : ContentHandlerBase
         // A discarded draft leaves the published version, with its own review date.
         if (!context.NoActiveVersionLeft
             && context.ContentItem.Has<KnowledgeArticleLifecyclePart>()
-            && await _services.GetRequiredService<IContentManager>().GetAsync(context.ContentItem.ContentItemId, VersionOptions.Published) is { } published)
+            && await _contentManager.Value.GetAsync(context.ContentItem.ContentItemId, VersionOptions.Published) is { } published)
         {
             await SyncAsync(published);
         }
@@ -171,7 +172,7 @@ internal sealed class KnowledgeArticleReviewFollowUpTrigger : ContentHandlerBase
         => article.Latest && article.Has<KnowledgeArticleLifecyclePart>() ? SyncAsync(article) : Task.CompletedTask;
 
     private Task<bool> SyncAsync(ContentItem article)
-        => _services.GetRequiredService<KnowledgeArticleReviewScheduler>().SyncAsync(article);
+        => _scheduler.Value.SyncAsync(article);
 }
 
 /// <summary>

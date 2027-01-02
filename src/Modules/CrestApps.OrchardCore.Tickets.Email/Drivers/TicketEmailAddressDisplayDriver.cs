@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Tickets.Email.Models;
@@ -79,16 +80,9 @@ internal sealed class TicketEmailAddressDisplayDriver : DisplayDriver<TicketEmai
                 model.DeskId = mapping.DeskId;
                 model.TicketType = mapping.TicketType;
 
-                model.Addresses = (await _endpoints.GetAllAsync())
-                    .Where(endpoint => endpoint.HasCapability(OmnichannelConstants.Channels.Email))
-                    .OrderBy(endpoint => endpoint.Value, StringComparer.OrdinalIgnoreCase)
-                    .Select(endpoint => new SelectListItem(endpoint.Value, endpoint.ItemId))
-                    .ToArray();
+                model.Addresses = await _endpoints.GetSelectListAsync(endpoint => endpoint.Value, isOffered: endpoint => endpoint.HasCapability(OmnichannelConstants.Channels.Email));
 
-                model.Desks = (await _desks.GetAllAsync())
-                    .OrderBy(desk => desk.Name, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(desk => new SelectListItem(desk.Name, desk.ItemId))
-                    .ToArray();
+                model.Desks = await _desks.GetSelectListAsync(desk => desk.Name);
 
                 model.TicketTypes = (await _contentDefinitions.ListTypeDefinitionsAsync())
                     .Where(type => type.Parts.Any(part => part.PartDefinition.Name == TicketsConstants.PartName))

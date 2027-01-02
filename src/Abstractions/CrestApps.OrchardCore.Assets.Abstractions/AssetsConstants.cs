@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.Assets;
 /// <summary>
 /// The constants of the Assets module.
 /// </summary>
-public static class AssetsConstants
+public static partial class AssetsConstants
 {
     /// <summary>
     /// The YesSql collection assets are stored in.
@@ -77,52 +77,4 @@ public static class AssetsConstants
     /// The deepest an impact query follows relationships.
     /// </summary>
     public const int MaxImpactDepth = 10;
-
-    /// <summary>
-    /// The kinds of follow-up the Assets module registers when the Follow-ups feature is on. They are stored on every
-    /// follow-up, so they never change.
-    /// </summary>
-    public static class FollowUpKinds
-    {
-        /// <summary>
-        /// An asset's warranty ends soon.
-        /// </summary>
-        public const string WarrantyEnding = "AssetWarrantyEnding";
-
-        /// <summary>
-        /// A software license expires soon.
-        /// </summary>
-        public const string SoftwareLicenseExpiring = "SoftwareLicenseExpiring";
-    }
-
-    /// <summary>
-    /// The workflow events of the Assets module.
-    /// </summary>
-    public static class Events
-    {
-        /// <summary>
-        /// A software license was created.
-        /// </summary>
-        public const string SoftwareLicenseCreated = "SoftwareLicenseCreated";
-
-        /// <summary>
-        /// A software license was changed.
-        /// </summary>
-        public const string SoftwareLicenseUpdated = "SoftwareLicenseUpdated";
-
-        /// <summary>
-        /// A software license was deleted.
-        /// </summary>
-        public const string SoftwareLicenseDeleted = "SoftwareLicenseDeleted";
-
-        /// <summary>
-        /// A software license is about to expire; raised by each step of its follow-up.
-        /// </summary>
-        public const string SoftwareLicenseExpiring = "SoftwareLicenseExpiring";
-
-        /// <summary>
-        /// An asset's warranty is about to end; raised by each step of its follow-up.
-        /// </summary>
-        public const string AssetWarrantyExpiring = "AssetWarrantyExpiring";
-    }
 }

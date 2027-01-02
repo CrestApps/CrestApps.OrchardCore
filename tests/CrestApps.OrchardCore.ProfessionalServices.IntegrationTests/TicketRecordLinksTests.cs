@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Documents;
+using YesSql;
 
 namespace CrestApps.OrchardCore.ProfessionalServices.IntegrationTests;
 
@@ -61,7 +62,11 @@ public sealed class TicketRecordLinksTests
         var report = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IDocumentManager<TicketRecordLinksDocument>>().GetOrCreateImmutableAsync());
         var reads = await _host.InTenantAsync(tenant, async services =>
         {
-            var reader = new TicketLinkReader(services);
+            var reader = new TicketLinkReader(
+                services.GetRequiredService<ISession>(),
+                links: services.GetService<IRecordLinkStore>(),
+                documents: services.GetService<IDocumentManager<TicketRecordLinksDocument>>(),
+                linkOptions: services.GetService<Microsoft.Extensions.Options.IOptions<RecordLinkOptions>>());
 
             return (
                 RecordLinks: await reader.ReadsRecordLinksAsync(),
@@ -122,7 +127,11 @@ public sealed class TicketRecordLinksTests
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<IRecordLinkStore>().ListPageAsync(0, 100, TestContext.Current.CancellationToken));
 
     private Task<IReadOnlyList<string>> IncidentsAsync(TestTenant tenant, string problemId)
-        => _host.InTenantAsync(tenant, services => new TicketLinkReader(services).LinkingTicketIdsAsync(problemId, TicketLinkKinds.Problem, TestContext.Current.CancellationToken));
+        => _host.InTenantAsync(tenant, services => new TicketLinkReader(
+            services.GetRequiredService<ISession>(),
+            links: services.GetService<IRecordLinkStore>(),
+            documents: services.GetService<IDocumentManager<TicketRecordLinksDocument>>(),
+            linkOptions: services.GetService<Microsoft.Extensions.Options.IOptions<RecordLinkOptions>>()).LinkingTicketIdsAsync(problemId, TicketLinkKinds.Problem, TestContext.Current.CancellationToken));
 
     private Task LinkAsync(TestTenant tenant, string ticketId, RecordRef record, string kind)
         => _host.InTenantAsync(tenant, async services =>

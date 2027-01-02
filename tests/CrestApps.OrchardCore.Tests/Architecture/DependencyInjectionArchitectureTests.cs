@@ -524,7 +524,6 @@ public sealed class DependencyInjectionArchitectureTests
         ["src/Modules/CrestApps.OrchardCore.KnowledgeBase/Migrations/KnowledgeBaseMigrations.cs: KnowledgeBaseMigrations"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Tickets/AI/TicketAssistant.cs: TicketAssistant"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Tickets/AI/TriageTicketTask.cs: TriageTicketTask"] = 1,
-        ["src/Modules/CrestApps.OrchardCore.Tickets/Controllers/TicketBoardsController.cs: TicketBoardsController"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Tickets/Controllers/TicketsController.cs: TicketsController"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Tickets/Drivers/TicketPartDisplayDriver.cs: TicketPartDisplayDriver"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Tickets/Drivers/TicketPartSettingsDisplayDriver.cs: TicketPartSettingsDisplayDriver"] = 1,

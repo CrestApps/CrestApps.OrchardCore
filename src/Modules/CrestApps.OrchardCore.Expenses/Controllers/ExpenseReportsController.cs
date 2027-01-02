@@ -14,7 +14,6 @@ using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
 using CrestApps.OrchardCore.Expenses.ViewModels;
 using CrestApps.OrchardCore.Parties.Models;
-using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Records;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -24,7 +23,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
-using OrchardCore;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
@@ -44,15 +42,13 @@ public sealed class ExpenseReportsController : Controller
 {
     private readonly IExpenseReportService _reports;
     private readonly ExpenseReportStore _store;
-    private readonly ExpenseCategoryStore _categories;
+    private readonly ExpenseReportPageBuilder _page;
     private readonly IExpenseAccessService _access;
     private readonly IAttachmentService _attachments;
-    private readonly IRecordDirectory _records;
     private readonly ExpenseReferenceAccess _references;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly ILocalClock _localClock;
-    private readonly IProductCurrencyProvider _currencies;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -63,31 +59,25 @@ public sealed class ExpenseReportsController : Controller
     public ExpenseReportsController(
         IExpenseReportService reports,
         ExpenseReportStore store,
-        ExpenseCategoryStore categories,
+        ExpenseReportPageBuilder page,
         IExpenseAccessService access,
         IAttachmentService attachments,
-        IRecordDirectory records,
         ExpenseReferenceAccess references,
         IAuthorizationService authorizationService,
         INotifier notifier,
         ILocalClock localClock,
-        IEnumerable<IProductCurrencyProvider> currencies,
         IHtmlLocalizer<ExpenseReportsController> htmlLocalizer,
         IStringLocalizer<ExpenseReportsController> stringLocalizer)
     {
         _reports = reports;
         _store = store;
-        _categories = categories;
+        _page = page;
         _access = access;
         _attachments = attachments;
-        _records = records;
         _references = references;
         _authorizationService = authorizationService;
         _notifier = notifier;
         _localClock = localClock;
-
-        // Registered only when Products is on.
-        _currencies = currencies.LastOrDefault();
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -564,10 +554,7 @@ public sealed class ExpenseReportsController : Controller
             return Forbid();
         }
 
-        foreach (var attachment in await _attachments.ListAsync(new RecordRef(ExpensesConstants.RecordKinds.ExpenseReport, report.ItemId), HttpContext.RequestAborted))
-        {
-            await _attachments.DeleteAsync(attachment.ItemId, HttpContext.RequestAborted);
-        }
+        await _attachments.DeleteAllAsync(new RecordRef(ExpensesConstants.RecordKinds.ExpenseReport, report.ItemId), HttpContext.RequestAborted);
 
         await manager.DeleteAsync(report, HttpContext.RequestAborted);
         await _notifier.SuccessAsync(H["The report has been deleted."]);
@@ -643,7 +630,7 @@ public sealed class ExpenseReportsController : Controller
 
         var pager = new Pager(pagerParameters, pagerOptions);
         var effective = mine ? new ExpenseScope(false, UserId) : scope;
-        var (reports, count) = await _store.ListAsync(effective, new ExpenseReportQuery
+        var (reports, count) = await _store.PageAsync(effective, new ExpenseReportQuery
         {
             Search = options.Search,
             Status = options.Status,
@@ -701,67 +688,18 @@ public sealed class ExpenseReportsController : Controller
 
     private async Task<ExpenseReportViewModel> ReportModelAsync(ExpenseReport report, ExpenseItemEditorViewModel newItem)
     {
-        var categories = await _categories.ListEnabledAsync(HttpContext.RequestAborted);
-        var categoryById = (await _categories.GetAllAsync(HttpContext.RequestAborted)).ToDictionary(category => category.ItemId, StringComparer.Ordinal);
-        var receiptIds = report.Items.Select(item => item.ReceiptAttachmentId).Where(id => !string.IsNullOrEmpty(id)).ToArray();
-        var receipts = receiptIds.Length == 0 ? [] : await _attachments.GetAsync(receiptIds, HttpContext.RequestAborted);
-
-        var refs = report.Items
-            .SelectMany(item => new[]
-            {
-                string.IsNullOrEmpty(item.AccountId) ? default : new RecordRef("Account", item.AccountId),
-                string.IsNullOrEmpty(item.AgreementId) ? default : new RecordRef("Agreement", item.AgreementId),
-                string.IsNullOrEmpty(item.ProjectId) ? default : new RecordRef("Project", item.ProjectId),
-            })
-            .Where(record => !record.IsEmpty)
-            .Distinct()
-            .ToList();
-        var summaries = refs.Count == 0 ? new Dictionary<RecordRef, RecordSummary>() : await _records.GetSummariesAsync(refs, HttpContext.RequestAborted);
-        var subjectTitles = summaries.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value.Title, StringComparer.Ordinal);
-
-        // Accounts are content items: their names come from the content items when no record source names them.
-        var accountIds = report.Items.Select(item => item.AccountId)
-            .Append(newItem?.AccountId)
-            .Where(id => !string.IsNullOrEmpty(id) && !subjectTitles.ContainsKey(new RecordRef(AccountKind, id).ToString()))
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
-
-        foreach (var (accountId, name) in await _references.GetAccountNamesAsync(accountIds))
-        {
-            subjectTitles[new RecordRef(AccountKind, accountId).ToString()] = name;
-        }
-
-        newItem ??= new ExpenseItemEditorViewModel
-        {
-            Date = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime),
-            Currency = report.Currency,
-        };
+        var model = await _page.BuildAsync(report, newItem, User, HttpContext.RequestAborted);
 
         // A report waiting in Approvals is decided there, stage by stage, not on its page.
-        string approvalUrl = null;
-
         if (await FindPendingApprovalAsync(report) is { } pending)
         {
-            approvalUrl = Url.Action("Decide", "ApprovalRequests", new { area = "CrestApps.OrchardCore.Approvals", id = pending.ItemId });
+            model.ApprovalUrl = Url.Action("Decide", "ApprovalRequests", new { area = "CrestApps.OrchardCore.Approvals", id = pending.ItemId });
         }
 
-        return new ExpenseReportViewModel
-        {
-            Report = report,
-            ApprovalUrl = approvalUrl,
-            Mine = string.Equals(report.UserId, UserId, StringComparison.Ordinal),
-            CanEdit = await _access.CanEditAsync(User, report, HttpContext.RequestAborted),
-            CanApprove = approvalUrl is null && report.Status == ExpenseReportStatus.Submitted && await CanDecideAsync(report),
-            CanApproveExceptions = await _authorizationService.AuthorizeAsync(User, ExpensesPermissions.ApproveExpensePolicyExceptions),
-            NewItem = newItem,
-            Categories = [.. categories.Select(category => new SelectListItem(category.Name, category.ItemId, category.ItemId == newItem.CategoryId))],
-            CategoryById = categoryById,
-            ReceiptNames = receipts.ToDictionary(attachment => attachment.ItemId, attachment => attachment.FileName, StringComparer.Ordinal),
-            SubjectTitles = subjectTitles,
-            AccountSearchUrl = Url.RouteUrl(AccountsConstants.RouteNames.Search),
-            CanPickAgreements = _records.GetSource(AgreementKind) is not null,
-            Currencies = await _currencies.GetSelectListAsync(newItem.Currency, HttpContext.RequestAborted),
-        };
+        model.CanApprove = model.ApprovalUrl is null && report.Status == ExpenseReportStatus.Submitted && await CanDecideAsync(report);
+        model.AccountSearchUrl = Url.RouteUrl(AccountsConstants.RouteNames.Search);
+
+        return model;
     }
 
     private async Task NotifyAsync(ExpenseResult result, LocalizedHtmlString success)

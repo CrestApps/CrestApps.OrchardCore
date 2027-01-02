@@ -53,7 +53,7 @@ public sealed class ProjectPortalController : Controller
     /// </summary>
     [HttpGet("account/projects", Name = RouteName)]
     public async Task<IActionResult> Index()
-        => View(await _portal.ListAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted));
+        => View(await _portal.GetProjectsAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted));
 
     /// <summary>
     /// Shows one project with its milestones and change orders.

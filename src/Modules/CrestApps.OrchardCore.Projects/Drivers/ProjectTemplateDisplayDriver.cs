@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.ViewModels;
 using CrestApps.OrchardCore.Rates.Models;
@@ -68,10 +69,7 @@ internal sealed class ProjectTemplateDisplayDriver : DisplayDriver<ProjectTempla
                 model.TypeId = template.TypeId;
                 model.BillingMethod = template.BillingMethod;
                 model.Active = template.Active;
-                model.Types = [.. (await _types.GetAllAsync())
-                    .Where(type => type.Active || type.ItemId == template.TypeId)
-                    .OrderBy(type => type.Name, StringComparer.OrdinalIgnoreCase)
-                    .Select(type => new SelectListItem(type.Name, type.ItemId, type.ItemId == template.TypeId))];
+                model.Types = await _types.GetSelectListAsync(type => type.Name, template.TypeId, type => type.Active);
             }).Location(l => l.Zone("Content", "1").Card(_generalSource, "10")),
             Initialize<ProjectPhasesViewModel>("ProjectPhases_Edit", model =>
             {
@@ -80,7 +78,7 @@ internal sealed class ProjectTemplateDisplayDriver : DisplayDriver<ProjectTempla
             Initialize<ProjectTemplateTasksViewModel>("ProjectTemplateTasks_Edit", async model =>
             {
                 model.Phases = [.. (template.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new SelectListItem(phase.Name, phase.Id))];
-                model.WorkRoles = [.. (await _workRoles.GetAllAsync()).Where(role => role.Active).OrderBy(role => role.Name, StringComparer.OrdinalIgnoreCase).Select(role => new SelectListItem(role.Name, role.ItemId))];
+                model.WorkRoles = await _workRoles.GetSelectListAsync(role => role.Name, isOffered: role => role.Active);
                 model.Tasks = [.. (template.Tasks ?? []).Select(task => new ProjectTemplateTaskRow
                 {
                     Id = task.Id,

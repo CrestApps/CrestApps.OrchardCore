@@ -13,9 +13,6 @@ using CrestApps.OrchardCore.Invoicing.ViewModels;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Rates;
-using CrestApps.OrchardCore.Rates.Services;
-using CrestApps.OrchardCore.Records;
-using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -323,7 +320,7 @@ public sealed class EstimatesAdminController : Controller
             Margin = await margins.ComputeAsync(estimate, HttpContext.RequestAborted),
             IsApproved = estimate.MarginApproval is { Status: EstimateApprovalStatus.Approved } approval && string.Equals(approval.OfferHash, EstimateOfferHash.Compute(estimate), StringComparison.Ordinal),
             Extensions = await _estimateDisplayManager.BuildDisplayAsync(estimate, _updateModelAccessor.ModelUpdater, OrchardCoreConstants.DisplayType.DetailAdmin),
-            Sections = estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced ? await BuildSectionsAsync(estimate, invoicedPercents) : [],
+            Sections = estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced ? await HttpContext.RequestServices.GetRequiredService<EstimateEditorChoices>().GetSectionsAsync(estimate, invoicedPercents, HttpContext.RequestAborted) : [],
             TargetNames = HttpContext.RequestServices.GetServices<IEstimateConversionTarget>()
                 .Select(target => target.Name)
                 .Concat(estimate.Conversions.Select(conversion => conversion.Target))
@@ -683,7 +680,8 @@ public sealed class EstimatesAdminController : Controller
         model.PartySearchEndpoint = Url.RouteUrl(InvoicePartySearchEndpoints.RouteName);
         model.CanSend = await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ManageEstimates);
         model.Totals ??= estimate.Totals;
-        model.QuoteOptions = await BuildQuoteOptionsAsync(estimate);
+        model.QuoteOptions = await HttpContext.RequestServices.GetRequiredService<EstimateEditorChoices>()
+            .GetLineOptionsAsync(estimate, await _authorizationService.AuthorizeAsync(User, RatesPermissions.ViewCostRates));
         model.Extensions ??= await _estimateDisplayManager.BuildEditorAsync(estimate, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(model.ItemId));
 
         if (PartyRef.TryParse(model.BillTo, out var party))
@@ -694,80 +692,6 @@ public sealed class EstimatesAdminController : Controller
         model.Editor = await _editorManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: string.IsNullOrEmpty(model.ItemId));
 
         return model;
-    }
-
-    // The sections in the accepted offer, with what they were turned into (and its link, when its kind is a record
-    // others can link to) or what can be made of them.
-    private async Task<List<EstimateSectionConversionViewModel>> BuildSectionsAsync(Estimate estimate, IReadOnlyDictionary<string, decimal> invoicedPercents)
-    {
-        var targets = HttpContext.RequestServices.GetServices<IEstimateConversionTarget>().ToList();
-        var onNeither = EstimateOrders.GetNeitherOrderedNorInvoiced(estimate, invoicedPercents).Select(section => section.Id).ToHashSet(StringComparer.Ordinal);
-        var made = estimate.Conversions
-            .Where(conversion => conversion.Status == EstimateConversionStatus.Done)
-            .Select(conversion => RecordRef.TryParse(conversion.TargetRef, out var record) ? record : default)
-            .Where(record => !record.IsEmpty)
-            .ToList();
-        var records = made.Count > 0 && HttpContext.RequestServices.GetService<IRecordDirectory>() is { } directory
-            ? await directory.GetSummariesAsync(made, HttpContext.RequestAborted)
-            : new Dictionary<RecordRef, RecordSummary>();
-
-        return [.. EstimateSections.Of(estimate)
-            .Where(section => section.IncludedLines.Any(line => line.HasAmount) &&
-                (onNeither.Contains(section.Id) ||
-                    estimate.Conversions.Any(conversion => string.Equals(conversion.SectionId, section.Id, StringComparison.Ordinal)) ||
-                    targets.Any(target => target.CanBeChosen && target.CanConvert(estimate, section))))
-            .Select(section =>
-            {
-                var conversion = estimate.Conversions.FirstOrDefault(candidate => string.Equals(candidate.SectionId, section.Id, StringComparison.Ordinal));
-
-                return new EstimateSectionConversionViewModel
-                {
-                    Section = section,
-                    Conversion = conversion,
-                    Record = conversion is { Status: EstimateConversionStatus.Done } && RecordRef.TryParse(conversion.TargetRef, out var record) && records.TryGetValue(record, out var summary) ? summary : null,
-                    Targets = [.. targets.Where(target => target.CanBeChosen && target.CanConvert(estimate, section)).Select(target => target.Name)],
-                    IsOrdered = conversion is { Status: EstimateConversionStatus.Done } && EstimateOrders.IsOrder(conversion.Target),
-                    IsOnNeither = onNeither.Contains(section.Id),
-                };
-            })];
-    }
-
-    // The work roles, stages and conversion targets the lines editor offers, from the features that are on.
-    private async Task<EstimateLinesEditorOptions> BuildQuoteOptionsAsync(Estimate estimate)
-    {
-        var services = HttpContext.RequestServices;
-        var names = services.GetRequiredService<EstimateConversionTargetNames>();
-
-        var options = new EstimateLinesEditorOptions
-        {
-            CanSeeCost = await _authorizationService.AuthorizeAsync(User, RatesPermissions.ViewCostRates),
-            ConversionTargets = [.. services.GetServices<IEstimateConversionTarget>()
-                .Where(target => target.CanBeChosen)
-                .Select(target => new SelectListItem(names.NameOf(target.Name), target.Name))
-                .OrderBy(item => item.Text, StringComparer.CurrentCultureIgnoreCase)],
-        };
-
-        if (services.GetService<IWorkRoleManager>() is { } workRoles)
-        {
-            var used = estimate.Lines.Select(line => line.EstimateOptions?.WorkRoleId).Where(id => !string.IsNullOrEmpty(id)).ToHashSet(StringComparer.Ordinal);
-
-            options.WorkRoles = [.. (await workRoles.GetAllAsync())
-                .Where(role => role.Active || used.Contains(role.ItemId))
-                .OrderBy(role => role.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(role => new SelectListItem(role.Name, role.ItemId))];
-        }
-
-        if (services.GetService<ITimeStageManager>() is { } stages)
-        {
-            var used = estimate.Lines.Select(line => line.EstimateOptions?.TimeStageId).Where(id => !string.IsNullOrEmpty(id)).ToHashSet(StringComparer.Ordinal);
-
-            options.TimeStages = [.. (await stages.GetAllAsync())
-                .Where(stage => stage.Enabled || used.Contains(stage.ItemId))
-                .OrderBy(stage => stage.Position)
-                .Select(stage => new SelectListItem(stage.Name, stage.ItemId))];
-        }
-
-        return options;
     }
 
     private async Task WarnNotADraftAsync(Estimate estimate)

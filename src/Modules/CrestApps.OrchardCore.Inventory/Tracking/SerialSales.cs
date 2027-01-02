@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Records;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using YesSql;
@@ -50,15 +49,6 @@ internal sealed class SerialOrderSales
         _logger = logger;
         S = stringLocalizer;
     }
-
-    /// <summary>
-    /// Gets the serial numbers of orders when Serial and Lot Tracking is on, or <see langword="null"/> when it is off:
-    /// the order integration registers the handlers with Orders, whatever features are on.
-    /// </summary>
-    /// <param name="serviceProvider">The services of the unit of work.</param>
-    /// <returns>The serial numbers of orders, or <see langword="null"/>.</returns>
-    public static SerialOrderSales Find(IServiceProvider serviceProvider)
-        => serviceProvider.GetService<TrackedUnitTracker>() is null ? null : serviceProvider.GetService<SerialOrderSales>();
 
     /// <summary>
     /// Gets the record an order's units are issued for.

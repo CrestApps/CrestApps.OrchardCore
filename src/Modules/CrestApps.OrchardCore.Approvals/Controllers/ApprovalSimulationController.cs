@@ -3,6 +3,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Approvals.ViewModels;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -69,9 +70,7 @@ public sealed class ApprovalSimulationController : Controller
             type.DisplayName is null ? type.Name : _localizerFactory.Localize(type.DisplayName).Value,
             type.Name,
             string.Equals(type.Name, model.SubjectKind, StringComparison.OrdinalIgnoreCase)))];
-        model.PolicyOptions = [.. (await _policies.GetAllAsync())
-            .OrderBy(policy => policy.Title ?? policy.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(policy => new SelectListItem(policy.Title ?? policy.Name, policy.Name, string.Equals(policy.Name, model.Policy, StringComparison.OrdinalIgnoreCase)))];
+        model.PolicyOptions = await _policies.GetSelectListAsync(policy => policy.Title ?? policy.Name, model.Policy, value: policy => policy.Name, cancellationToken: HttpContext.RequestAborted);
 
         model.Currencies = await _currencies.GetSelectListAsync(model.Currency, HttpContext.RequestAborted);
 

@@ -30,7 +30,7 @@ internal sealed class TimeApprovalPeriodReader
         var fromUtc = TimeApprovalDays.StartUtc(start, timeZoneId);
         var toUtc = TimeApprovalDays.StartUtc(end.AddDays(1), timeZoneId);
         var entries = (await _tracker.ListAsync(new TimeEntryQuery { UserIds = [userId], FromUtc = fromUtc, ToUtc = toUtc }, cancellationToken))
-            .Where(entry => entry.StartUtc >= fromUtc && entry.StartUtc < toUtc && (approval is null || TimeApprovalService.BelongsTo(entry, approval)))
+            .Where(entry => entry.StartUtc >= fromUtc && entry.StartUtc < toUtc && (approval is null || TimeApprovalTime.BelongsTo(entry, approval)))
             .ToList();
         var days = new List<TimeApprovalDay>();
 

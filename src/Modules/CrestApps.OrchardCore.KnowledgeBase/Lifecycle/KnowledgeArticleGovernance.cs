@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.ContentFields.Taxonomies;
 using CrestApps.OrchardCore.KnowledgeBase.Indexes;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 
 namespace CrestApps.OrchardCore.KnowledgeBase.Lifecycle;
@@ -12,16 +11,15 @@ namespace CrestApps.OrchardCore.KnowledgeBase.Lifecycle;
 /// </summary>
 public class KnowledgeArticleGovernance
 {
-    private readonly IServiceProvider _services;
+    private readonly Lazy<IContentManager> _contentManager;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="KnowledgeArticleGovernance"/> class.
     /// </summary>
-    /// <param name="services">The services; the content manager is resolved when used, as a content handler uses this
-    /// class and the content manager is built from the content handlers.</param>
-    public KnowledgeArticleGovernance(IServiceProvider services)
+    /// <param name="contentManager">The content manager, resolved when used.</param>
+    public KnowledgeArticleGovernance(Lazy<IContentManager> contentManager)
     {
-        _services = services;
+        _contentManager = contentManager;
     }
 
     /// <summary>
@@ -35,7 +33,7 @@ public class KnowledgeArticleGovernance
 
         if (string.IsNullOrEmpty(termId)
             || ((JsonObject)article.Content)?[article.ContentType]?[KnowledgeBaseConstants.CategoryField]?["TaxonomyContentItemId"]?.GetValue<string>() is not { Length: > 0 } taxonomyId
-            || await _services.GetRequiredService<IContentManager>().GetAsync(taxonomyId, VersionOptions.Published) is not { } taxonomy)
+            || await _contentManager.Value.GetAsync(taxonomyId, VersionOptions.Published) is not { } taxonomy)
         {
             return false;
         }

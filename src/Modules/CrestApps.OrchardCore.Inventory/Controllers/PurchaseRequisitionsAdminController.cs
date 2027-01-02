@@ -1,7 +1,6 @@
 using System.Security.Claims;
-using System.Text.Json;
 using CrestApps.Core;
-using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.AdminLists;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Models;
@@ -9,8 +8,6 @@ using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Endpoints;
 using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Inventory.ViewModels;
-using CrestApps.OrchardCore.Products.Core.Services;
-using CrestApps.OrchardCore.Records;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -21,13 +18,10 @@ using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement;
-using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
-using OrchardCore.Settings;
-using YesSql;
 
 namespace CrestApps.OrchardCore.Inventory.Controllers;
 
@@ -38,29 +32,18 @@ namespace CrestApps.OrchardCore.Inventory.Controllers;
 [Feature(InventoryConstants.Features.Requisitions)]
 public sealed class PurchaseRequisitionsAdminController : Controller
 {
-    private const string TicketKind = "Ticket";
     private const string AccountSearchRouteName = "CrestApps.Accounts.Search";
 
     private readonly PurchaseRequisitionManager _requisitions;
     private readonly PurchaseRequisitionStore _store;
     private readonly IPurchaseRequisitionService _service;
     private readonly IPurchaseRequisitionAccessService _access;
-    private readonly IStockItemStore _items;
-    private readonly IInventoryLocationService _locations;
-    private readonly IProductCurrencyProvider _currencyProvider;
-    private readonly ISiteService _siteService;
+    private readonly PurchaseRequisitionEditor _requisitionEditor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IShapeFactory _shapeFactory;
-    private readonly IDisplayManager<PurchaseRequisitionEditViewModel> _editorDisplayManager;
-    private readonly IUpdateModelAccessor _updateModelAccessor;
-    private readonly IContentManager _contentManager;
+    private readonly AdminListShapes _lists;
+    private readonly ModelEditor<PurchaseRequisitionEditViewModel> _editor;
     private readonly INotifier _notifier;
-    private readonly ISession _session;
-    private readonly PagerOptions _pagerOptions;
-    private readonly ISupplierDirectory _suppliers;
     private readonly IPurchaseRequisitionDelivery _delivery;
-    private readonly IRecordDirectory _recordDirectory;
-    private readonly ISupplierPriceService _prices;
 
     internal readonly IStringLocalizer S;
     internal readonly IHtmlLocalizer H;
@@ -70,45 +53,25 @@ public sealed class PurchaseRequisitionsAdminController : Controller
         PurchaseRequisitionStore store,
         IPurchaseRequisitionService service,
         IPurchaseRequisitionAccessService access,
-        IStockItemStore items,
-        IInventoryLocationService locations,
-        IProductCurrencyProvider currencyProvider,
-        ISiteService siteService,
+        PurchaseRequisitionEditor requisitionEditor,
         IAuthorizationService authorizationService,
-        IShapeFactory shapeFactory,
-        IDisplayManager<PurchaseRequisitionEditViewModel> editorDisplayManager,
-        IUpdateModelAccessor updateModelAccessor,
-        IContentManager contentManager,
+        AdminListShapes lists,
+        ModelEditor<PurchaseRequisitionEditViewModel> editor,
         INotifier notifier,
-        ISession session,
-        IOptions<PagerOptions> pagerOptions,
         IStringLocalizer<PurchaseRequisitionsAdminController> stringLocalizer,
         IHtmlLocalizer<PurchaseRequisitionsAdminController> htmlLocalizer,
-        ISupplierDirectory suppliers = null,
-        IPurchaseRequisitionDelivery delivery = null,
-        IRecordDirectory recordDirectory = null,
-        ISupplierPriceService prices = null)
+        IPurchaseRequisitionDelivery delivery = null)
     {
         _requisitions = requisitions;
         _store = store;
         _service = service;
         _access = access;
-        _items = items;
-        _locations = locations;
-        _currencyProvider = currencyProvider;
-        _siteService = siteService;
+        _requisitionEditor = requisitionEditor;
         _authorizationService = authorizationService;
-        _shapeFactory = shapeFactory;
-        _editorDisplayManager = editorDisplayManager;
-        _updateModelAccessor = updateModelAccessor;
-        _contentManager = contentManager;
+        _lists = lists;
+        _editor = editor;
         _notifier = notifier;
-        _session = session;
-        _pagerOptions = pagerOptions.Value;
-        _suppliers = suppliers;
         _delivery = delivery;
-        _recordDirectory = recordDirectory;
-        _prices = prices;
         S = stringLocalizer;
         H = htmlLocalizer;
     }
@@ -123,7 +86,7 @@ public sealed class PurchaseRequisitionsAdminController : Controller
 
         options ??= new PurchaseRequisitionIndexOptions();
 
-        var pager = new Pager(pagerParameters, _pagerOptions);
+        var pager = _lists.CreatePager(pagerParameters);
         var query = new PurchaseRequisitionQuery { Search = options.Search };
 
         if (string.Equals(options.Show, "all", StringComparison.OrdinalIgnoreCase))
@@ -167,8 +130,8 @@ public sealed class PurchaseRequisitionsAdminController : Controller
             List = new AdminListContext<PurchaseRequisition>
             {
                 Source = requisitions,
-                Pager = await _shapeFactory.PagerAsync(pager, count, routeData),
-                ToolbarActions = await _shapeFactory.CreateAdminListFiltersAsync("PurchaseRequisitions", "purchase-requisitions-filter", new AdminListFilter("Options.Show", options.Filters, S["Show"], S["Show"])),
+                Pager = await _lists.PagerAsync(pager, count, routeData),
+                ToolbarActions = await _lists.FiltersAsync("PurchaseRequisitions", "purchase-requisitions-filter", new AdminListFilter("Options.Show", options.Filters, S["Show"], S["Show"])),
             },
         });
     }
@@ -198,7 +161,7 @@ public sealed class PurchaseRequisitionsAdminController : Controller
         var model = new PurchaseRequisitionEditViewModel();
 
         await PopulateAsync(model, requisition: null);
-        model.Editor = await _editorDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
+        model.Editor = await _editor.BuildAsync(model, isNew: true);
 
         return View(model);
     }
@@ -219,13 +182,13 @@ public sealed class PurchaseRequisitionsAdminController : Controller
         requisition.Author = User.Identity?.Name;
         requisition.Status = PurchaseRequisitionStatus.Draft;
 
-        await ApplyAsync(requisition, model, canManage: await _authorizationService.AuthorizeAsync(User, ProcurementPermissions.ManageRequisitions));
-        await ValidateAsync(requisition);
+        await _requisitionEditor.ApplyAsync(requisition, model, canManage: await _authorizationService.AuthorizeAsync(User, ProcurementPermissions.ManageRequisitions), HttpContext.RequestAborted);
+        await _requisitionEditor.ValidateAsync(requisition, ModelState, HttpContext.RequestAborted);
 
         if (!ModelState.IsValid)
         {
             await PopulateAsync(model, requisition: null);
-            model.Editor = await _editorDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
+            model.Editor = await _editor.UpdateAsync(model, isNew: true);
 
             return View(model);
         }
@@ -254,7 +217,7 @@ public sealed class PurchaseRequisitionsAdminController : Controller
         var model = new PurchaseRequisitionEditViewModel();
 
         await PopulateAsync(model, requisition);
-        model.Editor = await _editorDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+        model.Editor = await _editor.BuildAsync(model, isNew: false);
 
         return View(model);
     }
@@ -276,13 +239,13 @@ public sealed class PurchaseRequisitionsAdminController : Controller
             return Forbid();
         }
 
-        await ApplyAsync(requisition, model, canManage: await _authorizationService.AuthorizeAsync(User, ProcurementPermissions.ManageRequisitions));
-        await ValidateAsync(requisition);
+        await _requisitionEditor.ApplyAsync(requisition, model, canManage: await _authorizationService.AuthorizeAsync(User, ProcurementPermissions.ManageRequisitions), HttpContext.RequestAborted);
+        await _requisitionEditor.ValidateAsync(requisition, ModelState, HttpContext.RequestAborted);
 
         if (!ModelState.IsValid)
         {
             await PopulateAsync(model, requisition, keepPosted: true);
-            model.Editor = await _editorDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+            model.Editor = await _editor.UpdateAsync(model, isNew: false);
 
             return View(model);
         }
@@ -484,31 +447,6 @@ public sealed class PurchaseRequisitionsAdminController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // The buttons that order or hold stock post the editor too: what was changed on the page is applied first.
-    private async Task<bool> SavePostedAsync(string requisitionId, PurchaseRequisitionEditViewModel model, bool canManage = true)
-    {
-        if (model?.Lines is not { Count: > 0 } || await FindAsync(requisitionId) is not { } requisition || !await _access.CanEditAsync(User, requisition))
-        {
-            return true;
-        }
-
-        await ApplyAsync(requisition, model, canManage);
-
-        var validation = await _requisitions.ValidateAsync(requisition, HttpContext.RequestAborted);
-
-        if (!validation.Succeeded)
-        {
-            await _session.CancelAsync();
-            await ReportAsync([.. validation.Errors.Select(error => error.ErrorMessage)]);
-
-            return false;
-        }
-
-        await _requisitions.UpdateAsync(requisition, cancellationToken: HttpContext.RequestAborted);
-
-        return true;
-    }
-
     private async Task OrderAsync(IReadOnlyCollection<string> requisitionIds)
     {
         var result = await _service.CreatePurchaseOrdersAsync(requisitionIds, StockActor.ForUser(User), HttpContext.RequestAborted);
@@ -538,178 +476,39 @@ public sealed class PurchaseRequisitionsAdminController : Controller
         return errors is not { Count: > 0 };
     }
 
-    // Requisitions and purchase orders are concurrency-checked: a change racing another one is refused here.
-    private async Task<bool> CommitAsync()
-    {
-        try
-        {
-            await _session.SaveChangesAsync(HttpContext.RequestAborted);
-
-            return true;
-        }
-        catch (ConcurrencyException)
-        {
-            await _session.CancelAsync();
-            await _notifier.ErrorAsync(H["The requisition changed while you were working on it. Nothing was saved; try again."]);
-
-            return false;
-        }
-    }
-
     private async Task<PurchaseRequisition> FindAsync(string requisitionId)
         => string.IsNullOrEmpty(requisitionId) ? null : await _requisitions.FindByIdAsync(requisitionId, HttpContext.RequestAborted);
 
-    private async Task ValidateAsync(PurchaseRequisition requisition)
+    // The buttons that order or hold stock post the editor too: what was changed on the page is applied first.
+    private async Task<bool> SavePostedAsync(string requisitionId, PurchaseRequisitionEditViewModel model, bool canManage = true)
+        => model?.Lines is not { Count: > 0 }
+            || await FindAsync(requisitionId) is not { } requisition
+            || !await _access.CanEditAsync(User, requisition)
+            || await ReportAsync(await _requisitionEditor.SaveAsync(requisition, model, canManage, HttpContext.RequestAborted));
+
+    private async Task<bool> CommitAsync()
     {
-        var result = await _requisitions.ValidateAsync(requisition, HttpContext.RequestAborted);
-
-        foreach (var error in result.Errors)
+        if (await _requisitionEditor.TryCommitAsync(HttpContext.RequestAborted))
         {
-            ModelState.AddModelError(error.MemberNames.FirstOrDefault() ?? string.Empty, error.ErrorMessage);
-        }
-    }
-
-    private async Task ApplyAsync(PurchaseRequisition requisition, PurchaseRequisitionEditViewModel model, bool canManage)
-    {
-        model ??= new PurchaseRequisitionEditViewModel();
-
-        requisition.Title = model.Title;
-        requisition.Note = string.IsNullOrWhiteSpace(model.Note) ? null : model.Note.Trim();
-        requisition.NeededBy = model.NeededBy is { } neededBy ? DateOnly.FromDateTime(neededBy) : null;
-        requisition.Currency = string.IsNullOrWhiteSpace(model.Currency) ? requisition.Currency : model.Currency.Trim().ToUpperInvariant();
-
-        // Where the stock arrives can change until some of it is ordered.
-        if (!requisition.Lines.Any(line => line.PurchaseOrderId is not null) && (await _locations.GetLocationsAsync()).Any(location => location.LocationId == model.LocationId))
-        {
-            requisition.LocationId = model.LocationId;
+            return true;
         }
 
-        if (!string.IsNullOrWhiteSpace(model.AccountId))
-        {
-            requisition.AccountId = model.AccountId.Trim();
-        }
-        else if (string.IsNullOrEmpty(model.AccountId) && requisition.IsDraft)
-        {
-            requisition.AccountId = null;
-        }
+        await _notifier.ErrorAsync(H["The requisition changed while you were working on it. Nothing was saved; try again."]);
 
-        // A ticket can be named as the demand of a requisition that has no other.
-        if (requisition.Demand.IsEmpty || requisition.Demand.Kind == TicketKind)
-        {
-            requisition.Demand = RecordRef.TryParse(model.DemandTicket, out var ticket) && ticket.Kind == TicketKind ? ticket : default;
-        }
-
-        foreach (var posted in model.Lines ?? [])
-        {
-            if (posted is null || requisition.Lines.FirstOrDefault(line => line.LineId == posted.LineId) is not { } line)
-            {
-                continue;
-            }
-
-            var ordered = line.PurchaseOrderId is not null || line.FromStock > 0 || line.Delivered > 0;
-
-            if (posted.Remove && !ordered)
-            {
-                requisition.Lines.Remove(line);
-
-                continue;
-            }
-
-            if (!ordered && posted.Quantity is { } quantity)
-            {
-                line.Quantity = quantity;
-            }
-
-            if (!ordered && posted.UnitCost is { } cost)
-            {
-                line.UnitCost = cost;
-            }
-
-            if (canManage && line.PurchaseOrderId is null)
-            {
-                await ApplySupplierAsync(line, posted.SupplierAccountId, posted.Supplier);
-            }
-        }
-
-        foreach (var stockItemId in (model.AddStockItemIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal))
-        {
-            if (requisition.Lines.Any(line => line.StockItemId == stockItemId && line.PurchaseOrderId is null) ||
-                await _items.FindByIdAsync(stockItemId, HttpContext.RequestAborted) is not { Archived: false } item)
-            {
-                continue;
-            }
-
-            var line = new PurchaseRequisitionLine { LineId = UniqueId.GenerateId(), StockItemId = item.ItemId, Title = item.Title, Sku = item.Sku, Quantity = 1 };
-
-            await ApplySupplierAsync(line, item.PreferredSupplierAccountId, null);
-
-            // The line starts at its supplier's price; without a usual supplier, the one with the lowest valid price.
-            if (_prices is not null)
-            {
-                await _prices.PriceRequisitionLineAsync(requisition, line, item, HttpContext.RequestAborted);
-            }
-
-            requisition.Lines.Add(line);
-        }
-    }
-
-    private async Task ApplySupplierAsync(PurchaseRequisitionLine line, string supplierAccountId, string supplier)
-    {
-        if (!string.IsNullOrWhiteSpace(supplierAccountId) && _suppliers is not null && await _suppliers.FindAsync(supplierAccountId, HttpContext.RequestAborted) is { } account)
-        {
-            line.SupplierAccountId = account.AccountId;
-            line.Supplier = account.Name;
-        }
-        else if (!string.IsNullOrWhiteSpace(supplier))
-        {
-            line.SupplierAccountId = null;
-            line.Supplier = supplier.Trim();
-        }
-        else if (supplierAccountId is not null && supplier is not null)
-        {
-            line.SupplierAccountId = null;
-            line.Supplier = null;
-        }
+        return false;
     }
 
     private async Task PopulateAsync(PurchaseRequisitionEditViewModel model, PurchaseRequisition requisition, bool keepPosted = false)
     {
-        var locations = await _locations.GetLocationsAsync();
-        var currencies = await _currencyProvider.GetCurrenciesAsync(HttpContext.RequestAborted);
+        await _requisitionEditor.PopulateAsync(model, requisition, keepPosted, HttpContext.RequestAborted);
 
-        if (requisition is not null && !keepPosted)
-        {
-            model.RequisitionId = requisition.ItemId;
-            model.Title = requisition.Title;
-            model.AccountId = requisition.AccountId;
-            model.Currency = requisition.Currency;
-            model.LocationId = requisition.LocationId;
-            model.NeededBy = requisition.NeededBy?.ToDateTime(TimeOnly.MinValue);
-            model.Note = requisition.Note;
-            model.DemandTicket = requisition.Demand.Kind == TicketKind ? requisition.Demand.ToString() : null;
-        }
-
-        model.Requisition = requisition;
-        model.RequisitionId ??= requisition?.ItemId;
-        model.LocationId ??= locations[0].LocationId;
-        model.Currency ??= await PurchaseCurrencyDefaults.GetAsync(_siteService, currencies);
-        model.Locations = [.. locations.Where(location => location.OwnerKind is null).Select(location => new SelectListItem(location.Name, location.LocationId, location.LocationId == model.LocationId))];
-        model.Currencies = currencies.ToSelectList(model.Currency) ?? [];
-        model.Suppliers = _suppliers is null ? [] : [.. (await _suppliers.ListAsync(HttpContext.RequestAborted)).Select(supplier => new SelectListItem(supplier.Name, supplier.AccountId))];
         model.CanManage = await _authorizationService.AuthorizeAsync(User, ProcurementPermissions.ManageRequisitions);
         model.CanEdit = requisition is null || await _access.CanEditAsync(User, requisition);
         model.SearchEndpoint = Url.RouteUrl(StockItemSearchEndpoints.RouteName);
         model.AccountSearchEndpoint = Url.RouteUrl(AccountSearchRouteName);
-        model.CanPickTicket = _recordDirectory?.GetSource(TicketKind) is not null;
         model.DemandUrl = requisition?.Demand is { IsEmpty: false } demand && demand.Kind == Invoicing.InvoicingConstants.EstimateReferenceType
             ? Url.Content($"~/Admin/estimates/Detail/{demand.Id}")
             : null;
-
-        if (!string.IsNullOrEmpty(model.AccountId) && model.AccountSearchEndpoint is not null &&
-            await _contentManager.GetAsync(model.AccountId, VersionOptions.Latest) is { } account)
-        {
-            model.AccountJson = JsonSerializer.Serialize(new[] { new { value = account.ContentItemId, text = account.DisplayText } });
-        }
     }
 
     private static RouteValueDictionary FilterRouteValues(PurchaseRequisitionIndexOptions options, PagerParameters pagerParameters)

@@ -4,12 +4,15 @@ using System.Text;
 using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Omnichannel.Messaging.Email;
@@ -862,7 +865,19 @@ public sealed class TicketEmailIntakeTests
             var localizer = new Mock<IStringLocalizer<TicketEmailIntake>>();
             localizer.Setup(value => value[It.IsAny<string>()]).Returns((string name) => new LocalizedString(name, name));
 
-            Intake = new TicketEmailIntake(mappings, endpoints.Object, tickets.Object, Threads, References, Quarantine, People, new TicketEmailSenders(People), services, NullLogger<TicketEmailIntake>.Instance, localizer.Object);
+            Intake = new TicketEmailIntake(
+                new TicketEmailDesks(mappings, endpoints.Object),
+                tickets.Object,
+                Threads,
+                References,
+                Quarantine,
+                People,
+                new TicketEmailSenders(People),
+                services.GetRequiredService<IContentManager>(),
+                new TicketEmailFiles(NullLogger<TicketEmailFiles>.Instance, services.GetService<IAttachmentService>(), services.GetService<IMessagingAttachmentStore>()),
+                services.GetServices<ITicketEmailObserver>(),
+                NullLogger<TicketEmailIntake>.Instance,
+                localizer.Object);
         }
 
         public TicketEmailIntake Intake { get; }

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Users.Models;
 using ISession = YesSql.ISession;
 

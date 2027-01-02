@@ -3,7 +3,6 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Core.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Settings;
@@ -30,7 +29,7 @@ public sealed class ApprovalDecisionLinks
     private readonly IApprovalRequestManager _requests;
     private readonly IApprovalCommitter _committer;
     private readonly IApprovalTypeCatalog _types;
-    private readonly IServiceProvider _services;
+    private readonly ISiteService _siteService;
     private readonly IDistributedLock _locks;
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromSeconds(60);
@@ -46,9 +45,9 @@ public sealed class ApprovalDecisionLinks
         IApprovalRequestManager requests,
         IApprovalCommitter committer,
         IApprovalTypeCatalog types,
-        IServiceProvider services,
         IDistributedLock locks,
-        IStringLocalizer<ApprovalDecisionLinks> stringLocalizer)
+        IStringLocalizer<ApprovalDecisionLinks> stringLocalizer,
+        ISiteService siteService = null)
     {
         _locks = locks;
         _tokens = tokens;
@@ -56,7 +55,7 @@ public sealed class ApprovalDecisionLinks
         _requests = requests;
         _committer = committer;
         _types = types;
-        _services = services;
+        _siteService = siteService;
         S = stringLocalizer;
     }
 
@@ -272,12 +271,12 @@ public sealed class ApprovalDecisionLinks
 
     private async Task<int> GetLinkHoursAsync()
     {
-        if (_services.GetService<ISiteService>() is not { } siteService)
+        if (_siteService is null)
         {
             return ApprovalsSettings.DefaultDecisionLinkHours;
         }
 
-        var hours = (await siteService.GetSettingsAsync<ApprovalsSettings>()).DecisionLinkHours;
+        var hours = (await _siteService.GetSettingsAsync<ApprovalsSettings>()).DecisionLinkHours;
 
         return hours is >= 1 and <= 720 ? hours : ApprovalsSettings.DefaultDecisionLinkHours;
     }

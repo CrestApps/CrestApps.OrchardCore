@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Drivers;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
@@ -252,24 +254,12 @@ internal sealed class TicketTemplateDisplayDriver : TicketSettingsDisplayDriverB
             .ToList();
 
         model.TicketTypes = [.. types.Select(type => new SelectListItem(type.DisplayName, type.Name, type.Name == template.TicketType))];
-        model.Desks = [.. (await _desks.GetAllAsync()).OrderBy(desk => desk.Name, StringComparer.CurrentCultureIgnoreCase).Select(desk => new SelectListItem(desk.Name, desk.ItemId, desk.ItemId == template.DeskId))];
-        model.Priorities = [.. (await _priorities.GetAllAsync()).OrderByDescending(priority => priority.Rank).Select(priority => new SelectListItem(priority.Name, priority.ItemId))];
-        model.Statuses = [.. (await _statuses.GetAllAsync()).OrderBy(status => status.Order).Select(status => new SelectListItem(status.Name, status.ItemId, status.ItemId == template.StatusId))];
+        model.Desks = await _desks.GetSelectListAsync(desk => desk.Name, template.DeskId);
+        model.Priorities = await _priorities.GetSelectListAsync(priority => priority.Name, order: priority => -priority.Rank);
+        model.Statuses = await _statuses.GetSelectListAsync(status => status.Name, template.StatusId, order: status => status.Order);
 
         // The categories of every ticket type, each under its type's name; the template's own type is checked on save.
-        var categories = new List<SelectListItem>();
-
-        foreach (var type in types)
-        {
-            var group = new SelectListGroup { Name = type.DisplayName };
-
-            foreach (var category in await _categories.ListAsync(type.Name))
-            {
-                categories.Add(new SelectListItem(category.PathText, category.Id, category.Id == template.CategoryId) { Group = group });
-            }
-        }
-
-        model.Categories = categories;
+        model.Categories = await _categories.GetSelectListAsync(types, template.CategoryId);
     }
 
     private static string Clean(string value)

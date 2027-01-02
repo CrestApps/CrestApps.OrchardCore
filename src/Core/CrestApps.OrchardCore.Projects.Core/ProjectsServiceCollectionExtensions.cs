@@ -38,6 +38,8 @@ public static class ProjectsCoreServiceCollectionExtensions
         services.TryAddSingleton<IProjectScheduler, ProjectScheduler>();
         services.TryAddScoped<ProjectCalendarResolver>();
         services.TryAddScoped<IProjectScheduleService, ProjectScheduleService>();
+        services.TryAddScoped<ProjectRecordUse>();
+        services.TryAddScoped<ProjectContents>();
         services.TryAddScoped<IProjectService, ProjectService>();
         services.TryAddScoped<IProjectTaskService, ProjectTaskService>();
         services.TryAddScoped<ProjectDrafts>();

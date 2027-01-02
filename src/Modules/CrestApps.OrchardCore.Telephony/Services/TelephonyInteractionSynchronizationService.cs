@@ -206,43 +206,9 @@ public sealed class TelephonyInteractionSynchronizationService : ITelephonyInter
             }, true);
         }
 
-        // An interaction with a call identifier but no provider identity is one the client recorded itself: a
-        // browser-originated call the provider SDK placed directly, which the platform never saw and cannot look
-        // up. There is nothing here to reconcile against, and the client settles it when the call ends. Treating
-        // it as an orphan announced a terminal state to the soft phone that was still on the call -- which then
-        // hung up its own live session -- on the first sweep after the call passed the minute mark. The only case
-        // left for the sweep is a browser that vanished mid-call and never reported the end. The phone reports each
-        // call it still has up, so one it has stopped reporting is settled as of the last report (see
-        // ClientRecordedCallPolicy); one past the maximum age that never connected is removed. Both quietly: there is no
-        // live phone left to tell, and a late announcement could only reach a phone that has since started another call.
         if (string.IsNullOrWhiteSpace(interaction.ProviderName))
         {
-            var isSilent = ClientRecordedCallPolicy.HasGoneSilent(interaction, _clock.UtcNow, _clientRecordedCallSilenceTimeout);
-
-            if (isSilent &&
-                !ClientRecordedCallPolicy.IsConnected(interaction) &&
-                _clock.UtcNow - interaction.StartedUtc > _clientRecordedCallMaxAge)
-            {
-                await RemoveOrphanAsync(
-                    interaction,
-                    notifyUser: false,
-                    "a client-recorded call exceeded the maximum age without the client reporting its end",
-                    cancellationToken);
-
-                return (new TelephonyCallLookupResult
-                {
-                    Succeeded = true,
-                    Found = false,
-                }, true);
-            }
-
-            var settled = isSilent && await SettleUnreportedAsync(interaction, cancellationToken);
-
-            return (new TelephonyCallLookupResult
-            {
-                Succeeded = true,
-                Found = false,
-            }, settled);
+            return await RefreshClientRecordedAsync(interaction, cancellationToken);
         }
 
         var provider = await _providerResolver.GetAsync(interaction.ProviderName);
@@ -385,6 +351,45 @@ public sealed class TelephonyInteractionSynchronizationService : ITelephonyInter
         }
 
         return (lookup, changed);
+    }
+
+    // An interaction with a call identifier but no provider identity is one the client recorded itself: a
+    // browser-originated call the provider SDK placed directly, which the platform never saw and cannot look
+    // up. There is nothing here to reconcile against, and the client settles it when the call ends. Treating
+    // it as an orphan announced a terminal state to the soft phone that was still on the call -- which then
+    // hung up its own live session -- on the first sweep after the call passed the minute mark. The only case
+    // left for the sweep is a browser that vanished mid-call and never reported the end. The phone reports each
+    // call it still has up, so one it has stopped reporting is settled as of the last report (see
+    // ClientRecordedCallPolicy); one past the maximum age that never connected is removed. Both quietly: there is no
+    // live phone left to tell, and a late announcement could only reach a phone that has since started another call.
+    private async Task<(TelephonyCallLookupResult Lookup, bool Changed)> RefreshClientRecordedAsync(TelephonyInteraction interaction, CancellationToken cancellationToken)
+    {
+        var isSilent = ClientRecordedCallPolicy.HasGoneSilent(interaction, _clock.UtcNow, _clientRecordedCallSilenceTimeout);
+
+        if (isSilent &&
+            !ClientRecordedCallPolicy.IsConnected(interaction) &&
+            _clock.UtcNow - interaction.StartedUtc > _clientRecordedCallMaxAge)
+        {
+            await RemoveOrphanAsync(
+                interaction,
+                notifyUser: false,
+                "a client-recorded call exceeded the maximum age without the client reporting its end",
+                cancellationToken);
+
+            return (new TelephonyCallLookupResult
+            {
+                Succeeded = true,
+                Found = false,
+            }, true);
+        }
+
+        var settled = isSilent && await SettleUnreportedAsync(interaction, cancellationToken);
+
+        return (new TelephonyCallLookupResult
+        {
+            Succeeded = true,
+            Found = false,
+        }, settled);
     }
 
     // Settles a client-recorded call the soft phone stopped reporting. The decision is taken again against the version

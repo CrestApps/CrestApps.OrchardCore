@@ -1,11 +1,10 @@
-using CrestApps.OrchardCore.Inventory.Handlers;
 using CrestApps.OrchardCore.Inventory.BackgroundTasks;
+using CrestApps.OrchardCore.Inventory.Handlers;
 using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Inventory.Tracking;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Modules;
 
@@ -28,7 +27,6 @@ public sealed class OrdersStartup : StartupBase
         // The serial numbers of orders, which do nothing unless Serial and Lot Tracking is on: an order nobody ships
         // hands over its serialized units when it is paid, and an order returned, or canceled or refunded with its
         // stock put back, puts their serial numbers back in stock.
-        services.TryAddScoped<SerialOrderSales>();
         services.AddScoped<IOrderEventHandler, SerialOrderEventHandler>();
     }
 }

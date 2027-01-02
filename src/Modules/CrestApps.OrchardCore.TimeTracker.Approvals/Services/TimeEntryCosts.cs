@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 
@@ -15,13 +14,13 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 /// </summary>
 internal sealed class TimeEntryCosts
 {
-    private readonly IServiceProvider _services;
+    private readonly ITimeApprovalService _approvalService;
     private readonly IRateResolver _rates;
     private readonly Dictionary<string, TimeApproval> _approvals = new(StringComparer.Ordinal);
 
-    public TimeEntryCosts(IServiceProvider services, IRateResolver rates)
+    public TimeEntryCosts(ITimeApprovalService approvalService, IRateResolver rates)
     {
-        _services = services;
+        _approvalService = approvalService;
         _rates = rates;
     }
 
@@ -45,7 +44,7 @@ internal sealed class TimeEntryCosts
 
         if (!_approvals.TryGetValue(entry.ApprovalId, out var approval))
         {
-            _approvals[entry.ApprovalId] = approval = await _services.GetRequiredService<ITimeApprovalService>().FindByIdAsync(entry.ApprovalId, cancellationToken);
+            _approvals[entry.ApprovalId] = approval = await _approvalService.FindByIdAsync(entry.ApprovalId, cancellationToken);
         }
 
         return approval;

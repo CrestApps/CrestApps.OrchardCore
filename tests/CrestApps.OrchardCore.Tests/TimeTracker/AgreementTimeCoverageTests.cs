@@ -111,7 +111,9 @@ public sealed class AgreementTimeCoverageTests
         var tracker = new Mock<ITimeTrackerService>();
         tracker.Setup(service => service.ListAsync(It.IsAny<TimeEntryQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((TimeEntryQuery query, CancellationToken _) => query.ApprovalState == TimeEntryApprovalState.Posted ? [posted] : []);
-        var provider = Provider(agreement, new TimeAgreementUsageProvider(new ServiceCollection().AddSingleton(tracker.Object).AddSingleton(OneVersion()).BuildServiceProvider()));
+        var provider = Provider(agreement, new TimeAgreementUsageProvider(
+            new Lazy<ITimeTrackerService>(new ServiceCollection().AddSingleton(tracker.Object).AddSingleton(OneVersion()).BuildServiceProvider().GetRequiredService<ITimeTrackerService>),
+            new Lazy<IAgreementVersionService>(new ServiceCollection().AddSingleton(tracker.Object).AddSingleton(OneVersion()).BuildServiceProvider().GetRequiredService<IAgreementVersionService>)));
         var now = Entry("e2", _nine.AddDays(1), 60, 150m);
 
         // Act

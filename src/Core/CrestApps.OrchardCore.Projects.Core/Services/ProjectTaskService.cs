@@ -31,8 +31,7 @@ public sealed class ProjectTaskService : IProjectTaskService
     private readonly IProjectScheduleService _schedule;
     private readonly INumberSeries _numbers;
     private readonly ProjectCalendarResolver _calendars;
-    private readonly IEnumerable<IProjectCostSource> _costSources;
-    private readonly IEnumerable<IProjectUsage> _usages;
+    private readonly ProjectRecordUse _use;
     private readonly IDistributedLock _locks;
     private readonly ISession _session;
     private readonly IClock _clock;
@@ -50,8 +49,7 @@ public sealed class ProjectTaskService : IProjectTaskService
         IProjectScheduleService schedule,
         INumberSeries numbers,
         ProjectCalendarResolver calendars,
-        IEnumerable<IProjectCostSource> costSources,
-        IEnumerable<IProjectUsage> usages,
+        ProjectRecordUse use,
         IDistributedLock locks,
         ISession session,
         IClock clock,
@@ -64,8 +62,7 @@ public sealed class ProjectTaskService : IProjectTaskService
         _schedule = schedule;
         _numbers = numbers;
         _calendars = calendars;
-        _costSources = costSources;
-        _usages = usages;
+        _use = use;
         _locks = locks;
         _session = session;
         _clock = clock;
@@ -78,7 +75,7 @@ public sealed class ProjectTaskService : IProjectTaskService
         => string.IsNullOrEmpty(taskId) ? null : await _store.FindByIdAsync(taskId, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<IReadOnlyList<ProjectTask>> ListAsync(string projectId, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<ProjectTask>> GetForProjectAsync(string projectId, CancellationToken cancellationToken = default)
         => _store.ListByProjectAsync(projectId, cancellationToken);
 
     /// <inheritdoc/>
@@ -302,14 +299,14 @@ public sealed class ProjectTaskService : IProjectTaskService
             }
 
             // The costs of a task (approved time, parts) count toward the project only while the task exists.
-            if (await HasCostsAsync(_costSources, project, task.ItemId, cancellationToken))
+            if (await _use.HasCostsAsync(project, task.ItemId, cancellationToken))
             {
                 return [S["The task has costs on the project, such as approved time, so it can't be deleted. Cancel it instead."].Value];
             }
 
             // Records that point to the task would lose it, such as time not approved yet, which then has no project to be
             // billed as.
-            if (await FindUsageAsync(_usages, new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId), cancellationToken) is { } usage)
+            if (await _use.FindUsageAsync(new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId), cancellationToken) is { } usage)
             {
                 return [S["The task is in use and can't be deleted: {0} Cancel it instead.", usage].Value];
             }
@@ -340,34 +337,6 @@ public sealed class ProjectTaskService : IProjectTaskService
         }
 
         return locked.Value;
-    }
-
-    // Whether a cost source counts a cost of the task, such as its approved time.
-    internal static async Task<bool> HasCostsAsync(IEnumerable<IProjectCostSource> sources, Project project, string taskId, CancellationToken cancellationToken)
-    {
-        foreach (var source in sources)
-        {
-            if ((await source.GetCostsAsync(project, [taskId], cancellationToken))?.Any(cost => string.Equals(cost.TaskId, taskId, StringComparison.Ordinal)) == true)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // Why another module's records point to a project or a task, or null when none do.
-    internal static async Task<string> FindUsageAsync(IEnumerable<IProjectUsage> usages, RecordRef record, CancellationToken cancellationToken)
-    {
-        foreach (var usage in usages)
-        {
-            if (await usage.GetUsageAsync(record, cancellationToken) is { Length: > 0 } reason)
-            {
-                return reason;
-            }
-        }
-
-        return null;
     }
 
     private async Task<ProjectResult<ProjectTask>> RescheduleAsync(ProjectTask task, CancellationToken cancellationToken)

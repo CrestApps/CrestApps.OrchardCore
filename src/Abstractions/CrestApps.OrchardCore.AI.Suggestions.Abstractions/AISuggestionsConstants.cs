@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.AI.Suggestions;
 /// <summary>
 /// The shared constant values of AI Suggestions.
 /// </summary>
-public static class AISuggestionsConstants
+public static partial class AISuggestionsConstants
 {
     /// <summary>
     /// The YesSql collection the suggestions are stored in.
@@ -36,15 +36,4 @@ public static class AISuggestionsConstants
     /// The recipe step of suggestions.
     /// </summary>
     public const string RecipeStepName = "AISuggestions";
-
-    /// <summary>
-    /// The feature identifiers.
-    /// </summary>
-    public static class Feature
-    {
-        /// <summary>
-        /// AI Suggestions: drafts and labels written by an AI model for a person to accept or reject.
-        /// </summary>
-        public const string Area = "CrestApps.OrchardCore.AI.Suggestions";
-    }
 }

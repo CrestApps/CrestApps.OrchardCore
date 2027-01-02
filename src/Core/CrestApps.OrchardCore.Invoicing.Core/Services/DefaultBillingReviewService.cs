@@ -2,14 +2,10 @@ using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
-using CrestApps.OrchardCore.Parties.Services;
-using CrestApps.OrchardCore.Records;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
-using OrchardCore.Settings;
 using YesSql;
 using YesSql.Services;
 
@@ -34,13 +30,10 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(5);
 
     private readonly IBillableItemManager _items;
-    private readonly IInvoiceManager _invoices;
-    private readonly IBillingService _billing;
-    private readonly IDocumentCalculator _calculator;
-    private readonly IEnumerable<IInvoiceGroupingPolicy> _policies;
+    private readonly BillingReviewInvoices _invoicing;
     private readonly IEnumerable<IBillingReviewObserver> _observers;
-    private readonly IServiceProvider _serviceProvider;
-    private readonly ISiteService _siteService;
+    private readonly IBillingPostingRuleStore _postingRules;
+    private readonly IBillingPostingRuleAuthorizer _postingAuthorizer;
     private readonly IDistributedLock _locks;
     private readonly ISession _session;
     private readonly IClock _clock;
@@ -53,27 +46,21 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
     /// </summary>
     public DefaultBillingReviewService(
         IBillableItemManager items,
-        IInvoiceManager invoices,
-        IBillingService billing,
-        IDocumentCalculator calculator,
-        IEnumerable<IInvoiceGroupingPolicy> policies,
+        BillingReviewInvoices invoicing,
         IEnumerable<IBillingReviewObserver> observers,
-        IServiceProvider serviceProvider,
-        ISiteService siteService,
         IDistributedLock locks,
         ISession session,
         IClock clock,
         ILogger<DefaultBillingReviewService> logger,
-        IStringLocalizer<DefaultBillingReviewService> stringLocalizer)
+        IStringLocalizer<DefaultBillingReviewService> stringLocalizer,
+        IBillingPostingRuleStore postingRules = null,
+        IBillingPostingRuleAuthorizer postingAuthorizer = null)
     {
         _items = items;
-        _invoices = invoices;
-        _billing = billing;
-        _calculator = calculator;
-        _policies = policies;
+        _invoicing = invoicing;
         _observers = observers;
-        _serviceProvider = serviceProvider;
-        _siteService = siteService;
+        _postingRules = postingRules;
+        _postingAuthorizer = postingAuthorizer;
         _locks = locks;
         _session = session;
         _clock = clock;
@@ -81,19 +68,8 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
         S = stringLocalizer;
     }
 
-    /// <summary>
-    /// Gives the source id of the draft invoice of a group: the same group always gives the same id.
-    /// </summary>
-    /// <param name="party">The bill-to.</param>
-    /// <param name="currency">The currency.</param>
-    /// <param name="policy">The grouping policy's name.</param>
-    /// <param name="key">The policy's key, or <see langword="null"/>.</param>
-    /// <returns>The id, 26 characters.</returns>
-    public static string GroupIdOf(PartyRef party, string currency, string policy, string key)
-        => StableIds.From($"{party}|{currency?.ToUpperInvariant()}|{policy}|{key}");
-
     /// <inheritdoc/>
-    public async Task<BillingReviewPage> ListAsync(BillingReviewQuery query, int page, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<BillingReviewPage> PageAsync(BillingReviewQuery query, int page, int pageSize, CancellationToken cancellationToken = default)
     {
         query ??= new BillingReviewQuery();
         page = Math.Max(1, page);
@@ -213,7 +189,7 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
 
             if (candidates.Count > 0)
             {
-                await PostGroupsAsync(candidates, request.Reviewer, result, cancellationToken);
+                await _invoicing.PostAsync(candidates, request.Reviewer, result, cancellationToken);
             }
 
             await _session.SaveChangesAsync(cancellationToken);
@@ -271,66 +247,7 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
                 list.Add(item);
             }
 
-            var settings = await _siteService.GetSettingsAsync<InvoicingSettings>();
-
-            foreach (var (invoiceId, items) in byInvoice)
-            {
-                var invoice = await _invoices.FindByIdAsync(invoiceId, cancellationToken);
-
-                // An issued invoice locks its items: they are corrected with a credit note.
-                if (invoice is not null && invoice.Status != InvoiceStatus.Draft)
-                {
-                    result.Errors.Add(S["{0} is on an issued invoice; correct it with a credit note.", items[0].Description]);
-
-                    continue;
-                }
-
-                foreach (var item in items)
-                {
-                    var before = BillableItemValues.Of(item);
-
-                    if (invoice is not null)
-                    {
-                        var line = invoice.Lines.FirstOrDefault(candidate => string.Equals(candidate.Id, item.InvoiceLineId, StringComparison.Ordinal));
-
-                        if (line is not null)
-                        {
-                            invoice.Lines.Remove(line);
-                        }
-
-                        var billed = invoice.BilledItems.FirstOrDefault(candidate => string.Equals(candidate.Id, item.ItemId, StringComparison.Ordinal));
-
-                        if (billed is not null)
-                        {
-                            invoice.BilledItems.Remove(billed);
-                        }
-                    }
-
-                    item.InvoiceId = null;
-                    item.InvoiceLineId = null;
-                    item.ReviewState = BillableReviewState.Approved;
-                    Record(item, BillableReviewActions.Reverse, reason, reviewer, before);
-                    await _items.UpdateAsync(item, null, cancellationToken);
-                    reversed.Add(item);
-                    result.Changed.Add(item.ItemId);
-                }
-
-                if (invoice is null)
-                {
-                    continue;
-                }
-
-                // A draft billing review made is removed once nothing is left on it.
-                if (invoice.Lines.Count == 0 && string.Equals(invoice.SourceType, InvoicingConstants.BillingReview.InvoiceSourceType, StringComparison.Ordinal))
-                {
-                    await _invoices.DeleteAsync(invoice, cancellationToken);
-                }
-                else
-                {
-                    await InvoiceCalculation.ApplyAsync(_calculator, invoice, settings, issueDate: null, cancellationToken);
-                    await _invoices.UpdateAsync(invoice, null, cancellationToken);
-                }
-            }
+            reversed.AddRange(await _invoicing.ReverseAsync(byInvoice, reason, reviewer, result, cancellationToken));
 
             await _session.SaveChangesAsync(cancellationToken);
         }
@@ -346,8 +263,7 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
     /// <inheritdoc/>
     public async Task<int> ApplyPostingRulesAsync(DateOnly today, DateOnly cutOffDate, CancellationToken cancellationToken = default)
     {
-        var store = _serviceProvider.GetService<IBillingPostingRuleStore>();
-        var rules = store is null ? [] : await store.ListEnabledAsync(cancellationToken);
+        var rules = _postingRules is null ? [] : await _postingRules.ListEnabledAsync(cancellationToken);
         var approved = 0;
 
         // Deferred items whose day came: back to waiting.
@@ -379,7 +295,7 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
             }
 
             // A rule posts with the permission of whoever saved it to post: without it, it only approves.
-            var posts = rule.PostImmediately && _serviceProvider.GetService<IBillingPostingRuleAuthorizer>() is { } authorizer && await authorizer.CanPostAsync(rule, cancellationToken);
+            var posts = rule.PostImmediately && _postingAuthorizer is not null && await _postingAuthorizer.CanPostAsync(rule, cancellationToken);
 
             // An item after the cut-off day isn't posted yet, so it stays in the queue, where it can still be reviewed.
             if (rule.PostImmediately)
@@ -476,7 +392,7 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
                     continue;
                 }
 
-                Record(item, action, reason, reviewer, before, postingRuleId);
+                BillableItemHistory.Record(item, action, reason, reviewer, before, _clock.UtcNow, postingRuleId);
                 await _items.UpdateAsync(item, null, cancellationToken);
                 changed.Add(item);
                 result.Changed.Add(item.ItemId);
@@ -491,22 +407,6 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
         }
 
         return result;
-    }
-
-    private void Record(BillableItem item, string action, string reason, BillingReviewer reviewer, BillableItemValues before, string postingRuleId = null)
-    {
-        item.Adjustments ??= [];
-        item.Adjustments.Add(new BillableItemAdjustment
-        {
-            Action = action,
-            Utc = _clock.UtcNow,
-            UserId = reviewer?.UserId,
-            UserName = reviewer?.UserName,
-            Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
-            Before = before,
-            After = BillableItemValues.Of(item),
-            PostingRuleId = postingRuleId,
-        });
     }
 
     // The approved items not on an invoice, dated on or before the cut-off day, that the request names.
@@ -540,169 +440,6 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
         return [.. (await search.OrderBy(index => index.Date).ThenBy(index => index.CreatedUtc).ListAsync(cancellationToken))
             .Where(item => item.ReviewState == BillableReviewState.Approved && !item.IsBilled && !item.Party.IsEmpty)];
     }
-
-    private async Task PostGroupsAsync(List<BillableItem> candidates, BillingReviewer reviewer, BillingPostResult result, CancellationToken cancellationToken)
-    {
-        var settings = await _siteService.GetSettingsAsync<InvoicingSettings>();
-        var reviewSettings = await _siteService.GetSettingsAsync<BillingReviewSettings>();
-        var profiles = _serviceProvider.GetService<IPartyBillingProfileService>();
-        var known = new Dictionary<string, PartyBillingProfile>(StringComparer.Ordinal);
-        var groups = new List<(PartyRef Party, string Currency, string Policy, string Key, PartyBillingProfile Profile, List<BillableItem> Items)>();
-
-        foreach (var item in candidates)
-        {
-            var partyKey = item.Party.ToString();
-
-            if (!known.TryGetValue(partyKey, out var profile))
-            {
-                known[partyKey] = profile = profiles is null ? null : await profiles.GetAsync(item.Party, cancellationToken);
-            }
-
-            var policyName = string.IsNullOrWhiteSpace(profile?.InvoiceGroupingPolicy) ? reviewSettings.DefaultGroupingPolicy : profile.InvoiceGroupingPolicy;
-            var policy = _policies.FirstOrDefault(candidate => string.Equals(candidate.Name, policyName, StringComparison.OrdinalIgnoreCase));
-            var name = policy?.Name ?? InvoicingConstants.BillingReview.CombinedPolicy;
-            var key = policy?.GroupKeyOf(item);
-            var currency = item.Currency?.Trim().ToUpperInvariant();
-            var group = groups.FirstOrDefault(candidate => candidate.Party == item.Party && candidate.Currency == currency && candidate.Policy == name && candidate.Key == key);
-
-            if (group.Items is null)
-            {
-                group = (item.Party, currency, name, key, profile, []);
-                groups.Add(group);
-            }
-
-            group.Items.Add(item);
-        }
-
-        foreach (var group in groups)
-        {
-            var groupId = GroupIdOf(group.Party, group.Currency, group.Policy, group.Key);
-            var invoice = await DraftOfAsync(groupId, cancellationToken);
-            var created = invoice is null;
-
-            if (created)
-            {
-                invoice = await _invoices.NewAsync(cancellationToken: cancellationToken);
-                invoice.BillTo = new DocumentParty
-                {
-                    Party = group.Party,
-                    Contact = group.Profile?.Contact,
-                    ShippingAddress = group.Profile?.ShippingAddress,
-                    TaxId = group.Profile?.TaxId,
-                    CopyTo = [.. group.Profile?.CopyTo ?? []],
-                };
-                invoice.Currency = group.Currency;
-                invoice.PaymentTermId = group.Profile?.PaymentTermId ?? settings.DefaultPaymentTermId;
-                invoice.PricesIncludeTax = settings.PricesIncludeTax;
-                invoice.AllowPartialPayment = settings.AllowPartialPayment;
-                invoice.SourceType = InvoicingConstants.BillingReview.InvoiceSourceType;
-                invoice.SourceId = groupId;
-            }
-
-            var ordered = group.Items
-                .OrderBy(item => KindOrder(item))
-                .ThenBy(item => item.Date)
-                .ThenBy(item => item.CreatedUtc)
-                .ThenBy(item => item.ItemId, StringComparer.Ordinal)
-                .ToList();
-
-            foreach (var item in ordered)
-            {
-                Record(item, BillableReviewActions.Post, null, reviewer, BillableItemValues.Of(item));
-            }
-
-            var before = invoice.BilledItems.Select(billed => billed.Id).ToHashSet(StringComparer.Ordinal);
-            await _billing.AddToDraftAsync(invoice, ChargesBillableSource.SourceType, ordered.Select(Candidate), cancellationToken);
-            var posted = invoice.BilledItems.Select(billed => billed.Id).Where(id => !before.Contains(id)).ToList();
-
-            foreach (var item in ordered.Where(item => !posted.Contains(item.ItemId)))
-            {
-                // Refused by the source (billed elsewhere since): its Post entry is not kept.
-                item.Adjustments.RemoveAt(item.Adjustments.Count - 1);
-                result.Errors.Add(S["{0} could not be posted.", item.Description]);
-            }
-
-            if (posted.Count == 0)
-            {
-                continue;
-            }
-
-            if (invoice.ServiceStart is null || ordered.Min(item => item.Date) < invoice.ServiceStart)
-            {
-                invoice.ServiceStart = ordered.Min(item => item.Date);
-            }
-
-            if (invoice.ServiceEnd is null || ordered.Max(item => item.Date) > invoice.ServiceEnd)
-            {
-                invoice.ServiceEnd = ordered.Max(item => item.Date);
-            }
-
-            await InvoiceCalculation.ApplyAsync(_calculator, invoice, settings, issueDate: null, cancellationToken);
-
-            if (created)
-            {
-                await _invoices.CreateAsync(invoice, cancellationToken);
-            }
-            else
-            {
-                await _invoices.UpdateAsync(invoice, null, cancellationToken);
-            }
-
-            result.PostedItemIds.AddRange(posted);
-            result.Invoices.Add(new BillingPostedInvoice
-            {
-                InvoiceId = invoice.ItemId,
-                Party = group.Party,
-                Currency = group.Currency,
-                GroupingPolicy = group.Policy,
-                GroupKey = group.Key,
-                Created = created,
-                ItemIds = posted,
-            });
-        }
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Billing review posted {Count} items onto {Invoices} draft invoices.", result.PostedItemIds.Count, result.Invoices.Count);
-        }
-    }
-
-    // The draft an earlier posting made for the group, while it is still a draft.
-    private async Task<Invoice> DraftOfAsync(string groupId, CancellationToken cancellationToken)
-    {
-        var sourceType = InvoicingConstants.BillingReview.InvoiceSourceType;
-        var draft = (int)InvoiceStatus.Draft;
-        var found = await _session.Query<Invoice, InvoiceIndex>(index => index.SourceType == sourceType && index.SourceId == groupId && index.Status == draft, collection: InvoicingConstants.CollectionName)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        return found is null ? null : await _invoices.FindByIdAsync(found.ItemId, cancellationToken);
-    }
-
-    private static BillableCandidate Candidate(BillableItem item)
-        => new()
-        {
-            Source = ChargesBillableSource.SourceType,
-            Id = item.ItemId,
-            Date = item.Date,
-            Kind = item.Kind,
-            Description = item.Description,
-            Quantity = item.Quantity,
-            Unit = item.Unit,
-            UnitPrice = item.UnitPrice,
-            Currency = item.Currency,
-            TaxCategoryCode = item.TaxCategoryCode,
-        };
-
-    // Lines are ordered recurring and fees first, then milestones and services, then time, then expenses and the rest.
-    private static int KindOrder(BillableItem item)
-        => item.Kind switch
-        {
-            DocumentLineKind.Recurring or DocumentLineKind.Fee => 0,
-            DocumentLineKind.Service => 1,
-            DocumentLineKind.Time or DocumentLineKind.Labor => 2,
-            DocumentLineKind.Expense => 3,
-            _ => 4,
-        };
 
     private static IQuery<BillableItem, BillableItemReviewIndex> Filter(IQuery<BillableItem, BillableItemReviewIndex> search, BillingReviewQuery query)
     {

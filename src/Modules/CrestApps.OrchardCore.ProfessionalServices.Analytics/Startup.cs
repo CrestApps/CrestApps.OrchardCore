@@ -1,7 +1,8 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Suggestions;
-using CrestApps.OrchardCore.ProfessionalServices.Analytics.BackgroundTasks;
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.ModelBinding;
+using CrestApps.OrchardCore.ProfessionalServices.Analytics.BackgroundTasks;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Drivers;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Indexes;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Insights;
@@ -37,6 +38,7 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<ProfessionalServicesAnalyticsPermissionProvider>();
         services.AddScoped<ProfessionalServicesKpiDataLoader>();
         services.AddScoped<ProfessionalServicesKpiService>();
+        services.AddUserPrincipals();
         services.AddScoped<ProfessionalServicesKpiSnapshotService>();
         services.AddIndexProvider<KpiSnapshotIndexProvider>();
         services.AddDataMigration<ProfessionalServicesAnalyticsMigrations>();

@@ -20,7 +20,8 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Projects;
 /// </summary>
 internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvider
 {
-    private readonly IServiceProvider _services;
+    private readonly Lazy<ITimeTrackerService> _tracker;
+    private readonly IEnumerable<ITimeEntryBillingRule> _billingRules;
     private readonly TimeStageBilling _billing;
     private readonly IAgreementVersionService _versions;
 
@@ -29,9 +30,14 @@ internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvide
     /// the billing rules are resolved when usage is read: its project task charge resolver reads agreement coverage, which reads every usage
     /// provider, so taking the tracker here makes a dependency cycle that never resolves.
     /// </summary>
-    public ProjectTimeAgreementUsageProvider(IServiceProvider services, TimeStageBilling billing, IAgreementVersionService versions)
+    public ProjectTimeAgreementUsageProvider(
+        Lazy<ITimeTrackerService> tracker,
+        IEnumerable<ITimeEntryBillingRule> billingRules,
+        TimeStageBilling billing,
+        IAgreementVersionService versions)
     {
-        _services = services;
+        _tracker = tracker;
+        _billingRules = billingRules;
         _billing = billing;
         _versions = versions;
     }
@@ -42,7 +48,7 @@ internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvide
     {
         ArgumentNullException.ThrowIfNull(agreement);
 
-        var tracker = _services.GetRequiredService<ITimeTrackerService>();
+        var tracker = _tracker.Value;
         var entries = new List<TimeEntry>();
 
         // Time logged after an earlier version ended and before it was renewed was charged to that version; it was done in
@@ -93,7 +99,7 @@ internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvide
     // As posting asks them, so what isn't billed by time doesn't use up hours either.
     private async Task<bool> RecordBillsAsync(TimeEntry entry, CancellationToken cancellationToken)
     {
-        foreach (var rule in _services.GetServices<ITimeEntryBillingRule>())
+        foreach (var rule in _billingRules)
         {
             if (!await rule.IsBillableAsync(entry, cancellationToken))
             {

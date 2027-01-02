@@ -52,7 +52,7 @@ public sealed class RecordLinksViewComponent : ViewComponent
             return Content(string.Empty);
         }
 
-        var links = await _links.ListAsync(record, HttpContext.User, HttpContext.RequestAborted);
+        var links = await _links.GetLinksAsync(record, HttpContext.User, HttpContext.RequestAborted);
         var summaries = await _directory.GetSummariesAsync(links.Select(link => link.Record), HttpContext.RequestAborted);
 
         return View(new RecordLinksViewModel

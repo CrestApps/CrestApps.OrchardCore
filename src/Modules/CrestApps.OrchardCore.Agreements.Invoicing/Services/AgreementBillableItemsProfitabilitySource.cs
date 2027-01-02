@@ -3,7 +3,6 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 
@@ -19,12 +18,14 @@ internal sealed class AgreementBillableItemsProfitabilitySource : IAgreementProf
     private const int PageSize = 200;
 
     private readonly ICreditNoteStore _creditNotes;
-    private readonly IServiceProvider _services;
+    private readonly IInvoiceManager _invoices;
+    private readonly IBillingReviewService _review;
 
-    public AgreementBillableItemsProfitabilitySource(ICreditNoteStore creditNotes, IServiceProvider services)
+    public AgreementBillableItemsProfitabilitySource(ICreditNoteStore creditNotes, IInvoiceManager invoices, IBillingReviewService review = null)
     {
         _creditNotes = creditNotes;
-        _services = services;
+        _invoices = invoices;
+        _review = review;
     }
 
     /// <inheritdoc/>
@@ -34,7 +35,7 @@ internal sealed class AgreementBillableItemsProfitabilitySource : IAgreementProf
         ArgumentNullException.ThrowIfNull(input);
 
         // The billing review comes with Invoicing Billing, which Agreement Billing doesn't need.
-        if (_services.GetService<IBillingReviewService>() is not { } review)
+        if (_review is null)
         {
             return;
         }
@@ -51,7 +52,7 @@ internal sealed class AgreementBillableItemsProfitabilitySource : IAgreementProf
 
         for (var page = 1; ; page++)
         {
-            var result = await review.ListAsync(query, page, PageSize, cancellationToken);
+            var result = await _review.PageAsync(query, page, PageSize, cancellationToken);
 
             foreach (var item in result.Items.Where(item => item.IsBilled && !string.IsNullOrEmpty(item.InvoiceLineId)))
             {
@@ -83,7 +84,7 @@ internal sealed class AgreementBillableItemsProfitabilitySource : IAgreementProf
     {
         var lines = new Dictionary<string, decimal>(StringComparer.Ordinal);
 
-        if (await AgreementBillingWork.StandingInvoiceAsync(_services, invoiceId, cancellationToken) is not { Status: InvoiceStatus.Open } invoice)
+        if (await AgreementBillingWork.StandingInvoiceAsync(_invoices, invoiceId, cancellationToken) is not { Status: InvoiceStatus.Open } invoice)
         {
             return (null, lines);
         }

@@ -1,5 +1,6 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Calendars;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
@@ -113,10 +114,7 @@ internal sealed class ProjectTaskDisplayDriver : DisplayDriver<ProjectTask>
             model.BillingTrigger = task.BillingTrigger;
             model.PinnedStart = task.PinnedStartUtc is { } pinned ? (await _localClock.ConvertToLocalAsync(pinned)).DateTime : null;
             model.Phases = [.. (project?.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new SelectListItem(phase.Name, phase.Id, phase.Id == task.PhaseId))];
-            model.WorkRoles = [.. (await _workRoles.GetAllAsync())
-                .Where(role => role.Active || role.ItemId == task.WorkRoleId)
-                .OrderBy(role => role.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(role => new SelectListItem(role.Name, role.ItemId, role.ItemId == task.WorkRoleId))];
+            model.WorkRoles = await _workRoles.GetSelectListAsync(role => role.Name, task.WorkRoleId, role => role.Active);
             model.Tasks = [.. others.Select(other => new SelectListItem($"{other.Number} {other.Title}", other.ItemId))];
             model.Dependencies = [.. (task.Dependencies ?? []).Select(dependency => new ProjectDependencyRow
             {

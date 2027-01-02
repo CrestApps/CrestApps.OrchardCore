@@ -17,7 +17,7 @@ public interface IBillingReviewService
     /// <param name="pageSize">The items on a page, at most 200.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The page and how many items match in all.</returns>
-    Task<BillingReviewPage> ListAsync(BillingReviewQuery query, int page, int pageSize, CancellationToken cancellationToken = default);
+    Task<BillingReviewPage> PageAsync(BillingReviewQuery query, int page, int pageSize, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Approves items for the next posting.

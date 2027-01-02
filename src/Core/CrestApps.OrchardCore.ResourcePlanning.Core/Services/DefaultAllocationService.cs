@@ -4,7 +4,6 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
 using CrestApps.OrchardCore.ResourcePlanning.Services;
-using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.YesSql.Core.Locking;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
@@ -33,8 +32,7 @@ public sealed class DefaultAllocationService : IAllocationService
     private readonly ICapacityService _capacity;
     private readonly IResourcePlanningAccessService _access;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IWorkItemDirectory _workItems;
-    private readonly IStaffDirectory _staff;
+    private readonly AllocationAssigner _assigner;
     private readonly IDistributedLock _locks;
     private readonly ISession _session;
     private readonly IEnumerable<IResourcePlanningObserver> _observers;
@@ -52,8 +50,7 @@ public sealed class DefaultAllocationService : IAllocationService
         ICapacityService capacity,
         IResourcePlanningAccessService access,
         IAuthorizationService authorizationService,
-        IWorkItemDirectory workItems,
-        IStaffDirectory staff,
+        AllocationAssigner assigner,
         IDistributedLock locks,
         ISession session,
         IEnumerable<IResourcePlanningObserver> observers,
@@ -66,8 +63,7 @@ public sealed class DefaultAllocationService : IAllocationService
         _capacity = capacity;
         _access = access;
         _authorizationService = authorizationService;
-        _workItems = workItems;
-        _staff = staff;
+        _assigner = assigner;
         _locks = locks;
         _session = session;
         _observers = observers;
@@ -138,7 +134,7 @@ public sealed class DefaultAllocationService : IAllocationService
             }
         }
 
-        var warnings = request.AssignWorkItem ? await AssignAsync(allocation, actor, cancellationToken) : [];
+        var warnings = request.AssignWorkItem ? await _assigner.AssignAsync(allocation, actor, cancellationToken) : [];
 
         return new AllocationResult { Allocation = allocation, OverallocatedDates = overallocated, Warnings = warnings };
     }
@@ -215,7 +211,7 @@ public sealed class DefaultAllocationService : IAllocationService
             }
         }
 
-        var warnings = change.AssignWorkItem ? await AssignAsync(allocation, actor, cancellationToken) : [];
+        var warnings = change.AssignWorkItem ? await _assigner.AssignAsync(allocation, actor, cancellationToken) : [];
 
         return new AllocationResult { Allocation = allocation, OverallocatedDates = overallocated, Warnings = warnings };
     }
@@ -429,20 +425,6 @@ public sealed class DefaultAllocationService : IAllocationService
         allocation.OverriddenBy = actor?.Identity?.Name ?? ResourcePlanningActors.System;
 
         return new AllocationResult { Allocation = allocation, OverallocatedDates = over };
-    }
-
-    // Fills a role demand: gives the work to the person through its source. A refusal doesn't undo the booking.
-    private async Task<IReadOnlyList<string>> AssignAsync(Allocation allocation, ClaimsPrincipal actor, CancellationToken cancellationToken)
-    {
-        if (allocation.WorkItem.IsEmpty || string.IsNullOrEmpty(allocation.StaffMemberId))
-        {
-            return [];
-        }
-
-        var member = (await _staff.GetAsync([allocation.StaffMemberId], cancellationToken)).GetValueOrDefault(allocation.StaffMemberId);
-        var result = await _workItems.AssignAsync(allocation.WorkItem, new WorkItemPerson(allocation.StaffMemberId, member?.UserId), actor, cancellationToken);
-
-        return result.Succeeded ? [] : [.. result.Errors];
     }
 
     // A null actor is the site itself, such as a workflow task, which its configuration trusts.

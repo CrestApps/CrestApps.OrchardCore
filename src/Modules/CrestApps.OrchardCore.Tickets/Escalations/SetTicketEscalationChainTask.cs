@@ -20,7 +20,17 @@ public sealed class SetTicketEscalationChainTask : TicketTaskActivity
 
     public const string TurnOff = "Off";
 
-    public SetTicketEscalationChainTask(IServiceProvider services, IWorkflowExpressionEvaluator evaluator, IStringLocalizer<SetTicketEscalationChainTask> stringLocalizer) : base(services, evaluator, stringLocalizer) { }
+    private readonly ICatalogManager<TicketEscalationChain> _chains;
+
+    public SetTicketEscalationChainTask(
+        ITicketService tickets,
+        ICatalogManager<TicketEscalationChain> chains,
+        IWorkflowExpressionEvaluator evaluator,
+        IStringLocalizer<SetTicketEscalationChainTask> stringLocalizer)
+        : base(tickets, evaluator, stringLocalizer)
+    {
+        _chains = chains;
+    }
 
     public override string Name => nameof(SetTicketEscalationChainTask);
 
@@ -36,8 +46,7 @@ public sealed class SetTicketEscalationChainTask : TicketTaskActivity
 
     protected override async Task<ActivityExecutionResult> RunAsync(WorkflowExecutionContext workflowContext, ITicketService tickets, string ticketId)
     {
-        var manager = Services.GetRequiredService<ICatalogManager<TicketEscalationChain>>();
-        var chain = await manager.FindByIdAsync(await FieldAsync("ChainId", workflowContext));
+        var chain = await _chains.FindByIdAsync(await FieldAsync("ChainId", workflowContext));
 
         if (chain is null)
         {
@@ -48,7 +57,7 @@ public sealed class SetTicketEscalationChainTask : TicketTaskActivity
 
         chain.Enabled = (await FieldAsync("State", workflowContext)) != TurnOff;
 
-        var validation = await manager.ValidateAsync(chain);
+        var validation = await _chains.ValidateAsync(chain);
 
         if (!validation.Succeeded)
         {
@@ -57,7 +66,7 @@ public sealed class SetTicketEscalationChainTask : TicketTaskActivity
             return Outcome("Failed");
         }
 
-        await manager.UpdateAsync(chain);
+        await _chains.UpdateAsync(chain);
 
         return Outcome("Done");
     }

@@ -1,5 +1,3 @@
-using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows;
 using OrchardCore.Workflows.Helpers;

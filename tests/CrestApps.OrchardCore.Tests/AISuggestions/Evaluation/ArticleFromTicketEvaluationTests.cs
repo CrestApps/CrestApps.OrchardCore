@@ -1,11 +1,12 @@
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
+using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.KnowledgeBase;
 using CrestApps.OrchardCore.KnowledgeBase.AI.Suggestions;
+using CrestApps.OrchardCore.KnowledgeBase.Lifecycle;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline.Services;
@@ -156,8 +157,8 @@ public sealed class ArticleFromTicketEvaluationTests
             TicketAIEvaluationWorld.AllowAll(),
             AIEvaluationKit.CreateService(ExtractiveArticleModel, "CrestApps.OrchardCore.KnowledgeBase", prompts),
             world.Models,
-            world.Services,
-            new EvaluationLocalizer<KnowledgeArticleFromTicketKind>());
+            new EvaluationLocalizer<KnowledgeArticleFromTicketKind>(),
+            drafts: world.Services.GetService<KnowledgeArticleDrafts>());
 
         return (kind, world);
     }

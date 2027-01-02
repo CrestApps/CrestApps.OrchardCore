@@ -13,6 +13,7 @@ internal static class AssetExpiryFollowUpsServiceCollectionExtensions
     {
         services.TryAddScoped<SiteCalendar>();
         services.TryAddScoped<AssetExpiryScheduler>();
+        services.AddLazy<AssetExpiryScheduler>();
         services.TryAddScoped<AssetExpiryAnnouncer>();
 
         return services;

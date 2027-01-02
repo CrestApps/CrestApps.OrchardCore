@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
+using OrchardCore.DisplayManagement.Notify;
 using YesSql;
 using YesSql.Sql;
 
@@ -141,7 +142,15 @@ public sealed class KnowledgeLifecycleTests
         var governance = new Mock<KnowledgeArticleGovernance>(services);
         governance.Setup(value => value.IsGovernedAsync(It.IsAny<ContentItem>())).ReturnsAsync((ContentItem item) => governedIds.Contains(item.ContentItemId));
 
-        return new KnowledgeArticleLifecycleHandler(governance.Object, gate, services, NullLogger<KnowledgeArticleLifecycleHandler>.Instance, new Mock<Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<KnowledgeArticleLifecycleHandler>>().Object);
+        return new KnowledgeArticleLifecycleHandler(
+            governance.Object,
+            gate,
+            new Lazy<IContentManager>(services.GetRequiredService<IContentManager>),
+            new Lazy<IEnumerable<IKnowledgeArticleLifecycleObserver>>(services.GetRequiredService<IEnumerable<IKnowledgeArticleLifecycleObserver>>),
+            NullLogger<KnowledgeArticleLifecycleHandler>.Instance,
+            new Mock<Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<KnowledgeArticleLifecycleHandler>>().Object,
+            approvals: new Lazy<IKnowledgeArticleApprovalGateway>(services.GetService<IKnowledgeArticleApprovalGateway>),
+            notifier: services.GetService<INotifier>());
     }
 
     private static ContentItem Article(string id)

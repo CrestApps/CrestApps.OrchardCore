@@ -89,15 +89,13 @@ public sealed class ExpenseReportCreateTests
         var controller = new ExpenseReportsController(
             reports,
             store: null,
-            categories: null,
+            page: null,
             access: null,
             attachments: null,
-            records: null,
             references: null,
             TestSecurity.Granting(grants ?? [ExpensesPermissions.SubmitExpenses]),
             new RecordingNotifier(),
             new FixedOffsetLocalClock(() => _now, TimeSpan.FromHours(-8)),
-            [],
             new EchoHtmlLocalizer<ExpenseReportsController>(),
             RecipeRoundTrip.Localizer<ExpenseReportsController>());
 

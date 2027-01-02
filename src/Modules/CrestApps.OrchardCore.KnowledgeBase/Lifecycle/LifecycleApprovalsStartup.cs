@@ -24,6 +24,7 @@ public sealed class LifecycleApprovalsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.TryAddScoped<IKnowledgeArticleApprovalGateway, KnowledgeArticleApprovalGateway>();
+        services.AddLazy<IKnowledgeArticleApprovalGateway>();
         services.AddDisplayDriver<ApprovalRequest, KnowledgeArticleApprovalDisplayDriver>();
         services.AddApprovalType<KnowledgeArticleApprovalHandler>(KnowledgeLifecycleConstants.ApprovalType, type =>
         {

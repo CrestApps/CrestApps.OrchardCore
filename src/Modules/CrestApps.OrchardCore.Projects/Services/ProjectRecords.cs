@@ -48,7 +48,7 @@ internal sealed class ProjectRecordSource : IRecordSource
             return [];
         }
 
-        var (projects, _) = await _projects.ListAsync(scope, new ProjectListQuery { Search = search.Text, Take = Math.Clamp(search.Count, 1, 50) }, cancellationToken);
+        var (projects, _) = await _projects.PageAsync(scope, new ProjectListQuery { Search = search.Text, Take = Math.Clamp(search.Count, 1, 50) }, cancellationToken);
 
         return [.. projects.Select(Summary)];
     }
@@ -202,7 +202,7 @@ internal sealed class ProjectRateScopeProvider : IRateScopeProvider
 
     public async Task<IReadOnlyList<RateScopeChoice>> SearchAsync(string text, int count, CancellationToken cancellationToken = default)
     {
-        var (projects, _) = await _projects.ListAsync(new ProjectScope { All = true }, new ProjectListQuery { Search = text, Take = Math.Clamp(count, 1, 50) }, cancellationToken);
+        var (projects, _) = await _projects.PageAsync(new ProjectScope { All = true }, new ProjectListQuery { Search = text, Take = Math.Clamp(count, 1, 50) }, cancellationToken);
 
         return [.. projects.Select(project => new RateScopeChoice(new RecordRef(ProjectsConstants.RecordKinds.Project, project.ItemId), $"{project.Number} {project.Name}"))];
     }

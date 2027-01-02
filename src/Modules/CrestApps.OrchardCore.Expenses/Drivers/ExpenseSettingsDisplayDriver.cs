@@ -1,8 +1,8 @@
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
@@ -52,10 +52,10 @@ public sealed class ExpenseSettingsDisplayDriver : SiteDisplayDriver<ExpenseSett
             // With Payroll on, reimbursements are paid on a pay code of the Reimbursement kind.
             if (_httpContextAccessor.HttpContext?.RequestServices.GetService<CrestApps.OrchardCore.Payroll.Services.IPayCodeManager>() is { } codes)
             {
-                model.PayCodes = [.. (await codes.GetAllAsync())
-                    .Where(code => code.Enabled && code.Kind == CrestApps.OrchardCore.Payroll.Models.PayCodeKinds.Reimbursement)
-                    .OrderBy(code => code.Name, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(code => new SelectListItem(code.Name, code.ItemId, code.ItemId == settings.ReimbursementPayCodeId))];
+                model.PayCodes = await codes.GetSelectListAsync(
+                    code => code.Name,
+                    settings.ReimbursementPayCodeId,
+                    code => code.Enabled && code.Kind == CrestApps.OrchardCore.Payroll.Models.PayCodeKinds.Reimbursement);
             }
         }).Location(l => l.Zone("Content", "1").Card(_expensesSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ExpensesPermissions.ManageExpensePolicies))

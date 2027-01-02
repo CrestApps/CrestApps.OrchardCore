@@ -86,7 +86,7 @@ public sealed class TicketLinkCharacterizationTests
         => kit.RunAsync(services => services.GetRequiredService<ITicketService>().LinkAsync(ticketId, Ticket(otherId), kind, cancellationToken: TestContext.Current.CancellationToken));
 
     private static Task<IReadOnlyList<string>> OpenIncidentsAsync(TicketKit kit, string problemId)
-        => kit.ReadAsync(services => TicketProblemObserver.OpenIncidentsAsync(services.GetRequiredService<ISession>(), problemId, 100, TestContext.Current.CancellationToken));
+        => kit.ReadAsync(services => TicketProblemObserver.OpenIncidentsAsync(services.GetRequiredService<TicketLinkReader>(), services.GetRequiredService<ISession>(), problemId, 100, TestContext.Current.CancellationToken));
 
     private static Task<List<string>> LinkingAsync(TicketKit kit, string ticketId, string kind)
         => kit.ReadAsync(async services => (await services.GetRequiredService<ISession>().QueryIndex<TicketLinkIndex>(index => index.LinkedTicketId == ticketId && index.Kind == kind).ListAsync(TestContext.Current.CancellationToken))

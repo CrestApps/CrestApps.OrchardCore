@@ -1,5 +1,4 @@
 using CrestApps.Core;
-using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Boards;
 using CrestApps.OrchardCore.Boards.Core.Handlers;
@@ -30,6 +29,7 @@ public static class BoardsCoreServiceCollectionExtensions
         services.TryAddScoped<BoardStore>();
         services.TryAddScoped<ICatalog<Board>>(provider => provider.GetRequiredService<BoardStore>());
         services.TryAddScoped<IBoardService, DefaultBoardService>();
+        services.AddLazy<IEnumerable<IBoardSource>>();
         services.AddOptions<BoardOptions>();
 
         return services;

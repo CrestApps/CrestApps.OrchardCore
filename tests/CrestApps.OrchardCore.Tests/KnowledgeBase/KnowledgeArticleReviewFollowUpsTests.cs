@@ -246,6 +246,8 @@ public sealed class KnowledgeArticleReviewFollowUpsTests
                 services.AddSingleton<IKnowledgeArticleLifecycleObserver>(_observer);
                 services.AddScoped<SiteCalendar>();
                 services.AddScoped<KnowledgeArticleReviewScheduler>();
+                services.AddLazy<KnowledgeArticleReviewScheduler>();
+                services.AddLazy<IContentManager>();
                 services.AddScoped<KnowledgeArticleReviewFollowUpTrigger>();
                 services.AddScoped<KnowledgeArticleReviewFollowUpHandler>();
                 services.AddScoped<KnowledgeArticleReviewFollowUpsStep>();

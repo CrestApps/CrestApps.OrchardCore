@@ -3,7 +3,6 @@ using CrestApps.OrchardCore.Boards;
 using CrestApps.OrchardCore.Boards.Models;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Tickets.Boards;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
 
@@ -31,16 +30,16 @@ internal sealed class TicketBoardsRecipeStep : NamedRecipeStepHandler
     /// </summary>
     public const string QueryProperty = "Query";
 
-    private readonly IServiceProvider _serviceProvider;
+    private readonly Lazy<IEnumerable<IRecipeStepHandler>> _handlers;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TicketBoardsRecipeStep"/> class.
     /// </summary>
-    /// <param name="serviceProvider">The services the Boards step is resolved from when the step runs.</param>
-    public TicketBoardsRecipeStep(IServiceProvider serviceProvider)
+    /// <param name="handlers">The recipe step handlers, resolved when used.</param>
+    public TicketBoardsRecipeStep(Lazy<IEnumerable<IRecipeStepHandler>> handlers)
         : base(TicketsConstants.RecipeSteps.Boards)
     {
-        _serviceProvider = serviceProvider;
+        _handlers = handlers;
     }
 
     /// <inheritdoc/>
@@ -87,7 +86,7 @@ internal sealed class TicketBoardsRecipeStep : NamedRecipeStepHandler
         };
 
         // Resolved when the step runs: this step is one of the recipe step handlers itself.
-        foreach (var handler in _serviceProvider.GetServices<IRecipeStepHandler>())
+        foreach (var handler in _handlers.Value)
         {
             await handler.ExecuteAsync(boardsStep);
         }

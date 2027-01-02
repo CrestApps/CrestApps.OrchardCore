@@ -44,6 +44,8 @@ public sealed class LifecycleStartup : StartupBase
         services.AddContentPart<KnowledgeCategoryGovernancePart>()
             .UseDisplayDriver<KnowledgeCategoryGovernancePartDisplayDriver>();
         services.TryAddScoped<KnowledgeArticleGovernance>();
+        services.AddLazy<IContentManager>();
+        services.AddLazy<IEnumerable<IKnowledgeArticleLifecycleObserver>>();
         services.TryAddScoped<KnowledgeArticlePublishGate>();
         services.AddScoped<IContentHandler, KnowledgeArticleLifecycleHandler>();
         services.AddPermissionProvider<KnowledgeLifecyclePermissionProvider>();
@@ -70,12 +72,12 @@ internal sealed class KnowledgeLifecyclePermissionProvider : IPermissionProvider
 /// </summary>
 internal sealed class KnowledgeArticleLifecyclePartDisplayDriver : ContentPartDisplayDriver<KnowledgeArticleLifecyclePart>
 {
-    private readonly IServiceProvider _services;
+    private readonly IKnowledgeArticleApprovalGateway _approvals;
 
     // The approval gateway is there only with Approvals on.
-    public KnowledgeArticleLifecyclePartDisplayDriver(IServiceProvider services)
+    public KnowledgeArticleLifecyclePartDisplayDriver(IKnowledgeArticleApprovalGateway approvals = null)
     {
-        _services = services;
+        _approvals = approvals;
     }
 
     public override IDisplayResult Edit(KnowledgeArticleLifecyclePart part, BuildPartEditorContext context)
@@ -87,8 +89,8 @@ internal sealed class KnowledgeArticleLifecyclePartDisplayDriver : ContentPartDi
             model.KnownErrorTicketId = part.KnownErrorTicketId;
             model.State = part.State;
             model.ChangedSinceRequest = part.State == KnowledgeArticleState.InReview
-                && _services.GetService<IKnowledgeArticleApprovalGateway>() is { } gateway
-                && await gateway.HasChangedSinceRequestAsync(part.ContentItem);
+                && _approvals is not null
+                && await _approvals.HasChangedSinceRequestAsync(part.ContentItem);
         });
 
     public override async Task<IDisplayResult> UpdateAsync(KnowledgeArticleLifecyclePart part, UpdatePartEditorContext context)

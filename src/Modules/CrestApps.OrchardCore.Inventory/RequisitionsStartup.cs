@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Indexes;
 using CrestApps.OrchardCore.Inventory.Core.Models;
@@ -7,6 +8,7 @@ using CrestApps.OrchardCore.Inventory.Drivers;
 using CrestApps.OrchardCore.Inventory.Migrations;
 using CrestApps.OrchardCore.Inventory.Navigation;
 using CrestApps.OrchardCore.Inventory.Procurement;
+using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Inventory.ViewModels;
 using CrestApps.OrchardCore.Records;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +32,8 @@ public sealed class RequisitionsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddPurchaseRequisitionsCore();
+        services.AddAdminLists();
+        services.AddScoped<PurchaseRequisitionEditor>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<PurchaseRequisition>, PurchaseRequisitionHandler>());
         services.AddIndexProvider<PurchaseRequisitionIndexProvider>();
         services.AddDataMigration<PurchaseRequisitionMigrations>();

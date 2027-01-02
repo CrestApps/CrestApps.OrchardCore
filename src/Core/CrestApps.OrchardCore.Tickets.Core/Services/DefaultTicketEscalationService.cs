@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
@@ -28,7 +27,11 @@ public sealed class DefaultTicketEscalationService : ITicketEscalationService
     private readonly ICatalog<TicketEscalationChain> _chains;
     private readonly ITicketService _tickets;
     private readonly ICatalog<TicketPriority> _priorities;
-    private readonly IServiceProvider _services;
+    private readonly IEnumerable<ITicketEscalationObserver> _observers;
+    private readonly ITicketEscalationNotifier _notifier;
+    private readonly ITeamMembershipService _memberships;
+    private readonly ITimelineService _timeline;
+    private readonly UserManager<IUser> _users;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -40,14 +43,22 @@ public sealed class DefaultTicketEscalationService : ITicketEscalationService
         ICatalog<TicketEscalationChain> chains,
         ITicketService tickets,
         ICatalog<TicketPriority> priorities,
-        IServiceProvider services,
+        IEnumerable<ITicketEscalationObserver> observers,
         ILogger<DefaultTicketEscalationService> logger,
-        IStringLocalizer<DefaultTicketEscalationService> stringLocalizer)
+        IStringLocalizer<DefaultTicketEscalationService> stringLocalizer,
+        ITicketEscalationNotifier notifier = null,
+        ITeamMembershipService memberships = null,
+        ITimelineService timeline = null,
+        UserManager<IUser> users = null)
     {
         _chains = chains;
         _tickets = tickets;
         _priorities = priorities;
-        _services = services;
+        _observers = observers;
+        _notifier = notifier;
+        _memberships = memberships;
+        _timeline = timeline;
+        _users = users;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -91,7 +102,7 @@ public sealed class DefaultTicketEscalationService : ITicketEscalationService
 
         if (runs.Count > 0 && await _tickets.GetAsync(ticketId) is { } saved)
         {
-            foreach (var observer in _services.GetServices<ITicketEscalationObserver>())
+            foreach (var observer in _observers)
             {
                 foreach (var run in runs)
                 {
@@ -149,16 +160,16 @@ public sealed class DefaultTicketEscalationService : ITicketEscalationService
         var recipients = ticket is null ? [] : await RecipientsAsync(step, ticket, cancellationToken);
         var notified = new List<string>();
 
-        if (recipients.Count > 0 && _services.GetService<ITicketEscalationNotifier>() is { } notifier)
+        if (recipients.Count > 0 && _notifier is not null)
         {
-            await notifier.NotifyAsync(ticket, step, recipients, trigger == TicketEscalationTrigger.Breach, metric, cancellationToken);
+            await _notifier.NotifyAsync(ticket, step, recipients, trigger == TicketEscalationTrigger.Breach, metric, cancellationToken);
             notified.AddRange(recipients);
         }
 
         // The ticket's history says the step ran, also when it only told people.
-        if (!changes && _services.GetService<ITimelineService>() is { } timeline)
+        if (!changes && _timeline is not null)
         {
-            await timeline.AddAsync(new TimelineEntry
+            await _timeline.AddAsync(new TimelineEntry
             {
                 Subject = DefaultTicketService.SubjectOf(ticketId),
                 Kind = TicketsConstants.EntryKinds.Event,
@@ -186,9 +197,9 @@ public sealed class DefaultTicketEscalationService : ITicketEscalationService
         var part = ticket.GetOrCreate<TicketPart>();
         var recipients = new HashSet<string>(step.NotifyUserIds?.Where(id => !string.IsNullOrWhiteSpace(id)) ?? [], StringComparer.Ordinal);
 
-        if (step.NotifyTeamLead && !string.IsNullOrEmpty(part.TeamId) && _services.GetService<ITeamMembershipService>() is { } memberships)
+        if (step.NotifyTeamLead && !string.IsNullOrEmpty(part.TeamId) && _memberships is not null)
         {
-            foreach (var member in await memberships.GetMembersAsync(part.TeamId, includeSubTeams: false, cancellationToken: cancellationToken))
+            foreach (var member in await _memberships.GetMembersAsync(part.TeamId, includeSubTeams: false, cancellationToken: cancellationToken))
             {
                 if (member.Role is TeamMemberRoles.Lead or TeamMemberRoles.Manager && !string.IsNullOrEmpty(member.UserId))
                 {
@@ -197,13 +208,13 @@ public sealed class DefaultTicketEscalationService : ITicketEscalationService
             }
         }
 
-        if (step.NotifyRoles is { Count: > 0 } roles && _services.GetService<UserManager<IUser>>() is { } users)
+        if (step.NotifyRoles is { Count: > 0 } roles && _users is not null)
         {
             foreach (var role in roles.Where(role => !string.IsNullOrWhiteSpace(role)))
             {
-                foreach (var user in (await users.GetUsersInRoleAsync(role)).Take(MaxRoleUsers))
+                foreach (var user in (await _users.GetUsersInRoleAsync(role)).Take(MaxRoleUsers))
                 {
-                    recipients.Add(await users.GetUserIdAsync(user));
+                    recipients.Add(await _users.GetUserIdAsync(user));
                 }
             }
         }

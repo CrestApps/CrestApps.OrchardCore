@@ -1,14 +1,10 @@
-using System.Security.Claims;
 using CrestApps.OrchardCore.Calendars;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Indexes;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Kpis;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Models;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
 using OrchardCore.Modules;
-using OrchardCore.Settings;
-using OrchardCore.Users;
 using YesSql;
 
 namespace CrestApps.OrchardCore.ProfessionalServices.Analytics.Services;
@@ -29,14 +25,21 @@ internal sealed class ProfessionalServicesKpiSnapshotService
     private readonly ISession _session;
     private readonly ProfessionalServicesKpiService _kpis;
     private readonly IClock _clock;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly UserPrincipals _principals;
+    private readonly IEnumerable<IProfessionalServicesKpiSnapshotObserver> _observers;
 
-    public ProfessionalServicesKpiSnapshotService(ISession session, ProfessionalServicesKpiService kpis, IClock clock, IServiceProvider serviceProvider)
+    public ProfessionalServicesKpiSnapshotService(
+        ISession session,
+        ProfessionalServicesKpiService kpis,
+        IClock clock,
+        UserPrincipals principals,
+        IEnumerable<IProfessionalServicesKpiSnapshotObserver> observers)
     {
         _session = session;
         _kpis = kpis;
         _clock = clock;
-        _serviceProvider = serviceProvider;
+        _principals = principals;
+        _observers = observers;
     }
 
     /// <summary>
@@ -80,7 +83,7 @@ internal sealed class ProfessionalServicesKpiSnapshotService
     /// <returns>The snapshot, or <see langword="null"/> when the site has no super user to compute it as.</returns>
     public async Task<ProfessionalServicesKpiSnapshot> TakeAsync(DateOnly date, CancellationToken cancellationToken = default)
     {
-        if (await GetSuperUserAsync(_serviceProvider) is not { } user)
+        if (await _principals.FindSuperUserAsync() is not { } user)
         {
             return null;
         }
@@ -103,7 +106,7 @@ internal sealed class ProfessionalServicesKpiSnapshotService
         await _session.SaveAsync(snapshot, collection: ProfessionalServicesAnalyticsConstants.CollectionName, cancellationToken: cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
 
-        foreach (var observer in _serviceProvider.GetServices<IProfessionalServicesKpiSnapshotObserver>())
+        foreach (var observer in _observers)
         {
             await observer.SnapshotTakenAsync(snapshot, cancellationToken);
         }
@@ -143,22 +146,4 @@ internal sealed class ProfessionalServicesKpiSnapshotService
     // The UTC instant a local day starts; a day that starts in a daylight-saving gap starts when the gap ends.
     private static DateTime DayStartUtc(DateOnly date, TimeZoneInfo timeZone)
         => CalendarTime.ToUtc(date.ToDateTime(TimeOnly.MinValue), timeZone);
-
-    /// <summary>
-    /// Gets the site's super user, whom the nightly work is computed as, or <see langword="null"/> when there is none.
-    /// </summary>
-    internal static async Task<ClaimsPrincipal> GetSuperUserAsync(IServiceProvider serviceProvider)
-    {
-        var site = await serviceProvider.GetRequiredService<ISiteService>().GetSiteSettingsAsync();
-
-        if (string.IsNullOrEmpty(site.SuperUser) ||
-            serviceProvider.GetService<UserManager<IUser>>() is not { } users ||
-            serviceProvider.GetService<IUserClaimsPrincipalFactory<IUser>>() is not { } principals ||
-            await users.FindByIdAsync(site.SuperUser) is not { } user)
-        {
-            return null;
-        }
-
-        return await principals.CreateAsync(user);
-    }
 }

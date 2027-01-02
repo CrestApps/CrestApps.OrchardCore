@@ -1,22 +1,23 @@
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Checkout;
-using CrestApps.OrchardCore.Core.ModelBinding;
-using CrestApps.OrchardCore.Webhooks;
-using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Commerce;
-using CrestApps.OrchardCore.Inventory.Handlers;
+using CrestApps.OrchardCore.ContentTransfer;
+using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Indexes;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Drivers;
+using CrestApps.OrchardCore.Inventory.Handlers;
 using CrestApps.OrchardCore.Inventory.Migrations;
 using CrestApps.OrchardCore.Inventory.Models;
 using CrestApps.OrchardCore.Inventory.Navigation;
-using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Products.Core.Services;
-using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Shipping;
+using CrestApps.OrchardCore.Webhooks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,6 +41,7 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddInvariantNumberInputs();
+        services.AddAdminLists();
 
         // Stock items and movements live in their own YesSql collection, which has to be declared for them to be stored.
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(InventoryConstants.CollectionName));

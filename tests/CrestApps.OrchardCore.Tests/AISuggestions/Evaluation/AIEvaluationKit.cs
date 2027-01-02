@@ -129,10 +129,11 @@ internal static partial class AIEvaluationKit
         return new DefaultAISuggestionService(
             manager.Object,
             model.Object,
-            services,
+            services.GetServices<IAISuggestionObserver>(),
             clock.Object,
             NullLogger<DefaultAISuggestionService>.Instance,
-            new EvaluationLocalizer<DefaultAISuggestionService>());
+            new EvaluationLocalizer<DefaultAISuggestionService>(),
+            templates: services.GetService<ITemplateService>());
     }
 
     /// <summary>

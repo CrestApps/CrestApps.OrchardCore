@@ -149,7 +149,6 @@ public sealed class RmmConnectionDisplayDriverTests
             Mock.Of<ICatalog<TicketDesk>>(),
             _dataConnections,
             _secrets,
-            Mock.Of<IServiceProvider>(),
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<LinkGenerator>(),
             Mock.Of<IStringLocalizerFactory>(),

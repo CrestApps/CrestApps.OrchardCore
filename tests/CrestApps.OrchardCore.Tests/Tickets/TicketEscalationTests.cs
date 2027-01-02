@@ -99,7 +99,7 @@ public sealed class TicketEscalationTests
         // Act
         await kit.RunAsync(async services =>
         {
-            var observer = new TicketEscalationServiceLevelObserver(services);
+            var observer = new TicketEscalationServiceLevelObserver(new Lazy<ITicketEscalationService>(services.GetRequiredService<ITicketEscalationService>));
             await observer.BreachedAsync(new ServiceLevelTimer { ItemId = "t-1", Subject = new("WorkOrder", ticketId), Metric = ServiceLevelMetrics.Resolution }, TestContext.Current.CancellationToken);
             await observer.BreachedAsync(new ServiceLevelTimer { ItemId = "t-2", Subject = new(TicketsConstants.RecordKind, ticketId), Metric = ServiceLevelMetrics.Resolution }, TestContext.Current.CancellationToken);
 

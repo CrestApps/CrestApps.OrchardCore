@@ -1,6 +1,4 @@
 using CrestApps.OrchardCore.Invoicing.Workflows;
-using CrestApps.OrchardCore.Reports.DataSources;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using ISession = YesSql.ISession;
 

@@ -1,5 +1,6 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.BusinessHours.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
@@ -114,10 +115,7 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
                 model.AgreementId = project.AgreementId;
                 model.Health = project.Health;
                 model.HealthComment = project.HealthComment;
-                model.Types = [.. (await _types.GetAllAsync())
-                    .Where(type => type.Active || type.ItemId == project.TypeId)
-                    .OrderBy(type => type.Name, StringComparer.OrdinalIgnoreCase)
-                    .Select(type => new SelectListItem(type.Name, type.ItemId, type.ItemId == project.TypeId))];
+                model.Types = await _types.GetSelectListAsync(type => type.Name, project.TypeId, type => type.Active);
 
                 if (!string.IsNullOrEmpty(project.AccountId) && await _contentManager.GetAsync(project.AccountId, VersionOptions.Latest) is { } account)
                 {

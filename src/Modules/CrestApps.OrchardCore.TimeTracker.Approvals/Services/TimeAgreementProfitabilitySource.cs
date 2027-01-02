@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 
@@ -17,16 +16,18 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 /// </summary>
 internal sealed class TimeAgreementProfitabilitySource : IAgreementProfitabilitySource
 {
-    private readonly IServiceProvider _services;
+    private readonly Lazy<ITimeTrackerService> _tracker;
+    private readonly Lazy<ITimeApprovalService> _approvals;
     private readonly IRateResolver _rates;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TimeAgreementProfitabilitySource"/> class. The time tracker is
     /// resolved when the time is read, as its charge resolvers read agreements.
     /// </summary>
-    public TimeAgreementProfitabilitySource(IServiceProvider services, IRateResolver rates)
+    public TimeAgreementProfitabilitySource(Lazy<ITimeTrackerService> tracker, Lazy<ITimeApprovalService> approvals, IRateResolver rates)
     {
-        _services = services;
+        _tracker = tracker;
+        _approvals = approvals;
         _rates = rates;
     }
 
@@ -39,13 +40,13 @@ internal sealed class TimeAgreementProfitabilitySource : IAgreementProfitability
         var charged = new RecordRef(AgreementsConstants.RecordKind, agreement.ItemId);
 
         // Two days more on each side than the period in UTC, as the day of an entry is one of its person's time zone.
-        var entries = await _services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery
+        var entries = await _tracker.Value.ListAsync(new TimeEntryQuery
         {
             ChargedTo = charged,
             FromUtc = Shift(input.PeriodStart, -2),
             ToUtc = Shift(input.PeriodEnd, 2),
         }, cancellationToken);
-        var costs = new TimeEntryCosts(_services, _rates);
+        var costs = new TimeEntryCosts(_approvals.Value, _rates);
 
         foreach (var entry in entries)
         {

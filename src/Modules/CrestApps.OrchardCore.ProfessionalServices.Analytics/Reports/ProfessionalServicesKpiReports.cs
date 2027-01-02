@@ -9,7 +9,6 @@ using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
@@ -25,18 +24,28 @@ namespace CrestApps.OrchardCore.ProfessionalServices.Analytics.Reports;
 /// </summary>
 internal abstract class ProfessionalServicesKpiReportBase
 {
+    private readonly IAuthorizationService _authorizationService;
     private readonly string _adminPrefix;
+    private readonly UserManager<IUser> _users;
+    private readonly IDisplayNameProvider _displayNames;
 
-    protected ProfessionalServicesKpiReportBase(IServiceProvider services, IStringLocalizer stringLocalizer)
+    protected ProfessionalServicesKpiReportBase(
+        ProfessionalServicesKpiService kpis,
+        ProfessionalServicesKpiSnapshotService snapshots,
+        IAuthorizationService authorizationService,
+        IOptions<AdminOptions> adminOptions,
+        IStringLocalizer stringLocalizer,
+        UserManager<IUser> users,
+        IDisplayNameProvider displayNames)
     {
-        Services = services;
-        Kpis = services.GetRequiredService<ProfessionalServicesKpiService>();
-        Snapshots = services.GetRequiredService<ProfessionalServicesKpiSnapshotService>();
+        Kpis = kpis;
+        Snapshots = snapshots;
+        _authorizationService = authorizationService;
+        _adminPrefix = adminOptions.Value.AdminUrlPrefix;
+        _users = users;
+        _displayNames = displayNames;
         S = stringLocalizer;
-        _adminPrefix = services.GetRequiredService<IOptions<AdminOptions>>().Value.AdminUrlPrefix;
     }
-
-    protected IServiceProvider Services { get; }
 
     protected ProfessionalServicesKpiService Kpis { get; }
 
@@ -145,13 +154,11 @@ internal abstract class ProfessionalServicesKpiReportBase
     protected async Task<IReadOnlyDictionary<string, string>> PersonNamesAsync(IEnumerable<string> userIds, CancellationToken cancellationToken)
     {
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
-        var users = Services.GetService<UserManager<IUser>>();
-        var displayNames = Services.GetService<IDisplayNameProvider>();
 
         foreach (var userId in userIds.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
         {
-            var user = users is null ? null : await users.FindByIdAsync(userId);
-            var name = user is null ? null : displayNames is null ? null : await displayNames.GetAsync(user, cancellationToken);
+            var user = _users is null ? null : await _users.FindByIdAsync(userId);
+            var name = user is null || _displayNames is null ? null : await _displayNames.GetAsync(user, cancellationToken);
 
             names[userId] = !string.IsNullOrWhiteSpace(name) ? name : user?.UserName ?? userId;
         }
@@ -179,7 +186,7 @@ internal abstract class ProfessionalServicesKpiReportBase
     /// </summary>
     protected async Task<ReportSection> TrendAsync(ClaimsPrincipal user, string title, KpiPeriod period, IReadOnlyList<(string Name, string Label)> kpis, CancellationToken cancellationToken)
     {
-        if (!await Services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, ProfessionalServicesAnalyticsPermissions.ViewSiteWideProfessionalServicesTrends))
+        if (!await _authorizationService.AuthorizeAsync(user, ProfessionalServicesAnalyticsPermissions.ViewSiteWideProfessionalServicesTrends))
         {
             return null;
         }
@@ -215,8 +222,15 @@ internal sealed class ProfessionalServicesKpisReport : ProfessionalServicesKpiRe
     private const string HoursKind = "Hours";
     private const string IncidentsKind = "Incidents";
 
-    public ProfessionalServicesKpisReport(IServiceProvider services, IStringLocalizer<ProfessionalServicesKpisReport> stringLocalizer)
-        : base(services, stringLocalizer)
+    public ProfessionalServicesKpisReport(
+        ProfessionalServicesKpiService kpis,
+        ProfessionalServicesKpiSnapshotService snapshots,
+        IAuthorizationService authorizationService,
+        IOptions<AdminOptions> adminOptions,
+        IStringLocalizer<ProfessionalServicesKpisReport> stringLocalizer,
+        UserManager<IUser> users = null,
+        IDisplayNameProvider displayNames = null)
+        : base(kpis, snapshots, authorizationService, adminOptions, stringLocalizer, users, displayNames)
     {
     }
 
@@ -347,8 +361,16 @@ internal sealed class ProfessionalServicesFinancialKpisReport : ProfessionalServ
 {
     private readonly IMoneyFormatter _money;
 
-    public ProfessionalServicesFinancialKpisReport(IServiceProvider services, IMoneyFormatter money, IStringLocalizer<ProfessionalServicesFinancialKpisReport> stringLocalizer)
-        : base(services, stringLocalizer)
+    public ProfessionalServicesFinancialKpisReport(
+        ProfessionalServicesKpiService kpis,
+        ProfessionalServicesKpiSnapshotService snapshots,
+        IAuthorizationService authorizationService,
+        IOptions<AdminOptions> adminOptions,
+        IMoneyFormatter money,
+        IStringLocalizer<ProfessionalServicesFinancialKpisReport> stringLocalizer,
+        UserManager<IUser> users = null,
+        IDisplayNameProvider displayNames = null)
+        : base(kpis, snapshots, authorizationService, adminOptions, stringLocalizer, users, displayNames)
     {
         _money = money;
     }

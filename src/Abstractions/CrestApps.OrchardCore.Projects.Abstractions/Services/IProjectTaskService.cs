@@ -21,7 +21,7 @@ public interface IProjectTaskService
     /// <param name="projectId">The project.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tasks.</returns>
-    Task<IReadOnlyList<ProjectTask>> ListAsync(string projectId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ProjectTask>> GetForProjectAsync(string projectId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Adds a task to a project: numbers it and checks it.

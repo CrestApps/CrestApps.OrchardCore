@@ -18,7 +18,17 @@ namespace CrestApps.OrchardCore.Tickets.Templates;
 /// </summary>
 public sealed class CreateTicketFromTemplateTask : TicketTaskActivity
 {
-    public CreateTicketFromTemplateTask(IServiceProvider services, IWorkflowExpressionEvaluator evaluator, IStringLocalizer<CreateTicketFromTemplateTask> stringLocalizer) : base(services, evaluator, stringLocalizer) { }
+    private readonly ITicketTemplateService _templates;
+
+    public CreateTicketFromTemplateTask(
+        ITicketService tickets,
+        ITicketTemplateService templates,
+        IWorkflowExpressionEvaluator evaluator,
+        IStringLocalizer<CreateTicketFromTemplateTask> stringLocalizer)
+        : base(tickets, evaluator, stringLocalizer)
+    {
+        _templates = templates;
+    }
 
     public override string Name => nameof(CreateTicketFromTemplateTask);
 
@@ -37,8 +47,7 @@ public sealed class CreateTicketFromTemplateTask : TicketTaskActivity
 
     protected override async Task<ActivityExecutionResult> RunAsync(WorkflowExecutionContext workflowContext, ITicketService tickets, string ticketId)
     {
-        var templates = Services.GetRequiredService<ITicketTemplateService>();
-        var template = await templates.FindAsync(await FieldAsync("TemplateId", workflowContext));
+        var template = await _templates.FindAsync(await FieldAsync("TemplateId", workflowContext));
 
         if (template is null)
         {
@@ -49,7 +58,7 @@ public sealed class CreateTicketFromTemplateTask : TicketTaskActivity
 
         _ = PartyRef.TryParse(await FieldAsync("Requester", workflowContext), out var requester);
 
-        var result = await templates.ApplyAsync(template, new TicketCreateRequest
+        var result = await _templates.ApplyAsync(template, new TicketCreateRequest
         {
             Subject = await FieldAsync("Subject", workflowContext),
             DeskId = await FieldAsync("DeskId", workflowContext),

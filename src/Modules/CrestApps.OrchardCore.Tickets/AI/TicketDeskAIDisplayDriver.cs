@@ -27,21 +27,25 @@ internal sealed class TicketDeskAIDisplayDriver : DisplayDriver<TicketDesk>
 
     private readonly IAIProfileManager _profiles;
     private readonly ISiteService _siteService;
-    private readonly IServiceProvider _services;
+    private readonly IAISuggestionService _suggestions;
 
     internal readonly IStringLocalizer S;
 
     // AI Suggestions is resolved on use: it may be off.
-    public TicketDeskAIDisplayDriver(IAIProfileManager profiles, ISiteService siteService, IServiceProvider services, IStringLocalizer<TicketDeskAIDisplayDriver> stringLocalizer)
+    public TicketDeskAIDisplayDriver(
+        IAIProfileManager profiles,
+        ISiteService siteService,
+        IStringLocalizer<TicketDeskAIDisplayDriver> stringLocalizer,
+        IAISuggestionService suggestions = null)
     {
         _profiles = profiles;
         _siteService = siteService;
-        _services = services;
+        _suggestions = suggestions;
         S = stringLocalizer;
     }
 
     private bool SuggestsFiling
-        => _services.GetService<IAISuggestionService>() is not null;
+        => _suggestions is not null;
 
     public override IDisplayResult Edit(TicketDesk desk, BuildEditorContext context)
         => Initialize<TicketDeskAIViewModel>("TicketDeskAI_Edit", async model =>

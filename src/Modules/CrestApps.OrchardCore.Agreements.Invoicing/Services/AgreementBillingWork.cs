@@ -54,9 +54,11 @@ internal sealed class AgreementBillingWork
         => string.IsNullOrWhiteSpace(agreement.Currency) ? null : agreement.Currency.Trim().ToUpperInvariant();
 
     // The invoice that stands for one that was billed: the one that replaced it when it was revised.
-    public static async Task<Invoice> StandingInvoiceAsync(IServiceProvider services, string invoiceId, CancellationToken cancellationToken)
+    public static Task<Invoice> StandingInvoiceAsync(IServiceProvider services, string invoiceId, CancellationToken cancellationToken)
+        => StandingInvoiceAsync(services.GetRequiredService<IInvoiceManager>(), invoiceId, cancellationToken);
+
+    public static async Task<Invoice> StandingInvoiceAsync(IInvoiceManager invoices, string invoiceId, CancellationToken cancellationToken)
     {
-        var invoices = services.GetRequiredService<IInvoiceManager>();
         var invoice = await invoices.FindByIdAsync(invoiceId, cancellationToken);
 
         for (var i = 0; i < 20 && !string.IsNullOrEmpty(invoice?.ReplacedById); i++)

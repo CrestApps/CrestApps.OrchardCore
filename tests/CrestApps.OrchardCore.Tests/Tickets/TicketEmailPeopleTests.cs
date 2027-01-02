@@ -1,12 +1,16 @@
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Tests.Agent.Users;
 using CrestApps.OrchardCore.Tickets.Email.Services;
+using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.ContentManagement;
+using OrchardCore.Settings;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
@@ -92,9 +96,7 @@ public sealed class TicketEmailPeopleTests
         var membership = new Mock<IPartyMembershipService>();
         membership.Setup(service => service.IsMemberAsync(new PartyRef(PartyKinds.Account, "account-acme"), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-        return new TicketEmailPeople(new ServiceCollection()
-            .AddSingleton(manager)
-            .AddSingleton(membership.Object)
-            .BuildServiceProvider());
+        return new TicketEmailPeople(Mock.Of<IContentManager>(), Mock.Of<ITicketAccessService>(), new UserPrincipals(Mock.Of<ISiteService>(), manager), users: manager, memberships: membership.Object);
+
     }
 }

@@ -38,7 +38,10 @@ public sealed class TicketsAdminMenuTests
                 : new Dictionary<string, TicketViewScope>());
         var httpContext = new Mock<IHttpContextAccessor>();
         httpContext.SetupGet(value => value.HttpContext).Returns(new DefaultHttpContext());
-        var menu = new TicketsAdminMenu(access.Object, new ServiceCollection().BuildServiceProvider(), httpContext.Object, new PassThroughLocalizer<TicketsAdminMenu>());
+        var menu = new TicketsAdminMenu(
+            access.Object,
+            httpContext.Object,
+            new PassThroughLocalizer<TicketsAdminMenu>());
         var builder = new NavigationBuilder();
 
         // Act
@@ -85,7 +88,12 @@ public sealed class TicketsAdminMenuTests
         var services = new ServiceCollection().AddSingleton(pins.Object).AddSingleton(boards.Object).BuildServiceProvider();
         var httpContext = new Mock<IHttpContextAccessor>();
         httpContext.SetupGet(value => value.HttpContext).Returns(new DefaultHttpContext());
-        var menu = new TicketsAdminMenu(access.Object, services, httpContext.Object, new PassThroughLocalizer<TicketsAdminMenu>());
+        var menu = new TicketsAdminMenu(
+            access.Object,
+            httpContext.Object,
+            new PassThroughLocalizer<TicketsAdminMenu>(),
+            boardPins: services.GetService<IBoardPins>(),
+            boards: services.GetService<IBoardService>());
         var builder = new NavigationBuilder();
 
         // Act

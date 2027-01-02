@@ -1,5 +1,6 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Assets.Models;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Services;
@@ -13,7 +14,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
-using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
@@ -33,7 +33,7 @@ public sealed class RmmConnectionDisplayDriver : DisplayDriver<RmmConnection>
     private readonly ICatalog<TicketDesk> _desks;
     private readonly IDataConnectionStore _dataConnections;
     private readonly IDataConnectionSecretManager _secrets;
-    private readonly IServiceProvider _services;
+    private readonly ICatalog<AssetType> _assetTypes;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly LinkGenerator _linkGenerator;
     private readonly IStringLocalizerFactory _localizerFactory;
@@ -48,17 +48,17 @@ public sealed class RmmConnectionDisplayDriver : DisplayDriver<RmmConnection>
         ICatalog<TicketDesk> desks,
         IDataConnectionStore dataConnections,
         IDataConnectionSecretManager secrets,
-        IServiceProvider services,
         IHttpContextAccessor httpContextAccessor,
         LinkGenerator linkGenerator,
         IStringLocalizerFactory localizerFactory,
-        IStringLocalizer<RmmConnectionDisplayDriver> stringLocalizer)
+        IStringLocalizer<RmmConnectionDisplayDriver> stringLocalizer,
+        ICatalog<AssetType> assetTypes = null)
     {
         _providers = providers;
         _desks = desks;
         _dataConnections = dataConnections;
         _secrets = secrets;
-        _services = services;
+        _assetTypes = assetTypes;
         _httpContextAccessor = httpContextAccessor;
         _linkGenerator = linkGenerator;
         _localizerFactory = localizerFactory;
@@ -108,8 +108,7 @@ public sealed class RmmConnectionDisplayDriver : DisplayDriver<RmmConnection>
                 model.WebhookUrl = _linkGenerator.GetUriByName(httpContext, RmmConstants.WebhookRouteName, new { connectionId = connection.ItemId });
             }
 
-            var dataConnections = await _dataConnections.ListAsync();
-            var webhookKey = dataConnections.FirstOrDefault(dataConnection => dataConnection.ItemId == connection.DataConnectionId) is { } current
+            var webhookKey = !string.IsNullOrEmpty(connection.DataConnectionId) && await _dataConnections.FindByIdAsync(connection.DataConnectionId) is { } current
                 ? _secrets.GetStored(current, RmmConstants.WebhookSecretName)
                 : default;
 
@@ -118,20 +117,18 @@ public sealed class RmmConnectionDisplayDriver : DisplayDriver<RmmConnection>
             model.DataConnections =
             [
                 new SelectListItem(S["Choose a data connection"], string.Empty, string.IsNullOrEmpty(connection.DataConnectionId)),
-                .. dataConnections
-                    .Where(dataConnection => dataConnection.Connector == DataConnectorConstants.Connectors.HttpApi)
-                    .Select(dataConnection => new SelectListItem(dataConnection.DisplayText ?? dataConnection.Name, dataConnection.ItemId, dataConnection.ItemId == connection.DataConnectionId)),
+                .. await _dataConnections.GetSelectListAsync(
+                    dataConnection => dataConnection.DisplayText ?? dataConnection.Name,
+                    connection.DataConnectionId,
+                    dataConnection => dataConnection.Connector == DataConnectorConstants.Connectors.HttpApi),
             ];
 
             model.Desks = await RmmRows.DesksAsync(_desks, null, S["Choose a desk"]);
 
-            var assetTypes = _services.GetService<ICatalog<AssetType>>() is { } types ? await types.GetAllAsync() : [];
             model.AssetTypes =
             [
                 new SelectListItem(S["Don't create assets"], string.Empty, string.IsNullOrEmpty(connection.AssetTypeId)),
-                .. assetTypes
-                    .OrderBy(type => type.Name, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(type => new SelectListItem(type.Name, type.ItemId, type.ItemId == connection.AssetTypeId)),
+                .. _assetTypes is null ? [] : await _assetTypes.GetSelectListAsync(type => type.Name, connection.AssetTypeId),
             ];
         }).Location(l => l.Zone("Content", "1").Card(_connectionSource, "10"));
 

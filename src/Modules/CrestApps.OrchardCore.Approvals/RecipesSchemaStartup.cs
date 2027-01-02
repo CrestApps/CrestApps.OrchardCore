@@ -1,10 +1,7 @@
-using OrchardCore.Settings;
-using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Approvals.Deployments;
 using CrestApps.OrchardCore.Approvals.Recipes;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Deployment;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Approvals;

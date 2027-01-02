@@ -2,8 +2,11 @@ using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Security.Services;
+using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Assets.FollowUps;
@@ -16,7 +19,8 @@ internal sealed class AssetExpiryAnnouncer
 {
     private readonly IFollowUpNoticeSender _sender;
     private readonly IEnumerable<IAssetExpiryObserver> _observers;
-    private readonly IServiceProvider _services;
+    private readonly UserManager<IUser> _users;
+    private readonly IRoleService _roles;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -24,13 +28,15 @@ internal sealed class AssetExpiryAnnouncer
     public AssetExpiryAnnouncer(
         IFollowUpNoticeSender sender,
         IEnumerable<IAssetExpiryObserver> observers,
-        IServiceProvider services,
         ILogger<AssetExpiryAnnouncer> logger,
-        IStringLocalizer<AssetExpiryAnnouncer> stringLocalizer)
+        IStringLocalizer<AssetExpiryAnnouncer> stringLocalizer,
+        UserManager<IUser> users = null,
+        IRoleService roles = null)
     {
         _sender = sender;
         _observers = observers;
-        _services = services;
+        _users = users;
+        _roles = roles;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -48,7 +54,7 @@ internal sealed class AssetExpiryAnnouncer
         var told = 0;
         var failed = 0;
 
-        foreach (var user in await PermissionHolders.ListUsersAsync(_services, AssetsPermissions.ManageAssets))
+        foreach (var user in await PermissionHolders.ListUsersAsync(_users, _roles, AssetsPermissions.ManageAssets))
         {
             if (user is not User { IsEnabled: true } recipient)
             {

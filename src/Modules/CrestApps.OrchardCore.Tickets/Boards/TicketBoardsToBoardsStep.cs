@@ -2,7 +2,6 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Boards.Models;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Tickets.Boards;
@@ -22,19 +21,19 @@ public sealed class TicketBoardsToBoardsStep : IResumableStep
     public const string StepName = "Tickets.BoardsToBoards";
 
     private readonly ICatalog<TicketBoard> _ticketBoards;
-    private readonly IServiceProvider _services;
+    private readonly ICatalog<Board> _boards;
     private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TicketBoardsToBoardsStep"/> class.
     /// </summary>
     /// <param name="ticketBoards">The earlier ticket boards.</param>
-    /// <param name="services">The services, for the boards (resolved when the step runs, as Boards may be enabled later).</param>
     /// <param name="logger">The logger.</param>
-    public TicketBoardsToBoardsStep(ICatalog<TicketBoard> ticketBoards, IServiceProvider services, ILogger<TicketBoardsToBoardsStep> logger)
+    /// <param name="boards">The catalog, or <see langword="null"/> when its feature is off.</param>
+    public TicketBoardsToBoardsStep(ICatalog<TicketBoard> ticketBoards, ILogger<TicketBoardsToBoardsStep> logger, ICatalog<Board> boards = null)
     {
         _ticketBoards = ticketBoards;
-        _services = services;
+        _boards = boards;
         _logger = logger;
     }
 
@@ -47,7 +46,7 @@ public sealed class TicketBoardsToBoardsStep : IResumableStep
         ArgumentNullException.ThrowIfNull(context);
 
         // The Boards feature is enabled by a migration of its own; until it is, the step waits for the next pass.
-        if (_services.GetService<ICatalog<Board>>() is not { } boards)
+        if (_boards is null)
         {
             _logger.LogWarning("Ticket boards can't move to Boards yet: the Boards feature isn't enabled. The step runs again on the next pass.");
 
@@ -59,9 +58,9 @@ public sealed class TicketBoardsToBoardsStep : IResumableStep
 
         foreach (var ticketBoard in earlier)
         {
-            if (await boards.FindByIdAsync(ticketBoard.ItemId, cancellationToken) is null)
+            if (await _boards.FindByIdAsync(ticketBoard.ItemId, cancellationToken) is null)
             {
-                await boards.CreateAsync(TicketBoardMapping.ToBoard(ticketBoard), cancellationToken);
+                await _boards.CreateAsync(TicketBoardMapping.ToBoard(ticketBoard), cancellationToken);
                 copied++;
             }
         }
@@ -73,7 +72,7 @@ public sealed class TicketBoardsToBoardsStep : IResumableStep
 
         foreach (var ticketBoard in earlier)
         {
-            if (await boards.FindByIdAsync(ticketBoard.ItemId, cancellationToken) is not { } board
+            if (await _boards.FindByIdAsync(ticketBoard.ItemId, cancellationToken) is not { } board
                 || !string.Equals(board.Source, TicketBoardSource.SourceKind, StringComparison.Ordinal))
             {
                 missing.Add(ticketBoard.ItemId);

@@ -39,6 +39,8 @@ public static class TicketsCoreServiceCollectionExtensions
         services.AddNumberSequence();
         services.TryAddScoped<ITicketService, DefaultTicketService>();
         services.TryAddScoped<ITicketAccessService, DefaultTicketAccessService>();
+        services.AddLazy<ITicketService>();
+        services.AddLazy<ITicketAccessService>();
         services.TryAddScoped<ITicketProtectedInformation, DefaultTicketProtectedInformation>();
         services.TryAddScoped<TicketProtectedInformationCleaner>();
         services.TryAddScoped<ITicketCategoryService, TicketCategoryService>();
@@ -70,6 +72,7 @@ public static class TicketsCoreServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITicketObserver, TicketEmailObserver>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITicketObserver, TicketProblemObserver>());
         services.TryAddScoped<TicketProblemCascade>();
+        services.TryAddScoped<TicketLinkReader>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IServiceLevelObserver, TicketServiceLevelObserver>());
         services.AddTemplatedEmailTemplateSource<TicketEmailTemplateSource>();
         services.AddServiceLevelScope<TicketServiceLevelScope>();

@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
@@ -121,26 +122,15 @@ public sealed class TicketTemplatesController : CatalogAdminController<TicketTem
     /// takes. Choosing one opens the New Ticket page filled from it.
     /// </summary>
     /// <param name="templates">The template service.</param>
-    /// <param name="desks">The desks.</param>
     /// <param name="contentDefinitionManager">The content definition manager.</param>
     /// <returns>The page.</returns>
     [Admin("tickets/new-from-template", "TicketTemplatesChoose")]
     public async Task<IActionResult> Choose(
         [FromServices] ITicketTemplateService templates,
-        [FromServices] ICatalog<TicketDesk> desks,
         [FromServices] IContentDefinitionManager contentDefinitionManager)
     {
         var cancellationToken = HttpContext.RequestAborted;
-        var usable = new List<TicketDesk>();
-
-        // Opening a ticket for someone is replying on a desk, as on the New Ticket page.
-        foreach (var desk in await desks.GetAllAsync(cancellationToken))
-        {
-            if (await AuthorizationService.AuthorizeAsync(User, TicketsPermissions.ForDesk(TicketOperation.Reply, desk)))
-            {
-                usable.Add(desk);
-            }
-        }
+        var usable = await HttpContext.RequestServices.GetRequiredService<TicketCreateDesks>().GetAsync(User, cancellationToken);
 
         if (usable.Count == 0)
         {
@@ -150,9 +140,7 @@ public sealed class TicketTemplatesController : CatalogAdminController<TicketTem
         var typeNames = (await contentDefinitionManager.ListTypeDefinitionsAsync()).ToDictionary(type => type.Name, type => type.DisplayName, StringComparer.OrdinalIgnoreCase);
         var model = new TicketTemplateChoiceViewModel
         {
-            Templates = [.. (await templates.ListAsync(cancellationToken: cancellationToken))
-                .Where(template => usable.Any(desk => desk.TicketTypes.Count == 0 || desk.TicketTypes.Contains(template.TicketType, StringComparer.OrdinalIgnoreCase)))
-                .Select(template => new TicketTemplateChoice(template.ItemId, template.Name, template.Description, typeNames.GetValueOrDefault(template.TicketType ?? string.Empty) ?? template.TicketType, template.TicketType))],
+            Templates = await templates.GetChoicesAsync(usable, typeNames, cancellationToken),
             CanManage = await AuthorizationService.AuthorizeAsync(User, TicketsPermissions.ManageTicketTemplates),
         };
 

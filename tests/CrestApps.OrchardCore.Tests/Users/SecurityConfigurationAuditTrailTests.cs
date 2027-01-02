@@ -27,7 +27,7 @@ public sealed class SecurityConfigurationAuditTrailTests
         roles.Setup(service => service.GetRoleClaimsAsync("Editor", It.IsAny<CancellationToken>()))
             .ReturnsAsync([new Claim(Permission.ClaimType, "ViewAgreements"), new Claim(Permission.ClaimType, "ManageAgreements"), new Claim("other", "x")]);
         var services = new ServiceCollection().AddSingleton(roles.Object).BuildServiceProvider();
-        var handler = new SecurityConfigurationAuditTrailHandler(new SecurityConfigurationAuditTrailRecorder(manager, SignedIn()), services);
+        var handler = new SecurityConfigurationAuditTrailHandler(new SecurityConfigurationAuditTrailRecorder(manager, SignedIn()), roles: new Lazy<IRoleService>(services.GetService<IRoleService>));
         var feature = Mock.Of<IFeatureInfo>(info => info.Id == "OrchardCore.Workflows");
 
         await handler.RoleCreatedAsync("Editor");

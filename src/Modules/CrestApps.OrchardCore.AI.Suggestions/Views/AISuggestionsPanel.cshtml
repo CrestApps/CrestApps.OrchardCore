@@ -27,7 +27,7 @@
     var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
     var recent = kinds.Count == 0 || string.IsNullOrEmpty(userId)
         ? []
-        : (await Store.ListAsync(new AISuggestionScope(false, userId), new AISuggestionQuery { Subject = new RecordRef(subjectKind, subjectId), Take = 5 })).Suggestions;
+        : (await Store.PageAsync(new AISuggestionScope(false, userId), new AISuggestionQuery { Subject = new RecordRef(subjectKind, subjectId), Take = 5 })).Suggestions;
 }
 
 @if (offered.Count > 0 || recent.Count > 0)

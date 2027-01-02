@@ -25,7 +25,7 @@ public sealed class KnowledgeArticleDrafts
     private readonly IContentManager _contentManager;
     private readonly IAuthorizationService _authorizationService;
     private readonly IRecordLinkService _links;
-    private readonly IServiceProvider _services;
+    private readonly ITimelineService _timeline;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="KnowledgeArticleDrafts"/> class.
@@ -36,14 +36,14 @@ public sealed class KnowledgeArticleDrafts
         IContentManager contentManager,
         IAuthorizationService authorizationService,
         IRecordLinkService links,
-        IServiceProvider services)
+        ITimelineService timeline = null)
     {
         _tickets = tickets;
         _access = access;
         _contentManager = contentManager;
         _authorizationService = authorizationService;
         _links = links;
-        _services = services;
+        _timeline = timeline;
     }
 
     /// <summary>
@@ -110,12 +110,12 @@ public sealed class KnowledgeArticleDrafts
     // What was asked (the first public message) and the answer (the last public reply from someone else), as Markdown.
     private async Task<string> BodyAsync(string ticketId, CancellationToken cancellationToken)
     {
-        if (_services.GetService(typeof(ITimelineService)) is not ITimelineService timeline)
+        if (_timeline is null)
         {
             return string.Empty;
         }
 
-        var entries = (await timeline.ListAsync(new TimelineQuery
+        var entries = (await _timeline.ListAsync(new TimelineQuery
         {
             Subject = new RecordRef(TicketsConstants.RecordKind, ticketId),
             IncludeInternal = false,

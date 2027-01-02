@@ -21,7 +21,8 @@ internal sealed class ProjectTimeCostSource : IProjectCostSource
 {
     private const string TimeEntryKind = "TimeEntry";
 
-    private readonly IServiceProvider _services;
+    private readonly Lazy<ITimeTrackerService> _tracker;
+    private readonly Lazy<ITimeApprovalService> _approvals;
     private readonly IRateResolver _rates;
 
     /// <summary>
@@ -29,9 +30,10 @@ internal sealed class ProjectTimeCostSource : IProjectCostSource
     /// approval service are resolved when costs are read: both reach project budgets, and project budgets read every
     /// cost source, so taking them in the constructor makes a dependency cycle that never resolves.
     /// </summary>
-    public ProjectTimeCostSource(IServiceProvider services, IRateResolver rates)
+    public ProjectTimeCostSource(Lazy<ITimeTrackerService> tracker, Lazy<ITimeApprovalService> approvals, IRateResolver rates)
     {
-        _services = services;
+        _tracker = tracker;
+        _approvals = approvals;
         _rates = rates;
     }
 
@@ -39,12 +41,12 @@ internal sealed class ProjectTimeCostSource : IProjectCostSource
     {
         ArgumentNullException.ThrowIfNull(project);
 
-        var entries = await _services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery
+        var entries = await _tracker.Value.ListAsync(new TimeEntryQuery
         {
             Source = ProjectsConstants.TimeSource,
-            SourceRefs = [ProjectTime.SourceRefOfProject(project.ItemId), .. (taskIds ?? []).Select(ProjectTime.SourceRefOf)],
+            SourceRefs = ProjectTime.SourceRefsOf(project.ItemId, taskIds),
         }, cancellationToken);
-        var rates = new TimeEntryCosts(_services, _rates);
+        var rates = new TimeEntryCosts(_approvals.Value, _rates);
         var costs = new List<ProjectCost>();
 
         foreach (var entry in entries)

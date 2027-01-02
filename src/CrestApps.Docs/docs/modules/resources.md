@@ -355,8 +355,8 @@ services.AddRecordLinkKind("Related", "Related", LocalizationSource.Create("Rela
 | Rule | What it means |
 | --- | --- |
 | One link per pair and kind | Linking A to B as `Problem` twice stores one link; linking B to A as `Incident` is the same link. |
-| The other end reads the inverse kind | `ListAsync(B)` returns A with the kind `Incident` and `IsInverse` set. |
-| The user must see both records | `LinkAsync`, `UnlinkAsync` and `ListAsync` ask each record's `IRecordSource.CanViewAsync`; a link to a record the user may not see is not listed. Record sources that can tell more cheaply than reading summaries override `CanViewAsync` (tickets ask the ticket access service, content items `ViewContent`). |
+| The other end reads the inverse kind | `GetLinksAsync(B)` returns A with the kind `Incident` and `IsInverse` set. |
+| The user must see both records | `LinkAsync`, `UnlinkAsync` and `GetLinksAsync` ask each record's `IRecordSource.CanViewAsync`; a link to a record the user may not see is not listed. Record sources that can tell more cheaply than reading summaries override `CanViewAsync` (tickets ask the ticket access service, content items `ViewContent`). |
 | Registered kinds only | A kind nobody registered is refused, as is a link from a record to itself or to a kind without a source. |
 
 `IRecordLinkStore` reads and writes links without permission checks, for migrations, recipes and a module's own copy of its links; `IRecordLinkObserver` (`AddRecordLinkObserver<T>()`) hears about links made and removed through the service.

@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Tickets.Boards;
 using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Navigation;
 
@@ -18,7 +17,8 @@ namespace CrestApps.OrchardCore.Tickets.Navigation;
 internal sealed class TicketsAdminMenu : AdminNavigationProvider
 {
     private readonly ITicketAccessService _access;
-    private readonly IServiceProvider _services;
+    private readonly IBoardPins _boardPins;
+    private readonly IBoardService _boards;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     internal readonly IStringLocalizer S;
@@ -27,13 +27,20 @@ internal sealed class TicketsAdminMenu : AdminNavigationProvider
     /// Initializes a new instance of the <see cref="TicketsAdminMenu"/> class.
     /// </summary>
     /// <param name="access">The ticket access service.</param>
-    /// <param name="services">The services, for the boards and the boards each user pinned to the menu.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public TicketsAdminMenu(ITicketAccessService access, IServiceProvider services, IHttpContextAccessor httpContextAccessor, IStringLocalizer<TicketsAdminMenu> stringLocalizer)
+    /// <param name="boardPins">The board pins, or <see langword="null"/> when its feature is off.</param>
+    /// <param name="boards">The board service, or <see langword="null"/> when its feature is off.</param>
+    public TicketsAdminMenu(
+        ITicketAccessService access,
+        IHttpContextAccessor httpContextAccessor,
+        IStringLocalizer<TicketsAdminMenu> stringLocalizer,
+        IBoardPins boardPins = null,
+        IBoardService boards = null)
     {
         _access = access;
-        _services = services;
+        _boardPins = boardPins;
+        _boards = boards;
         _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
     }
@@ -118,19 +125,19 @@ internal sealed class TicketsAdminMenu : AdminNavigationProvider
     // is pinned.
     private async Task<List<Board>> PinnedBoardsAsync(HttpContext httpContext)
     {
-        if (_services.GetService<IBoardPins>() is not { } pins || _services.GetService<IBoardService>() is not { } boards)
+        if (_boardPins is null || _boards is null)
         {
             return [];
         }
 
-        var pinned = await pins.GetAsync(httpContext.User, httpContext.RequestAborted);
+        var pinned = await _boardPins.GetAsync(httpContext.User, httpContext.RequestAborted);
 
         if (pinned is not { Count: > 0 })
         {
             return [];
         }
 
-        var visible = (await boards.ListVisibleAsync(httpContext.User, TicketBoardSource.SourceKind, httpContext.RequestAborted)).ToDictionary(board => board.ItemId, StringComparer.Ordinal);
+        var visible = (await _boards.ListVisibleAsync(httpContext.User, TicketBoardSource.SourceKind, httpContext.RequestAborted)).ToDictionary(board => board.ItemId, StringComparer.Ordinal);
 
         return [.. pinned.Select(id => visible.GetValueOrDefault(id)).Where(board => board is not null).DistinctBy(board => board.ItemId)];
     }

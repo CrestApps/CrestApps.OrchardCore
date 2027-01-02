@@ -1,7 +1,5 @@
-using CrestApps.OrchardCore.Core.Deployments;
-using OrchardCore.Settings;
-using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Approvals.Deployments;
+using CrestApps.OrchardCore.Core.Deployments;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Deployment;
 using OrchardCore.Modules;

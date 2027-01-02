@@ -183,7 +183,7 @@ internal static class IsolationProbes
                 PortalMembership(user),
                 new global::CrestApps.OrchardCore.Tests.AccountingSync.PassThroughStringLocalizer<global::CrestApps.OrchardCore.Projects.Core.Services.ProjectPortalService>());
 
-            return [.. (await portal.ListAsync(user.UserId, TestContext.Current.CancellationToken)).Select(project => project.Id)];
+            return [.. (await portal.GetProjectsAsync(user.UserId, TestContext.Current.CancellationToken)).Select(project => project.Id)];
         }
     }
 
@@ -410,7 +410,7 @@ internal static class IsolationProbes
                 return [];
             }
 
-            var (projects, _) = await store.ListAsync(scope, new global::CrestApps.OrchardCore.Projects.Models.ProjectListQuery { Take = 100 }, TestContext.Current.CancellationToken);
+            var (projects, _) = await store.PageAsync(scope, new global::CrestApps.OrchardCore.Projects.Models.ProjectListQuery { Take = 100 }, TestContext.Current.CancellationToken);
 
             return [.. projects.Select(project => project.ItemId)];
         }
@@ -497,7 +497,7 @@ internal static class IsolationProbes
             }
 
             var store = new global::CrestApps.OrchardCore.ResourcePlanning.Core.Services.AllocationStore(services.GetRequiredService<ISession>());
-            var (allocations, _) = await store.ListAsync(scope, new global::CrestApps.OrchardCore.ResourcePlanning.Core.Services.AllocationListQuery { Take = 100 }, TestContext.Current.CancellationToken);
+            var (allocations, _) = await store.PageAsync(scope, new global::CrestApps.OrchardCore.ResourcePlanning.Core.Services.AllocationListQuery { Take = 100 }, TestContext.Current.CancellationToken);
 
             return [.. allocations.Select(allocation => allocation.ItemId)];
         }

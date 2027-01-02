@@ -6,12 +6,10 @@ using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.YesSql.Core.Locking;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
-using OrchardCore.Settings;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Expenses.Core.Services;
@@ -31,15 +29,11 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
 
     private readonly ExpenseReportStore _reports;
     private readonly ICatalogManager<ExpenseReport> _manager;
-    private readonly ExpenseCategoryStore _categories;
-    private readonly MileageRateStore _mileageRates;
-    private readonly IExpensePolicyEvaluator _policyEvaluator;
+    private readonly ExpenseItemEditor _items;
     private readonly IExchangeRateService _exchangeRates;
     private readonly INumberSeries _numbers;
     private readonly IDistributedLock _locks;
     private readonly ISession _session;
-    private readonly ISiteService _siteService;
-    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IClock _clock;
     private readonly IEnumerable<IExpenseObserver> _observers;
     private readonly IApprovalRequestManager _approvalRequests;
@@ -52,15 +46,11 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
     public DefaultExpenseReportService(
         ExpenseReportStore reports,
         ICatalogManager<ExpenseReport> manager,
-        ExpenseCategoryStore categories,
-        MileageRateStore mileageRates,
-        IExpensePolicyEvaluator policyEvaluator,
+        ExpenseItemEditor items,
         IExchangeRateService exchangeRates,
         INumberSeries numbers,
         IDistributedLock locks,
         ISession session,
-        ISiteService siteService,
-        IHttpContextAccessor httpContextAccessor,
         IClock clock,
         IEnumerable<IExpenseObserver> observers,
         IEnumerable<IApprovalRequestManager> approvalRequests,
@@ -68,15 +58,11 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
     {
         _reports = reports;
         _manager = manager;
-        _categories = categories;
-        _mileageRates = mileageRates;
-        _policyEvaluator = policyEvaluator;
+        _items = items;
         _exchangeRates = exchangeRates;
         _numbers = numbers;
         _locks = locks;
         _session = session;
-        _siteService = siteService;
-        _httpContextAccessor = httpContextAccessor;
         _clock = clock;
         _observers = observers;
 
@@ -140,92 +126,7 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        return ChangeAsync(reportId, [ExpenseReportStatus.Draft, ExpenseReportStatus.Rejected], async (report, result) =>
-        {
-            if (await _categories.FindByIdAsync(item.CategoryId, cancellationToken) is not { } category || !category.Enabled)
-            {
-                result.Fail(S["Choose a category."]);
-
-                return;
-            }
-
-            if (item.Date == default)
-            {
-                result.Fail(S["Enter the day of the expense."]);
-
-                return;
-            }
-
-            item.Id ??= IdGenerator.GenerateId();
-            item.CategoryName = category.Name;
-            item.Description = item.Description?.Trim();
-            item.Merchant = string.IsNullOrWhiteSpace(item.Merchant) ? null : item.Merchant.Trim();
-            item.Currency = string.IsNullOrWhiteSpace(item.Currency) ? report.Currency : item.Currency.Trim().ToUpperInvariant();
-            item.Justification = string.IsNullOrWhiteSpace(item.Justification) ? null : item.Justification.Trim();
-            item.Status = ExpenseItemStatus.Pending;
-
-            var mileageRate = category.Kind == ExpenseCategoryKind.Mileage ? await _mileageRates.FindEffectiveAsync(item.Date, cancellationToken) : null;
-
-            var baseCurrency = category.Kind == ExpenseCategoryKind.PerDiem ? await _exchangeRates.GetBaseCurrencyAsync(cancellationToken) ?? report.Currency : null;
-
-            if (!ExpenseCalculator.Price(item, category, mileageRate, baseCurrency))
-            {
-                result.Fail(category.Kind == ExpenseCategoryKind.Mileage && mileageRate is null
-                    ? S["No mileage rate is in effect on {0}.", item.Date.ToString("d", System.Globalization.CultureInfo.CurrentCulture)]
-                    : S["Enter how many {0} the expense covers.", category.Kind == ExpenseCategoryKind.Mileage ? mileageRate.Unit : S["days"].Value]);
-
-                return;
-            }
-
-            if (string.IsNullOrEmpty(item.Currency))
-            {
-                result.Fail(S["Enter the currency of the expense."]);
-
-                return;
-            }
-
-            if (item.Billable && string.IsNullOrEmpty(item.AccountId) && string.IsNullOrEmpty(item.AgreementId) && string.IsNullOrEmpty(item.ProjectId))
-            {
-                result.Fail(S["Choose the customer, agreement or project a billable expense is billed to."]);
-
-                return;
-            }
-
-            report.Currency ??= item.Currency;
-
-            // Converted on the day of the expense, not the day it is entered or approved (plan M14 D rule 4).
-            if (await _exchangeRates.GetRateAsync(item.Currency, report.Currency, item.Date, cancellationToken) is not { } quote)
-            {
-                result.Fail(S["No exchange rate from {0} to {1} is known on {2}.", item.Currency, report.Currency, item.Date.ToString("d", System.Globalization.CultureInfo.CurrentCulture)]);
-
-                return;
-            }
-
-            ExpenseCalculator.Convert(item, quote.Rate, report.Currency);
-
-            var index = report.Items.FindIndex(existing => string.Equals(existing.Id, item.Id, StringComparison.Ordinal));
-
-            if (index >= 0)
-            {
-                // What the person can't set is kept.
-                var existing = report.Items[index];
-                item.ReceiptAttachmentId ??= existing.ReceiptAttachmentId;
-                item.BillableItemId = existing.BillableItemId;
-                report.Items[index] = item;
-            }
-            else
-            {
-                item.BillableItemId = null;
-                report.Items.Add(item);
-            }
-
-            item.PolicyFlags = [.. await _policyEvaluator.EvaluateAsync(report, item, RolesOf(report), cancellationToken)];
-
-            var settings = await _siteService.GetSettingsAsync<ExpenseSettings>();
-            var window = Math.Max(0, settings.DuplicateWindowDays);
-            var nearby = await _reports.ListItemsByDaysAsync(report.UserId, item.Date.AddDays(-window), item.Date.AddDays(window), cancellationToken);
-            item.PossibleDuplicateOf = ExpenseCalculator.FindDuplicate(item, report.ItemId, report.Items, nearby, window);
-        }, null, cancellationToken);
+        return ChangeAsync(reportId, [ExpenseReportStatus.Draft, ExpenseReportStatus.Rejected], (report, result) => _items.SaveAsync(report, item, result, cancellationToken), null, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -251,12 +152,10 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
                 return;
             }
 
-            var roles = RolesOf(report, requester);
-
             foreach (var item in report.Items)
             {
                 item.Status = ExpenseItemStatus.Pending;
-                item.PolicyFlags = [.. await _policyEvaluator.EvaluateAsync(report, item, roles, cancellationToken)];
+                await _items.FlagAsync(report, item, requester, cancellationToken);
 
                 // Outside policy is allowed, but only with a reason the approver reads (plan M14 D rule 1).
                 if (item.PolicyFlags.Count > 0 && string.IsNullOrEmpty(item.Justification))
@@ -512,18 +411,4 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
     private async Task<bool> WaitsInApprovalsAsync(ExpenseReport report, CancellationToken cancellationToken)
         => _approvalRequests is not null
             && await _approvalRequests.FindPendingAsync(ExpensesConstants.ApprovalTypes.ExpenseReport, report.ItemId, cancellationToken: cancellationToken) is not null;
-
-    // Policies for a role apply when the report's own person is the one signed in; the roles of someone else, such
-    // as an administrator entering on their behalf, never widen or narrow them.
-    private string[] RolesOf(ExpenseReport report, ClaimsPrincipal user = null)
-    {
-        user ??= _httpContextAccessor.HttpContext?.User;
-
-        if (user is null || !string.Equals(user.FindFirstValue(ClaimTypes.NameIdentifier), report.UserId, StringComparison.Ordinal))
-        {
-            return [];
-        }
-
-        return [.. user.FindAll(ClaimTypes.Role).Select(claim => claim.Value)];
-    }
 }

@@ -1,8 +1,6 @@
 using CrestApps.OrchardCore.Users.Core.Handlers;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Users;
 using OrchardCore.Users.Handlers;
 
 namespace CrestApps.OrchardCore.Users;
