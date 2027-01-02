@@ -1,0 +1,40 @@
+{
+  "id": "us-caller-id",
+  "jurisdiction": "US",
+  "family": "caller-id",
+  "statement": "A telemarketer shows a number that can be called back to stop further calls. A forwarded call may show the number of the original caller.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2004-01-29",
+      "overridable": false,
+      "parameters": {
+        "canBeCalledBack": true,
+        "originalCallerAllowed": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Caller identification rules",
+      "section": "47 CFR 64.1601(e) and 64.1604",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-P/section-64.1601",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

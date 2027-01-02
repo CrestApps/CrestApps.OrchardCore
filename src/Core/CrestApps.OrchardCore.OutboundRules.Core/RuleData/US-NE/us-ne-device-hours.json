@@ -1,0 +1,58 @@
+{
+  "id": "us-ne-device-hours",
+  "jurisdiction": "US-NE",
+  "family": "hours",
+  "statement": "No marketing by an automatic dialing and announcing device before 8 a.m. or after 9 p.m.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2004-01-01",
+      "overridable": true,
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "08:00:00",
+            "closes": "21:00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Nebraska Revised Statutes",
+      "section": "86-248",
+      "url": "https://nebraskalegislature.gov/laws/statutes.php?statute=86-248",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

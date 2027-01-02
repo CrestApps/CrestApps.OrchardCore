@@ -1,0 +1,58 @@
+{
+  "id": "us-sd-device-hours",
+  "jurisdiction": "US-SD",
+  "family": "hours",
+  "statement": "No marketing by an automated dialing system but on weekdays from 9 a.m. to 9 p.m.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "AutomatedDialing",
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2004-01-01",
+      "overridable": true,
+      "quote": "No person may use an automated telephone dialing system to make a telephone solicitation to any telephone number in the state except weekdays between 9 a.m. and 9 p.m.",
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday"
+            ],
+            "opens": "09:00:00",
+            "closes": "21:00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "South Dakota Codified Laws",
+      "section": "37-30-28",
+      "url": "https://law.justia.com/codes/south-dakota/2022/title-37/chapter-30/section-37-30-28/",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

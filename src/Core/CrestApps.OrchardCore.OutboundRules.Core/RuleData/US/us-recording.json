@@ -1,0 +1,34 @@
+{
+  "id": "us-recording",
+  "jurisdiction": "US",
+  "family": "recording",
+  "statement": "Federal law allows a call to be recorded when one person in it agrees.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "1968-06-19",
+      "overridable": false,
+      "parameters": {}
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Wiretap Act",
+      "section": "18 U.S.C. 2511(2)(d)",
+      "url": "https://www.law.cornell.edu/uscode/text/18/2511",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

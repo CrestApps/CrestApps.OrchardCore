@@ -1,0 +1,161 @@
+using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules.Core.Facts;
+using CrestApps.OrchardCore.OutboundRules.Core.Indexes;
+using CrestApps.OrchardCore.OutboundRules.Core.Models;
+using CrestApps.OrchardCore.OutboundRules.Core.Services;
+using CrestApps.OrchardCore.OutboundRules.Facts;
+using CrestApps.OrchardCore.OutboundRules.Migrations;
+using CrestApps.OrchardCore.OutboundRules.Models;
+using CrestApps.OrchardCore.OutboundRules.Rules;
+using CrestApps.OrchardCore.OutboundRules.Services;
+using CrestApps.OrchardCore.Tests.Utilities;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Moq;
+using OrchardCore.Entities;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
+using OrchardCore.Modules;
+using OrchardCore.Settings;
+using YesSql;
+using YesSql.Provider.Sqlite;
+using YesSql.Sql;
+
+namespace CrestApps.OrchardCore.Tests.OutboundRules;
+
+/// <summary>
+/// The gate of one site on a real SQLite store. A node is one server of the site: each has its own services, and they
+/// share the database and the lock.
+/// </summary>
+internal sealed class OutboundRulesSite : IAsyncDisposable
+{
+    public const string SourceKey = "test";
+
+    private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"outbound-rules-{Guid.NewGuid():N}.db");
+    private readonly IDistributedLock _lock = new LocalLock(NullLogger<LocalLock>.Instance);
+    private SiteSettings _siteSettings = new();
+
+    public IStore Store { get; private set; }
+
+    public DateTime NowUtc { get; set; } = new(2026, 11, 10, 17, 0, 0, DateTimeKind.Utc);
+
+    public List<OutboundFact> Facts { get; set; } = OutboundRulesKit.Facts("US-FL");
+
+    public OutboundSourceOptions Sources { get; } = new();
+
+    public OutboundRuleEvaluator Evaluator { get; set; } = OutboundRulesKit.Evaluator;
+
+    public bool IsStoreBroken { get; set; }
+
+    public static async Task<OutboundRulesSite> CreateAsync(CancellationToken cancellationToken)
+    {
+        var site = new OutboundRulesSite();
+        site.Sources.Add(SourceKey, source => source.Technology = OutboundTechnology.HumanDialed);
+        site.Store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={site._databasePath};Pooling=False"));
+        site.Store.RegisterIndexes([new OutboundDecisionIndexProvider()], OutboundRulesConstants.CollectionName);
+
+        await site.Store.InitializeAsync(cancellationToken);
+        await site.Store.InitializeCollectionAsync(OutboundRulesConstants.CollectionName, cancellationToken);
+
+        await using var session = site.Store.CreateSession();
+        var transaction = await session.BeginTransactionAsync(cancellationToken);
+
+        await new OutboundDecisionMigrations { SchemaBuilder = new SchemaBuilder(site.Store.Configuration, transaction) }.CreateAsync();
+        await transaction.CommitAsync(cancellationToken);
+
+        return site;
+    }
+
+    public void Change(Action<OutboundRulesSettings> change)
+    {
+        // An entity gives the object it read first, so changed settings are another entity's.
+        var settings = _siteSettings.GetOrCreate<OutboundRulesSettings>();
+        change(settings);
+        _siteSettings = new SiteSettings();
+        _siteSettings.Put(settings);
+    }
+
+    public Node CreateNode()
+        => new(this);
+
+    public async Task<OutboundDecisionRecord[]> ListAsync(CancellationToken cancellationToken)
+    {
+        await using var session = Store.CreateSession();
+
+        return [.. await session.Query<OutboundDecisionRecord, OutboundDecisionIndex>(collection: OutboundRulesConstants.CollectionName).ListAsync(cancellationToken)];
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        TemporarySqliteDatabase.DisposeAndDelete(Store, _databasePath);
+
+        return ValueTask.CompletedTask;
+    }
+
+    internal sealed class Node : IAsyncDisposable
+    {
+        public Node(OutboundRulesSite site)
+        {
+            Session = site.Store.CreateSession();
+
+            var clock = new Mock<IClock>();
+            clock.SetupGet(item => item.UtcNow).Returns(() => site.NowUtc);
+
+            var siteService = new Mock<ISiteService>();
+            siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(() => site._siteSettings);
+
+            Settings = new OutboundRulesSettingsReader(siteService.Object);
+            Decisions = new OutboundDecisionStore(site.Store, Session, TimeProvider.System);
+
+            IOutboundDecisionStore store = site.IsStoreBroken ? CreateBrokenStore() : Decisions;
+
+            Gate = new DefaultOutboundRulesGate(
+                new EmbeddedOutboundRuleSetProvider(),
+                site.Evaluator,
+                new OutboundFactCollector([new FixedFactSource(site), new AttemptsFactSource(Decisions, [], Settings)], NullLogger<OutboundFactCollector>.Instance),
+                store,
+                site._lock,
+                clock.Object,
+                TimeProvider.System,
+                Options.Create(site.Sources),
+                Options.Create(new OutboundRulesOptions()),
+                NullLogger<DefaultOutboundRulesGate>.Instance);
+            Guard = new OutboundLegGuard(store, clock.Object, NullLogger<OutboundLegGuard>.Instance);
+            Reporter = new OutboundAttemptReporter(store, clock.Object, NullLogger<OutboundAttemptReporter>.Instance);
+        }
+
+        public ISession Session { get; }
+
+        public OutboundRulesSettingsReader Settings { get; }
+
+        public OutboundDecisionStore Decisions { get; }
+
+        public IOutboundRulesGate Gate { get; }
+
+        public IOutboundLegGuard Guard { get; }
+
+        public OutboundAttemptReporter Reporter { get; }
+
+        public ValueTask DisposeAsync()
+            => Session.DisposeAsync();
+
+        private static IOutboundDecisionStore CreateBrokenStore()
+        {
+            var store = new Mock<IOutboundDecisionStore>(MockBehavior.Strict);
+            store.Setup(item => item.FindAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new IOException("The disk is gone."));
+            store
+                .Setup(item => item.SaveAsync(It.IsAny<string>(), It.IsAny<Func<OutboundDecisionRecord>>(), It.IsAny<Func<OutboundDecisionRecord, bool>>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new IOException("The disk is gone."));
+
+            return store.Object;
+        }
+    }
+
+    private sealed class FixedFactSource(OutboundRulesSite site) : IOutboundFactSource
+    {
+        public IReadOnlyCollection<string> Keys => [.. site.Facts.Select(fact => fact.Key).Where(key => key != OutboundFactKeys.Attempts)];
+
+        public Task<IReadOnlyCollection<OutboundFact>> CollectAsync(OutboundFactContext context, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyCollection<OutboundFact>>([.. site.Facts.Where(fact => fact.Key != OutboundFactKeys.Attempts)]);
+    }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "us-me-device-frequency",
+  "jurisdiction": "US-ME",
+  "family": "frequency",
+  "statement": "At most one automated marketing call to a number in 8 hours.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "1990-07-14",
+      "overridable": true,
+      "parameters": {
+        "maximumAttempts": 1,
+        "windowHours": 8
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Maine Revised Statutes",
+      "section": "Title 10, section 1498",
+      "url": "https://legislature.maine.gov/statutes/10/title10sec1498.html",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

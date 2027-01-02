@@ -1,0 +1,40 @@
+{
+  "id": "us-me-voice",
+  "jurisdiction": "US-ME",
+  "family": "voice",
+  "statement": "A person who deals with an AI voice in trade is told so, clearly and conspicuously.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "technologies": [
+      "ArtificialVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2025-09-24",
+      "overridable": false,
+      "parameters": {
+        "discloseArtificialVoice": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Law firm summary of AI telemarketing rules",
+      "section": "Maine",
+      "url": "https://www.legal500.com/intelligence/united-states/technology/ai-telemarketing-calls",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

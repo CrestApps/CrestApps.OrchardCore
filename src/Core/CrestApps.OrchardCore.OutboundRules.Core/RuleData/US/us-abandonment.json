@@ -1,0 +1,61 @@
+{
+  "id": "us-abandonment",
+  "jurisdiction": "US",
+  "family": "abandonment",
+  "statement": "At most 3 percent of the calls a person answers may reach nobody, over 30 days for each campaign; an agent is there within 2 seconds of the greeting, an abandoned call says who called, and a call rings at least 15 seconds or 4 rings.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "AutomatedDialing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2012-07-11",
+      "overridable": false,
+      "quote": "more than three percent of all telemarketing calls that are answered live by a person, as measured over a 30-day period for a single calling campaign",
+      "parameters": {
+        "maximumPercent": 3,
+        "windowDays": 30,
+        "connectWithinSeconds": 2,
+        "minimumRingSeconds": 15,
+        "messageRequired": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Telephone Consumer Protection Act rules",
+      "section": "47 CFR 64.1200",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "Telemarketing Sales Rule",
+      "section": "16 CFR 310.4",
+      "url": "https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-310/section-310.4",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "FCC order on prerecorded calls",
+      "section": "77 FR 34233",
+      "url": "https://www.govinfo.gov/content/pkg/FR-2012-06-11/html/2012-13862.htm",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The FCC proposed in October 2025 to delete its cap and its ring time. Was it adopted, and does the FTC rule keep both?"
+  ]
+}

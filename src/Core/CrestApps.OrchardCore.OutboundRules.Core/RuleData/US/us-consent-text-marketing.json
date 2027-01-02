@@ -1,0 +1,54 @@
+{
+  "id": "us-consent-text-marketing",
+  "jurisdiction": "US",
+  "family": "consent",
+  "statement": "Marketing texts a platform sends need the person's prior express written consent.",
+  "appliesTo": {
+    "channels": [
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "AutomatedDialing",
+      "BulkMessage",
+      "AIConversation",
+      "ArtificialVoice",
+      "PrerecordedVoice"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2013-10-16",
+      "overridable": false,
+      "parameters": {
+        "kind": "ExpressWritten"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Telephone Consumer Protection Act rules",
+      "section": "47 CFR 64.1200",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "CTIA Messaging Principles and Best Practices",
+      "section": "5.1",
+      "url": "https://www.ctia.org/the-wireless-industry/industry-commitments/messaging-interoperability-sms-mms",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "A live agent's call that a dialer places from a list needs no consent here outside the states that ask for it, because a dialer that calls a list is not an automatic telephone dialing system (Facebook v. Duguid, 2021). Is that the reading to keep?"
+  ]
+}

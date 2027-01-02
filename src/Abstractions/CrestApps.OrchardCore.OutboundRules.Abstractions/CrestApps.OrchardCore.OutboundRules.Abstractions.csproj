@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.OutboundRules</RootNamespace>
+    <Title>CrestApps OrchardCore Outbound Rules Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for outbound rules: the one question every call and text asks before it leaves ("may this
+      contact be made now?"), the decision and its evidence, the permit a carrier adapter needs, the rules and facts a
+      module adds, and the dated rule data of each place.
+    </Description>
+    <PackageTags>$(PackageTags) OutboundRules Calls Texts Compliance Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Only the gate issues permits: the constructors of OutboundPermit are internal to it. -->
+    <InternalsVisibleTo Include="CrestApps.OrchardCore.OutboundRules.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../CrestApps.OrchardCore.Abstractions/CrestApps.OrchardCore.Abstractions.csproj" />
+    <ProjectReference Include="../CrestApps.OrchardCore.Consent.Abstractions/CrestApps.OrchardCore.Consent.Abstractions.csproj" />
+    <ProjectReference Include="../CrestApps.OrchardCore.Parties.Abstractions/CrestApps.OrchardCore.Parties.Abstractions.csproj" />
+    <ProjectReference Include="../CrestApps.OrchardCore.PhoneNumbers.Abstractions/CrestApps.OrchardCore.PhoneNumbers.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

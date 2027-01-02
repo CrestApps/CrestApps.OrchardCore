@@ -1,0 +1,55 @@
+{
+  "id": "us-nm-hours",
+  "jurisdiction": "US-NM",
+  "family": "hours",
+  "statement": "No marketing calls before 9 a.m. or after 9 p.m.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2004-01-01",
+      "overridable": true,
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "09:00:00",
+            "closes": "21:00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "New Mexico Statutes",
+      "section": "57-12-22",
+      "url": "https://law.justia.com/codes/new-mexico/2006/nmrc/jd_57-12-22-13117.html",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "Do the hours cover texts? They are applied to texts here."
+  ]
+}

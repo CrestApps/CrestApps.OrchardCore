@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.OutboundRules.Core</RootNamespace>
+    <Title>CrestApps OrchardCore Outbound Rules Core</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      The gate every outbound call and text passes: collects the facts, judges them against the dated rules of each
+      place the person can be in, stores the decision with its evidence, and issues the single-use permit a carrier
+      adapter needs. The rule data of the United States and Canada comes with it.
+    </Description>
+    <PackageTags>$(PackageTags) OutboundRules Calls Texts Compliance</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CrestApps.OrchardCore.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="RuleData/**/*.json" LogicalName="RuleData/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Abstractions/CrestApps.OrchardCore.Abstractions/CrestApps.OrchardCore.Abstractions.csproj" />
+    <ProjectReference Include="../../Abstractions/CrestApps.OrchardCore.BusinessHours.Abstractions/CrestApps.OrchardCore.BusinessHours.Abstractions.csproj" />
+    <ProjectReference Include="../../Abstractions/CrestApps.OrchardCore.OutboundRules.Abstractions/CrestApps.OrchardCore.OutboundRules.Abstractions.csproj" />
+    <ProjectReference Include="../CrestApps.OrchardCore.Consent.Core/CrestApps.OrchardCore.Consent.Core.csproj" />
+    <ProjectReference Include="../CrestApps.OrchardCore.Core/CrestApps.OrchardCore.Core.csproj" />
+    <ProjectReference Include="../CrestApps.OrchardCore.YesSql.Core/CrestApps.OrchardCore.YesSql.Core.csproj" />
+  </ItemGroup>
+
+</Project>

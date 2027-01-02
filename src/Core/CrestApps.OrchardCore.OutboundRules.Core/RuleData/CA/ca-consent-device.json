@@ -1,0 +1,47 @@
+{
+  "id": "ca-consent-device",
+  "jurisdiction": "CA",
+  "family": "consent",
+  "statement": "A marketing call with an automatic dialing and announcing device needs the person's express consent.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2008-09-30",
+      "overridable": false,
+      "quote": "only if the consumer has given their express consent prior to the telemarketing call",
+      "parameters": {
+        "kind": "Express",
+        "namesTechnology": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "CRTC Unsolicited Telecommunications Rules",
+      "section": "Part IV",
+      "url": "https://crtc.gc.ca/eng/trules-reglest.htm",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The CRTC is reviewing these rules (Notice of Consultation 2026-132). Has anything changed?",
+    "Is an AI that holds a conversation such a device? It counts as one here."
+  ]
+}

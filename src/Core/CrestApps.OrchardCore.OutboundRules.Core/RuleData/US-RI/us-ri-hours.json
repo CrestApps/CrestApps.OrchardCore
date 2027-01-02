@@ -1,0 +1,68 @@
+{
+  "id": "us-ri-hours",
+  "jurisdiction": "US-RI",
+  "family": "hours",
+  "statement": "Marketing calls only from 9 a.m. to 6 p.m. from Monday to Friday and from 10 a.m. to 5 p.m. on Saturday, never on a Sunday or a holiday.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2004-01-01",
+      "overridable": true,
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday"
+            ],
+            "opens": "09:00:00",
+            "closes": "18:00:00"
+          },
+          {
+            "days": [
+              "Saturday"
+            ],
+            "opens": "10:00:00",
+            "closes": "17:00:00"
+          }
+        ],
+        "closedOnHolidays": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Rhode Island General Laws",
+      "section": "5-61-2 and 5-61-3.6",
+      "url": "https://webserver.rilegislature.gov/statutes/TITLE5/5-61/5-61-3.6.htm",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "FindLaw summary",
+      "section": "Rhode Island telemarketing laws",
+      "url": "https://www.findlaw.com/state/rhode-island-law/rhode-island-telemarketing-fraud-laws.html",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "Do the hours cover texts? They are applied to texts here."
+  ]
+}

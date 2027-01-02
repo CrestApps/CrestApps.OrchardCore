@@ -1,0 +1,47 @@
+{
+  "id": "ca-abandonment",
+  "jurisdiction": "CA",
+  "family": "abandonment",
+  "statement": "At most 5 percent of the calls a person answers may reach nobody within 2 seconds, in each calendar month.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "AutomatedDialing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2008-09-30",
+      "overridable": false,
+      "parameters": {
+        "maximumPercent": 5,
+        "perCalendarMonth": true,
+        "connectWithinSeconds": 2,
+        "messageRequired": false
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "CRTC Unsolicited Telecommunications Rules",
+      "section": "Part III",
+      "url": "https://crtc.gc.ca/eng/trules-reglest.htm",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "The CRTC is reviewing these rules (Notice of Consultation 2026-132). Has anything changed?",
+    "The figure was seen on a secondary page only. Is it 5 percent, and is it measured for each campaign?"
+  ]
+}

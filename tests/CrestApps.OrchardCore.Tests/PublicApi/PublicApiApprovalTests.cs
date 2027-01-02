@@ -486,6 +486,7 @@ public sealed class PublicApiApprovalTests
         "CrestApps.OrchardCore.Checkout.Abstractions",
         "CrestApps.OrchardCore.Inventory.Core",
         "CrestApps.OrchardCore.Orders.Core",
+        "CrestApps.OrchardCore.OutboundRules.Abstractions",
         "CrestApps.OrchardCore.Payments.Abstractions",
         "CrestApps.OrchardCore.Transactions.Abstractions",
     ];

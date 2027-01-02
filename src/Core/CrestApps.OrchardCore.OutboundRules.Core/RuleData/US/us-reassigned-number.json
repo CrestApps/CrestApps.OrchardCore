@@ -1,0 +1,59 @@
+{
+  "id": "us-reassigned-number",
+  "jurisdiction": "US",
+  "family": "reassigned-number",
+  "statement": "A caller who asked the Reassigned Numbers Database whether the number was given up since the person agreed, and was told no, is not liable for reaching somebody else.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing",
+      "Informational",
+      "Transactional"
+    ],
+    "technologies": [
+      "AutomatedDialing",
+      "BulkMessage",
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2021-11-01",
+      "overridable": false,
+      "parameters": {
+        "maximumAnswerDays": 30,
+        "whenNoData": "Allowed",
+        "whenUnknown": "Allowed"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Telephone Consumer Protection Act rules",
+      "section": "47 CFR 64.1200",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "Reassigned Numbers Database",
+      "section": "FCC page",
+      "url": "https://www.fcc.gov/reassigned-numbers-database",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "Is \"no data\" an answer that protects the caller? It lets the contact through here.",
+    "Is asking needed at all? Without an account the contact goes on here, and the decision says so."
+  ]
+}

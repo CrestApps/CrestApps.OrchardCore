@@ -1,0 +1,55 @@
+{
+  "id": "us-or-hours",
+  "jurisdiction": "US-OR",
+  "family": "hours",
+  "statement": "No telephone solicitation, texts included, before 8 a.m. or after 8 p.m.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2026-01-01",
+      "overridable": true,
+      "quote": "It is unlawful to initiate a telephone solicitation outside the hours of 8 a.m.",
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "08:00:00",
+            "closes": "20:00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Oregon Laws 2025, chapter 580 (HB 3865)",
+      "section": "ORS 646.561 to 646A.374",
+      "url": "https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2025orlaw0580.pdf",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "id": "us-me-device-hours",
+  "jurisdiction": "US-ME",
+  "family": "hours",
+  "statement": "Automated marketing calls only from 9 a.m. to 5 p.m. on weekdays.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2004-01-01",
+      "overridable": true,
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday"
+            ],
+            "opens": "09:00:00",
+            "closes": "17:00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Maine Revised Statutes",
+      "section": "Title 10, section 1498",
+      "url": "https://legislature.maine.gov/statutes/10/title10sec1498.html",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

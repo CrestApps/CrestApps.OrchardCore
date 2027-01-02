@@ -1,0 +1,63 @@
+{
+  "id": "us-registry",
+  "jurisdiction": "US",
+  "family": "registry",
+  "statement": "A number on the National Do Not Call Registry is not called for marketing. The copy that is checked is at most 31 days old. A person who agreed in writing, bought something in the last 18 months or asked about something in the last 3 months may be called.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2005-01-01",
+      "overridable": false,
+      "parameters": {
+        "registry": "US",
+        "maximumCopyDays": 31,
+        "waivedBy": [
+          {
+            "kind": "ExpressWritten"
+          },
+          {
+            "kind": "Implied",
+            "basis": "purchase",
+            "withinMonths": 18
+          },
+          {
+            "kind": "Implied",
+            "basis": "inquiry",
+            "withinMonths": 3
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Telephone Consumer Protection Act rules",
+      "section": "47 CFR 64.1200",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "Telemarketing Sales Rule",
+      "section": "16 CFR 310.4",
+      "url": "https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-310/section-310.4",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

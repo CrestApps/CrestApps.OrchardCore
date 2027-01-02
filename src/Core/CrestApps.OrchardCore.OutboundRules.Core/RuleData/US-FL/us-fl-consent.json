@@ -1,0 +1,48 @@
+{
+  "id": "us-fl-consent",
+  "jurisdiction": "US-FL",
+  "family": "consent",
+  "statement": "A marketing call or text by a system that selects and dials numbers, or one that plays a recording, needs prior express written consent.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "AutomatedDialing",
+      "BulkMessage",
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2021-07-01",
+      "overridable": false,
+      "parameters": {
+        "kind": "ExpressWritten"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Florida Telephone Solicitation Act",
+      "section": "Fla. Stat. 501.616(6) and 501.059",
+      "url": "https://www.flsenate.gov/laws/statutes/2024/501.059",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "Since 2023 the law is about systems for the selection and dialing of numbers. Is a dialer that works through a list of a campaign one of them? It counts as one here."
+  ]
+}

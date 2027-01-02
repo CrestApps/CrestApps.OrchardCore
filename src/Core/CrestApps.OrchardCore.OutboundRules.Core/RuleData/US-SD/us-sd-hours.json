@@ -1,0 +1,55 @@
+{
+  "id": "us-sd-hours",
+  "jurisdiction": "US-SD",
+  "family": "hours",
+  "statement": "Marketing calls only from 9 a.m. to 9 p.m. from Monday to Saturday, never on a Sunday.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2004-01-01",
+      "overridable": true,
+      "quote": "A telemarketer may not place unsolicited consumer telephone calls to any residence which will be received before 9 a.m. or after 9 p.m. at the consumer's local time or place any unsolicited consumer telephone calls on Sunday",
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday"
+            ],
+            "opens": "09:00:00",
+            "closes": "21:00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "South Dakota Codified Laws",
+      "section": "37-30A-3",
+      "url": "https://law.justia.com/codes/south-dakota/2015/title-37/chapter-30a/section-37-30a-3/",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "Do the hours cover texts? They are applied to texts here."
+  ]
+}

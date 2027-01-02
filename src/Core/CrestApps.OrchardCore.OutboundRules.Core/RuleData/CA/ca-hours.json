@@ -1,0 +1,69 @@
+{
+  "id": "ca-hours",
+  "jurisdiction": "CA",
+  "family": "hours",
+  "statement": "Marketing calls only from 9 a.m. to 9:30 p.m. on weekdays and from 10 a.m. to 6 p.m. on weekends, at the called person's place.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2008-09-30",
+      "overridable": true,
+      "quote": "Telemarketing calls can only be made between the hours of 9:00 a.m. and 9:30 p.m. on weekdays",
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday"
+            ],
+            "opens": "09:00:00",
+            "closes": "21:30:00"
+          },
+          {
+            "days": [
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "10:00:00",
+            "closes": "18:00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "CRTC Unsolicited Telecommunications Rules",
+      "section": "Part III",
+      "url": "https://crtc.gc.ca/eng/trules-reglest.htm",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "CRTC key telemarketing rules",
+      "section": "Calling hours",
+      "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The CRTC is reviewing these rules (Notice of Consultation 2026-132). Has anything changed?",
+    "A province may set narrower hours, which then apply. Does any?",
+    "Does a legal holiday count as a weekend?"
+  ]
+}

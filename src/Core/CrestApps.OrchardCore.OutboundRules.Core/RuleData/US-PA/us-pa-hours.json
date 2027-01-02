@@ -1,0 +1,87 @@
+{
+  "id": "us-pa-hours",
+  "jurisdiction": "US-PA",
+  "family": "hours",
+  "statement": "Marketing calls, texts and voicemails only from 9 a.m. to 7 p.m. from Monday to Saturday, never on a Sunday or a legal holiday. Until 17 October 2026 it was 8 a.m. to 9 p.m. on every day but legal holidays.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "1997-02-02",
+      "effectiveTo": "2026-10-17",
+      "overridable": true,
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "08:00:00",
+            "closes": "21:00:00"
+          }
+        ],
+        "closedOnHolidays": true
+      }
+    },
+    {
+      "effectiveFrom": "2026-10-18",
+      "overridable": true,
+      "quote": "only between 9:00 AM and 7:00 PM, with no such calls or texts permitted on Sundays",
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday"
+            ],
+            "opens": "09:00:00",
+            "closes": "19:00:00"
+          }
+        ],
+        "closedOnHolidays": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Telemarketer Registration Act, as amended by Act 47 of 2026 (SB 992)",
+      "section": "73 P.S. 2241 to 2249",
+      "url": "https://legiscan.com/PA/bill/SB992",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "Law firm summary",
+      "section": "Kelley Drye",
+      "url": "https://www.kelleydrye.com/viewpoints/blogs/ad-law-access/state-telemarketing-update-what-to-know-about-changes-coming-in-pennsylvania",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "Sources give 18 and 19 October 2026 as the first day. Which one is it?",
+    "Is a person who agreed in writing outside these hours too? No exception is made here.",
+    "Which days are legal holidays for this act?"
+  ]
+}

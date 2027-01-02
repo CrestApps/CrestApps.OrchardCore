@@ -1,0 +1,47 @@
+{
+  "id": "us-or-frequency",
+  "jurisdiction": "US-OR",
+  "family": "frequency",
+  "statement": "At most three marketing calls or texts to a person in 24 hours, whichever number they come from.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2026-01-01",
+      "overridable": true,
+      "quote": "more than three times within a 24-hour period",
+      "parameters": {
+        "maximumAttempts": 3,
+        "windowHours": 24,
+        "sameTopicOnly": false,
+        "countedChannels": [
+          "Phone",
+          "SMS"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Oregon Laws 2025, chapter 580 (HB 3865)",
+      "section": "ORS 646.561 to 646A.374",
+      "url": "https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2025orlaw0580.pdf",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The effective date comes from summaries: is it 1 January 2026?"
+  ]
+}

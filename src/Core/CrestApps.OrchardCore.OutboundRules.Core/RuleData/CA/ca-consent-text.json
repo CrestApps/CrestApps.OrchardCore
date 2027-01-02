@@ -1,0 +1,50 @@
+{
+  "id": "ca-consent-text",
+  "jurisdiction": "CA",
+  "family": "consent",
+  "statement": "A commercial text needs the person's consent: express, or implied by a purchase in the last two years or an inquiry in the last six months.",
+  "appliesTo": {
+    "channels": [
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2014-07-01",
+      "overridable": false,
+      "parameters": {
+        "kind": "Implied",
+        "impliedMonths": {
+          "purchase": 24,
+          "inquiry": 6
+        }
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Canada's Anti-Spam Legislation",
+      "section": "Sections 6, 10 and 11",
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/E-1.6/",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "CRTC guidance on implied consent",
+      "section": "Guidance",
+      "url": "https://crtc.gc.ca/eng/com500/guide.htm",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

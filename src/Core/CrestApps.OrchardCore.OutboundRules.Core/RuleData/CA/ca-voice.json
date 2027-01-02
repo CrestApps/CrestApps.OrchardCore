@@ -1,0 +1,41 @@
+{
+  "id": "ca-voice",
+  "jurisdiction": "CA",
+  "family": "voice",
+  "statement": "A call by an automatic dialing and announcing device says at the beginning for whom it is made.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "technologies": [
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2008-09-30",
+      "overridable": false,
+      "parameters": {
+        "identifyCaller": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "CRTC Unsolicited Telecommunications Rules",
+      "section": "Part IV",
+      "url": "https://crtc.gc.ca/eng/trules-reglest.htm",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

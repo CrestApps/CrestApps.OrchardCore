@@ -1,0 +1,825 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Outbound rule",
+  "description": "One rule about outbound calls and texts of a place, with its versions, its sources and its review. The file is named after the id, in a folder named after the place.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "The rule's id, such as us-fl-hours. It is the name of its file and never changes."
+    },
+    "jurisdiction": {
+      "type": "string",
+      "description": "The place: a country (US) or a country with its state or province (US-FL)."
+    },
+    "family": {
+      "description": "The rule's family, one of OutboundRuleFamilies.",
+      "enum": [
+        "hours",
+        "frequency",
+        "consent",
+        "revocation",
+        "registry",
+        "abandonment",
+        "voice",
+        "recording",
+        "message-content",
+        "caller-id",
+        "registration",
+        "reassigned-number",
+        "requested-callback"
+      ]
+    },
+    "statement": {
+      "type": "string",
+      "description": "What the rule says, in one plain sentence."
+    },
+    "appliesTo": {
+      "$ref": "#/$defs/OutboundRuleScope",
+      "description": "The contacts it is about."
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OutboundRuleVersion"
+      },
+      "description": "The versions, oldest first. Each begins the day after the one before it ends."
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OutboundRuleSource"
+      },
+      "description": "Where the rule is written."
+    },
+    "review": {
+      "$ref": "#/$defs/OutboundRuleReview",
+      "description": "Whether a lawyer read it."
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What the reviewer is asked to decide."
+    }
+  },
+  "required": [
+    "id",
+    "jurisdiction",
+    "family",
+    "statement",
+    "versions",
+    "sources",
+    "review"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "hours"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versions": {
+            "items": {
+              "properties": {
+                "parameters": {
+                  "$ref": "#/$defs/HoursParameters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "frequency"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versions": {
+            "items": {
+              "properties": {
+                "parameters": {
+                  "$ref": "#/$defs/FrequencyParameters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "consent"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versions": {
+            "items": {
+              "properties": {
+                "parameters": {
+                  "$ref": "#/$defs/ConsentParameters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "revocation"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versions": {
+            "items": {
+              "properties": {
+                "parameters": {
+                  "$ref": "#/$defs/RevocationParameters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "registry"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versions": {
+            "items": {
+              "properties": {
+                "parameters": {
+                  "$ref": "#/$defs/RegistryParameters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "abandonment"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versions": {
+            "items": {
+              "properties": {
+                "parameters": {
+                  "$ref": "#/$defs/AbandonmentParameters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "voice"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versions": {
+            "items": {
+              "properties": {
+                "parameters": {
+                  "$ref": "#/$defs/VoiceParameters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "recording"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versions": {
+            "items": {
+              "properties": {
+                "parameters": {
+                  "$ref": "#/$defs/RecordingParameters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "message-content"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versions": {
+            "items": {
+              "properties": {
+                "parameters": {
+                  "$ref": "#/$defs/MessageContentParameters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "caller-id"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versions": {
+            "items": {
+              "properties": {
+                "parameters": {
+                  "$ref": "#/$defs/CallerIdParameters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "registration"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versions": {
+            "items": {
+              "properties": {
+                "parameters": {
+                  "$ref": "#/$defs/RegistrationParameters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "reassigned-number"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versions": {
+            "items": {
+              "properties": {
+                "parameters": {
+                  "$ref": "#/$defs/ReassignedNumberParameters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "requested-callback"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versions": {
+            "items": {
+              "properties": {
+                "parameters": {
+                  "$ref": "#/$defs/RequestedCallbackParameters"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "AbandonmentParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maximumPercent": {
+          "type": "number",
+          "description": "The largest share of answered calls that may reach nobody, as a percentage."
+        },
+        "windowDays": {
+          "type": "integer",
+          "description": "The days it is measured over, up to and including today; ignored with PerCalendarMonth."
+        },
+        "perCalendarMonth": {
+          "type": "boolean",
+          "description": "Whether it is measured over the calendar month."
+        },
+        "connectWithinSeconds": {
+          "type": "integer",
+          "description": "How soon after the greeting an agent has to be there, in seconds."
+        },
+        "minimumRingSeconds": {
+          "type": "integer",
+          "description": "How long an unanswered call has to ring, in seconds."
+        },
+        "messageRequired": {
+          "type": "boolean",
+          "description": "Whether an abandoned call has to play a message that says who called."
+        }
+      }
+    },
+    "CallerIdParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "canBeCalledBack": {
+          "type": "boolean",
+          "description": "Whether calling the shown number back has to reach the site."
+        },
+        "originalCallerAllowed": {
+          "type": "boolean",
+          "description": "Whether a forwarded call may show the number of the original caller."
+        }
+      }
+    },
+    "ConsentParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "Implied",
+            "Express",
+            "ExpressWritten"
+          ],
+          "description": "The weakest kind of consent the contact needs."
+        },
+        "namesTechnology": {
+          "type": "boolean",
+          "description": "Whether the wording has to name the technology, such as an artificial voice."
+        },
+        "impliedMonths": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "description": "How long an implied consent lasts, in months, by its basis. A basis that isn't named gives none."
+        }
+      }
+    },
+    "ConsentWaiver": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "Implied",
+            "Express",
+            "ExpressWritten"
+          ],
+          "description": "The weakest kind of consent that does."
+        },
+        "basis": {
+          "type": "string",
+          "description": "The basis an implied consent needs, such as purchase; empty for any."
+        },
+        "withinMonths": {
+          "type": "integer",
+          "description": "How many months after it was given it still does; null while the consent lasts."
+        }
+      }
+    },
+    "FrequencyParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maximumAttempts": {
+          "type": "integer",
+          "description": "How many contacts are allowed in the time."
+        },
+        "windowHours": {
+          "type": "integer",
+          "description": "The time, in hours."
+        },
+        "sameTopicOnly": {
+          "type": "boolean",
+          "description": "Whether only contacts about the same subject count together."
+        },
+        "countedChannels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The channels that count together; empty for the contact's own."
+        }
+      }
+    },
+    "HoursParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "windows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HoursParametersWindow"
+          },
+          "description": "The hours a person may be contacted in. A day without one is closed."
+        },
+        "closedOnHolidays": {
+          "type": "boolean",
+          "description": "Whether a legal holiday of the place is closed."
+        },
+        "waivedBy": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConsentWaiver"
+          },
+          "description": "The consents that set the hours aside."
+        }
+      }
+    },
+    "HoursParametersWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "days": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "Sunday",
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday"
+            ]
+          },
+          "description": "The days."
+        },
+        "opens": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}:\\d{2}$",
+          "description": "The first minute."
+        },
+        "closes": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}:\\d{2}$",
+          "description": "The first minute that is too late."
+        }
+      }
+    },
+    "MessageContentParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "nameSender": {
+          "type": "boolean",
+          "description": "Whether the text has to say who sends it."
+        },
+        "optOutLine": {
+          "type": "boolean",
+          "description": "Whether the text has to say how to stop it."
+        }
+      }
+    },
+    "OutboundRuleReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "Unreviewed",
+            "Reviewed",
+            "Expired"
+          ],
+          "description": "The state."
+        },
+        "reviewer": {
+          "type": "string",
+          "description": "The reviewer's role."
+        },
+        "reviewedOn": {
+          "type": "string",
+          "format": "date",
+          "description": "The day of the review."
+        },
+        "reference": {
+          "type": "string",
+          "description": "The reference of the review."
+        },
+        "reviewDue": {
+          "type": "string",
+          "format": "date",
+          "description": "The last day the values can be relied on without looking again."
+        }
+      },
+      "required": [
+        "status",
+        "reviewDue"
+      ]
+    },
+    "OutboundRuleScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "channels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The channels."
+        },
+        "purposes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The purposes."
+        },
+        "exceptPurposes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The purposes the rule isn't about, when it is about every other."
+        },
+        "technologies": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "None",
+              "HumanDialed",
+              "AutomatedDialing",
+              "ArtificialVoice",
+              "PrerecordedVoice",
+              "AIConversation",
+              "BulkMessage"
+            ]
+          },
+          "description": "The technologies, of which one is enough."
+        },
+        "exemptionsNotApplied": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Who the law exempts and the platform can't tell, in words for the reviewer. The rule applies to them too, which is the safe side."
+        }
+      }
+    },
+    "OutboundRuleSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "instrument": {
+          "type": "string",
+          "description": "The law, regulation or order."
+        },
+        "section": {
+          "type": "string",
+          "description": "The section."
+        },
+        "url": {
+          "type": "string",
+          "description": "The web address."
+        },
+        "readOn": {
+          "type": "string",
+          "format": "date",
+          "description": "The day it was read."
+        },
+        "isSecondary": {
+          "type": "boolean",
+          "description": "Whether only a summary of it was read, not its own text."
+        }
+      },
+      "required": [
+        "instrument",
+        "url",
+        "readOn"
+      ]
+    },
+    "OutboundRuleVersion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date",
+          "description": "The first day it is in force, at the person's place."
+        },
+        "effectiveTo": {
+          "type": "string",
+          "format": "date",
+          "description": "The last day it is in force; null while it is the newest."
+        },
+        "overridable": {
+          "type": "boolean",
+          "description": "Whether a person with the permission may set a refusal of it aside."
+        },
+        "quote": {
+          "type": "string",
+          "description": "The words of the source the values come from."
+        },
+        "parameters": {
+          "type": "object",
+          "description": "The values. Their shape depends on the rule's family."
+        }
+      },
+      "required": [
+        "effectiveFrom",
+        "parameters"
+      ]
+    },
+    "ReassignedNumberParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maximumAnswerDays": {
+          "type": "integer",
+          "description": "How many days an answer counts."
+        },
+        "whenNoData": {
+          "enum": [
+            "Allowed",
+            "NotBefore",
+            "Refused"
+          ],
+          "description": "What follows when the database has nothing about the number."
+        },
+        "whenUnknown": {
+          "enum": [
+            "Allowed",
+            "NotBefore",
+            "Refused"
+          ],
+          "description": "What follows when the site has no account with the database."
+        }
+      }
+    },
+    "RecordingParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "consentOfAll": {
+          "type": "boolean",
+          "description": "Whether everybody in the call has to agree, not only one of them."
+        },
+        "disclose": {
+          "type": "boolean",
+          "description": "Whether the call has to say that it is recorded."
+        }
+      }
+    },
+    "RegistrationParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lastKnownHours": {
+          "type": "integer",
+          "description": "How many hours the carrier's last answer counts while it can't be asked."
+        }
+      }
+    },
+    "RegistryParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "registry": {
+          "type": "string",
+          "description": "The country whose national registry has to be checked."
+        },
+        "maximumCopyDays": {
+          "type": "integer",
+          "description": "How many days old the copy may be."
+        },
+        "waivedBy": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConsentWaiver"
+          },
+          "description": "The consents that exempt a listed number."
+        }
+      }
+    },
+    "RequestedCallbackParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maximumDays": {
+          "type": "integer",
+          "description": "How many days after it was asked for a callback counts as asked for."
+        }
+      }
+    },
+    "RevocationParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "channels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The channels a stop of this purpose reaches, whichever it came by; empty for the one it came by."
+        },
+        "honoredWithinBusinessDays": {
+          "type": "integer",
+          "description": "How many working days there are to honor a stop. The platform honors it at once; the figure is shown to people."
+        },
+        "oneConfirmationAllowed": {
+          "type": "boolean",
+          "description": "Whether one text may confirm the stop."
+        },
+        "keptYears": {
+          "type": "integer",
+          "description": "How long the stop has to be kept, in years; null without an end."
+        }
+      }
+    },
+    "VoiceParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "discloseArtificialVoice": {
+          "type": "boolean",
+          "description": "Whether the voice says first that it is artificial."
+        },
+        "identifyCaller": {
+          "type": "boolean",
+          "description": "Whether the call says for whom it is made."
+        },
+        "offerOptOut": {
+          "type": "boolean",
+          "description": "Whether the call offers a way to stop further calls while it lasts."
+        }
+      }
+    }
+  }
+}

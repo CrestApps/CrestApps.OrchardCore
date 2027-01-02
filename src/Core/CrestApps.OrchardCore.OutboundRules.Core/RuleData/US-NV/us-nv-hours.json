@@ -1,0 +1,56 @@
+{
+  "id": "us-nv-hours",
+  "jurisdiction": "US-NV",
+  "family": "hours",
+  "statement": "No marketing calls before 9 a.m. or after 8 p.m. at the consumer's place.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2004-01-01",
+      "overridable": true,
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "09:00:00",
+            "closes": "20:00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Comparison of state calling laws",
+      "section": "All states",
+      "url": "https://www.trellus.ai/calling-laws",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "Do the hours cover texts? They are applied to texts here.",
+    "The section that sets the hours was not found. The narrower hours of older comparisons are kept here until it is."
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "id": "us-wa-hours",
+  "jurisdiction": "US-WA",
+  "family": "hours",
+  "statement": "No marketing calls or texts before 8 a.m. or after 8 p.m. at the called person's place.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2022-06-09",
+      "overridable": true,
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "08:00:00",
+            "closes": "20:00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Revised Code of Washington",
+      "section": "80.36.390",
+      "url": "https://app.leg.wa.gov/rcw/default.aspx?cite=80.36.390",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "Commercial Telephone Solicitation Act",
+      "section": "RCW 19.158.110",
+      "url": "https://app.leg.wa.gov/rcw/default.aspx?cite=19.158.110",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

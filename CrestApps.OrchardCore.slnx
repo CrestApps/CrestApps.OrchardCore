@@ -83,6 +83,7 @@
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Payments.Abstractions/CrestApps.OrchardCore.Payments.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.PersonalData.Abstractions/CrestApps.OrchardCore.PersonalData.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Plaid.Abstractions/CrestApps.OrchardCore.Plaid.Abstractions.csproj" />
+    <Project Path="src/Abstractions/CrestApps.OrchardCore.OutboundRules.Abstractions/CrestApps.OrchardCore.OutboundRules.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Outreach.Abstractions/CrestApps.OrchardCore.Outreach.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.PhoneNumbers.Abstractions/CrestApps.OrchardCore.PhoneNumbers.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Receipts.Abstractions/CrestApps.OrchardCore.Receipts.Abstractions.csproj" />
@@ -171,6 +172,7 @@
     <Project Path="src/Core/CrestApps.OrchardCore.Omnichannel.Core/CrestApps.OrchardCore.Omnichannel.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Orders.Core/CrestApps.OrchardCore.Orders.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.PersonalData.Core/CrestApps.OrchardCore.PersonalData.Core.csproj" />
+    <Project Path="src/Core/CrestApps.OrchardCore.OutboundRules.Core/CrestApps.OrchardCore.OutboundRules.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Outreach.Core/CrestApps.OrchardCore.Outreach.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Pdf.Core/CrestApps.OrchardCore.Pdf.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.PhoneNumbers.Core/CrestApps.OrchardCore.PhoneNumbers.Core.csproj" />
@@ -373,6 +375,7 @@
     <Project Path="src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/CrestApps.OrchardCore.Omnichannel.Sms.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Omnichannel.Email/CrestApps.OrchardCore.Omnichannel.Email.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Omnichannel/CrestApps.OrchardCore.Omnichannel.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.OutboundRules/CrestApps.OrchardCore.OutboundRules.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.PhoneNumbers.Verifications/CrestApps.OrchardCore.PhoneNumbers.Verifications.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.PhoneNumbers/CrestApps.OrchardCore.PhoneNumbers.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Plaid/CrestApps.OrchardCore.Plaid.csproj" />

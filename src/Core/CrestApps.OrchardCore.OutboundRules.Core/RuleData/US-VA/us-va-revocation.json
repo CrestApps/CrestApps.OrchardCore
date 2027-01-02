@@ -1,0 +1,43 @@
+{
+  "id": "us-va-revocation",
+  "jurisdiction": "US-VA",
+  "family": "revocation",
+  "statement": "A person who answers a marketing text with STOP or UNSUBSCRIBE gets no more of them for at least 10 years.",
+  "appliesTo": {
+    "channels": [
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2026-01-01",
+      "overridable": false,
+      "parameters": {
+        "channels": [
+          "SMS"
+        ],
+        "honoredWithinBusinessDays": 10,
+        "keptYears": 10
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Virginia Telephone Privacy Protection Act",
+      "section": "59.1-511",
+      "url": "https://law.lis.virginia.gov/vacode/title59.1/chapter44/section59.1-511",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "us-ny-hours",
+  "jurisdiction": "US-NY",
+  "family": "hours",
+  "statement": "No marketing calls or texts before 8 a.m. or after 9 p.m. at the customer's place.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2004-01-01",
+      "overridable": true,
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "08:00:00",
+            "closes": "21:00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "New York General Business Law",
+      "section": "399-z",
+      "url": "https://www.nysenate.gov/legislation/laws/GBS/399-Z",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "Marketing calls are forbidden where a state of emergency is declared. The platform does not know of one; an administrator has to pause the campaigns. Is that enough?"
+  ]
+}

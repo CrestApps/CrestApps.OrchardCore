@@ -1,0 +1,43 @@
+{
+  "id": "ca-revocation",
+  "jurisdiction": "CA",
+  "family": "revocation",
+  "statement": "A person who stops commercial texts gets no more of them, at the latest 10 business days later.",
+  "appliesTo": {
+    "channels": [
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2014-07-01",
+      "overridable": false,
+      "parameters": {
+        "channels": [
+          "SMS"
+        ],
+        "honoredWithinBusinessDays": 10,
+        "oneConfirmationAllowed": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Canada's Anti-Spam Legislation",
+      "section": "Section 11",
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/E-1.6/",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

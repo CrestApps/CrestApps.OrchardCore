@@ -1,0 +1,2008 @@
+[
+  {
+    "code": "US",
+    "name": "United States",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York",
+      "America/Chicago",
+      "America/Denver",
+      "America/Boise",
+      "America/Phoenix",
+      "America/Los_Angeles",
+      "America/Anchorage",
+      "America/Adak",
+      "Pacific/Honolulu"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-AL",
+    "name": "Alabama",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "holidays": [
+      {
+        "name": "New Year's Day",
+        "month": 1,
+        "day": 1,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Martin Luther King Jr. Day",
+        "month": 1,
+        "weekday": "Monday",
+        "occurrence": 3
+      },
+      {
+        "name": "Presidents' Day",
+        "month": 2,
+        "weekday": "Monday",
+        "occurrence": 3
+      },
+      {
+        "name": "Memorial Day",
+        "month": 5,
+        "weekday": "Monday",
+        "occurrence": -1
+      },
+      {
+        "name": "Juneteenth",
+        "month": 6,
+        "day": 19,
+        "observedOnWeekday": true,
+        "fromYear": 2021
+      },
+      {
+        "name": "Independence Day",
+        "month": 7,
+        "day": 4,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Labor Day",
+        "month": 9,
+        "weekday": "Monday",
+        "occurrence": 1
+      },
+      {
+        "name": "Columbus Day",
+        "month": 10,
+        "weekday": "Monday",
+        "occurrence": 2
+      },
+      {
+        "name": "Veterans Day",
+        "month": 11,
+        "day": 11,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Thanksgiving Day",
+        "month": 11,
+        "weekday": "Thursday",
+        "occurrence": 4
+      },
+      {
+        "name": "Christmas Day",
+        "month": 12,
+        "day": 25,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Mardi Gras",
+        "daysFromEaster": -47
+      },
+      {
+        "name": "Confederate Memorial Day",
+        "month": 4,
+        "weekday": "Monday",
+        "occurrence": 4
+      },
+      {
+        "name": "Jefferson Davis' Birthday",
+        "month": 6,
+        "weekday": "Monday",
+        "occurrence": 1
+      }
+    ]
+  },
+  {
+    "code": "US-AK",
+    "name": "Alaska",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Anchorage",
+      "America/Adak"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Alaska that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-AZ",
+    "name": "Arizona",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Phoenix",
+      "America/Denver"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Arizona that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-AR",
+    "name": "Arkansas",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Arkansas that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-CA",
+    "name": "California",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Los_Angeles"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-CO",
+    "name": "Colorado",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Denver"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Colorado that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-CT",
+    "name": "Connecticut",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-DE",
+    "name": "Delaware",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-DC",
+    "name": "District of Columbia",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of District of Columbia that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-FL",
+    "name": "Florida",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York",
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-GA",
+    "name": "Georgia",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Georgia that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-HI",
+    "name": "Hawaii",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "Pacific/Honolulu"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Hawaii that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-ID",
+    "name": "Idaho",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Boise",
+      "America/Los_Angeles"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Idaho that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-IL",
+    "name": "Illinois",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-IN",
+    "name": "Indiana",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York",
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-IA",
+    "name": "Iowa",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Iowa that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-KS",
+    "name": "Kansas",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Chicago",
+      "America/Denver"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Kansas that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-KY",
+    "name": "Kentucky",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York",
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-LA",
+    "name": "Louisiana",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "holidays": [
+      {
+        "name": "New Year's Day",
+        "month": 1,
+        "day": 1,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Martin Luther King Jr. Day",
+        "month": 1,
+        "weekday": "Monday",
+        "occurrence": 3
+      },
+      {
+        "name": "Presidents' Day",
+        "month": 2,
+        "weekday": "Monday",
+        "occurrence": 3
+      },
+      {
+        "name": "Memorial Day",
+        "month": 5,
+        "weekday": "Monday",
+        "occurrence": -1
+      },
+      {
+        "name": "Juneteenth",
+        "month": 6,
+        "day": 19,
+        "observedOnWeekday": true,
+        "fromYear": 2021
+      },
+      {
+        "name": "Independence Day",
+        "month": 7,
+        "day": 4,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Labor Day",
+        "month": 9,
+        "weekday": "Monday",
+        "occurrence": 1
+      },
+      {
+        "name": "Columbus Day",
+        "month": 10,
+        "weekday": "Monday",
+        "occurrence": 2
+      },
+      {
+        "name": "Veterans Day",
+        "month": 11,
+        "day": 11,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Thanksgiving Day",
+        "month": 11,
+        "weekday": "Thursday",
+        "occurrence": 4
+      },
+      {
+        "name": "Christmas Day",
+        "month": 12,
+        "day": 25,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Mardi Gras",
+        "daysFromEaster": -47
+      },
+      {
+        "name": "Good Friday",
+        "daysFromEaster": -2
+      },
+      {
+        "name": "Battle of New Orleans",
+        "month": 1,
+        "day": 8,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Huey P. Long's Birthday",
+        "month": 8,
+        "day": 30,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "All Saints' Day",
+        "month": 11,
+        "day": 1,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Day after Thanksgiving",
+        "month": 11,
+        "weekday": "Thursday",
+        "occurrence": 4,
+        "offsetDays": 1
+      }
+    ],
+    "holidaysKnownUntil": "2027-12-31"
+  },
+  {
+    "code": "US-ME",
+    "name": "Maine",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-MD",
+    "name": "Maryland",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-MA",
+    "name": "Massachusetts",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-MI",
+    "name": "Michigan",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York",
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-MN",
+    "name": "Minnesota",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-MS",
+    "name": "Mississippi",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "holidays": [
+      {
+        "name": "New Year's Day",
+        "month": 1,
+        "day": 1,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Martin Luther King Jr. Day",
+        "month": 1,
+        "weekday": "Monday",
+        "occurrence": 3
+      },
+      {
+        "name": "Presidents' Day",
+        "month": 2,
+        "weekday": "Monday",
+        "occurrence": 3
+      },
+      {
+        "name": "Memorial Day",
+        "month": 5,
+        "weekday": "Monday",
+        "occurrence": -1
+      },
+      {
+        "name": "Juneteenth",
+        "month": 6,
+        "day": 19,
+        "observedOnWeekday": true,
+        "fromYear": 2021
+      },
+      {
+        "name": "Independence Day",
+        "month": 7,
+        "day": 4,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Labor Day",
+        "month": 9,
+        "weekday": "Monday",
+        "occurrence": 1
+      },
+      {
+        "name": "Columbus Day",
+        "month": 10,
+        "weekday": "Monday",
+        "occurrence": 2
+      },
+      {
+        "name": "Veterans Day",
+        "month": 11,
+        "day": 11,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Thanksgiving Day",
+        "month": 11,
+        "weekday": "Thursday",
+        "occurrence": 4
+      },
+      {
+        "name": "Christmas Day",
+        "month": 12,
+        "day": 25,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Confederate Memorial Day",
+        "month": 4,
+        "weekday": "Monday",
+        "occurrence": -1
+      }
+    ]
+  },
+  {
+    "code": "US-MO",
+    "name": "Missouri",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Missouri that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-MT",
+    "name": "Montana",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Denver"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-NE",
+    "name": "Nebraska",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Chicago",
+      "America/Denver"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-NV",
+    "name": "Nevada",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Los_Angeles",
+      "America/Boise",
+      "America/Denver"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-NH",
+    "name": "New Hampshire",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-NJ",
+    "name": "New Jersey",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of New Jersey that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-NM",
+    "name": "New Mexico",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Denver"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-NY",
+    "name": "New York",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-NC",
+    "name": "North Carolina",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of North Carolina that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-ND",
+    "name": "North Dakota",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Chicago",
+      "America/Denver"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of North Dakota that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-OH",
+    "name": "Ohio",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Ohio that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-OK",
+    "name": "Oklahoma",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-OR",
+    "name": "Oregon",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Los_Angeles",
+      "America/Boise"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-PA",
+    "name": "Pennsylvania",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "holidays": [
+      {
+        "name": "New Year's Day",
+        "month": 1,
+        "day": 1,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Martin Luther King Jr. Day",
+        "month": 1,
+        "weekday": "Monday",
+        "occurrence": 3
+      },
+      {
+        "name": "Presidents' Day",
+        "month": 2,
+        "weekday": "Monday",
+        "occurrence": 3
+      },
+      {
+        "name": "Memorial Day",
+        "month": 5,
+        "weekday": "Monday",
+        "occurrence": -1
+      },
+      {
+        "name": "Juneteenth",
+        "month": 6,
+        "day": 19,
+        "observedOnWeekday": true,
+        "fromYear": 2021
+      },
+      {
+        "name": "Independence Day",
+        "month": 7,
+        "day": 4,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Labor Day",
+        "month": 9,
+        "weekday": "Monday",
+        "occurrence": 1
+      },
+      {
+        "name": "Columbus Day",
+        "month": 10,
+        "weekday": "Monday",
+        "occurrence": 2
+      },
+      {
+        "name": "Veterans Day",
+        "month": 11,
+        "day": 11,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Thanksgiving Day",
+        "month": 11,
+        "weekday": "Thursday",
+        "occurrence": 4
+      },
+      {
+        "name": "Christmas Day",
+        "month": 12,
+        "day": 25,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Good Friday",
+        "daysFromEaster": -2
+      },
+      {
+        "name": "Flag Day",
+        "month": 6,
+        "day": 14,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Election Day",
+        "month": 11,
+        "weekday": "Monday",
+        "occurrence": 1,
+        "offsetDays": 1
+      }
+    ]
+  },
+  {
+    "code": "US-RI",
+    "name": "Rhode Island",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "holidays": [
+      {
+        "name": "New Year's Day",
+        "month": 1,
+        "day": 1,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Martin Luther King Jr. Day",
+        "month": 1,
+        "weekday": "Monday",
+        "occurrence": 3
+      },
+      {
+        "name": "Presidents' Day",
+        "month": 2,
+        "weekday": "Monday",
+        "occurrence": 3
+      },
+      {
+        "name": "Memorial Day",
+        "month": 5,
+        "weekday": "Monday",
+        "occurrence": -1
+      },
+      {
+        "name": "Juneteenth",
+        "month": 6,
+        "day": 19,
+        "observedOnWeekday": true,
+        "fromYear": 2021
+      },
+      {
+        "name": "Independence Day",
+        "month": 7,
+        "day": 4,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Labor Day",
+        "month": 9,
+        "weekday": "Monday",
+        "occurrence": 1
+      },
+      {
+        "name": "Columbus Day",
+        "month": 10,
+        "weekday": "Monday",
+        "occurrence": 2
+      },
+      {
+        "name": "Veterans Day",
+        "month": 11,
+        "day": 11,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Thanksgiving Day",
+        "month": 11,
+        "weekday": "Thursday",
+        "occurrence": 4
+      },
+      {
+        "name": "Christmas Day",
+        "month": 12,
+        "day": 25,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Victory Day",
+        "month": 8,
+        "weekday": "Monday",
+        "occurrence": 2
+      },
+      {
+        "name": "Election Day",
+        "month": 11,
+        "weekday": "Monday",
+        "occurrence": 1,
+        "offsetDays": 1
+      }
+    ]
+  },
+  {
+    "code": "US-SC",
+    "name": "South Carolina",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of South Carolina that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-SD",
+    "name": "South Dakota",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Chicago",
+      "America/Denver"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-TN",
+    "name": "Tennessee",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Chicago",
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Tennessee that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-TX",
+    "name": "Texas",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Chicago",
+      "America/Denver"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-UT",
+    "name": "Utah",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Denver"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "holidays": [
+      {
+        "name": "New Year's Day",
+        "month": 1,
+        "day": 1,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Martin Luther King Jr. Day",
+        "month": 1,
+        "weekday": "Monday",
+        "occurrence": 3
+      },
+      {
+        "name": "Presidents' Day",
+        "month": 2,
+        "weekday": "Monday",
+        "occurrence": 3
+      },
+      {
+        "name": "Memorial Day",
+        "month": 5,
+        "weekday": "Monday",
+        "occurrence": -1
+      },
+      {
+        "name": "Juneteenth",
+        "month": 6,
+        "day": 19,
+        "observedOnWeekday": true,
+        "fromYear": 2021
+      },
+      {
+        "name": "Independence Day",
+        "month": 7,
+        "day": 4,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Labor Day",
+        "month": 9,
+        "weekday": "Monday",
+        "occurrence": 1
+      },
+      {
+        "name": "Columbus Day",
+        "month": 10,
+        "weekday": "Monday",
+        "occurrence": 2
+      },
+      {
+        "name": "Veterans Day",
+        "month": 11,
+        "day": 11,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Thanksgiving Day",
+        "month": 11,
+        "weekday": "Thursday",
+        "occurrence": 4
+      },
+      {
+        "name": "Christmas Day",
+        "month": 12,
+        "day": 25,
+        "observedOnWeekday": true
+      },
+      {
+        "name": "Pioneer Day",
+        "month": 7,
+        "day": 24,
+        "observedOnWeekday": true
+      }
+    ]
+  },
+  {
+    "code": "US-VT",
+    "name": "Vermont",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Vermont that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-VA",
+    "name": "Virginia",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-WA",
+    "name": "Washington",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Los_Angeles"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-WV",
+    "name": "West Virginia",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/New_York"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of West Virginia that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-WI",
+    "name": "Wisconsin",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Chicago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Wisconsin that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-WY",
+    "name": "Wyoming",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Denver"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ]
+  },
+  {
+    "code": "US-PR",
+    "name": "Puerto Rico",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Puerto_Rico"
+    ],
+    "languages": [
+      "es-US",
+      "en-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Puerto Rico that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-VI",
+    "name": "U.S. Virgin Islands",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/St_Thomas"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of U.S. Virgin Islands that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-GU",
+    "name": "Guam",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "Pacific/Guam"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Guam that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-MP",
+    "name": "Northern Mariana Islands",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "Pacific/Saipan"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of Northern Mariana Islands that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "US-AS",
+    "name": "American Samoa",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "Pacific/Pago_Pago"
+    ],
+    "languages": [
+      "en-US",
+      "es-US"
+    ],
+    "sources": [
+      {
+        "instrument": "Comparison of state calling laws",
+        "section": "All states",
+        "url": "https://www.trellus.ai/calling-laws",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "No rule of American Samoa that is stricter than the federal ones was found in a comparison of all states. Is there one, also for texts, for how often a person may be called, and for recordings?"
+    ]
+  },
+  {
+    "code": "CA",
+    "name": "Canada",
+    "coverage": "Researched",
+    "timeZoneIds": [
+      "America/Edmonton",
+      "America/Vancouver",
+      "America/Winnipeg",
+      "America/Halifax",
+      "America/St_Johns",
+      "America/Iqaluit",
+      "America/Toronto",
+      "America/Regina",
+      "America/Whitehorse"
+    ],
+    "languages": [
+      "en-CA",
+      "fr-CA"
+    ]
+  },
+  {
+    "code": "CA-AB",
+    "name": "Alberta",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Edmonton"
+    ],
+    "languages": [
+      "en-CA",
+      "fr-CA"
+    ],
+    "sources": [
+      {
+        "instrument": "CRTC key telemarketing rules",
+        "section": "Provincial hours",
+        "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "Does Alberta have narrower calling hours, a consumer protection rule for telemarketing, or a rule for recordings?"
+    ]
+  },
+  {
+    "code": "CA-BC",
+    "name": "British Columbia",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Vancouver",
+      "America/Edmonton"
+    ],
+    "languages": [
+      "en-CA",
+      "fr-CA"
+    ],
+    "sources": [
+      {
+        "instrument": "CRTC key telemarketing rules",
+        "section": "Provincial hours",
+        "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "Does British Columbia have narrower calling hours, a consumer protection rule for telemarketing, or a rule for recordings?"
+    ]
+  },
+  {
+    "code": "CA-MB",
+    "name": "Manitoba",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Winnipeg"
+    ],
+    "languages": [
+      "en-CA",
+      "fr-CA"
+    ],
+    "sources": [
+      {
+        "instrument": "CRTC key telemarketing rules",
+        "section": "Provincial hours",
+        "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "Does Manitoba have narrower calling hours, a consumer protection rule for telemarketing, or a rule for recordings?"
+    ]
+  },
+  {
+    "code": "CA-NB",
+    "name": "New Brunswick",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Halifax"
+    ],
+    "languages": [
+      "en-CA",
+      "fr-CA"
+    ],
+    "sources": [
+      {
+        "instrument": "CRTC key telemarketing rules",
+        "section": "Provincial hours",
+        "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "Does New Brunswick have narrower calling hours, a consumer protection rule for telemarketing, or a rule for recordings?"
+    ]
+  },
+  {
+    "code": "CA-NL",
+    "name": "Newfoundland and Labrador",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/St_Johns",
+      "America/Halifax"
+    ],
+    "languages": [
+      "en-CA",
+      "fr-CA"
+    ],
+    "sources": [
+      {
+        "instrument": "CRTC key telemarketing rules",
+        "section": "Provincial hours",
+        "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "Does Newfoundland and Labrador have narrower calling hours, a consumer protection rule for telemarketing, or a rule for recordings?"
+    ]
+  },
+  {
+    "code": "CA-NS",
+    "name": "Nova Scotia",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Halifax"
+    ],
+    "languages": [
+      "en-CA",
+      "fr-CA"
+    ],
+    "sources": [
+      {
+        "instrument": "CRTC key telemarketing rules",
+        "section": "Provincial hours",
+        "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "Does Nova Scotia have narrower calling hours, a consumer protection rule for telemarketing, or a rule for recordings?"
+    ]
+  },
+  {
+    "code": "CA-NT",
+    "name": "Northwest Territories",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Edmonton"
+    ],
+    "languages": [
+      "en-CA",
+      "fr-CA"
+    ],
+    "sources": [
+      {
+        "instrument": "CRTC key telemarketing rules",
+        "section": "Provincial hours",
+        "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "Does Northwest Territories have narrower calling hours, a consumer protection rule for telemarketing, or a rule for recordings?"
+    ]
+  },
+  {
+    "code": "CA-NU",
+    "name": "Nunavut",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Iqaluit",
+      "America/Winnipeg",
+      "America/Edmonton"
+    ],
+    "languages": [
+      "en-CA",
+      "fr-CA"
+    ],
+    "sources": [
+      {
+        "instrument": "CRTC key telemarketing rules",
+        "section": "Provincial hours",
+        "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "Does Nunavut have narrower calling hours, a consumer protection rule for telemarketing, or a rule for recordings?"
+    ]
+  },
+  {
+    "code": "CA-ON",
+    "name": "Ontario",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Toronto",
+      "America/Winnipeg"
+    ],
+    "languages": [
+      "en-CA",
+      "fr-CA"
+    ],
+    "sources": [
+      {
+        "instrument": "CRTC key telemarketing rules",
+        "section": "Provincial hours",
+        "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "Does Ontario have narrower calling hours, a consumer protection rule for telemarketing, or a rule for recordings?"
+    ]
+  },
+  {
+    "code": "CA-PE",
+    "name": "Prince Edward Island",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Halifax"
+    ],
+    "languages": [
+      "en-CA",
+      "fr-CA"
+    ],
+    "sources": [
+      {
+        "instrument": "CRTC key telemarketing rules",
+        "section": "Provincial hours",
+        "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "Does Prince Edward Island have narrower calling hours, a consumer protection rule for telemarketing, or a rule for recordings?"
+    ]
+  },
+  {
+    "code": "CA-QC",
+    "name": "Quebec",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Toronto",
+      "America/Halifax"
+    ],
+    "languages": [
+      "fr-CA",
+      "en-CA"
+    ],
+    "sources": [
+      {
+        "instrument": "CRTC key telemarketing rules",
+        "section": "Provincial hours",
+        "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "Does Quebec have narrower calling hours, a consumer protection rule for telemarketing, or a rule for recordings?",
+      "Which disclosures have to be made in French first?"
+    ]
+  },
+  {
+    "code": "CA-SK",
+    "name": "Saskatchewan",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Regina",
+      "America/Edmonton"
+    ],
+    "languages": [
+      "en-CA",
+      "fr-CA"
+    ],
+    "sources": [
+      {
+        "instrument": "CRTC key telemarketing rules",
+        "section": "Provincial hours",
+        "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "Does Saskatchewan have narrower calling hours, a consumer protection rule for telemarketing, or a rule for recordings?"
+    ]
+  },
+  {
+    "code": "CA-YT",
+    "name": "Yukon",
+    "coverage": "CountryOnly",
+    "timeZoneIds": [
+      "America/Whitehorse"
+    ],
+    "languages": [
+      "en-CA",
+      "fr-CA"
+    ],
+    "sources": [
+      {
+        "instrument": "CRTC key telemarketing rules",
+        "section": "Provincial hours",
+        "url": "https://crtc.gc.ca/eng/phone/telemarketing/tobligations/rules-regles.htm",
+        "readOn": "2027-01-02",
+        "isSecondary": true
+      }
+    ],
+    "review": {
+      "status": "Unreviewed",
+      "reviewDue": "2027-06-30"
+    },
+    "questions": [
+      "Does Yukon have narrower calling hours, a consumer protection rule for telemarketing, or a rule for recordings?"
+    ]
+  }
+]

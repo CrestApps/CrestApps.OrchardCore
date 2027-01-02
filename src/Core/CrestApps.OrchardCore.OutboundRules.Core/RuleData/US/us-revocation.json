@@ -1,0 +1,73 @@
+{
+  "id": "us-revocation",
+  "jurisdiction": "US",
+  "family": "revocation",
+  "statement": "A person who stops marketing on one channel has stopped marketing robocalls and robotexts on every channel. A stop by any reasonable means counts and is honored within 10 business days; one text may confirm it.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "AutomatedDialing",
+      "BulkMessage",
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2025-04-11",
+      "effectiveTo": "2026-11-24",
+      "overridable": false,
+      "parameters": {
+        "channels": [
+          "Phone",
+          "SMS"
+        ],
+        "honoredWithinBusinessDays": 10,
+        "oneConfirmationAllowed": true
+      }
+    },
+    {
+      "effectiveFrom": "2026-11-25",
+      "overridable": false,
+      "quote": "An opt-out made in response to a call or text that contains an advertisement or constitutes telemarketing revokes consent to all future advertising and telemarketing robocalls and texts from that caller",
+      "parameters": {
+        "channels": [
+          "Phone",
+          "SMS"
+        ],
+        "honoredWithinBusinessDays": 10,
+        "oneConfirmationAllowed": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Telephone Consumer Protection Act rules",
+      "section": "47 CFR 64.1200",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "Enhancing the Ability of Consumers to Control the Robocalls They Receive",
+      "section": "FCC 26-67, Federal Register document 2026-21821",
+      "url": "https://www.federalregister.gov/documents/2026/10/26/2026-21821/enhancing-the-ability-of-consumers-to-control-the-robocalls",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The FCC asked whether 10 business days should be fewer. The platform honors a stop at once; is the figure still right?"
+  ]
+}

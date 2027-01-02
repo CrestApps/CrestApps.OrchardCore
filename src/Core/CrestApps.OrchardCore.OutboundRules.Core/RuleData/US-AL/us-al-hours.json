@@ -1,0 +1,55 @@
+{
+  "id": "us-al-hours",
+  "jurisdiction": "US-AL",
+  "family": "hours",
+  "statement": "Marketing calls only from 8 a.m. to 8 p.m. from Monday to Saturday, never on a Sunday or a holiday.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2004-01-01",
+      "overridable": true,
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday"
+            ],
+            "opens": "08:00:00",
+            "closes": "20:00:00"
+          }
+        ],
+        "closedOnHolidays": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Alabama Public Service Commission rule",
+      "section": "Ala. Admin. Code r. 770-X-5-.17",
+      "url": "https://www.law.cornell.edu/regulations/alabama/Ala-Admin-Code-r-770-X-5-.17",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "Do the hours cover texts? They are applied to texts here."
+  ]
+}

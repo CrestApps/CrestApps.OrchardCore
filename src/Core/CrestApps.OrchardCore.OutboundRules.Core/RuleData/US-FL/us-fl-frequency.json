@@ -1,0 +1,46 @@
+{
+  "id": "us-fl-frequency",
+  "jurisdiction": "US-FL",
+  "family": "frequency",
+  "statement": "At most three marketing calls or texts to a person in 24 hours about the same subject, whichever number they come from.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2021-07-01",
+      "overridable": true,
+      "parameters": {
+        "maximumAttempts": 3,
+        "windowHours": 24,
+        "sameTopicOnly": true,
+        "countedChannels": [
+          "Phone",
+          "SMS"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Florida Telephone Solicitation Act",
+      "section": "Fla. Stat. 501.616(6) and 501.059",
+      "url": "https://www.flsenate.gov/laws/statutes/2024/501.059",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "us-voice-identification",
+  "jurisdiction": "US",
+  "family": "voice",
+  "statement": "A call with an artificial or prerecorded voice says at the beginning for whom it is made.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "technologies": [
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "1992-12-20",
+      "overridable": false,
+      "parameters": {
+        "identifyCaller": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Telephone Consumer Protection Act rules",
+      "section": "47 CFR 64.1200",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "The FCC proposed in September 2024 that an AI says what it is. The platform always makes it say so. Was a rule adopted, and with which words?"
+  ]
+}

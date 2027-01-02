@@ -1,0 +1,56 @@
+{
+  "id": "us-ms-hours",
+  "jurisdiction": "US-MS",
+  "family": "hours",
+  "statement": "Marketing calls only from 8 a.m. to 8 p.m. from Monday to Saturday, never on a Sunday or a legal holiday.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2004-01-01",
+      "overridable": true,
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday"
+            ],
+            "opens": "08:00:00",
+            "closes": "20:00:00"
+          }
+        ],
+        "closedOnHolidays": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Mississippi Telephone Solicitation Act",
+      "section": "Miss. Code 77-3-723",
+      "url": "https://law.justia.com/codes/mississippi/2019/title-77/chapter-3/article-15/section-77-3-723",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "Do the hours cover texts? They are applied to texts here.",
+    "Sources disagree on whether the ban on holidays still stands. It is kept here."
+  ]
+}

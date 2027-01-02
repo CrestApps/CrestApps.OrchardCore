@@ -1,0 +1,47 @@
+{
+  "id": "us-ok-frequency",
+  "jurisdiction": "US-OK",
+  "family": "frequency",
+  "statement": "At most three marketing calls or texts to a person in 24 hours about the same subject, whichever number they come from.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2022-11-01",
+      "overridable": true,
+      "quote": "more than three commercial telephone solicitation phone calls from any number to a person over a twenty-four-hour period on the same subject matter or issue",
+      "parameters": {
+        "maximumAttempts": 3,
+        "windowHours": 24,
+        "sameTopicOnly": true,
+        "countedChannels": [
+          "Phone",
+          "SMS"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Oklahoma Telephone Solicitation Act",
+      "section": "15 O.S. 775C.4",
+      "url": "https://law.justia.com/codes/oklahoma/title-15/section-15-775c-4/",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

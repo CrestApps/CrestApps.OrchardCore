@@ -1,0 +1,36 @@
+{
+  "id": "us-sender-registration",
+  "jurisdiction": "US",
+  "family": "registration",
+  "statement": "Carriers block application texts from a long code whose brand and campaign are not registered.",
+  "appliesTo": {
+    "channels": [
+      "SMS"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2023-08-31",
+      "overridable": false,
+      "parameters": {
+        "lastKnownHours": 24
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Carrier terms for application-to-person texts",
+      "section": "10DLC",
+      "url": "https://telnyx.com/resources/unregistered-10dlc-is-ending",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "It is a rule of the carriers and not a law. Does any law depend on it?"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "ca-recording",
+  "jurisdiction": "CA",
+  "family": "recording",
+  "statement": "A caller says that a call is recorded, and why, before it is.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2001-01-01",
+      "overridable": false,
+      "parameters": {
+        "disclose": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Personal Information Protection and Electronic Documents Act",
+      "section": "Guidance on recording customer calls",
+      "url": "https://www.priv.gc.ca/en/privacy-topics/surveillance/02_05_d_14/",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

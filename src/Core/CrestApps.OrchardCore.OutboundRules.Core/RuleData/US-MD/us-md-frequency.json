@@ -1,0 +1,46 @@
+{
+  "id": "us-md-frequency",
+  "jurisdiction": "US-MD",
+  "family": "frequency",
+  "statement": "At most three marketing calls or texts to a person in 24 hours about the same subject, whichever number they come from.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2024-01-01",
+      "overridable": true,
+      "parameters": {
+        "maximumAttempts": 3,
+        "windowHours": 24,
+        "sameTopicOnly": true,
+        "countedChannels": [
+          "Phone",
+          "SMS"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Stop the Spam Calls Act of 2023",
+      "section": "Com. Law 14-4502",
+      "url": "https://mgaleg.maryland.gov/2026RS/Statute_Web/gcl/14-4502.pdf",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

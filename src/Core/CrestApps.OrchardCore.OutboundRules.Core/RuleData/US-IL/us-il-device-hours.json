@@ -1,0 +1,60 @@
+{
+  "id": "us-il-device-hours",
+  "jurisdiction": "US-IL",
+  "family": "hours",
+  "statement": "No calls by an autodialer between 9 p.m. and 9 a.m.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "AutomatedDialing",
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2004-01-01",
+      "overridable": true,
+      "quote": "No person shall operate an autodialer in this State to place a telephone call during the hours between 9 p.m. and 9 a.m.",
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "09:00:00",
+            "closes": "21:00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Automatic Telephone Dialers Act",
+      "section": "815 ILCS 305/15",
+      "url": "https://ilga.gov/legislation/ilcs/documents/081503050K15.htm",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

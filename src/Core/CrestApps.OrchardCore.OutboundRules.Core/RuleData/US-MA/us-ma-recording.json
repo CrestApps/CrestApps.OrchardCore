@@ -1,0 +1,38 @@
+{
+  "id": "us-ma-recording",
+  "jurisdiction": "US-MA",
+  "family": "recording",
+  "statement": "Everybody in a call has to agree before it is recorded.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2000-01-01",
+      "overridable": false,
+      "parameters": {
+        "consentOfAll": true,
+        "disclose": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Recording laws by state",
+      "section": "All states",
+      "url": "https://recordinglaw.com/united-states-recording-laws/",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "Is going on with the call after being told that it is recorded enough?"
+  ]
+}

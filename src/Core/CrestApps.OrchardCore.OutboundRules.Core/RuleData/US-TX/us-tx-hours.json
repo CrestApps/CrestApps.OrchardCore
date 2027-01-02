@@ -1,0 +1,63 @@
+{
+  "id": "us-tx-hours",
+  "jurisdiction": "US-TX",
+  "family": "hours",
+  "statement": "Marketing calls and texts only from 9 a.m. to 9 p.m. from Monday to Saturday, and from noon to 9 p.m. on Sunday.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2009-04-01",
+      "overridable": true,
+      "quote": "after 12 noon and before 9 p.m. on a Sunday or after 9 a.m. and before 9 p.m. on a weekday or a Saturday",
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday"
+            ],
+            "opens": "09:00:00",
+            "closes": "21:00:00"
+          },
+          {
+            "days": [
+              "Sunday"
+            ],
+            "opens": "12:00:00",
+            "closes": "21:00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Texas Business and Commerce Code",
+      "section": "301.051, as amended by SB 140 (2025)",
+      "url": "https://statutes.capitol.texas.gov/Docs/BC/htm/BC.301.htm",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "Do the hours cover texts since SB 140? They are applied to texts here.",
+    "Does the site have to be registered as a telephone solicitor? The platform does not check it."
+  ]
+}

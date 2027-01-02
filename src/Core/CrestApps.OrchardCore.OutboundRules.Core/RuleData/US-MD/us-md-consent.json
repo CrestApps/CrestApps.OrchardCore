@@ -1,0 +1,47 @@
+{
+  "id": "us-md-consent",
+  "jurisdiction": "US-MD",
+  "family": "consent",
+  "statement": "A marketing call or text by an automated system that selects or dials numbers, or one that plays a recording, needs prior express written consent.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "AutomatedDialing",
+      "BulkMessage",
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2024-01-01",
+      "overridable": false,
+      "parameters": {
+        "kind": "ExpressWritten"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Stop the Spam Calls Act of 2023",
+      "section": "Com. Law 14-4502",
+      "url": "https://mgaleg.maryland.gov/2026RS/Statute_Web/gcl/14-4502.pdf",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

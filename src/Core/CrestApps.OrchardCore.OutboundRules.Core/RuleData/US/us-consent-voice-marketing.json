@@ -1,0 +1,53 @@
+{
+  "id": "us-consent-voice-marketing",
+  "jurisdiction": "US",
+  "family": "consent",
+  "statement": "Marketing with an artificial, prerecorded or AI voice needs the person's prior express written consent.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2013-10-16",
+      "overridable": false,
+      "parameters": {
+        "kind": "ExpressWritten",
+        "namesTechnology": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Telephone Consumer Protection Act rules",
+      "section": "47 CFR 64.1200",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "FCC declaratory ruling on AI voices",
+      "section": "FCC 24-17",
+      "url": "https://docs.fcc.gov/public/attachments/FCC-24-17A1.pdf",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "The Fifth Circuit held in February 2026 (Bradford v. Sovereign Pest) that the statute does not ask for writing. Writing is asked for here everywhere. Is that wanted?"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "us-voice-opt-out",
+  "jurisdiction": "US",
+  "family": "voice",
+  "statement": "A marketing call with an artificial or prerecorded voice offers an automated way to stop further calls while it lasts.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "Marketing"
+    ],
+    "technologies": [
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2013-01-14",
+      "overridable": false,
+      "parameters": {
+        "identifyCaller": true,
+        "offerOptOut": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Telephone Consumer Protection Act rules",
+      "section": "47 CFR 64.1200",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "Telemarketing Sales Rule",
+      "section": "16 CFR 310.4",
+      "url": "https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-310/section-310.4",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

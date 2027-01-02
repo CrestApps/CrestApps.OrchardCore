@@ -1,0 +1,48 @@
+{
+  "id": "us-message-content",
+  "jurisdiction": "US",
+  "family": "message-content",
+  "statement": "A marketing text says who sends it and how to stop it.",
+  "appliesTo": {
+    "channels": [
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2013-10-16",
+      "overridable": false,
+      "parameters": {
+        "nameSender": true,
+        "optOutLine": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Telephone Consumer Protection Act rules",
+      "section": "47 CFR 64.1200",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    },
+    {
+      "instrument": "CTIA Messaging Principles and Best Practices",
+      "section": "5.1",
+      "url": "https://www.ctia.org/the-wireless-industry/industry-commitments/messaging-interoperability-sms-mms",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "How often does a series of texts to the same person have to repeat how to stop it? Every one does here."
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "us-requested-callback",
+  "jurisdiction": "US",
+  "family": "requested-callback",
+  "statement": "A callback counts as asked for when it is made within 30 days of the request.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "RequestedCallback"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2003-10-01",
+      "overridable": false,
+      "parameters": {
+        "maximumDays": 30
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Telephone Consumer Protection Act rules",
+      "section": "47 CFR 64.1200",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The law gives no figure for a callback; an inquiry counts for three months in the registry rule. Is 30 days a fair reading?"
+  ]
+}

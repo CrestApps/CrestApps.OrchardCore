@@ -1,0 +1,40 @@
+{
+  "id": "us-ut-voice",
+  "jurisdiction": "US-UT",
+  "family": "voice",
+  "statement": "A business says that an AI speaks when it is asked. The platform says so at the beginning of every call.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "technologies": [
+      "ArtificialVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2024-05-01",
+      "overridable": false,
+      "parameters": {
+        "discloseArtificialVoice": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Law firm summary of AI telemarketing rules",
+      "section": "Utah",
+      "url": "https://www.legal500.com/intelligence/united-states/technology/ai-telemarketing-calls",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?"
+  ]
+}

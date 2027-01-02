@@ -1,0 +1,56 @@
+{
+  "id": "us-ut-hours",
+  "jurisdiction": "US-UT",
+  "family": "hours",
+  "statement": "Marketing calls only from 8 a.m. to 9 p.m. from Monday to Saturday, never on a Sunday or a legal holiday.",
+  "appliesTo": {
+    "channels": [
+      "Phone",
+      "SMS"
+    ],
+    "purposes": [
+      "Marketing"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2004-01-01",
+      "overridable": true,
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday"
+            ],
+            "opens": "08:00:00",
+            "closes": "21:00:00"
+          }
+        ],
+        "closedOnHolidays": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "Utah Telephone and Facsimile Solicitation Act",
+      "section": "Utah Code 13-25a-103",
+      "url": "https://le.utah.gov/xcode/Title13/Chapter25A/C13-25a-S103_2022050420220504.html",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "Do the hours cover texts? They are applied to texts here.",
+    "The law exempts people who agreed and existing customers. No exception is made here."
+  ]
+}

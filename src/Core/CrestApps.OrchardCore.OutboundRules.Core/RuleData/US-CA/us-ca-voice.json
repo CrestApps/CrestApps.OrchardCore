@@ -1,0 +1,43 @@
+{
+  "id": "us-ca-voice",
+  "jurisdiction": "US-CA",
+  "family": "voice",
+  "statement": "A call that plays a prerecorded message says first who calls, and says so when its voice is artificial.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "technologies": [
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2025-01-01",
+      "overridable": false,
+      "parameters": {
+        "discloseArtificialVoice": true,
+        "identifyCaller": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "California Public Utilities Code",
+      "section": "2871 to 2876, as amended by AB 2905 (2024)",
+      "url": "https://law.justia.com/codes/california/code-puc/division-1/part-2/chapter-10/article-1/section-2874",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "The law asks for a natural voice that announces the message first. Does that reach an AI that holds a conversation?"
+  ]
+}

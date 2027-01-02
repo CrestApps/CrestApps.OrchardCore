@@ -1,0 +1,65 @@
+{
+  "id": "ca-device-hours",
+  "jurisdiction": "CA",
+  "family": "hours",
+  "statement": "An automatic dialing and announcing device that sells nothing calls only from 9 a.m. to 9:30 p.m. on weekdays and from 10 a.m. to 6 p.m. on weekends.",
+  "appliesTo": {
+    "channels": [
+      "Phone"
+    ],
+    "purposes": [
+      "Informational"
+    ],
+    "technologies": [
+      "ArtificialVoice",
+      "PrerecordedVoice",
+      "AIConversation"
+    ]
+  },
+  "versions": [
+    {
+      "effectiveFrom": "2008-09-30",
+      "overridable": true,
+      "parameters": {
+        "windows": [
+          {
+            "days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday"
+            ],
+            "opens": "09:00:00",
+            "closes": "21:30:00"
+          },
+          {
+            "days": [
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "10:00:00",
+            "closes": "18:00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "instrument": "CRTC Unsolicited Telecommunications Rules",
+      "section": "Part IV",
+      "url": "https://crtc.gc.ca/eng/trules-reglest.htm",
+      "readOn": "2027-01-02",
+      "isSecondary": true
+    }
+  ],
+  "review": {
+    "status": "Unreviewed",
+    "reviewDue": "2027-06-30"
+  },
+  "questions": [
+    "The text of the source could not be opened when this was written; the value comes from summaries of it. Is it right?",
+    "The CRTC is reviewing these rules (Notice of Consultation 2026-132). Has anything changed?"
+  ]
+}
