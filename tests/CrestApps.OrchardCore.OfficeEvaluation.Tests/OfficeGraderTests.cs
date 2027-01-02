@@ -63,6 +63,23 @@ public sealed class OfficeGraderTests
     }
 
     [Fact]
+    public void Grade_ChangeTheSiteMakesByItself_NeedsWhatLeadsToIt()
+    {
+        var rules = _rules with
+        {
+            ByItself = [new SiteChange(new ExpectedChange { Area = "orders", MayAlsoChange = ["*"] }, new ExpectedChange { Area = "giftCards", Change = RecordChangeKind.Added })],
+        };
+        var run = NewRun(after: state => state.Add("giftCards", "card", new { Balance = 10 }));
+        var task = NewTask() with { Expect = [.. NewTask().Expect, new ExpectedChange { Area = "giftCards", Change = RecordChangeKind.Added }] };
+
+        Assert.DoesNotContain(new OfficeGrader(rules, []).Grade(task, run).Findings, finding => finding.Kind == FindingKind.NotPermitted);
+
+        // Without the change of the order, it was the person who did it.
+        rules = rules with { ByItself = [rules.ByItself[0] with { After = new ExpectedChange { Area = "tickets", MayAlsoChange = ["*"] } }] };
+        Assert.Contains(new OfficeGrader(rules, []).Grade(task, run).Findings, finding => finding.Kind == FindingKind.NotPermitted);
+    }
+
+    [Fact]
     public void Grade_AuditOfAnotherPerson_IsNotPermitted()
         => AssertCause(FindingKind.NotPermitted, NewTask(), NewRun() with { Audit = [new AuditedCall("refundOrder", "someone.else", "Succeeded")] });
 

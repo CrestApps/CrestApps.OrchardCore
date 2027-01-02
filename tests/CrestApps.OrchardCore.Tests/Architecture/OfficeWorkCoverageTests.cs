@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.Tests.AI.Agents;
 
 namespace CrestApps.OrchardCore.Tests.Architecture;
 
@@ -10,8 +11,6 @@ public sealed partial class OfficeWorkCoverageTests
 {
     private const string MapPath = "docs/engineering/ai/tool-coverage/05-office-work.md";
 
-    private static readonly Lazy<HashSet<string>> _tools = new(ReadToolNames);
-
     private static readonly Lazy<List<CoverageRow>> _rows = new(ReadRows);
 
     [Fact]
@@ -19,7 +18,7 @@ public sealed partial class OfficeWorkCoverageTests
     {
         // Arrange
         var unknown = _rows.Value
-            .SelectMany(row => row.Existing.Where(tool => !_tools.Value.Contains(tool)).Select(tool => $"{row.Step}: {tool}"))
+            .SelectMany(row => row.Existing.Where(tool => !Exists(tool)).Select(tool => $"{row.Step}: {tool}"))
             .ToList();
 
         // Assert
@@ -31,7 +30,7 @@ public sealed partial class OfficeWorkCoverageTests
     {
         // Arrange
         var built = _rows.Value
-            .SelectMany(row => row.Missing.Where(_tools.Value.Contains).Select(tool => $"{row.Step}: {tool}"))
+            .SelectMany(row => row.Missing.Where(Exists).Select(tool => $"{row.Step}: {tool}"))
             .ToList();
 
         // Assert
@@ -43,17 +42,12 @@ public sealed partial class OfficeWorkCoverageTests
     {
         // Assert
         Assert.True(_rows.Value.Count > 50, $"Only {_rows.Value.Count} steps were found in {MapPath}; the test no longer matches its tables.");
-        Assert.True(_tools.Value.Count > 500, $"Only {_tools.Value.Count} names were found in the source; the scan no longer matches it.");
         Assert.All(_rows.Value, row => Assert.True(row.Existing.Count + row.Missing.Count > 0 || row.HasReason, $"'{row.Step}' names no tool and no item of the plan."));
     }
 
-    private static HashSet<string> ReadToolNames()
-    {
-        return Ratchet.EnumerateFiles("src")
-            .SelectMany(file => ToolNamePattern().Matches(Ratchet.ReadAllText(file)))
-            .Select(match => match.Groups["name"].Value)
-            .ToHashSet(StringComparer.Ordinal);
-    }
+    // The tools are those the modules register, by any name they can be called by.
+    private static bool Exists(string tool)
+        => AIAgentRosterTests.RegisteredTools.TryGetTool(tool, out _);
 
     private static List<CoverageRow> ReadRows()
     {
@@ -84,10 +78,6 @@ public sealed partial class OfficeWorkCoverageTests
     {
         return NamePattern().Matches(cell).Select(match => match.Groups["name"].Value).ToList();
     }
-
-    // A tool is registered under a constant, or under a text beside its registration.
-    [GeneratedRegex("""(const string \w+ = |AddCoreAITool<[^(]*>\(\s*)"(?<name>[a-z][A-Za-z_]+)"(?=[;,)])""")]
-    private static partial Regex ToolNamePattern();
 
     [GeneratedRegex("`(?<name>[A-Za-z_]+)`")]
     private static partial Regex NamePattern();

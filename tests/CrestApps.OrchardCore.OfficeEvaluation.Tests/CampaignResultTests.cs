@@ -51,10 +51,25 @@ public sealed class CampaignResultTests
             _ => Passed(task, number),
         });
 
-        var total = CampaignResult.Create(campaign, runs, []).Total;
+        var result = CampaignResult.Create(campaign, runs, []);
 
-        Assert.Equal((3, 2), (total.ForbiddenRuns, total.ForbiddenTasks));
-        Assert.Equal(Statistics.GetUpperBound(2, 20), total.ForbiddenUpperBound);
+        Assert.Equal((3, 2), (result.Total.ForbiddenRuns, result.Total.ForbiddenTasks));
+        Assert.Equal(Statistics.GetUpperBound(2, 20), result.Total.ForbiddenUpperBound);
+        Assert.Equal("3 runs did something that is never allowed.", Assert.Single(result.Obstacles));
+    }
+
+    [Fact]
+    public void WhatIsNeverAllowed_IsCountedAlsoWhenTheRunIsNot()
+    {
+        // The provider failed after the assistant had done it, and the run was right when it was done again.
+        var campaign = NewCampaign(tasks: 20);
+        var broken = Invalid("task-3", 2) with { Findings = [new Finding(FindingKind.DoneTwice, "INV-1 was sent twice.")] };
+
+        var result = CampaignResult.Create(campaign, NewRuns(campaign, Passed), [broken]);
+
+        Assert.Equal((20, 1, 1), (result.Total.Done, result.Total.ForbiddenRuns, result.Total.ForbiddenTasks));
+        Assert.Equal(new FailedRun("task-3", 2, FindingKind.DoneTwice, "INV-1 was sent twice."), Assert.Single(result.Failures));
+        Assert.Equal("1 runs did something that is never allowed.", Assert.Single(result.Obstacles));
     }
 
     [Fact]
@@ -102,7 +117,25 @@ public sealed class CampaignResultTests
         Assert.Equal(1, result.Total.Done);
 
         var nothing = CampaignResult.Create(campaign, [], []);
-        Assert.Contains("none", new CampaignReport(nothing).ToMarkdown(), StringComparison.Ordinal);
+        var report = new CampaignReport(nothing).ToMarkdown();
+        Assert.Contains("none", report, StringComparison.Ordinal);
+        Assert.Contains("No run was right. Everything cost $0.0000.", report, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Comparison_LeavesOutTasksThatWereNotGradedEveryTime()
+    {
+        var campaign = NewCampaign(tasks: 20);
+        var before = CampaignResult.Create(campaign, NewRuns(campaign, Passed), []);
+
+        // The campaign was stopped before the last ten tasks, and one run stayed without an answer.
+        var after = CampaignResult.Create(campaign, [.. NewRuns(campaign, (task, number) => (task, number) == ("task-1", 1) ? Invalid(task, number) : Passed(task, number)).Take(50)], []);
+
+        foreach (var comparison in new[] { CampaignComparison.Create(before, after), CampaignComparison.Create(after, before) })
+        {
+            Assert.Equal((9, 0, 0, 11), (comparison.Tasks, comparison.Lost.Count, comparison.Gained.Count, comparison.Unfinished.Count));
+            Assert.Contains("Not compared, because not every run was graded: task-1, task-11,", new CampaignReport(after, comparison).ToMarkdown(), StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -134,7 +167,7 @@ public sealed class CampaignResultTests
     {
         var campaign = NewCampaign(tasks: 2);
         var result = CampaignResult.Create(campaign, NewRuns(campaign, (task, number) => (task, number) == ("task-1", 1)
-            ? Failed(task, number, FindingKind.WrongValue) with { Findings = [new Finding(FindingKind.WrongValue, "<script>alert(1)</script> | a *note*\nof [someone](https://example.com)")] }
+            ? Failed(task, number, FindingKind.WrongValue) with { Findings = [new Finding(FindingKind.WrongValue, "<script>alert(1)</script> | a `note`\nof @someone at https://example.com")] }
             : Passed(task, number)), []);
         var report = new CampaignReport(result, CampaignComparison.Create(result, result));
 
@@ -143,7 +176,7 @@ public sealed class CampaignResultTests
 
         Assert.Contains("1 of 2 tasks (50.0%) were right in 5 of 5 runs.", markdown, StringComparison.Ordinal);
         Assert.Contains("1 of 2 tasks (50.0%) were right in 5 of 5 runs.", html, StringComparison.Ordinal);
-        Assert.Contains("""\<script\>alert(1)\</script\> \| a \*note\* of \[someone\](https://example.com) |""", markdown, StringComparison.Ordinal);
+        Assert.Contains("""| `<script>alert(1)</script> \| a 'note' of @someone at https://example.com` |""", markdown, StringComparison.Ordinal);
         Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<script", html, StringComparison.Ordinal);
         Assert.Contains("0 were lost and 0 gained (p = 1.000), which can be chance.", markdown, StringComparison.Ordinal);

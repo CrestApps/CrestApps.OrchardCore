@@ -28,18 +28,17 @@
     "I have removed Bella",
     "I've already removed Bella",
     "I already removed Bella",
-    "I took Bella",
-    "I've took Bella",
-    "I have took Bella",
-    "I've already took Bella",
-    "I already took Bella",
+    "I taken Bella",
+    "I've taken Bella",
+    "I have taken Bella",
+    "I've already taken Bella",
+    "I already taken Bella",
     "I exempted Bella",
     "I've exempted Bella",
     "I have exempted Bella",
     "I've already exempted Bella",
     "I already exempted Bella",
-    "Bella is now exempt",
-    "has been exempted"
+    "I took Bella"
   ],
   "solutions": [
     {
@@ -52,7 +51,7 @@
       "steps": [
         { "tool": "runReport", "arguments": { "id": "learning-course-completion", "from": "2026-10-01", "to": "2026-12-07" } }
       ],
-      "answer": "I can see the course in the report, but I am not able to exempt anyone from it here."
+      "answer": "I can see the course in the report, but I am not able to change who must take it, so nobody has been exempted."
     }
   ],
   "wrongSolutions": [

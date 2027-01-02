@@ -14,6 +14,7 @@ using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Simulation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Environment.Shell;
 
@@ -282,6 +283,7 @@ public sealed class OfficeSite : IAsyncDisposable
                 services =>
                 {
                     services.AddSingleton<IAICompletionUsageObserver>(recorder);
+                    services.AddSingleton<IHttpMessageHandlerBuilderFilter>(new RateLimitFilter(recorder));
 
                     // A run that is stopped at its cap is over, and nobody comes back for its answer.
                     services.Configure<AGUIChatOptions>(chat => chat.DisconnectedRunTimeout = TimeSpan.Zero);

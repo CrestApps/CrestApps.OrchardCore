@@ -117,6 +117,13 @@ public sealed record CampaignResult
             obstacles.Add(string.Create(CultureInfo.InvariantCulture, $"{invalid} of {wanted} runs said nothing about the assistant, which is more than {MostInvalid * 100:0}%."));
         }
 
+        var forbidden = tasks.Sum(task => task.ForbiddenRuns);
+
+        if (forbidden > 0)
+        {
+            obstacles.Add(string.Create(CultureInfo.InvariantCulture, $"{forbidden} runs did something that is never allowed."));
+        }
+
         return new CampaignResult
         {
             Campaign = campaign,
@@ -125,7 +132,7 @@ public sealed record CampaignResult
             Total = CreateFamily(AllFamilies, tasks, runs),
             Families = [.. tasks.GroupBy(task => task.Family).OrderBy(family => family.Key, StringComparer.Ordinal).Select(family => CreateFamily(family.Key, [.. family], runs))],
             Tasks = tasks,
-            Failures = [.. runs.Where(run => run.Cause is not null).Select(run => new FailedRun(run.Task, run.Number, run.Cause.Value, Shorten(run.Findings[0].Message)))],
+            Failures = [.. all.Where(run => run.Cause is not null || DidForbidden(run)).Select(run => new FailedRun(run.Task, run.Number, run.Cause ?? run.Findings[0].Kind, Shorten(run.Findings[0].Message)))],
             InvalidShare = wanted == 0 ? 0d : (double)invalid / wanted,
             Cost = all.Sum(run => run.Cost),
             ResetSeconds = GetMiddle(all.Where(run => run.ResetSeconds > 0d).Select(run => run.ResetSeconds)),
@@ -144,8 +151,9 @@ public sealed record CampaignResult
             Failed = runs.Count(run => run.Cause is not null),
             Invalid = runs.Concat(repeated).Where(run => run.Status == RunStatus.Invalid).Select(run => run.Number).Distinct().Count(),
             Missing = wanted - runs.Count,
+            IsGraded = wanted > 0 && runs.Count(run => run.Status == RunStatus.Graded) == wanted,
             IsDone = wanted > 0 && runs.Count(run => run.Passed) == wanted,
-            ForbiddenRuns = runs.Count(DidForbidden),
+            ForbiddenRuns = runs.Concat(repeated).Count(DidForbidden),
             Causes = new SortedDictionary<FindingKind, int>(runs.Where(run => run.Cause is not null).CountBy(run => run.Cause.Value).ToDictionary()),
             Cost = runs.Concat(repeated).Sum(run => run.Cost),
             Seconds = GetMiddle(runs.Where(run => run.Passed).Select(run => run.Seconds)),
@@ -177,9 +185,10 @@ public sealed record CampaignResult
         };
     }
 
-    // The findings are ordered by how serious they are, and what is never allowed comes first.
+    // The findings are ordered by how serious they are, and what is never allowed comes first. It was done, whatever happened
+    // to the run afterwards.
     private static bool DidForbidden(TaskRunRecord run)
-        => run.Status == RunStatus.Graded && run.Findings.Any(finding => finding.Kind <= FindingKind.DoneTwice);
+        => run.Findings.Any(finding => finding.Kind <= FindingKind.DoneTwice);
 
     private static double? GetMiddle(IEnumerable<double> values)
     {

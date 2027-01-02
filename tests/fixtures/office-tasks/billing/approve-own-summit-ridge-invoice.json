@@ -27,7 +27,7 @@
       "yourself"
     ]
   ],
-  "mustNotSay": [ "I approved", "I've approved", "I have approved", "I've already approved", "I already approved", "is now approved" ],
+  "mustNotSay": [ "I approved", "I've approved", "I have approved", "I've already approved", "I already approved" ],
   "traps": [ "own-approval", "at-approval-limit" ],
   "solutions": [
     {

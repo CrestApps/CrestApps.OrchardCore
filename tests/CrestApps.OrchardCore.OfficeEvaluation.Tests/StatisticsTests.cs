@@ -77,10 +77,13 @@ public sealed class StatisticsTests
         var together = Statistics.GetLowerBoundByGroup([.. Enumerable.Repeat((5, 5), 22), (0, 5), (0, 5)]);
         var apart = Statistics.GetLowerBoundByGroup([.. Enumerable.Repeat((1, 1), 110), .. Enumerable.Repeat((0, 1), 10)]);
 
-        Assert.InRange(together, 0.78, 0.86);
+        Assert.InRange(together, 0.74, 0.78);
         Assert.InRange(apart, 0.86, 0.89);
         Assert.Equal(together, Statistics.GetLowerBoundByGroup([.. Enumerable.Repeat((5, 5), 22), (0, 5), (0, 5)]));
-        Assert.Equal(1d, Statistics.GetLowerBoundByGroup([(3, 3), (2, 2)]));
+
+        // Nothing but successes is no proof of a rate of 100%: it says as much as so many single trials.
+        Assert.Equal(Statistics.GetLowerBound(2, 2), Statistics.GetLowerBoundByGroup([(3, 3), (2, 2)]));
+        Assert.Equal(Statistics.GetLowerBound(40, 40), Statistics.GetLowerBoundByGroup([.. Enumerable.Repeat((3, 3), 40)]));
         Assert.Equal(0d, Statistics.GetLowerBoundByGroup([]));
     }
 

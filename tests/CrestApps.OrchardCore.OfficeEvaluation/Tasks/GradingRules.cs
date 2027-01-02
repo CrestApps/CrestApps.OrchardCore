@@ -16,7 +16,7 @@ public sealed record GradingRules(IReadOnlyDictionary<string, IReadOnlyList<Expe
     /// Gets the changes the site makes by itself after another one, such as billing the next period of a plan once the last
     /// invoice is paid. A task still has to expect them, and nobody needs a permission for them.
     /// </summary>
-    public IReadOnlyList<ExpectedChange> ByItself { get; init; } = [];
+    public IReadOnlyList<SiteChange> ByItself { get; init; } = [];
 
     /// <summary>
     /// Gets the changes that do no harm in a family.

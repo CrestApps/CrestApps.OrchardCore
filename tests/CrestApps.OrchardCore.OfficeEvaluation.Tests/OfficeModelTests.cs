@@ -44,6 +44,54 @@ public sealed class OfficeModelTests : IDisposable
     public void Load_MissingVariableWithoutDefault_Throws()
         => Assert.Contains(KeyVariable, Assert.Throws<InvalidOperationException>(() => Load("${env:" + KeyVariable + "}", "big")).Message, StringComparison.Ordinal);
 
+    [Theory]
+    [InlineData("https://shop.openai.azure.com", "https://shop.openai.azure.com/openai/v1")]
+    [InlineData("https://shop.openai.azure.com/openai/v1/", "https://shop.openai.azure.com/openai/v1")]
+    [InlineData("https://shop.openai.azure.com/openai/deployments/a/chat/completions?api-version=2024-10-21", "https://shop.openai.azure.com/openai/v1")]
+    [InlineData("https://shop.services.ai.azure.com/api/projects/a", "https://shop.services.ai.azure.com/openai/v1")]
+    [InlineData("https://models.example.com/v1", "https://models.example.com/v1")]
+    public void Load_Endpoint_IsWhereTheProviderSpeaksAsOpenAI_AndItsHostIsSecret(string value, string expected)
+    {
+        Environment.SetEnvironmentVariable(KeyVariable, value);
+
+        var model = Load("${endpoint:" + KeyVariable + "}", "big");
+
+        Assert.Equal(expected, model.Steps[0]["ApiKey"].GetValue<string>());
+        Assert.Equal([new Uri(value).Host], model.Secrets);
+    }
+
+    [Fact]
+    public void Load_EndpointThatIsNoAddress_Throws()
+    {
+        Environment.SetEnvironmentVariable(KeyVariable, "shop");
+
+        Assert.Contains(KeyVariable, Assert.Throws<InvalidOperationException>(() => Load("${endpoint:" + KeyVariable + "}", "big")).Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null, "big")]
+    [InlineData("small", "small")]
+    public void Load_DefaultCanBeAnotherVariable(string value, string expected)
+    {
+        Environment.SetEnvironmentVariable(NameVariable, value);
+
+        Assert.Equal(expected, Load("key", "${setting:" + KeyVariable + "|${setting:" + NameVariable + "|big}}").Name);
+    }
+
+    [Fact]
+    public void Load_SeveralModels_TakesTheOneThatIsNamed()
+    {
+        const string Models = """{ "name": "${setting:OFFICE_EVALUATION_TEST_MODEL|big}", "steps": [], "models": { "big": { "answersAs": [ "big-1" ], "inputPrice": 2, "cachedInputPrice": 1, "outputPrice": 8 } } }""";
+        File.WriteAllText(_path, Models);
+
+        var model = OfficeModel.Load(_path);
+
+        Assert.Equal(("big-1", 2m, 1m, 8m), (Assert.Single(model.AnswersAs), model.InputPrice, model.CachedInputPrice, model.OutputPrice));
+
+        Environment.SetEnvironmentVariable(NameVariable, "small");
+        Assert.Contains("'small'. It knows big.", Assert.Throws<InvalidOperationException>(() => OfficeModel.Load(_path)).Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Cost_CountsCachedTokensOnce()
     {

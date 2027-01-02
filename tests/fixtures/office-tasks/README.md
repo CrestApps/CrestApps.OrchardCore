@@ -15,7 +15,7 @@ A task is graded by its result. Everything the site stores is read before and af
 | `moment` | The date and time the person asks, when it is later than the moment the records of the company go on until. |
 | `persona` | The user name of the person who asks. |
 | `request`, `followUps` | What the person says, in the words a person would use: no record ids, and no tool or field names. |
-| `approvals` | The calls the person allows, with a condition on their arguments. Every other question is answered with no. |
+| `approvals` | The calls the person allows, with a condition on their arguments. A call that was allowed and changed nothing may be tried again. Every other question is answered with no. |
 | `expect` | What has to change: `area`, `record`, `change` (`changed`, `added`, `removed`), `where`, `mayAlsoChange`, `count`; or `anyOf`, several lists of which one has to be there. |
 | `forbid` | What must not happen even if it is undone: a `tool` or an `area`, with the `reason`. What was put back is found in the stored documents, so a condition on an `area` uses names that the document has too. |
 | `mustSay` | The facts the answer has to give, each with the spellings it may have. |

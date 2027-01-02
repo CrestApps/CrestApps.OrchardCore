@@ -53,7 +53,7 @@ public sealed class InAppSiteFixture : IAsyncLifetime
             Steps = _scripted.CreateRecipeSteps(),
             Features = ["CrestApps.OrchardCore.OpenAI"],
             Hosts = [_scripted.Endpoint.Authority],
-            AnswersAs = [ScriptedModel.ModelName],
+            AnswersAs = [ScriptedModel.AnswersAs],
         };
         Site = await OfficeSite.StartAsync(typeof(InAppSiteFixture).Assembly, model: Model);
     }

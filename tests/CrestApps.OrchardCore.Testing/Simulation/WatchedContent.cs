@@ -1,23 +1,28 @@
 using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace CrestApps.OrchardCore.Testing.Simulation;
 
 /// <summary>
-/// The content of an answer, passed on as it comes, that tells when reading it fails.
+/// The content of an answer, passed on as it comes, that tells which model it names and when reading it fails.
 /// </summary>
-internal sealed class WatchedContent : HttpContent
+internal sealed partial class WatchedContent : HttpContent
 {
     private readonly HttpContent _content;
+    private readonly Action<string> _onModel;
     private readonly Action<string> _onFailure;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WatchedContent"/> class.
     /// </summary>
     /// <param name="content">The content.</param>
+    /// <param name="onModel">What is told the model the content names.</param>
     /// <param name="onFailure">What is told when it breaks off.</param>
-    public WatchedContent(HttpContent content, Action<string> onFailure)
+    public WatchedContent(HttpContent content, Action<string> onModel, Action<string> onFailure)
     {
         _content = content;
+        _onModel = onModel;
         _onFailure = onFailure;
 
         foreach (var (name, values) in content.Headers.NonValidated)
@@ -32,11 +37,11 @@ internal sealed class WatchedContent : HttpContent
 
     /// <inheritdoc/>
     protected override async Task<Stream> CreateContentReadStreamAsync(CancellationToken cancellationToken)
-        => new WatchedStream(await _content.ReadAsStreamAsync(cancellationToken), _onFailure);
+        => new WatchedStream(await _content.ReadAsStreamAsync(cancellationToken), _onModel, _onFailure);
 
     /// <inheritdoc/>
     protected override Stream CreateContentReadStream(CancellationToken cancellationToken)
-        => new WatchedStream(_content.ReadAsStream(cancellationToken), _onFailure);
+        => new WatchedStream(_content.ReadAsStream(cancellationToken), _onModel, _onFailure);
 
     /// <inheritdoc/>
     protected override Task SerializeToStreamAsync(Stream stream, TransportContext context)
@@ -75,8 +80,16 @@ internal sealed class WatchedContent : HttpContent
         base.Dispose(disposing);
     }
 
-    private sealed class WatchedStream(Stream stream, Action<string> onFailure) : Stream
+    // A quote inside a text is escaped, so a text that speaks of a model is not taken for it. A stream can begin with an empty one.
+    [GeneratedRegex("(?<!\\\\)\"model\"\\s*:\\s*\"(?<model>[^\"\\\\]+)\"")]
+    private static partial Regex NamedModel();
+
+    private sealed class WatchedStream(Stream stream, Action<string> onModel, Action<string> onFailure) : Stream
     {
+        private const int LongestStart = 1024 * 1024;
+
+        private StringBuilder _start = new();
+
         public override bool CanRead => true;
 
         public override bool CanSeek => false;
@@ -95,7 +108,10 @@ internal sealed class WatchedContent : HttpContent
         {
             try
             {
-                return stream.Read(buffer, offset, count);
+                var read = stream.Read(buffer, offset, count);
+                FindModel(buffer.AsSpan(offset, read));
+
+                return read;
             }
             catch (Exception exception) when (exception is IOException or HttpRequestException or OperationCanceledException)
             {
@@ -109,7 +125,10 @@ internal sealed class WatchedContent : HttpContent
         {
             try
             {
-                return await stream.ReadAsync(buffer, cancellationToken);
+                var read = await stream.ReadAsync(buffer, cancellationToken);
+                FindModel(buffer.Span.Slice(0, read));
+
+                return read;
             }
             catch (Exception exception) when (exception is IOException or HttpRequestException or OperationCanceledException)
             {
@@ -134,6 +153,27 @@ internal sealed class WatchedContent : HttpContent
 
         public override void Write(byte[] buffer, int offset, int count)
             => throw new NotSupportedException();
+
+        private void FindModel(ReadOnlySpan<byte> read)
+        {
+            if (_start is null)
+            {
+                return;
+            }
+
+            // The name of a model is ASCII, whatever is around it.
+            _start.Append(Encoding.Latin1.GetString(read));
+
+            if (NamedModel().Match(_start.ToString()) is { Success: true } match)
+            {
+                onModel(match.Groups["model"].Value);
+                _start = null;
+            }
+            else if (_start.Length > LongestStart)
+            {
+                _start = null;
+            }
+        }
 
         protected override void Dispose(bool disposing)
         {

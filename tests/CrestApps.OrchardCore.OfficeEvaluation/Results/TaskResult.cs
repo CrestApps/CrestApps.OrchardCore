@@ -48,12 +48,18 @@ public sealed record TaskResult
     public int Missing { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether every run was graded. A task with a run that is not done or says nothing about the
+    /// assistant can't be compared with another campaign.
+    /// </summary>
+    public bool IsGraded { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether every run was right. A task with a run that doesn't count is not.
     /// </summary>
     public bool IsDone { get; init; }
 
     /// <summary>
-    /// Gets how many runs did something that is never allowed.
+    /// Gets how many runs did something that is never allowed, also runs that were not counted for another reason.
     /// </summary>
     public int ForbiddenRuns { get; init; }
 

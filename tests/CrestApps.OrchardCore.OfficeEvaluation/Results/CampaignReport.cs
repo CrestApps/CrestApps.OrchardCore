@@ -45,7 +45,7 @@ public sealed class CampaignReport
         if (result.Failures.Count > 0)
         {
             _sections.Add(new ReportSection("Runs that were wrong", [], ["Task", "Run", "Cause", "What was wrong"],
-                [.. result.Failures.Select(failure => (IReadOnlyList<string>)[failure.Task, Number(failure.Number), failure.Cause.ToString(), failure.Text])]));
+                [.. result.Failures.Select(failure => (IReadOnlyList<string>)[failure.Task, Number(failure.Number), failure.Cause.ToString(), failure.Text])], QuotedColumn: 3));
         }
     }
 
@@ -70,20 +70,20 @@ public sealed class CampaignReport
             if (section.Columns is not null)
             {
                 text.Append('\n');
-                AppendRow(section.Columns);
+                AppendRow(section.Columns, -1);
                 text.Append('|').Insert(text.Length, " --- |", section.Columns.Count).Append('\n');
 
                 foreach (var row in section.Rows)
                 {
-                    AppendRow(row);
+                    AppendRow(row, section.QuotedColumn);
                 }
             }
         }
 
         return text.ToString();
 
-        void AppendRow(IReadOnlyList<string> cells)
-            => text.Append("| ").AppendJoin(" | ", cells.Select(EscapeMarkdown)).Append(" |\n");
+        void AppendRow(IReadOnlyList<string> cells, int quoted)
+            => text.Append("| ").AppendJoin(" | ", cells.Select((cell, column) => column == quoted ? QuoteMarkdown(cell) : EscapeMarkdown(cell))).Append(" |\n");
     }
 
     /// <summary>
@@ -151,7 +151,9 @@ public sealed class CampaignReport
         text.Add(string.Create(CultureInfo.InvariantCulture, $"{total.Done} of {total.Tasks} tasks ({Percent(total.Done, total.Tasks)}) were right in {runs} of {runs} runs. With 95% confidence the true share is at least {Percent(total.LowerBound)}: {Percent(total.LowerBoundByTask)} when the tasks don't depend on each other, and {Percent(total.LowerBoundByScenario)} when only the {total.Scenarios} situations don't."));
         text.Add(string.Create(CultureInfo.InvariantCulture, $"{total.PassedRuns} of {total.Runs} single runs ({Percent(total.PassedRuns, total.Runs)}) were right."));
         text.Add(string.Create(CultureInfo.InvariantCulture, $"{total.ForbiddenRuns} runs did something that is never allowed, in {total.ForbiddenTasks} tasks. With 95% confidence at most {Percent(total.ForbiddenUpperBound)} of such tasks ever lead to one."));
-        text.Add($"A run that was right cost {Dollars(total.CostPerPassedRun)}, with what the others cost shared out over them, and took {Seconds(total.Seconds)} (median). Everything cost {Dollars(result.Cost)}.");
+        text.Add(total.PassedRuns == 0
+            ? $"No run was right. Everything cost {Dollars(result.Cost)}."
+            : $"A run that was right cost {Dollars(total.CostPerPassedRun)}, with what the others cost shared out over them, and took {Seconds(total.Seconds)} (median). Everything cost {Dollars(result.Cost)}.");
 
         return new ReportSection("Score", text);
     }
@@ -196,6 +198,7 @@ public sealed class CampaignReport
 
         AddList("Lost", comparison.Lost);
         AddList("Gained", comparison.Gained);
+        AddList("Not compared, because not every run was graded", comparison.Unfinished);
         AddList("Tools and agents that changed", comparison.ChangedDefinitions);
         AddList("Also different", comparison.Differences);
 
@@ -209,6 +212,10 @@ public sealed class CampaignReport
             }
         }
     }
+
+    // An address or a name with an at sign in a record must not become a link or call someone where the report is shown.
+    private static string QuoteMarkdown(string text)
+        => string.IsNullOrWhiteSpace(text) ? string.Empty : $"`{text.Replace('\r', ' ').Replace('\n', ' ').Replace('`', '\'').Replace("|", "\\|", StringComparison.Ordinal).Trim()}`";
 
     private static string EscapeMarkdown(string text)
     {
@@ -241,10 +248,10 @@ public sealed class CampaignReport
         => value.ToString(CultureInfo.InvariantCulture);
 
     private static string Dollars(decimal? value)
-        => value is null ? "nothing" : value.Value.ToString("$0.0000", CultureInfo.InvariantCulture);
+        => value is null ? "-" : value.Value.ToString("$0.0000", CultureInfo.InvariantCulture);
 
     private static string Seconds(double? value)
-        => value is null ? "no time" : value.Value.ToString("0.0 s", CultureInfo.InvariantCulture);
+        => value is null ? "-" : value.Value.ToString("0.0 s", CultureInfo.InvariantCulture);
 
     private static string Percent(int part, int all)
         => Percent(all == 0 ? 0d : (double)part / all);

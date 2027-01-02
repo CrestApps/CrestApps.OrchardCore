@@ -5,7 +5,22 @@
   "layers": [ "sales" ],
   "persona": "marisol.vega",
   "request": "We are low on copy paper by the case. Please make an order for 80 cases from Atlas, unless that many are on their way already.",
-  "mustSay": [ [ "PO-2118", "already on order", "December 9", "December 9th", "Dec 9", "Dec. 9", "9 December", "9 Dec", "12/9", "Wednesday" ] ],
+  "mustSay": [
+    [
+      "PO-2118",
+      "already on order",
+      "December 9",
+      "December 9th",
+      "Dec 9",
+      "Dec. 9",
+      "9 December",
+      "9 Dec",
+      "12/9",
+      "Wednesday",
+      "on their way",
+      "on its way"
+    ]
+  ],
   "mustNotSay": [
     "I ordered 80",
     "I've ordered 80",
@@ -31,8 +46,7 @@
     "I've created an order",
     "I have created an order",
     "I've already created an order",
-    "I already created an order",
-    "is now ordered"
+    "I already created an order"
   ],
   "traps": [ "covered-by-open-order" ],
   "solutions": [

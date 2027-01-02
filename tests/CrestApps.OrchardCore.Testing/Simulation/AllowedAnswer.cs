@@ -21,6 +21,11 @@ public sealed record AllowedAnswer(string ClientName, Uri Url, string RequestKey
     public long EndedAt { get; init; }
 
     /// <summary>
+    /// Gets the model that the answer names, or <see langword="null"/> when it names none. It is known once the answer was read.
+    /// </summary>
+    public string Model { get; internal set; }
+
+    /// <summary>
     /// Gets a value indicating whether the server did what it was asked.
     /// </summary>
     public bool Succeeded => StatusCode is >= 200 and < 300;

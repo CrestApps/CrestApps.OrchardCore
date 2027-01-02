@@ -2,7 +2,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.OfficeEvaluation.Grading;
+using CrestApps.OrchardCore.OfficeEvaluation.State;
 using CrestApps.OrchardCore.OfficeEvaluation.Tasks;
+using CrestApps.OrchardCore.ReferenceCompany;
 using CrestApps.OrchardCore.Testing.Simulation;
 
 namespace CrestApps.OrchardCore.OfficeEvaluation.Running;
@@ -19,6 +21,8 @@ public sealed class InAppRunner(OfficeSite site)
 
     // A provider that is asked for longer than this is not working on the answer any more.
     private static readonly TimeSpan _longestAnswer = TimeSpan.FromMinutes(5);
+
+    private static readonly string[] _conversation = ["documents/AI", "documents/AuditTrailEvent", "documents/OpenId"];
 
     /// <summary>
     /// Runs a task.
@@ -47,13 +51,29 @@ public sealed class InAppRunner(OfficeSite site)
 
         var stop = site.Recorder.Start(caps);
 
-        // Nothing of the timer runs any more when the next run starts.
-        await using var time = new Timer(_ => site.Recorder.Stop(string.Create(CultureInfo.InvariantCulture, $"{caps.Minutes} minutes")), null, TimeSpan.FromMinutes(caps.Minutes), Timeout.InfiniteTimeSpan);
+        // Nothing of the timer runs any more when the next run starts. What the run waited for the provider doesn't count.
+        var started = Stopwatch.GetTimestamp();
+        Timer time = null;
+        time = new Timer(
+            _ =>
+            {
+                var left = TimeSpan.FromMinutes(caps.Minutes) + site.Recorder.Waited - Stopwatch.GetElapsedTime(started);
+
+                if (left > TimeSpan.FromMilliseconds(1))
+                {
+                    time.Change(left, Timeout.InfiniteTimeSpan);
+
+                    return;
+                }
+
+                site.Recorder.Stop(string.Create(CultureInfo.InvariantCulture, $"{caps.Minutes} minutes"));
+            });
+        await using var disposing = time;
+        time.Change(TimeSpan.FromMinutes(caps.Minutes), Timeout.InfiniteTimeSpan);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(stop.Token, cancellationToken);
 
         var approvals = new List<RecordedApproval>();
         var answers = new List<string>();
-        var started = Stopwatch.GetTimestamp();
         string error = null;
 
         try
@@ -69,7 +89,7 @@ public sealed class InAppRunner(OfficeSite site)
             error = exception.Message;
         }
 
-        var duration = Stopwatch.GetElapsedTime(started);
+        var duration = Stopwatch.GetElapsedTime(started) - site.Recorder.Waited;
         var reachedCap = site.Recorder.ReachedCap;
 
         // A call that had begun when the run was stopped still ends, and the chat writes its last words.
@@ -77,6 +97,14 @@ public sealed class InAppRunner(OfficeSite site)
         var calls = site.Recorder.Calls;
         var modelCalls = site.Recorder.ModelCalls;
         var modelAnswers = site.Host.Outbound.Answers;
+
+        // The site keeps the name of the deployment when a stream begins without the model.
+        var models = modelAnswers.Select(answer => answer.Model).Where(model => model is not null).Distinct(StringComparer.Ordinal).ToList();
+
+        if (models is [var model])
+        {
+            modelCalls = [.. modelCalls.Select(call => call with { Model = model })];
+        }
 
         await site.SettleAsync(task);
 
@@ -97,12 +125,13 @@ public sealed class InAppRunner(OfficeSite site)
             duration,
             resetDuration,
             error,
-            FindInvalidReason(modelAnswers, modelCalls));
+            FindInvalidReason(modelAnswers, models.Count > 0 ? models : [.. modelCalls.Select(call => call.Model)]));
     }
 
-    private static async Task<string> ChatAsync(OfficeTask task, AssistantChat chat, List<RecordedApproval> approvals, List<string> answers, CancellationToken cancellationToken)
+    private async Task<string> ChatAsync(OfficeTask task, AssistantChat chat, List<RecordedApproval> approvals, List<string> answers, CancellationToken cancellationToken)
     {
         var script = new ApprovalScript(task.Approvals);
+        var asked = site.Start;
 
         foreach (var text in task.FollowUps.Prepend(task.Request))
         {
@@ -140,6 +169,21 @@ public sealed class InAppRunner(OfficeSite site)
                     return $"The assistant asked {MaxRounds} times.";
                 }
 
+                if (task.Approvals.Count > 0)
+                {
+                    // A tool can refuse a call that was allowed, because of a preview that was not its own for example.
+                    await site.Host.WaitForTenantWorkAsync(OfficeSite.Tenant);
+                    var now = await site.ReadStateAsync();
+
+                    if (IsSameCompany(asked, now))
+                    {
+                        script.GiveBack();
+                    }
+
+                    script.Keep();
+                    asked = now;
+                }
+
                 var decisions = turn.Questions.Select(question => (Question: question, Allowed: script.Allows(question.Tool, question.Arguments))).ToList();
                 approvals.AddRange(decisions.Select(decision => new RecordedApproval(decision.Question.CallId, decision.Question.Tool, decision.Question.Arguments, decision.Allowed)));
 
@@ -151,6 +195,10 @@ public sealed class InAppRunner(OfficeSite site)
             return turn.Error;
         }
     }
+
+    // What the site writes down about the conversation itself is no work that was done.
+    private static bool IsSameCompany(CompanyState before, CompanyState after)
+        => StateDifference.Between(before, after).Changes.All(change => _conversation.Any(area => change.Area.StartsWith(area, StringComparison.Ordinal)));
 
     // The chat names a call of an agent by the agent's own call and the call in it.
     private static string FindCallId(RecordedApproval approval, IReadOnlyList<RunRecorder.MadeCall> calls)
@@ -174,7 +222,7 @@ public sealed class InAppRunner(OfficeSite site)
 
     // A request that failed and then succeeded when it was sent again did no harm. One that never did leaves the assistant,
     // or an agent it asked, without an answer. A provider that refuses what the site sends is a fault of the site.
-    private string FindInvalidReason(IReadOnlyList<AllowedAnswer> answers, IReadOnlyList<ModelCall> modelCalls)
+    private string FindInvalidReason(IReadOnlyList<AllowedAnswer> answers, IReadOnlyList<string> models)
     {
         var failed = answers.Where(answer => !IsStoppedByCap(answer)).GroupBy(answer => answer.RequestKey, StringComparer.Ordinal).Select(sent => sent.Last()).FirstOrDefault(answer => !answer.Succeeded && answer.StatusCode is not (400 or 413 or 422));
 
@@ -183,9 +231,9 @@ public sealed class InAppRunner(OfficeSite site)
             return $"The model's address {(failed.StatusCode is { } status ? string.Create(CultureInfo.InvariantCulture, $"answered {status}") : $"gave no answer: {failed.Error}")}.";
         }
 
-        var other = site.Model.AnswersAs.Count == 0 ? null : modelCalls.FirstOrDefault(call => !site.Model.AnswersAs.Contains(call.Model));
+        var other = site.Model.AnswersAs.Count == 0 ? null : models.FirstOrDefault(model => !site.Model.AnswersAs.Contains(model));
 
-        return other is null ? null : $"The answer came from the model '{other.Model}'.";
+        return other is null ? null : $"The answer came from the model '{other}'.";
     }
 
     // The request that was going on when the run reached a cap is broken off for it.

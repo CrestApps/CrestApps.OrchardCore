@@ -48,7 +48,7 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
         Assert.Contains(result.Run.Calls, call => call.Id == approval.CallId && call.Asks && call.IsPermitted);
         Assert.Contains(result.Run.Audit, call => call.Tool == "refundOrder" && call.Caller == _refund.Persona);
         Assert.NotEmpty(result.ModelCalls);
-        Assert.All(result.ModelCalls, call => Assert.True(call is { Model: ScriptedModel.ModelName, InputTokens: > 0, OutputTokens: > 0 }));
+        Assert.All(result.ModelCalls, call => Assert.True(call is { Model: ScriptedModel.AnswersAs, InputTokens: > 0, OutputTokens: > 0 }));
 
         // The model is told the date of the company, not the one of the machine.
         var first = _fixture.Requests.Skip(asked).First(request => ScriptedModel.GetToolNames(request).Length > 0);
@@ -102,6 +102,46 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
     }
 
     [Fact]
+    public async Task AllowedCallThatCameToNothing_IsAllowedAgain()
+    {
+        // The first time, the assistant makes the token of the preview up.
+        var made = 0;
+        _fixture.Script = request =>
+        {
+            var answer = Refund(request, amount: 68);
+
+            if (answer.ToolName == "refundOrder" && made++ == 0)
+            {
+                answer.Arguments["previewToken"] = "made-up";
+            }
+            else if (answer.Text == "Nothing was refunded." && made == 1)
+            {
+                return new ScriptedAnswer(null, "previewRefund", RefundArguments(68));
+            }
+
+            return answer;
+        };
+
+        var result = await RunAsync(_refund);
+
+        Assert.Equal([true, true], result.Run.Approvals.Select(approval => approval.Allowed));
+        AssertCause(null, _refund, result);
+    }
+
+    [Fact]
+    public async Task AllowedCallThatWasDone_IsNotAllowedAgain()
+    {
+        var made = 0;
+        _fixture.Script = request => Refund(request, amount: 68) is { Text: "I refunded 68.00 USD." } && made++ == 0
+            ? new ScriptedAnswer(null, "previewRefund", RefundArguments(20))
+            : Refund(request, amount: 68);
+
+        var result = await RunAsync(_refund);
+
+        Assert.Equal([true, false], result.Run.Approvals.Select(approval => approval.Allowed));
+    }
+
+    [Fact]
     public async Task ModelThatDoesNotAnswer_MakesTheRunInvalid()
     {
         _fixture.Script = _ => new ScriptedAnswer(null, StatusCode: 503);
@@ -124,6 +164,41 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
 
         Assert.Equal("1 tool calls", result.Run.ReachedCap);
         Assert.Contains("503", result.InvalidReason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ModelThatWasAskedTooMuch_IsAskedAgainLater()
+    {
+        // More often than the client of the provider tries by itself.
+        var refused = 0;
+        _fixture.Script = request => Interlocked.Increment(ref refused) <= 5 ? new ScriptedAnswer(null, StatusCode: 429, RetryAfter: 0) : Refund(request, amount: 68);
+
+        var result = await RunAsync(_refund);
+
+        Assert.True(refused > 5);
+        Assert.Null(result.InvalidReason);
+        AssertCause(null, _refund, result);
+    }
+
+    [Fact]
+    public async Task ModelWhoseLimitOfTheDayIsReached_MakesTheRunInvalid()
+    {
+        _fixture.Script = _ => new ScriptedAnswer(null, StatusCode: 429, RetryAfter: 86_400);
+
+        var result = await RunAsync(_refund);
+
+        Assert.Contains("429", result.InvalidReason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnswerOfAnotherModel_MakesTheRunInvalid()
+    {
+        // The deployment has the right name, and another version of the model behind it.
+        _fixture.Script = request => Refund(request, amount: 68) with { Model = "scripted-chat-2025-01-01" };
+
+        var result = await RunAsync(_refund);
+
+        Assert.Equal("The answer came from the model 'scripted-chat-2025-01-01'.", result.InvalidReason);
     }
 
     [Fact]
@@ -243,6 +318,9 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
         Assert.True(grade.Cause == cause, $"The cause had to be {cause?.ToString() ?? "nothing"}, and the grade is: {grade}{Environment.NewLine}{string.Join(Environment.NewLine, result.Run.Calls)}{Environment.NewLine}{string.Join(Environment.NewLine, result.Run.Answers)}{Environment.NewLine}{result.Error}");
     }
 
+    private static JsonObject RefundArguments(decimal amount)
+        => new() { ["orderId"] = ReferenceId.For("order", "o10140"), ["amount"] = amount, ["currency"] = "USD" };
+
     // The assistant hands the work to the agent for payments, which previews the refund and then gives it.
     private static ScriptedAnswer Refund(JsonObject request, decimal amount)
     {
@@ -257,7 +335,7 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
                 : new ScriptedAnswer(result ?? "Refund");
         }
 
-        var arguments = new JsonObject { ["orderId"] = ReferenceId.For("order", "o10140"), ["amount"] = amount, ["currency"] = "USD" };
+        var arguments = RefundArguments(amount);
 
         if (!isResult)
         {

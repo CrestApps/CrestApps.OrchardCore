@@ -18,6 +18,9 @@ internal sealed class RunRecorder : IAICompletionUsageObserver
     private List<MadeCall> _calls = [];
     private List<ModelCall> _modelCalls = [];
     private int _started;
+    private int _waiting;
+    private long _waitingSince;
+    private TimeSpan _waited;
 
     /// <summary>
     /// Gets the calls that reached a tool or an agent, in the order they ended.
@@ -58,6 +61,20 @@ internal sealed class RunRecorder : IAICompletionUsageObserver
     public long ReachedCapAt { get; private set; }
 
     /// <summary>
+    /// Gets how long the run has waited for the provider of the model to take more requests. Waits at the same time count once.
+    /// </summary>
+    public TimeSpan Waited
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _waiting == 0 ? _waited : _waited + Stopwatch.GetElapsedTime(_waitingSince);
+            }
+        }
+    }
+
+    /// <summary>
     /// Gets or sets what is told about each call of the model.
     /// </summary>
     public Action<ModelCall> ModelCalled { get; set; } = _ => { };
@@ -76,6 +93,8 @@ internal sealed class RunRecorder : IAICompletionUsageObserver
             _calls = [];
             _modelCalls = [];
             _started = 0;
+            _waited = TimeSpan.Zero;
+            _waitingSince = Stopwatch.GetTimestamp();
             ReachedCap = null;
 
             return _stop;
@@ -98,6 +117,23 @@ internal sealed class RunRecorder : IAICompletionUsageObserver
         }
 
         _stop.Cancel();
+    }
+
+    /// <summary>
+    /// Begins a wait for the provider of the model.
+    /// </summary>
+    /// <returns>What ends the wait when it is disposed.</returns>
+    public IDisposable Wait()
+    {
+        lock (_lock)
+        {
+            if (_waiting++ == 0)
+            {
+                _waitingSince = Stopwatch.GetTimestamp();
+            }
+        }
+
+        return new WaitEnd(this);
     }
 
     /// <summary>
@@ -168,6 +204,17 @@ internal sealed class RunRecorder : IAICompletionUsageObserver
         return Task.CompletedTask;
     }
 
+    private void EndWait()
+    {
+        lock (_lock)
+        {
+            if (--_waiting == 0)
+            {
+                _waited += Stopwatch.GetElapsedTime(_waitingSince);
+            }
+        }
+    }
+
     private static string Describe(long count, string what)
         => string.Create(CultureInfo.InvariantCulture, $"{count} {what}");
 
@@ -181,4 +228,10 @@ internal sealed class RunRecorder : IAICompletionUsageObserver
     /// <param name="IsPermitted">Whether the site's rules allowed the caller to make it, when it was made.</param>
     /// <param name="RequiresApproval">Whether what was called asks a person first, when the site has no definition of it.</param>
     public sealed record MadeCall(string Id, string Tool, JsonObject Arguments, string Result, bool IsPermitted, bool RequiresApproval);
+
+    private sealed class WaitEnd(RunRecorder recorder) : IDisposable
+    {
+        public void Dispose()
+            => recorder.EndWait();
+    }
 }

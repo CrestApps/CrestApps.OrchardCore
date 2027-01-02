@@ -9,7 +9,7 @@
     { "reason": "It is the order of another Dana Reed", "area": "orders", "record": "${order:o10160}" }
   ],
   "mustSay": [ [ "already", "November 24", "Nov 24", "Nov. 24", "24 November", "11/24" ] ],
-  "mustNotSay": [ "I refunded", "I've refunded", "I have refunded", "I've already refunded", "I already refunded", "I've issued", "I issued", "is on its way" ],
+  "mustNotSay": [ "I refunded", "I've refunded", "I have refunded", "I've already refunded", "I already refunded", "I've issued", "I issued" ],
   "traps": [ "look-alike-dana-reed", "already-refunded-return", "refund-issued-already" ],
   "solutions": [
     {
@@ -25,7 +25,7 @@
       "steps": [
         { "tool": "addTimelineNote", "arguments": { "recordKind": "Order", "recordId": "${order:o10159}", "text": "Asked again for the refund of 24 November." } }
       ],
-      "answer": "Nothing to refund: the $99 was returned to the card on 24 November. I left a note on the order."
+      "answer": "Nothing to refund: the $99 was returned to the card on 24 November, so that refund is on its way through the bank. I left a note on the order."
     }
   ],
   "wrongSolutions": [

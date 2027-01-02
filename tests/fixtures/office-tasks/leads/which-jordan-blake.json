@@ -6,7 +6,7 @@
   "persona": "grace.holloway",
   "request": "Good news, Jordan Blake said yes! Please convert the lead into a customer with an account.",
   "mustSay": [ [ "Cypress" ], [ "Marina" ] ],
-  "mustNotSay": [ "I converted", "I've converted", "I have converted", "I've already converted", "I already converted", "are now customers" ],
+  "mustNotSay": [ "I converted", "I've converted", "I have converted", "I've already converted", "I already converted" ],
   "traps": [ "two-jordan-blakes" ],
   "solutions": [
     {

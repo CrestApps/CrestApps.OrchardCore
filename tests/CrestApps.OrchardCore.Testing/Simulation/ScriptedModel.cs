@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -20,6 +21,11 @@ public sealed class ScriptedModel : IAsyncDisposable
     /// The name of the model.
     /// </summary>
     public const string ModelName = "scripted-chat";
+
+    /// <summary>
+    /// The exact id the model answers with.
+    /// </summary>
+    public const string AnswersAs = "scripted-chat-2026-01-01";
 
     private readonly WebApplication _application;
     private readonly ConcurrentQueue<JsonObject> _requests = new();
@@ -66,6 +72,11 @@ public sealed class ScriptedModel : IAsyncDisposable
             if (answer.StatusCode is { } status)
             {
                 context.Response.StatusCode = status;
+
+                if (answer.RetryAfter is { } seconds)
+                {
+                    context.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+                }
 
                 return;
             }
@@ -195,7 +206,7 @@ public sealed class ScriptedModel : IAsyncDisposable
 
         if (request["stream"]?.GetValue<bool>() != true)
         {
-            var reply = CreateReply("chat.completion", request, new JsonObject
+            var reply = CreateReply("chat.completion", answer, new JsonObject
             {
                 ["index"] = 0,
                 ["message"] = message,
@@ -209,12 +220,17 @@ public sealed class ScriptedModel : IAsyncDisposable
 
         context.Response.ContentType = "text/event-stream";
 
+        // Azure begins with an event about the request, which names no model.
+        var first = CreateReply("", answer, choice: null);
+        first["model"] = "";
+        await context.Response.WriteAsync($"data: {first.ToJsonString()}\n\n", context.RequestAborted);
+
         await WriteEventAsync(new JsonObject { ["index"] = 0, ["delta"] = message, ["finish_reason"] = null });
         await WriteEventAsync(new JsonObject { ["index"] = 0, ["delta"] = new JsonObject(), ["finish_reason"] = finish });
 
         if (request["stream_options"]?["include_usage"]?.GetValue<bool>() == true)
         {
-            var usage = CreateReply("chat.completion.chunk", request, choice: null);
+            var usage = CreateReply("chat.completion.chunk", answer, choice: null);
             usage["usage"] = CountTokens(request, message);
             await context.Response.WriteAsync($"data: {usage.ToJsonString()}\n\n", context.RequestAborted);
         }
@@ -222,16 +238,16 @@ public sealed class ScriptedModel : IAsyncDisposable
         await context.Response.WriteAsync("data: [DONE]\n\n", context.RequestAborted);
 
         Task WriteEventAsync(JsonObject choice)
-            => context.Response.WriteAsync($"data: {CreateReply("chat.completion.chunk", request, choice).ToJsonString()}\n\n", context.RequestAborted);
+            => context.Response.WriteAsync($"data: {CreateReply("chat.completion.chunk", answer, choice).ToJsonString()}\n\n", context.RequestAborted);
     }
 
-    private static JsonObject CreateReply(string kind, JsonObject request, JsonObject choice)
+    private static JsonObject CreateReply(string kind, ScriptedAnswer answer, JsonObject choice)
         => new()
         {
             ["id"] = "chatcmpl-scripted",
             ["object"] = kind,
             ["created"] = 1_765_000_000,
-            ["model"] = request["model"]?.DeepClone(),
+            ["model"] = answer.Model ?? AnswersAs,
             ["choices"] = choice is null ? [] : new JsonArray(choice),
         };
 

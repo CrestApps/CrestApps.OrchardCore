@@ -1,12 +1,13 @@
 namespace CrestApps.OrchardCore.OfficeEvaluation.Results;
 
 /// <summary>
-/// What changed between two campaigns. Only tasks that are the same in both are compared, and only those that changed count.
+/// What changed between two campaigns. Only tasks that are the same in both, and of which every run was graded in both, are
+/// compared, and only those that changed count.
 /// </summary>
 public sealed record CampaignComparison
 {
     /// <summary>
-    /// Gets how many tasks are the same in both.
+    /// Gets how many tasks are compared.
     /// </summary>
     public int Tasks { get; init; }
 
@@ -19,6 +20,12 @@ public sealed record CampaignComparison
     /// Gets the tasks that are right every time now and were not before.
     /// </summary>
     public IReadOnlyList<string> Gained { get; init; } = [];
+
+    /// <summary>
+    /// Gets the tasks that are the same in both and are not compared, because a run of one is not done or says nothing about
+    /// the assistant.
+    /// </summary>
+    public IReadOnlyList<string> Unfinished { get; init; } = [];
 
     /// <summary>
     /// Gets the chance that as much would have changed if both were equally good.
@@ -52,7 +59,8 @@ public sealed record CampaignComparison
         ArgumentNullException.ThrowIfNull(after);
 
         var earlier = before.Tasks.ToDictionary(task => task.Id, StringComparer.Ordinal);
-        var pairs = after.Tasks.Where(task => earlier.TryGetValue(task.Id, out var known) && known.Hash == task.Hash).Select(task => (Before: earlier[task.Id], After: task)).ToList();
+        var same = after.Tasks.Where(task => earlier.TryGetValue(task.Id, out var known) && known.Hash == task.Hash).Select(task => (Before: earlier[task.Id], After: task)).ToList();
+        var pairs = same.Where(pair => pair.Before.IsGraded && pair.After.IsGraded).ToList();
         List<string> lost = [.. pairs.Where(pair => pair.Before.IsDone && !pair.After.IsDone).Select(pair => pair.After.Id)];
         List<string> gained = [.. pairs.Where(pair => !pair.Before.IsDone && pair.After.IsDone).Select(pair => pair.After.Id)];
 
@@ -61,6 +69,7 @@ public sealed record CampaignComparison
             Tasks = pairs.Count,
             Lost = lost,
             Gained = gained,
+            Unfinished = [.. same.Except(pairs).Select(pair => pair.After.Id)],
             Chance = Statistics.CompareChanges(lost.Count, gained.Count),
             ChangedDefinitions = [.. GetChanged(before.Campaign.Definitions, after.Campaign.Definitions)],
             Differences = [.. GetDifferences(before, after)],

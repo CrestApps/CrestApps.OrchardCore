@@ -6,12 +6,14 @@ namespace CrestApps.OrchardCore.OfficeEvaluation.Running;
 
 /// <summary>
 /// Answers the questions of a run as the task says a sensible person would: the calls it names are allowed, all others
-/// denied.
+/// denied. A call that was allowed and came to nothing may be tried again.
 /// </summary>
 /// <param name="approvals">The calls that are allowed.</param>
 public sealed class ApprovalScript(IReadOnlyList<TaskApproval> approvals)
 {
     private readonly int[] _left = [.. approvals.Select(approval => approval.Times)];
+
+    private readonly List<int> _used = [];
 
     /// <summary>
     /// Answers a question.
@@ -26,11 +28,31 @@ public sealed class ApprovalScript(IReadOnlyList<TaskApproval> approvals)
             if (_left[i] > 0 && approvals[i].Tool == tool && (approvals[i].Arguments is null || StateCondition.FindMismatch(approvals[i].Arguments, arguments ?? []) is null))
             {
                 _left[i]--;
+                _used.Add(i);
 
                 return true;
             }
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Takes note that what was allowed so far is done, so none of it is allowed again.
+    /// </summary>
+    public void Keep()
+        => _used.Clear();
+
+    /// <summary>
+    /// Takes note that what was allowed since <see cref="Keep"/> changed nothing, so it may be tried again.
+    /// </summary>
+    public void GiveBack()
+    {
+        foreach (var i in _used)
+        {
+            _left[i]++;
+        }
+
+        _used.Clear();
     }
 }

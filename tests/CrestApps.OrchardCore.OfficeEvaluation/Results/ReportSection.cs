@@ -7,4 +7,5 @@ namespace CrestApps.OrchardCore.OfficeEvaluation.Results;
 /// <param name="Text">The sentences under it.</param>
 /// <param name="Columns">The names of the columns of its table, or nothing without a table.</param>
 /// <param name="Rows">The rows of the table.</param>
-internal sealed record ReportSection(string Title, IReadOnlyList<string> Text, IReadOnlyList<string> Columns = null, IReadOnlyList<IReadOnlyList<string>> Rows = null);
+/// <param name="QuotedColumn">The column whose text comes from records, which is shown as it is, or -1 for none.</param>
+internal sealed record ReportSection(string Title, IReadOnlyList<string> Text, IReadOnlyList<string> Columns = null, IReadOnlyList<IReadOnlyList<string>> Rows = null, int QuotedColumn = -1);

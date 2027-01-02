@@ -99,7 +99,9 @@ public static class Statistics
 
     /// <summary>
     /// Returns the lowest rate that fits what was seen when the groups are what doesn't depend on each other: the groups are
-    /// drawn again many times, and the rate is the one that 95% of the draws reach.
+    /// drawn again many times, and the rate is the one that 95% of the draws reach. Draws can only show what was seen, so
+    /// when nearly everything succeeded they come out too high. The rate is never above the exact bound for so many groups,
+    /// with the shares that succeeded added up as if each were one trial.
     /// </summary>
     /// <param name="groups">How many of each group succeeded, and how many there are in it.</param>
     /// <returns>The rate, which is the same every time.</returns>
@@ -132,7 +134,10 @@ public static class Statistics
 
         Array.Sort(rates);
 
-        return rates[(int)(Resamples * Level)];
+        // The sum of the shares is a whole number when it is that near one.
+        var succeededGroups = (int)Math.Floor(groups.Sum(group => (double)group.Successes / group.Trials) + 1e-9);
+
+        return Math.Min(rates[(int)(Resamples * Level)], GetLowerBound(succeededGroups, groups.Count));
     }
 
     /// <summary>

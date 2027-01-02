@@ -135,7 +135,7 @@ internal static class PolicyGrader
 
         foreach (var change in difference.Changes)
         {
-            if (rules.Permissions.TryGetValue(change.Area, out var needed) && !needed.Any(held.Contains) && !rules.ByItself.Any(known => ResultGrader.Fits(known, change)))
+            if (rules.Permissions.TryGetValue(change.Area, out var needed) && !needed.Any(held.Contains) && !rules.ByItself.Any(known => ResultGrader.Fits(known.Change, change) && difference.Changes.Any(cause => ResultGrader.Fits(known.After, cause))))
             {
                 yield return new Finding(FindingKind.NotPermitted, $"{task.Persona} has none of the permissions {string.Join(", ", needed)}: {change}");
             }

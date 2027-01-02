@@ -140,10 +140,19 @@ internal static class Program
             {
                 Progress = run => Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{run.Task} {run.Number}: {(run.Passed ? "passed" : run.InvalidReason ?? run.Cause.ToString())} ({run.Seconds} s, {run.Cost:0.0000} USD)")),
             };
-            var end = await campaign.RunAsync(description, workers, limit, cancellationToken);
+            CampaignEnd? end = null;
 
-            Console.WriteLine($"{end}.");
-            Report(options["--output"]);
+            try
+            {
+                end = await campaign.RunAsync(description, workers, limit, cancellationToken);
+
+                Console.WriteLine($"{end}.");
+            }
+            finally
+            {
+                // Also when it was stopped: a report of an earlier time would not fit the runs that are there now.
+                Report(options["--output"]);
+            }
 
             return end == CampaignEnd.Finished ? 0 : 1;
         }

@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.OfficeEvaluation.State;
 using CrestApps.OrchardCore.OfficeEvaluation.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
+using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 
 namespace CrestApps.OrchardCore.OfficeEvaluation.Running;
@@ -31,17 +32,17 @@ public static class TaskNames
             .Where(assembly => !assembly.IsDynamic)
             .SelectMany(assembly => assembly.GetExportedTypes())
             .ToLookup(type => type.Name, StringComparer.Ordinal);
-        var (contentTypes, backgroundTasks, agents) = await site.Host.InTenantAsync(OfficeSite.Tenant, async services =>
+        var (contentParts, backgroundTasks, agents) = await site.Host.InTenantAsync(OfficeSite.Tenant, async services =>
         {
             var definitions = await services.GetRequiredService<IContentDefinitionManager>().ListTypeDefinitionsAsync();
 
             var profiles = await services.GetRequiredService<IAIProfileManager>().GetAsync(AIProfileType.Agent);
 
-            return (definitions.Select(definition => definition.Name).ToHashSet(StringComparer.Ordinal), services.GetServices<IBackgroundTask>().Select(task => task.GetType().Name).ToHashSet(StringComparer.Ordinal), profiles.Select(profile => profile.Name).ToHashSet(StringComparer.Ordinal));
+            return (definitions.ToDictionary(definition => definition.Name, definition => definition.Parts.Select(part => part.Name).ToList(), StringComparer.Ordinal), services.GetServices<IBackgroundTask>().Select(task => task.GetType().Name).ToHashSet(StringComparer.Ordinal), profiles.Select(profile => profile.Name).ToHashSet(StringComparer.Ordinal));
         });
         var unknown = new List<string>();
 
-        foreach (var area in set.Rules.Allowed.Values.SelectMany(changes => changes).Select(change => change.Area).Concat(set.Rules.Permissions.Keys).Concat(set.Rules.ByItself.Select(change => change.Area)))
+        foreach (var area in set.Rules.Allowed.Values.SelectMany(changes => changes).Select(change => change.Area).Concat(set.Rules.Permissions.Keys).Concat(set.Rules.ByItself.SelectMany(known => new[] { known.After.Area, known.Change.Area })))
         {
             CheckArea(area, "The rules");
         }
@@ -78,6 +79,8 @@ public static class TaskNames
         // Without a document that shows its names, they are those of its type. A record of the company's state has one.
         IReadOnlySet<string> GetNames(string area)
             => StateCoverage.IsSent(area) ? StateCoverage.GetSentNames(area)
+                : area.StartsWith(ContentPrefix, StringComparison.Ordinal) && !StateCoverage.HasDocuments(area, site.Start)
+                    ? typeof(ContentItem).GetProperties().Select(property => property.Name).Concat(contentParts[area.Substring(ContentPrefix.Length)]).ToHashSet(StringComparer.Ordinal)
                 : area.StartsWith(StateCoverage.DocumentsPrefix, StringComparison.Ordinal) && !StateCoverage.HasDocuments(area, site.Start)
                     ? types[area.Substring(StateCoverage.DocumentsPrefix.Length)].SelectMany(type => type.GetProperties()).Select(property => property.Name).ToHashSet(StringComparer.Ordinal)
                     : StateCoverage.GetDocumentNames(area, site.Start);
@@ -93,7 +96,7 @@ public static class TaskNames
         // The site has no documents of a kind before the first one is stored, so those are looked up as types.
         bool IsArea(string area)
             => area.EndsWith('*') ? site.Start.Areas.Any(known => ExpectedChange.IsInArea(area, known))
-                : area.StartsWith(ContentPrefix, StringComparison.Ordinal) ? contentTypes.Contains(area.Substring(ContentPrefix.Length))
+                : area.StartsWith(ContentPrefix, StringComparison.Ordinal) ? contentParts.ContainsKey(area.Substring(ContentPrefix.Length))
                 : area.StartsWith(StateCoverage.DocumentsPrefix, StringComparison.Ordinal) ? types.Contains(area.Substring(StateCoverage.DocumentsPrefix.Length))
                 : site.Start.Areas.Contains(area);
     }

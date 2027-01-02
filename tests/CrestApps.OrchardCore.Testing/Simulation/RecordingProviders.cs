@@ -246,15 +246,20 @@ internal sealed class RecordingHttpFilter : IHttpMessageHandlerBuilderFilter
             return Convert.ToHexStringLower(SHA256.HashData(await request.Content.ReadAsByteArrayAsync(cancellationToken)));
         }
 
-        private void Add(HttpRequestMessage request, string key, long started, int? statusCode, string error)
-            => _recorder.Add(new AllowedAnswer(_clientName, request.RequestUri, key, statusCode, error) { StartedAt = started, EndedAt = Stopwatch.GetTimestamp() });
+        private AllowedAnswer Add(HttpRequestMessage request, string key, long started, int? statusCode, string error)
+        {
+            var answer = new AllowedAnswer(_clientName, request.RequestUri, key, statusCode, error) { StartedAt = started, EndedAt = Stopwatch.GetTimestamp() };
+            _recorder.Add(answer);
+
+            return answer;
+        }
 
         private HttpResponseMessage Answered(HttpRequestMessage request, string key, long started, HttpResponseMessage response)
         {
-            Add(request, key, started, (int)response.StatusCode, error: null);
+            var answer = Add(request, key, started, (int)response.StatusCode, error: null);
 
             // An answer that is streamed can still break off.
-            response.Content = new WatchedContent(response.Content, message => Add(request, key, started, statusCode: null, message));
+            response.Content = new WatchedContent(response.Content, model => answer.Model = model, message => Add(request, key, started, statusCode: null, message));
 
             return response;
         }
