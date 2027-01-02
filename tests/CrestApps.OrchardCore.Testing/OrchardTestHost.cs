@@ -15,6 +15,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Abstractions.Setup;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Modules;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
 using OrchardCore.Setup.Services;
@@ -156,6 +157,12 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         }
 
         var orchardCore = builder.Services.AddOrchardCms();
+
+        if (options.SimulationClock is not null)
+        {
+            orchardCore.ConfigureServices(services => services.AddSingleton<IClock>(options.SimulationClock), order: int.MaxValue);
+        }
+
         options.ConfigureOrchard?.Invoke(orchardCore);
         options.ConfigureServices?.Invoke(builder.Services);
         builder.Services.Configure<ShellOptions>(shellOptions => shellOptions.ShellsApplicationDataPath = applicationDataPath);
