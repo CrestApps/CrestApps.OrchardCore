@@ -156,7 +156,7 @@ public sealed class QueuesStartup : StartupBase
         // tasks one after another, and several of ours hold that loop for most of a minute, so an offer that only a
         // sweep expires kept its caller ringing for more than a minute past a thirty-second window. The sweeps stay
         // as the durable backstop for restarts, other nodes, and anything the in-process deadline missed.
-        services.TryAddSingleton<IContactCenterDeadlineScheduler, ContactCenterDeadlineScheduler>();
+        services.AddContactCenterDeadlines();
         services.AddScoped<IContactCenterEventHandler, OfferDeadlineEventHandler>();
         services
             .AddScoped<IQueueWaitDeadlineEnforcer, QueueWaitDeadlineEnforcer>()

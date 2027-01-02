@@ -84,6 +84,7 @@ public sealed class Startup : StartupBase
                 pipeline.AddTimeout(TimeSpan.FromSeconds(10));
             });
 
+        services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<TelnyxApiRetryPolicy>();
 
         // A recording is downloaded from the address Telnyx gives for it (a storage link that may redirect), so the

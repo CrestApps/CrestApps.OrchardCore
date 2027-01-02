@@ -19,21 +19,25 @@ public sealed class TelnyxApiRetryPolicy
     public const int MaxAttempts = 3;
 
     private readonly TimeSpan _baseDelay;
+    private readonly TimeProvider _timeProvider;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TelnyxApiRetryPolicy"/> class.
     /// </summary>
     /// <param name="baseDelay">The delay before the first retry; it doubles on each subsequent attempt.</param>
-    public TelnyxApiRetryPolicy(TimeSpan baseDelay)
+    /// <param name="timeProvider">The time the delays are waited in, or <see langword="null"/> for the system's.</param>
+    public TelnyxApiRetryPolicy(TimeSpan baseDelay, TimeProvider timeProvider = null)
     {
         _baseDelay = baseDelay;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TelnyxApiRetryPolicy"/> class with the shipped delay.
     /// </summary>
-    public TelnyxApiRetryPolicy()
-        : this(TimeSpan.FromMilliseconds(250))
+    /// <param name="timeProvider">The time the delays are waited in.</param>
+    public TelnyxApiRetryPolicy(TimeProvider timeProvider)
+        : this(TimeSpan.FromMilliseconds(250), timeProvider)
     {
     }
 
@@ -64,4 +68,12 @@ public sealed class TelnyxApiRetryPolicy
             ? TimeSpan.Zero
             : TimeSpan.FromTicks(_baseDelay.Ticks * (1L << Math.Max(0, attempt - 1)));
     }
+
+    /// <summary>
+    /// Waits before the next attempt.
+    /// </summary>
+    /// <param name="delay">How long.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public Task WaitAsync(TimeSpan delay, CancellationToken cancellationToken)
+        => delay > TimeSpan.Zero ? Task.Delay(delay, _timeProvider, cancellationToken) : Task.CompletedTask;
 }

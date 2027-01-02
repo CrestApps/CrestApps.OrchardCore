@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
@@ -542,7 +541,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
     // wait is over.
     private async Task<bool> BridgeWhenAnsweredAsync(string takeOverLegId, string customerLegId, CancellationToken cancellationToken)
     {
-        var waitStarted = Stopwatch.GetTimestamp();
+        var waitStarted = _timeProvider.GetTimestamp();
         TelnyxApiResult bridged;
 
         while (true)
@@ -555,12 +554,12 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
                 ["park_after_unbridge"] = "self",
             }, cancellationToken);
 
-            if (bridged.Succeeded || !TelnyxApiErrors.IsCallNotAnsweredYet(bridged) || Stopwatch.GetElapsedTime(waitStarted) + _takeOverBridgeRetry > _takeOverAnswerWait)
+            if (bridged.Succeeded || !TelnyxApiErrors.IsCallNotAnsweredYet(bridged) || _timeProvider.GetElapsedTime(waitStarted) + _takeOverBridgeRetry > _takeOverAnswerWait)
             {
                 break;
             }
 
-            await Task.Delay(_takeOverBridgeRetry, cancellationToken);
+            await Task.Delay(_takeOverBridgeRetry, _timeProvider, cancellationToken);
         }
 
         if (!bridged.Succeeded)

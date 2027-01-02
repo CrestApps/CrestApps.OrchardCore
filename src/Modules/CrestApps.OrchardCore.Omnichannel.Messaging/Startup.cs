@@ -134,7 +134,7 @@ public sealed class Startup : StartupBase
         // The background run makes one pass and holds an in-process deadline for the next, instead of looping inside
         // its minute. The scheduler is the Contact Center one, shared with the queues feature when both are on.
         services.AddScoped<MessagingFirstResponseSlaSweep>();
-        services.TryAddSingleton<IContactCenterDeadlineScheduler, ContactCenterDeadlineScheduler>();
+        services.AddContactCenterDeadlines();
 
         // Per-agent messaging availability is independent of voice presence, so it stays in the base feature: the
         // inbox toggle works whether or not push distribution is enabled.

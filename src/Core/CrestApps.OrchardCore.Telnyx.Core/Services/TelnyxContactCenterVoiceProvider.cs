@@ -36,6 +36,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
     private readonly ILogger<TelnyxContactCenterVoiceProvider> _logger;
     private readonly TelnyxOptions _options;
     private readonly ITelnyxNoiseSuppressionService _noiseSuppression;
+    private readonly TimeProvider _timeProvider;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TelnyxContactCenterVoiceProvider"/> class.
@@ -50,7 +51,8 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
         ILogger<TelnyxContactCenterVoiceProvider> logger,
         IOptionsMonitor<TelnyxOptions> telnyxOptions,
         IStringLocalizer<TelnyxContactCenterVoiceProvider> stringLocalizer,
-        ITelnyxNoiseSuppressionService noiseSuppression = null)
+        ITelnyxNoiseSuppressionService noiseSuppression = null,
+        TimeProvider timeProvider = null)
     {
         _telephonyResolver = telephonyResolver;
         _workManager = workManager;
@@ -61,6 +63,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
         _logger = logger;
         _options = telnyxOptions.CurrentValue;
         _noiseSuppression = noiseSuppression;
+        _timeProvider = timeProvider ?? TimeProvider.System;
         Name = stringLocalizer["Telnyx"];
     }
 

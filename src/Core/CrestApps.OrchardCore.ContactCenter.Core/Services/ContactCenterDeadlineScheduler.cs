@@ -65,14 +65,16 @@ public sealed class ContactCenterDeadlineScheduler : IContactCenterDeadlineSched
     /// <param name="shellSettings">The tenant the deadlines belong to.</param>
     /// <param name="httpContextAccessor">The accessor the work's background HTTP context is set on.</param>
     /// <param name="clock">The tenant clock deadlines are measured against.</param>
+    /// <param name="timeProvider">The time the deadlines' timers run in.</param>
     /// <param name="logger">The logger.</param>
     public ContactCenterDeadlineScheduler(
         IShellHost shellHost,
         ShellSettings shellSettings,
         IHttpContextAccessor httpContextAccessor,
         IClock clock,
+        TimeProvider timeProvider,
         ILogger<ContactCenterDeadlineScheduler> logger)
-        : this(clock, TimeProvider.System, work => RunInShellScopeAsync(shellHost, shellSettings, httpContextAccessor, work), logger)
+        : this(clock, timeProvider, work => RunInShellScopeAsync(shellHost, shellSettings, httpContextAccessor, work), logger)
     {
     }
 

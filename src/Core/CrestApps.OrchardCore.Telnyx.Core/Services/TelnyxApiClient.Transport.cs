@@ -92,10 +92,7 @@ public sealed partial class TelnyxApiClient
                             delay);
                     }
 
-                    if (delay > TimeSpan.Zero)
-                    {
-                        await Task.Delay(delay, cancellationToken);
-                    }
+                    await _retryPolicy.WaitAsync(delay, cancellationToken);
 
                     continue;
                 }
