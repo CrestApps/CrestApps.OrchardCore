@@ -218,7 +218,7 @@ public sealed class PayRunChangesTool : PayrollAIToolBase
         }
 
         var runs = services.GetRequiredService<PayRunStore>();
-        var matches = await runs.ListAsync(index => index.Number == number, cancellationToken);
+        var matches = await services.GetRequiredService<PayrollAIRecords>().ListRunsAsync(number, cancellationToken);
         var run = matches.Count > 0 ? matches[0] : null;
 
         if (run is null)

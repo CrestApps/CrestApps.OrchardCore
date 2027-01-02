@@ -1,18 +1,16 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Internal;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Environment.Shell;
-using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Users;
 
@@ -26,9 +24,7 @@ public sealed class ConnectionPasswordConfirmationTests
 
     private static readonly ClaimsPrincipal _lee = User("lee-id");
 
-    private readonly MemoryDistributedCache _cache = new(Options.Create(new MemoryDistributedCacheOptions()));
-    private readonly EphemeralDataProtectionProvider _protection = new();
-    private readonly Mock<IClock> _clock = new();
+    private readonly MemoryDistributedCache _cache;
     private DateTime _now = new(2026, 12, 9, 15, 0, 0, DateTimeKind.Utc);
     private string _link;
 
@@ -37,14 +33,17 @@ public sealed class ConnectionPasswordConfirmationTests
     /// </summary>
     public ConnectionPasswordConfirmationTests()
     {
-        _clock.SetupGet(clock => clock.UtcNow).Returns(() => _now);
+        var clock = new Mock<ISystemClock>();
+
+        clock.SetupGet(time => time.UtcNow).Returns(() => _now);
+        _cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions { Clock = clock.Object }));
     }
 
     [Fact]
     public async Task AConfirmedBrowser_IsConfirmedForThatSignInOnly()
     {
         // Arrange
-        var token = Link(Browser("first"), _lee);
+        var token = await LinkAsync(Browser("first"), _lee);
 
         // Act: the page the link opens confirms it.
         var before = await IsConfirmedAsync(Browser("first"), _lee);
@@ -67,10 +66,10 @@ public sealed class ConnectionPasswordConfirmationTests
         // Arrange: the application renews its access token under the same authorization.
         var user = User("lee-id", ("oi_au_id", "authorization-1"), ("client_id", "desk-app"));
         var other = User("lee-id", ("oi_au_id", "authorization-2"), ("client_id", "other-app"));
-        var token = Link(Application("one"), user);
+        var token = await LinkAsync(Application("one"), user);
 
         // Act: the person confirms in the browser they are signed in to.
-        var request = Service(Browser("first")).Read(_lee, token);
+        var request = await Service(Browser("first")).ReadAsync(_lee, token, TestContext.Current.CancellationToken);
 
         await Service(Browser("first")).ConfirmAsync(_lee, token, TestContext.Current.CancellationToken);
 
@@ -90,10 +89,10 @@ public sealed class ConnectionPasswordConfirmationTests
     {
         // Arrange
         var sam = User("sam-id");
-        var token = Link(Browser("first"), _lee);
+        var token = await LinkAsync(Browser("first"), _lee);
 
         // Act
-        var read = Service(Browser("second")).Read(sam, token);
+        var read = await Service(Browser("second")).ReadAsync(sam, token, TestContext.Current.CancellationToken);
         var bySam = await Service(Browser("second")).ConfirmAsync(sam, token, TestContext.Current.CancellationToken);
         var changed = await Service(Browser("first")).ConfirmAsync(_lee, token + "x", TestContext.Current.CancellationToken);
         var confirmed = await IsConfirmedAsync(Browser("first"), _lee);
@@ -106,23 +105,54 @@ public sealed class ConnectionPasswordConfirmationTests
     }
 
     [Fact]
-    public void ALink_ExpiresWithTheWindow()
+    public async Task ALink_ExpiresWithTheWindow()
     {
         // Arrange
-        var token = Link(Browser("first"), _lee);
+        var token = await LinkAsync(Browser("first"), _lee);
 
         // Act
         _now = _now.AddMinutes(9);
 
-        var inTime = Service(Browser("first")).Read(_lee, token);
+        var inTime = await Service(Browser("first")).ReadAsync(_lee, token, TestContext.Current.CancellationToken);
 
         _now = _now.AddMinutes(2);
 
-        var late = Service(Browser("first")).Read(_lee, token);
+        var late = await Service(Browser("first")).ReadAsync(_lee, token, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(inTime);
         Assert.Null(late);
+    }
+
+    [Fact]
+    public async Task ALink_IsShortEnoughToCopy()
+    {
+        // Act
+        var first = await LinkAsync(Browser("first"), _lee);
+        var second = await LinkAsync(Browser("first"), _lee);
+
+        // Assert
+        Assert.Matches("^[A-Za-z0-9_-]{22}$", first);
+        Assert.NotEqual(first, second);
+    }
+
+    [Fact]
+    public async Task ABrowserBehindAProxyThatSignsInItself_IsStillABrowser()
+    {
+        // Arrange: the header is the proxy's, and another one with each request.
+        var httpContext = Browser("first");
+        httpContext.Request.Headers.Authorization = "Basic b25l";
+
+        var token = await LinkAsync(httpContext, _lee);
+
+        // Act
+        var request = await Service(Browser("first")).ReadAsync(_lee, token, TestContext.Current.CancellationToken);
+        await Service(Browser("first")).ConfirmAsync(_lee, token, TestContext.Current.CancellationToken);
+        httpContext.Request.Headers.Authorization = "Basic dHdv";
+
+        // Assert
+        Assert.True(request.IsBrowser);
+        Assert.True(await IsConfirmedAsync(httpContext, _lee));
     }
 
     [Fact]
@@ -149,16 +179,16 @@ public sealed class ConnectionPasswordConfirmationTests
         var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
 
         // Act and assert
-        Assert.Null(Service(Browser("first")).GetConfirmationUrl(anonymous));
-        Assert.Null(Service(new DefaultHttpContext()).GetConfirmationUrl(_lee));
-        Assert.Null(Service(null).GetConfirmationUrl(_lee));
+        Assert.Null(await Service(Browser("first")).GetConfirmationUrlAsync(anonymous, TestContext.Current.CancellationToken));
+        Assert.Null(await Service(new DefaultHttpContext()).GetConfirmationUrlAsync(_lee, TestContext.Current.CancellationToken));
+        Assert.Null(await Service(null).GetConfirmationUrlAsync(_lee, TestContext.Current.CancellationToken));
         Assert.False(await IsConfirmedAsync(Browser("first"), anonymous));
     }
 
     // The token of the link the service gives.
-    private string Link(HttpContext httpContext, ClaimsPrincipal user)
+    private async Task<string> LinkAsync(HttpContext httpContext, ClaimsPrincipal user)
     {
-        Assert.Equal("https://site.test/confirm", Service(httpContext).GetConfirmationUrl(user));
+        Assert.Equal("https://site.test/confirm", await Service(httpContext).GetConfirmationUrlAsync(user, TestContext.Current.CancellationToken));
 
         return _link;
     }
@@ -191,7 +221,6 @@ public sealed class ConnectionPasswordConfirmationTests
         return new ConnectionPasswordConfirmation(
             page.Object,
             new HttpContextAccessor { HttpContext = httpContext },
-            new SignedTokenService(_protection, _clock.Object),
             _cache,
             Mock.Of<IOptionsMonitor<CookieAuthenticationOptions>>(monitor => monitor.Get(IdentityConstants.ApplicationScheme) == cookies),
             links.Object,

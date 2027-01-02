@@ -135,7 +135,15 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
         <ul class="mb-0">
             @foreach (var (issue, staffName) in Model.Issues)
             {
-                <li>@(issue.IsBlocker ? "⛔ " : string.Empty)@(staffName is null ? string.Empty : staffName + ": ")<span style="white-space: pre-line">@issue.Message</span></li>
+                <li>@(issue.IsBlocker ? "⛔ " : string.Empty)@(staffName is null ? string.Empty : staffName + ": ")<span style="white-space: pre-line">@issue.Message</span>
+                    @if (issue.CanPayLater && Model.CanPrepare && run.IsOpen)
+                    {
+                        <form asp-action="PayLater" asp-route-id="@run.ItemId" method="post" class="mt-1 mb-2 no-multisubmit">
+                            <input type="hidden" name="staffMemberId" value="@issue.StaffMemberId" />
+                            <button type="submit" class="btn btn-sm btn-secondary" aria-label="@T["Pay {0} in a later run", staffName]">@T["Pay in a later run"]</button>
+                        </form>
+                    }
+                </li>
             }
         </ul>
     </div>
@@ -168,7 +176,7 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
                             <th scope="col">@T["Pay code"]</th>
                             <th scope="col" class="text-end">@T["Hours"]</th>
                             <th scope="col" class="text-end">@T["Amount"]</th>
-                            <th scope="col">@T["Note"]</th>
+                            <th scope="col" class="d-none d-sm-table-cell">@T["Note"]</th>
                             <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
                         </tr>
                     </thead>
@@ -176,11 +184,14 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
                         @foreach (var (input, staffName, code) in Model.Inputs)
                         {
                             <tr>
-                                <td>@staffName</td>
+                                <td>
+                                    @staffName
+                                    <div class="small d-sm-none">@input.Note <span class="text-muted">@input.Origin</span></div>
+                                </td>
                                 <td class="font-monospace">@code</td>
                                 <td class="text-end">@input.Hours?.ToString("0.##", CultureInfo.CurrentCulture)</td>
                                 <td class="text-end">@(input.Amount is { } amount ? Money(amount) : null)</td>
-                                <td class="small">@input.Note <span class="text-muted">@input.Origin</span></td>
+                                <td class="small d-none d-sm-table-cell">@input.Note <span class="text-muted">@input.Origin</span></td>
                                 <td class="text-end">
                                     @if (Model.CanPrepare && run.IsOpen)
                                     {

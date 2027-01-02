@@ -23,12 +23,12 @@ internal sealed class FakeConnectionPasswordConfirmation : IConnectionPasswordCo
         => Task.FromResult(Confirmed);
 
     /// <inheritdoc/>
-    public string GetConfirmationUrl(ClaimsPrincipal user)
-        => Url;
+    public Task<string> GetConfirmationUrlAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
+        => Task.FromResult(Url);
 
     /// <inheritdoc/>
-    public PasswordConfirmationRequest Read(ClaimsPrincipal user, string token)
-        => new() { IsBrowser = true };
+    public Task<PasswordConfirmationRequest> ReadAsync(ClaimsPrincipal user, string token, CancellationToken cancellationToken = default)
+        => Task.FromResult(new PasswordConfirmationRequest { IsBrowser = true });
 
     /// <inheritdoc/>
     public Task<bool> ConfirmAsync(ClaimsPrincipal user, string token, CancellationToken cancellationToken = default)

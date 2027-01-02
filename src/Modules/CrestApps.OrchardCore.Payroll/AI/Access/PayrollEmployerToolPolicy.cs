@@ -33,6 +33,11 @@ internal abstract class PayrollEmployerToolPolicy : PayrollToolPolicy
 
         if (employers.Count == 0)
         {
+            if (!await Records.HasEmployersAsync(cancellationToken))
+            {
+                return AIToolAccessDecision.Refuse("No employer is set up on this site yet, so there is nothing to show. The company is set up in the admin under 'Payroll' > 'Management' > 'Company'.");
+            }
+
             return AIToolAccessDecision.Refuse($"It needs the '{Permission.Name}' permission for an employer, which the current user does not have.");
         }
 

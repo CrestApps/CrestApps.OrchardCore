@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using CrestApps.Core;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Staff.Models;
@@ -11,8 +10,8 @@ namespace CrestApps.OrchardCore.Staff.AI.Access;
 
 /// <summary>
 /// Checks who may read the full record of a staff member: whoever may open their profile (those who may view staff, the
-/// people who manage the person, and the person themselves). The record holds the date of birth and the pay, so when the person
-/// has them the caller also needs the permissions that show those on the staff pages.
+/// people who manage the person, and the person themselves). The record holds the date of birth, so when the person has one
+/// the caller also needs the permission that shows it on the staff pages.
 /// </summary>
 internal sealed class ViewStaffRecordPolicy : AIToolRecordPolicy<StaffMember>
 {
@@ -58,8 +57,7 @@ internal sealed class ViewStaffRecordPolicy : AIToolRecordPolicy<StaffMember>
     protected override async Task<bool> IsAuthorizedAsync(AIToolAccessContext context, StaffMember record)
     {
         return await CanOpenProfileAsync(context.User, record) &&
-            (record.DateOfBirth is null || await AuthorizationService.AuthorizeAsync(context.User, StaffPermissions.ViewSensitiveStaffData)) &&
-            (!HasPay(record) || await AuthorizationService.AuthorizeAsync(context.User, StaffPermissions.ManageStaffPay));
+            (record.DateOfBirth is null || await AuthorizationService.AuthorizeAsync(context.User, StaffPermissions.ViewSensitiveStaffData));
     }
 
     /// <summary>
@@ -76,7 +74,7 @@ internal sealed class ViewStaffRecordPolicy : AIToolRecordPolicy<StaffMember>
     /// <inheritdoc/>
     protected override string GetRefusal(AIToolAccessContext context)
     {
-        return "The current user may read no such staff record. Give the staffMemberId, the employeeNumber or the full name of one person. A record with a date of birth or pay also needs the permissions to view sensitive staff data and to manage staff pay rates. Use staffFind for names, job titles, teams and managers.";
+        return "The current user may read no such staff record. Give the staffMemberId, the employeeNumber or the full name of one person. A record with a date of birth also needs the permission to view sensitive staff data. Use staffFind for names, job titles, teams and managers.";
     }
 
     private async Task<bool> CanOpenProfileAsync(ClaimsPrincipal user, StaffMember staff)
@@ -84,10 +82,5 @@ internal sealed class ViewStaffRecordPolicy : AIToolRecordPolicy<StaffMember>
         return (!string.IsNullOrEmpty(staff.UserId) && staff.UserId == user.FindFirstValue(ClaimTypes.NameIdentifier)) ||
             await AuthorizationService.AuthorizeAsync(user, Permission) ||
             await _scopeService.CanManageAsync(user, staff);
-    }
-
-    private static bool HasPay(StaffMember staff)
-    {
-        return staff.TryGet<StaffPayRates>(out var rates) && rates is not null;
     }
 }

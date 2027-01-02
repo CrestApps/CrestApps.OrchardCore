@@ -24,16 +24,18 @@ public interface IConnectionPasswordConfirmation
     /// request. The link works for that person only, and for <see cref="IPasswordConfirmation.Window"/>.
     /// </summary>
     /// <param name="user">The signed-in person.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The URL, or <see langword="null"/> when the request has no connection to confirm for.</returns>
-    string GetConfirmationUrl(ClaimsPrincipal user);
+    Task<string> GetConfirmationUrlAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads who asks from the token of a confirmation URL.
     /// </summary>
     /// <param name="user">The person who opened the page.</param>
     /// <param name="token">The token.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>Who asks, or <see langword="null"/> when the link has expired or is another person's.</returns>
-    PasswordConfirmationRequest Read(ClaimsPrincipal user, string token);
+    Task<PasswordConfirmationRequest> ReadAsync(ClaimsPrincipal user, string token, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Records that the person just typed their password for the connection a token names.

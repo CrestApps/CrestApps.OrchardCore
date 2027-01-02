@@ -14,6 +14,7 @@ public sealed class PayRunInputService
 {
     private readonly IPayRunInputManager _inputs;
     private readonly IPayRunService _runs;
+    private readonly IPayCodeManager _codes;
 
     internal readonly IStringLocalizer S;
 
@@ -26,10 +27,12 @@ public sealed class PayRunInputService
     public PayRunInputService(
         IPayRunInputManager inputs,
         IPayRunService runs,
+        IPayCodeManager codes,
         IStringLocalizer<PayRunInputService> stringLocalizer)
     {
         _inputs = inputs;
         _runs = runs;
+        _codes = codes;
         S = stringLocalizer;
     }
 
@@ -83,6 +86,10 @@ public sealed class PayRunInputService
 
         input.RunId = run.ItemId;
 
+        // Who enters pay may not approve it. A call that is not a request of the person, such as one of a chat, has no
+        // other trace of who it is.
+        input.EnteredById = user?.FindFirstValue(ClaimTypes.NameIdentifier) ?? input.EnteredById;
+
         if (await FindErrorAsync(run, input, cancellationToken) is { } error)
         {
             return new PayRunInputResult { Error = error };
@@ -90,7 +97,44 @@ public sealed class PayRunInputService
 
         await _inputs.CreateAsync(input, cancellationToken);
 
-        return new PayRunInputResult { Warnings = await RecalculateAsync(run, input.StaffMemberId, user, cancellationToken) };
+        return await RecalculateAsync(run, input.StaffMemberId, user, cancellationToken);
+    }
+
+    /// <summary>
+    /// Leaves someone's hours for a later run, so that the others can be paid now: it enters 0 hours for them.
+    /// </summary>
+    /// <param name="run">The run.</param>
+    /// <param name="staffMemberId">The staff member.</param>
+    /// <param name="user">The user.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>What came of it.</returns>
+    public async Task<PayRunInputResult> PayLaterAsync(PayRun run, string staffMemberId, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentException.ThrowIfNullOrEmpty(staffMemberId);
+
+        if ((await ListByRunAsync(run, cancellationToken)).Any(other => other.StaffMemberId == staffMemberId && other.Hours is not null))
+        {
+            return new PayRunInputResult { Error = S["Hours are entered for this person on the run already. Remove them first."] };
+        }
+
+        var code = (await _codes.GetAllAsync(cancellationToken))
+            .Where(item => item.Enabled && item.Class == PayCodeClass.Earning && item.Kind == PayCodeKinds.Regular)
+            .OrderBy(item => item.Code, StringComparer.Ordinal)
+            .FirstOrDefault();
+
+        if (code is null)
+        {
+            return new PayRunInputResult { Error = S["There is no pay code for regular hours."] };
+        }
+
+        var input = await NewAsync(cancellationToken);
+        input.StaffMemberId = staffMemberId;
+        input.PayCodeId = code.ItemId;
+        input.Hours = 0;
+        input.Origin = S["Paid in a later run"];
+
+        return await AddAsync(run, input, user, cancellationToken);
     }
 
     /// <summary>
@@ -113,7 +157,7 @@ public sealed class PayRunInputService
 
         await _inputs.DeleteAsync(input, cancellationToken);
 
-        return new PayRunInputResult { Warnings = await RecalculateAsync(run, input.StaffMemberId, user, cancellationToken) };
+        return await RecalculateAsync(run, input.StaffMemberId, user, cancellationToken);
     }
 
     private async Task<string> FindErrorAsync(PayRun run, PayRunInput input, CancellationToken cancellationToken)
@@ -133,16 +177,26 @@ public sealed class PayRunInputService
             return S["A take-home amount is an amount: the gross is worked out from it."];
         }
 
+        if (!string.IsNullOrEmpty(input.StaffMemberId) && !await _runs.PaysAsync(run, input.StaffMemberId, cancellationToken))
+        {
+            return S["This pay run doesn't pay that person: they are not among its people, or on another pay schedule, or their pay profile is not active."];
+        }
+
         var validation = await _inputs.ValidateAsync(input, cancellationToken);
 
         return validation.Succeeded ? null : string.Join(" ", validation.Errors.Select(error => error.ErrorMessage));
     }
 
-    private async Task<IReadOnlyList<string>> RecalculateAsync(PayRun run, string staffMemberId, ClaimsPrincipal user, CancellationToken cancellationToken)
+    private async Task<PayRunInputResult> RecalculateAsync(PayRun run, string staffMemberId, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         // An approval is for one calculation, and calculating again takes it back.
-        return run.Status == PayRunStatus.Draft
-            ? []
-            : [.. (await _runs.CalculateAsync(run, user, [staffMemberId], cancellationToken)).Errors];
+        if (run.Status == PayRunStatus.Draft)
+        {
+            return new PayRunInputResult();
+        }
+
+        var calculated = await _runs.CalculateAsync(run, user, [staffMemberId], cancellationToken);
+
+        return new PayRunInputResult { NeedsCalculation = !calculated.Succeeded, Warnings = [.. calculated.Errors] };
     }
 }

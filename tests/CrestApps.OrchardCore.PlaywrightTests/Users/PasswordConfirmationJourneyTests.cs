@@ -49,13 +49,16 @@ public sealed class PasswordConfirmationJourneyTests
 
         await page.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
 
-        var link = await AskAsApplicationAsync(tenant, (confirmation, user) => Task.FromResult(confirmation.GetConfirmationUrl(user)));
+        var link = await AskAsApplicationAsync(tenant, (confirmation, user) => confirmation.GetConfirmationUrlAsync(user));
 
         // Act and assert: the page says who asks, and a wrong password is told at the box.
         Assert.False(await IsConfirmedAsync(tenant));
         await page.GotoAsync(link);
         await Assertions.Expect(page.Page.GetByText("The application payroll-helper, which is connected to your account")).ToBeVisibleAsync();
         await AssertPageAsync("confirm-password", page);
+
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Confirm", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("Enter your password.", new() { Exact = true })).ToBeVisibleAsync();
 
         await page.Page.GetByLabel("Your password").FillAsync("Not-the-password1!");
         await page.Page.GetByRole(AriaRole.Button, new() { Name = "Confirm", Exact = true }).ClickAsync();

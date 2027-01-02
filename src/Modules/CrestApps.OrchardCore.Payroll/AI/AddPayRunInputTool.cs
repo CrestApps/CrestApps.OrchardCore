@@ -116,7 +116,9 @@ internal sealed class AddPayRunInputTool : PayRunAIToolBase
 
         return JsonSerializer.Serialize(new
         {
-            result = wasCalculated
+            result = result.NeedsCalculation
+                ? "Added, and the run could not be calculated again, for the reasons in warnings. It can't be paid before it is."
+                : wasCalculated
                 ? "Added, and calculated again for the person. The run needs approval again if it had it."
                 : "Added. The run is not calculated yet.",
             run = run.Number,
@@ -140,5 +142,7 @@ internal sealed class AddPayRunInputTool : PayRunAIToolBase
             && first.Amount == second.Amount
             && first.Date == second.Date
             && first.EarnedFrom == second.EarnedFrom
+            && first.EarnedTo == second.EarnedTo
+            && first.IsNet == second.IsNet
             && (string.IsNullOrEmpty(second.Note) || string.Equals(first.Note, second.Note, StringComparison.OrdinalIgnoreCase));
 }

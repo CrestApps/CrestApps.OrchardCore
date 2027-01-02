@@ -32,7 +32,7 @@ internal sealed class GetPayProfileTool : PayRunAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc/>
-    public override string Description => "Shows how one person is paid: their employer, pay schedule, worker type and status, what the profile still misses before they can be paid, the regular deductions and earnings on it, how their net pay is split, and where and since when they have tax elections. It never shows a tax number or a bank account. The pay rate is on the staff member's Pay card, and garnishments are on their own page.";
+    public override string Description => "Shows how one person is paid: their employer, pay schedule, worker type and status, what the profile still misses before they can be paid, the regular deductions and earnings on it, how their net pay is split, and where and since when they have tax elections. It never shows a tax number or a bank account. getStaffPay shows the pay rate, and garnishments are on their own page.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _schema;

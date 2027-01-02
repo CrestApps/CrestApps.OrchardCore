@@ -136,15 +136,16 @@ public sealed class StaffManagementToolTests
         // Act
         var plain = await InvokeAsync(harness, nobody, new GetStaffMemberTool(), new() { ["staffMemberId"] = priya.ItemId });
         var full = await InvokeAsync(harness, hr, new GetStaffMemberTool(), new() { ["staffMemberId"] = priya.ItemId });
+        var payJson = AgentToolTestContext.ReadJson(await InvokeAsync(harness, hr, new GetStaffPayTool(), new() { ["staffMemberId"] = priya.ItemId }));
 
         // Assert
         var plainJson = AgentToolTestContext.ReadJson(plain);
         var fullJson = AgentToolTestContext.ReadJson(full);
 
         Assert.Equal("1991-04-05", plainJson.GetProperty("dateOfBirth").GetString());
-        Assert.Equal(31.5m, Assert.Single(plainJson.GetProperty("pay").GetProperty("rates").EnumerateArray()).GetProperty("hourlyRate").GetDecimal());
+        Assert.True(plainJson.GetProperty("hasPayRates").GetBoolean());
         Assert.Equal("1991-04-05", fullJson.GetProperty("dateOfBirth").GetString());
-        Assert.Equal(31.5m, Assert.Single(fullJson.GetProperty("pay").GetProperty("rates").EnumerateArray()).GetProperty("hourlyRate").GetDecimal());
+        Assert.Equal(31.5m, Assert.Single(payJson.GetProperty("rates").EnumerateArray()).GetProperty("hourlyRate").GetDecimal());
         Assert.True(fullJson.GetProperty("hasHomeBase").GetBoolean());
         Assert.False(string.IsNullOrEmpty(hash));
 
@@ -153,11 +154,12 @@ public sealed class StaffManagementToolTests
             Assert.DoesNotContain(hash, result, StringComparison.Ordinal);
             Assert.DoesNotContain("PinHash", result, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("12 Home Street", result, StringComparison.Ordinal);
+            Assert.DoesNotContain("31.5", result, StringComparison.Ordinal);
         }
     }
 
     [Fact]
-    public async Task GetStaffMember_ShowsThePayBasisCurrencySalariesAndCommission_OfThePayCard()
+    public async Task GetStaffPay_ShowsThePayBasisCurrencySalariesAndCommission_OfThePayCard()
     {
         // Arrange
         await using var harness = await CreateAsync();
@@ -175,10 +177,9 @@ public sealed class StaffManagementToolTests
         var hr = CalendarTestHarness.User("hr", StaffPermissions.ViewStaff.Name, StaffPermissions.ManageStaffPay.Name);
 
         // Act
-        var json = AgentToolTestContext.ReadJson(await InvokeAsync(harness, hr, new GetStaffMemberTool(), new() { ["staffMemberId"] = priya.ItemId }));
+        var pay = AgentToolTestContext.ReadJson(await InvokeAsync(harness, hr, new GetStaffPayTool(), new() { ["staffMemberId"] = priya.ItemId }));
 
         // Assert
-        var pay = json.GetProperty("pay");
         Assert.Equal("Salary", pay.GetProperty("payBasis").GetString());
         Assert.Equal("EUR", pay.GetProperty("currency").GetString());
         Assert.Equal(2.5m, pay.GetProperty("commissionRate").GetDecimal());

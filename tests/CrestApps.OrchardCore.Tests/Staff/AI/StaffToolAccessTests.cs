@@ -8,6 +8,8 @@ using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.AI.Access;
+using CrestApps.OrchardCore.Tests.Payroll;
+using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Security.Permissions;
@@ -74,9 +76,8 @@ public sealed class StaffToolAccessTests
     [Theory]
     [InlineData("dana", false, true, false)]
     [InlineData("dana", true, false, true)]
-    [InlineData("petra", true, false, false)]
-    [InlineData("petra", false, true, true)]
-    public async Task ARecordWithADateOfBirthOrPay_AlsoNeedsThePermissionToSeeThem(string staffMemberId, bool seesSensitiveData, bool seesPay, bool expected)
+    [InlineData("petra", false, false, true)]
+    public async Task ARecordWithADateOfBirth_AlsoNeedsThePermissionToSeeIt(string staffMemberId, bool seesSensitiveData, bool seesPay, bool expected)
     {
         // Arrange
         var held = new List<Permission>();
@@ -98,6 +99,26 @@ public sealed class StaffToolAccessTests
 
         // Assert
         Assert.Equal(expected, decision.IsAllowed);
+    }
+
+    [Theory]
+    [InlineData("petra", true, true, true)]
+    [InlineData("petra", false, true, false)]
+    [InlineData("petra", true, false, false)]
+    [InlineData("ben", true, true, false)]
+    public async Task Pay_NeedsThePermissionToManageIt_AndThePassword(string staffMemberId, bool seesPay, bool confirmed, bool expected)
+    {
+        // Arrange
+        using var services = CreateServices(_ownPeople, seesPay ? [StaffPermissions.ManageStaffPay] : []);
+
+        services.GetRequiredService<FakeConnectionPasswordConfirmation>().Confirmed = confirmed;
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(GetStaffPayTool.TheName, services, new() { ["staffMemberId"] = staffMemberId });
+
+        // Assert
+        Assert.Equal(expected, decision.IsAllowed);
+        Assert.Equal(seesPay && !confirmed, decision.Reason?.Contains(FakeConnectionPasswordConfirmation.Url, StringComparison.Ordinal) == true);
     }
 
     [Fact]
@@ -266,6 +287,8 @@ public sealed class StaffToolAccessTests
 
         services.AddSingleton(staffManager.Object);
         services.AddSingleton(scopeService.Object);
+        services.AddSingleton<FakeConnectionPasswordConfirmation>();
+        services.AddSingleton<IConnectionPasswordConfirmation>(provider => provider.GetRequiredService<FakeConnectionPasswordConfirmation>());
 
         return services.BuildServiceProvider();
     }

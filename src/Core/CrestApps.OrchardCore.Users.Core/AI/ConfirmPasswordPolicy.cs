@@ -66,8 +66,8 @@ public sealed class ConfirmPasswordPolicy<TPolicy> : AIToolPermissionPolicy
             return decision;
         }
 
-        return AIToolAccessDecision.Refuse(_confirmation.GetConfirmationUrl(context.User) is { } url
-            ? $"It shows private information, such as pay, so the user has to confirm their password first. Give the user this link, say that they type the password on that page and never in this chat, and call the tool again when they say they did: {url}"
+        return AIToolAccessDecision.Refuse(await _confirmation.GetConfirmationUrlAsync(context.User, cancellationToken) is { } url
+            ? $"It shows private information, such as pay, so the user has to confirm their password first. Give the user this link exactly as it is, say that they type the password on that page and never in this chat, and call the tool again when they say they did: {url}"
             : "It shows private information, such as pay, and this conversation has no way to ask the user for their password. Tell the user to open the page in the admin instead.");
     }
 }

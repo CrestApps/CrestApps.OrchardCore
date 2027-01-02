@@ -1,8 +1,6 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
-using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -16,14 +14,17 @@ namespace CrestApps.OrchardCore.Users.Core.Services;
 /// <summary>
 /// The default <see cref="IConnectionPasswordConfirmation"/>. A connection is the sign-in it came with: the authorization
 /// the person gave an application, the access token when it names none, or the sign-in cookie of their browser. Only a hash
-/// of it is kept, in the distributed cache of the tenant, and nobody can confirm for a connection whose link they don't
-/// have: the link is protected and holds the person it was made for.
+/// of it is kept, in the distributed cache of the tenant. A link holds a short random name of the request, because a model
+/// has to copy it letter by letter, and only the person it was made for can use it.
 /// </summary>
 public sealed class ConnectionPasswordConfirmation : IConnectionPasswordConfirmation
 {
-    private const string Purpose = "CrestApps.OrchardCore.Users.ConnectionPasswordConfirmation";
-
     private const string CacheKeyPrefix = "crestapps-password-confirmed:";
+
+    private const string RequestKeyPrefix = "crestapps-password-request:";
+
+    // 22 characters in the link: short enough to copy from a chat, and too many to guess.
+    private const int TokenBytes = 16;
 
     // The authorization an OpenID token was issued under. It stays the same when the application renews its token.
     private const string AuthorizationIdClaimType = "oi_au_id";
@@ -32,7 +33,6 @@ public sealed class ConnectionPasswordConfirmation : IConnectionPasswordConfirma
 
     private readonly IPasswordConfirmation _confirmation;
     private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly SignedTokenService _tokens;
     private readonly IDistributedCache _cache;
     private readonly IOptionsMonitor<CookieAuthenticationOptions> _cookieOptions;
     private readonly LinkGenerator _linkGenerator;
@@ -43,15 +43,13 @@ public sealed class ConnectionPasswordConfirmation : IConnectionPasswordConfirma
     /// </summary>
     /// <param name="confirmation">The confirmation of the person's browser.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor, for the connection.</param>
-    /// <param name="tokens">Signs the tokens of the links.</param>
-    /// <param name="cache">The distributed cache, which holds the confirmations.</param>
+    /// <param name="cache">The distributed cache, which holds the confirmations and who asked for one.</param>
     /// <param name="cookieOptions">The options of the sign-in cookie.</param>
     /// <param name="linkGenerator">The link generator, for the confirmation page.</param>
     /// <param name="shellSettings">The tenant.</param>
     public ConnectionPasswordConfirmation(
         IPasswordConfirmation confirmation,
         IHttpContextAccessor httpContextAccessor,
-        SignedTokenService tokens,
         IDistributedCache cache,
         IOptionsMonitor<CookieAuthenticationOptions> cookieOptions,
         LinkGenerator linkGenerator,
@@ -59,7 +57,6 @@ public sealed class ConnectionPasswordConfirmation : IConnectionPasswordConfirma
     {
         _confirmation = confirmation;
         _httpContextAccessor = httpContextAccessor;
-        _tokens = tokens;
         _cache = cache;
         _cookieOptions = cookieOptions;
         _linkGenerator = linkGenerator;
@@ -84,22 +81,27 @@ public sealed class ConnectionPasswordConfirmation : IConnectionPasswordConfirma
     }
 
     /// <inheritdoc />
-    public string GetConfirmationUrl(ClaimsPrincipal user)
+    public async Task<string> GetConfirmationUrlAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
         if (GetUserId(user) is not { } userId || GetConnection(user) is not { } connection)
         {
             return null;
         }
 
-        var token = _tokens.Protect(Purpose, JsonSerializer.Serialize(connection with { UserId = userId }), _confirmation.Window);
+        var token = SecretTokens.Create(TokenBytes);
+
+        await _cache.SetAsync(GetRequestKey(token), JsonSerializer.SerializeToUtf8Bytes(connection with { UserId = userId }), new DistributedCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = _confirmation.Window,
+        }, cancellationToken);
 
         return _linkGenerator.GetUriByAction(_httpContextAccessor.HttpContext, "Index", "PasswordConfirmation", new { area = UsersConstants.Feature.Area, connection = token });
     }
 
     /// <inheritdoc />
-    public PasswordConfirmationRequest Read(ClaimsPrincipal user, string token)
+    public async Task<PasswordConfirmationRequest> ReadAsync(ClaimsPrincipal user, string token, CancellationToken cancellationToken = default)
     {
-        return Unprotect(user, token) is { } connection
+        return await FindAsync(user, token, cancellationToken) is { } connection
             ? new PasswordConfirmationRequest { IsBrowser = connection.IsBrowser, Client = connection.Client }
             : null;
     }
@@ -107,7 +109,7 @@ public sealed class ConnectionPasswordConfirmation : IConnectionPasswordConfirma
     /// <inheritdoc />
     public async Task<bool> ConfirmAsync(ClaimsPrincipal user, string token, CancellationToken cancellationToken = default)
     {
-        if (Unprotect(user, token) is not { } connection)
+        if (await FindAsync(user, token, cancellationToken) is not { } connection)
         {
             return false;
         }
@@ -120,10 +122,10 @@ public sealed class ConnectionPasswordConfirmation : IConnectionPasswordConfirma
         return true;
     }
 
-    private Connection Unprotect(ClaimsPrincipal user, string token)
+    private async Task<Connection> FindAsync(ClaimsPrincipal user, string token, CancellationToken cancellationToken)
     {
-        // Nothing comes back from a token that expired, was changed or is from another site.
-        if (GetUserId(user) is not { } userId || _tokens.Unprotect(Purpose, token) is not { } value)
+        // Nothing is kept of a link that expired or is from another site.
+        if (string.IsNullOrEmpty(token) || GetUserId(user) is not { } userId || await _cache.GetAsync(GetRequestKey(token), cancellationToken) is not { } value)
         {
             return null;
         }
@@ -142,13 +144,14 @@ public sealed class ConnectionPasswordConfirmation : IConnectionPasswordConfirma
 
         var authorization = httpContext.Request.Headers.Authorization.ToString();
 
-        if (!string.IsNullOrEmpty(authorization))
+        // Only a token signs an application in. A proxy in front of the site can add a header of its own to a browser's request.
+        if (authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
         {
             var authorizationId = user.FindFirstValue(AuthorizationIdClaimType);
 
             return new Connection(
                 null,
-                Hash(string.IsNullOrEmpty(authorizationId) ? "token|" + authorization : "authorization|" + authorizationId),
+                SecretTokens.Hash(string.IsNullOrEmpty(authorizationId) ? "token|" + authorization : "authorization|" + authorizationId),
                 false,
                 _clientClaimTypes.Select(user.FindFirstValue).FirstOrDefault(client => !string.IsNullOrEmpty(client)));
         }
@@ -160,17 +163,17 @@ public sealed class ConnectionPasswordConfirmation : IConnectionPasswordConfirma
 
         return string.IsNullOrEmpty(cookie)
             ? null
-            : new Connection(null, Hash("browser|" + cookie), true, null);
+            : new Connection(null, SecretTokens.Hash("browser|" + cookie), true, null);
     }
 
     private string GetCacheKey(string userId, string connectionKey)
-        => CacheKeyPrefix + Hash($"{_shellSettings.Name}|{userId}|{connectionKey}");
+        => CacheKeyPrefix + SecretTokens.Hash($"{_shellSettings.Name}|{userId}|{connectionKey}");
+
+    private string GetRequestKey(string token)
+        => RequestKeyPrefix + SecretTokens.Hash($"{_shellSettings.Name}|{token}");
 
     private static string GetUserId(ClaimsPrincipal user)
         => user?.Identity?.IsAuthenticated == true && user.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId ? userId : null;
-
-    private static string Hash(string text)
-        => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 
     private sealed record Connection(string UserId, string Key, bool IsBrowser, string Client);
 }

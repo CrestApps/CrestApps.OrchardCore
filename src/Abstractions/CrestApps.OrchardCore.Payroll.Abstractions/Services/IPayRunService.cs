@@ -16,6 +16,16 @@ public interface IPayRunManager : ICatalogManager<PayRun>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The runs.</returns>
     Task<IReadOnlyList<PayRun>> ListByEmployersAsync(IReadOnlyCollection<string> employerIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the pay runs of an employer that pay on one of some days.
+    /// </summary>
+    /// <param name="employerId">The employer.</param>
+    /// <param name="from">The first pay date.</param>
+    /// <param name="to">The last pay date.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The pay runs.</returns>
+    Task<IReadOnlyList<PayRun>> ListByPayDateAsync(string employerId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -38,6 +48,15 @@ public interface IPayRunInputManager : ICatalogManager<PayRunInput>
 /// </summary>
 public interface IPayRunService
 {
+    /// <summary>
+    /// Whether a run pays someone: a run that names its people pays those, and another one those on its pay schedule.
+    /// </summary>
+    /// <param name="run">The run.</param>
+    /// <param name="staffMemberId">The staff member.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when the run pays them.</returns>
+    Task<bool> PaysAsync(PayRun run, string staffMemberId, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Calculates the run's draft statements, for everyone or for some staff members (an input changed), and its
     /// totals and issues. A run waiting for approval or approved goes back to calculated: an approval is for one

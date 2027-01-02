@@ -165,17 +165,37 @@ public sealed class PeopleAnswers
             var other = Others(person, staff, start, end, run).ToList();
             var worked = sheet is null ? [] : Price(person, sheet.Hours).ToList();
             var ready = run is null ? sheet?.Status == "Locked" : sheet?.IsPaid == true;
-            List<PayLineAnswer> payable = left ? [] : [.. other, .. ready ? worked : []];
+            var late = LateHours(person, start, run).ToList();
+            List<PayLineAnswer> payable = left ? [] : [.. other, .. ready ? worked : [], .. late];
 
             answers[person.Key] = new PayAnswer(
                 person.Key,
-                left ? [] : [.. other, .. worked],
+                left ? [] : [.. other, .. worked, .. late],
                 payable,
                 left ? new Dictionary<string, decimal>() : Deductions(person.Key, payDate, payable.Where(line => line.Code != "REIMB").Sum(line => line.Amount)),
                 run is null ? [.. Blocks(person, sheet, left)] : []);
         }
 
         return answers;
+    }
+
+    // A time sheet that was locked after its own run was calculated is paid by the next run.
+    private IEnumerable<PayLineAnswer> LateHours(ReferenceRow person, DateOnly start, ReferenceRow run)
+    {
+        var calculatedAt = run?.Time("calculatedAt") ?? _moment;
+
+        foreach (var special in _tables["time-sheet-cases"].Where(row => row["staff"] == person.Key && row["status"] == "Locked" && row.Date("periodStart") < start && row.Time("decidedAt") <= calculatedAt))
+        {
+            var missedBy = _tables["pay-runs"].Where(row => row.Date("periodStart") >= special.Date("periodStart") && row.Date("periodStart") < start);
+
+            if (missedBy.All(row => row.Time("calculatedAt") < special.Time("decidedAt")))
+            {
+                foreach (var line in Price(person, Timesheets[(person.Key, special.Date("periodStart").Value)].Hours))
+                {
+                    yield return line;
+                }
+            }
+        }
     }
 
     // Days at different rates are on lines of their own. A line is rounded, not a day.

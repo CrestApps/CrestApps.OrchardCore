@@ -34,6 +34,9 @@ public sealed class PayCalculationRequest
     /// <summary>Gets or sets a value indicating whether inputs a run or an export already took are read again.</summary>
     public bool IncludeConsumedInputs { get; set; }
 
+    /// <summary>Gets or sets earlier periods whose hours were left for later: what is not paid of them is paid now.</summary>
+    public IReadOnlyList<(DateOnly Start, DateOnly End)> EarlierPeriods { get; set; } = [];
+
     /// <summary>Gets or sets inputs typed in for the run, added to the sources' inputs.</summary>
     public IList<PayInput> ExtraInputs { get; set; } = [];
 
@@ -112,6 +115,19 @@ public sealed class PayCalculationContextFactory
             StaffMemberIds = [profile.StaffMemberId],
             IncludeConsumed = request.IncludeConsumedInputs,
         }, cancellationToken)).Where(input => input.StaffMemberId == profile.StaffMemberId).ToList();
+
+        foreach (var (start, end) in request.EarlierPeriods)
+        {
+            var late = await _inputs.GetInputsAsync(new PayInputQuery
+            {
+                EmployerId = profile.EmployerId,
+                PeriodStart = start,
+                PeriodEnd = end,
+                StaffMemberIds = [profile.StaffMemberId],
+            }, cancellationToken);
+
+            inputs.AddRange(late.Where(input => input.StaffMemberId == profile.StaffMemberId && input.Hours is not null));
+        }
 
         inputs.AddRange(request.ExtraInputs);
 

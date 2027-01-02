@@ -215,7 +215,7 @@ Existing tools are in italics. A tool followed by [A] asks for approval.
 
 **`TenantHierarchyAgent`** (19): `listChildTenants`, `saveChildTenant` [A], `changeChildTenantState` [A], `removeChildTenant` [A], `restoreChildTenant` [A], `retryChildTenantSetup` [A], `discardChildTenant` [A], `listChildTenantFeatures`, `setChildTenantFeatures` [A], `listChildTenantAccessGrants`, `grantChildTenantAccess` [A], `revokeChildTenantAccess` [A], `getTenantHierarchyOverview`, `saveParentTenant` [A], `changeParentTenantState` [A], `unmakeParentTenant` [A], `removeParentTenant` [A], `moveChildTenant` [A], `detachChildTenant` [A]
 
-**`StaffAgent`** (13): *`staffFind`*, *`staffReportingLine`*, `getStaffMember`, `saveStaffMember`, `deleteStaffMember` [A], `setStaffPay`, `setStaffBadgePin` [A], `listStaffCapabilities`, `saveStaffCapability`, `deleteStaffCapability` [A], `listTeams`, `saveTeam`, `deleteTeam` [A]
+**`StaffAgent`** (14): *`staffFind`*, *`staffReportingLine`*, `getStaffMember`, `getStaffPay`, `saveStaffMember`, `deleteStaffMember` [A], `setStaffPay`, `setStaffBadgePin` [A], `listStaffCapabilities`, `saveStaffCapability`, `deleteStaffCapability` [A], `listTeams`, `saveTeam`, `deleteTeam` [A]
 
 **`SkillsAgent`** (14): `listSkills`, `saveSkill`, `deleteSkill` [A], `listCertificationTypes`, `saveCertificationType`, `deleteCertificationType` [A], `getSubjectSkills`, `saveSkillAssignment`, `removeSkillAssignment`, `findSkillHolders`, `listCertificates`, `saveCertificate`, `setCertificateStatus`, `deleteCertificate` [A]
 

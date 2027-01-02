@@ -65,23 +65,16 @@ public sealed partial class DefaultPayRunService
                 return result;
             }
 
+            if (run.Status == PayRunStatus.Approved && await InputsChangedAsync(run, cancellationToken))
+            {
+                result.Errors.Add(S["The inputs changed since the pay run was calculated: calculate it again, and have it approved again."]);
+
+                return result;
+            }
+
             var runId = run.ItemId;
 
-            // A draft was calculated with the year's totals of its time: a pay of the same person finalized since (another
-            // run, an off-cycle pay, a void) changes them, and so the taxes and limits. Calculate again first.
-            var stale = new List<string>();
-
-            foreach (var draft in (await OpenStatementsAsync(run, cancellationToken)).Where(statement => statement.Status == PayStatementStatus.Draft))
-            {
-                var staffMemberId = draft.StaffMemberId;
-                var employerId = draft.EmployerId;
-                var others = await _statements.ListAsync(index => index.StaffMemberId == staffMemberId && index.EmployerId == employerId && index.Status != nameof(PayStatementStatus.Draft), cancellationToken);
-
-                if (others.Any(other => other.RunId != runId && (other.ProcessedUtc ?? other.CreatedUtc) > draft.CreatedUtc))
-                {
-                    stale.Add(draft.Snapshot?.EmployeeName ?? draft.StaffMemberId);
-                }
-            }
+            var stale = await ListStaleAsync(run, cancellationToken);
 
             if (stale.Count > 0)
             {
@@ -187,6 +180,27 @@ public sealed partial class DefaultPayRunService
         }
 
         return result;
+    }
+
+    // A draft was calculated with the year's totals of its time: a pay of the same person finalized since (another run, an
+    // off-cycle pay, a void) changes them, and so the taxes and limits.
+    private async Task<List<string>> ListStaleAsync(PayRun run, CancellationToken cancellationToken)
+    {
+        var stale = new List<string>();
+
+        foreach (var draft in (await OpenStatementsAsync(run, cancellationToken)).Where(statement => statement.Status == PayStatementStatus.Draft))
+        {
+            var staffMemberId = draft.StaffMemberId;
+            var employerId = draft.EmployerId;
+            var others = await _statements.ListAsync(index => index.StaffMemberId == staffMemberId && index.EmployerId == employerId && index.Status != nameof(PayStatementStatus.Draft), cancellationToken);
+
+            if (others.Any(other => other.RunId != run.ItemId && (other.ProcessedUtc ?? other.CreatedUtc) > draft.CreatedUtc))
+            {
+                stale.Add(draft.Snapshot?.EmployeeName ?? draft.StaffMemberId);
+            }
+        }
+
+        return stale;
     }
 
     // Tells the statement observers of each final statement of the run that they haven't heard of yet, such as one made

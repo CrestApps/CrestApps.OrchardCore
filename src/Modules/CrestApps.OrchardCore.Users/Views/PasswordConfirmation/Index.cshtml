@@ -17,7 +17,7 @@
         <div class="card-body">
             @if (isExpired)
             {
-                <div class="alert alert-warning mb-0">@T["This link has expired, or it was made for someone else. Go back to the chat and ask again to get a new one."]</div>
+                <div class="alert alert-warning mb-0">@T["This link has expired, or it was made for someone else. Go back to the chat or the application and ask again to get a new one."]</div>
             }
             else if (Model.HasPassword)
             {
@@ -28,6 +28,7 @@
                 else if (Model.Request.IsBrowser)
                 {
                     <p>@T["The assistant you are chatting with wants to show you private information, such as pay. Enter your password to let it do so for {0} minutes.", Model.Minutes]</p>
+                    <div class="alert alert-warning">@T["Continue only if you just asked for this yourself in the chat. If someone sent you this link, close the page."]</div>
                 }
                 else
                 {

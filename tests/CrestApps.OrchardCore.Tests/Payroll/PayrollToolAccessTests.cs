@@ -197,6 +197,20 @@ public sealed class PayrollToolAccessTests
     }
 
     [Fact]
+    public async Task WithoutAnEmployer_TheRefusalSaysToSetOneUp()
+    {
+        // Arrange
+        await using var harness = await PayRunTests.CreateHarnessAsync();
+
+        // Act
+        var decision = await DecideAsync(harness, ListPayRunsTool.ToolName, Viewer());
+
+        // Assert
+        Assert.False(decision.IsAllowed);
+        Assert.StartsWith("No employer is set up on this site yet", decision.Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task NobodyAddsTheirOwnPay()
     {
         // Arrange

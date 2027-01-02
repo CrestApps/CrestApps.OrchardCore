@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
@@ -89,7 +90,7 @@ internal sealed class TimesheetPayRunIssueSource : IPayRunIssueSource
             {
                 if (Describe(timesheet.Status) is { } problem)
                 {
-                    issues.Add(new PayRunIssue { StaffMemberId = profile.StaffMemberId, Message = S["{0} To pay the others now, enter 0 hours for this person on the run: its hours are paid in the run after it is locked.", problem], IsBlocker = true });
+                    issues.Add(new PayRunIssue { StaffMemberId = profile.StaffMemberId, Message = S["{0} To pay the others now, enter 0 hours for this person on the run, with a pay code paid by the hour. Their hours are paid in the next run after the time sheet is locked.", problem], IsBlocker = true, CanPayLater = true });
                 }
             }
 
@@ -104,6 +105,8 @@ internal sealed class TimesheetPayRunIssueSource : IPayRunIssueSource
             }
         }
 
+        await AddLeftHoursAsync(context, profiles, issues, cancellationToken);
+
         if (isForEveryone)
         {
             var left = timesheets.Where(timesheet => !paid.Contains(timesheet.WorkerId) && timesheet.TotalHours > 0 && IsOnSchedule(timesheet, run));
@@ -112,6 +115,34 @@ internal sealed class TimesheetPayRunIssueSource : IPayRunIssueSource
         }
 
         return issues;
+    }
+
+    // What earlier runs left for later: the hours this run pays now, and those it can't pay yet.
+    private async Task AddLeftHoursAsync(PayRunIssueContext context, List<EmployeePayProfile> profiles, List<PayRunIssue> issues, CancellationToken cancellationToken)
+    {
+        foreach (var earlier in context.RunsThatLeftHours)
+        {
+            var people = profiles.Select(profile => profile.StaffMemberId).Where(earlier.LeftForLaterIds.Contains).ToArray();
+
+            if (people.Length == 0)
+            {
+                continue;
+            }
+
+            foreach (var timesheet in await _timesheets.ListStartingInAsync(earlier.PeriodStart, earlier.PeriodEnd, people, cancellationToken))
+            {
+                var period = S["{0} to {1}", timesheet.PeriodStart.ToString("d", CultureInfo.CurrentCulture), timesheet.PeriodEnd.ToString("d", CultureInfo.CurrentCulture)];
+
+                if (Describe(timesheet.Status) is { } problem)
+                {
+                    issues.Add(new PayRunIssue { StaffMemberId = timesheet.WorkerId, Message = S["The hours of {0} were left for later, and this run doesn't pay them yet. {1}", period, problem] });
+                }
+                else if (timesheet.ExportBatchIds.Count == 0)
+                {
+                    issues.Add(new PayRunIssue { StaffMemberId = timesheet.WorkerId, Message = S["This run also pays the hours of {0}, which were left for later.", period] });
+                }
+            }
+        }
     }
 
     private async Task AddUnpaidAsync(PayRun run, IReadOnlyList<string> workerIds, List<PayRunIssue> issues, CancellationToken cancellationToken)

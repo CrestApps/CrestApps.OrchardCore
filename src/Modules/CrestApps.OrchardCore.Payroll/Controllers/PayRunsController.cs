@@ -328,6 +328,26 @@ public sealed class PayRunsController : Controller
     }
 
     [HttpPost]
+    [Admin("payroll/pay-runs/{id}/pay-later", "PayrollPayRunsPayLater")]
+    public async Task<IActionResult> PayLater(string id, string staffMemberId)
+    {
+        if (await FindAsync(id) is not { } run || string.IsNullOrEmpty(staffMemberId))
+        {
+            return NotFound();
+        }
+
+        if (!await _scope.AuthorizeAsync(User, PayrollPermissions.PreparePayRuns, run.EmployerId)
+            || !await _profileService.MayChangePayOfAsync(User, staffMemberId, HttpContext.RequestAborted))
+        {
+            return Forbid();
+        }
+
+        await NotifyAsync(await _inputs.PayLaterAsync(run, staffMemberId, User, HttpContext.RequestAborted), H["Their hours are left for a later run."]);
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
     [Admin("payroll/pay-runs/{id}/inputs/{inputId}/delete", "PayrollPayRunsDeleteInput")]
     public async Task<IActionResult> DeleteInput(string id, string inputId)
     {
@@ -551,6 +571,13 @@ public sealed class PayRunsController : Controller
         if (result.Error is not null)
         {
             await _notifier.ErrorAsync(H["{0}", result.Error]);
+
+            return;
+        }
+
+        if (result.NeedsCalculation)
+        {
+            await _notifier.WarningAsync(H["The change is saved, and the pay run could not be calculated again: calculate it before it is paid. {0}", string.Join(" ", result.Warnings)]);
 
             return;
         }

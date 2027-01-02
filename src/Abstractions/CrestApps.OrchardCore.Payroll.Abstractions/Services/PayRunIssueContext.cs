@@ -23,6 +23,11 @@ public sealed class PayRunIssueContext
     public IReadOnlyList<PayRunInput> Inputs { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the earlier runs that left hours for later (see <see cref="PayRun.LeftForLaterIds"/>).
+    /// </summary>
+    public IReadOnlyList<PayRun> RunsThatLeftHours { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the staff members whose pay is calculated again, or <see langword="null"/> when everyone's is. The run
     /// keeps the issues it has of the others.
     /// </summary>

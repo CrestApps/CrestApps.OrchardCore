@@ -91,7 +91,7 @@ internal sealed class GetPayRunTool : PayRunAIToolBase
                 deductions = PayStatementAnswers.Deductions(statement),
                 net = statement.Net,
                 warnings = statement.Warnings.Count > 0 ? statement.Warnings : null,
-                question = statement.Review?.Status == PayStatementReviewStatus.Questioned ? statement.Review.Note : null,
+                question = statement.Status == PayStatementStatus.Draft && statement.Review is { Status: PayStatementReviewStatus.Questioned } review && review.IsCurrentFor(statement.Net) ? review.Note : null,
             }),
             page,
             morePeople = Math.Max(0, statements.Count - (page * PageSize)),

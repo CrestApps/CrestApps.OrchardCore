@@ -58,6 +58,17 @@ public sealed class PayRun : CatalogItem, IModifiedUtcAwareModel
     /// <summary>Gets or sets a stamp of the last calculation: an approval is for this version only.</summary>
     public string Version { get; set; }
 
+    /// <summary>
+    /// Gets or sets what the inputs of the run were when it was calculated, so that a change since then is noticed.
+    /// </summary>
+    public string InputsVersion { get; set; }
+
+    /// <summary>
+    /// Gets or sets the staff members whose hours the run leaves for a later one: 0 hours were entered for them. A later
+    /// regular run pays what comes in for this run's period.
+    /// </summary>
+    public IList<string> LeftForLaterIds { get; set; } = [];
+
     /// <summary>Gets or sets the approval request, while there is one.</summary>
     public string ApprovalRequestId { get; set; }
 
@@ -246,6 +257,9 @@ public sealed class PayRunIssue
 
     /// <summary>Gets or sets a value indicating whether it stops the run from being submitted.</summary>
     public bool IsBlocker { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the person's hours can be left for a later run, so that this one goes on.</summary>
+    public bool CanPayLater { get; set; }
 }
 
 /// <summary>

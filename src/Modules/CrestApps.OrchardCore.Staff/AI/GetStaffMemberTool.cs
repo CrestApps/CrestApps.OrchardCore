@@ -9,8 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Staff.AI;
 
 /// <summary>
-/// Returns one staff member's record, with the date of birth and the pay the editor and the Pay card show. The home base
-/// address and the badge are never returned. The history lists the employment changes the profile shows.
+/// Returns one staff member's record, with the date of birth the editor shows. The home base address and the badge are never
+/// returned, and the pay is for <see cref="GetStaffPayTool"/>. The history lists the employment changes the profile shows.
 /// </summary>
 internal sealed class GetStaffMemberTool : StaffManagementAIToolBase
 {
@@ -61,7 +61,7 @@ internal sealed class GetStaffMemberTool : StaffManagementAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns one staff member's full record with their id: employment details, manager, team memberships with dates and roles, capabilities, linked user, employment history and, date of birth and pay. Find the person by id, employee number or name.";
+    public override string Description => "Returns one staff member's full record with their id: employment details, manager, team memberships with dates and roles, capabilities, linked user, employment history and date of birth. It says whether pay rates are on file, which getStaffPay shows. Find the person by id, employee number or name.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -103,31 +103,6 @@ internal sealed class GetStaffMemberTool : StaffManagementAIToolBase
             });
         }
 
-        object pay = null;
-
-        if (staff.TryGet<StaffPayRates>(out var rates) && rates is not null)
-        {
-            pay = new
-            {
-                payBasis = rates.PayBasis.ToString(),
-                currency = rates.Currency,
-                rates = (rates.Rates ?? []).Where(rate => rate is not null).OrderBy(rate => rate.EffectiveFrom).Select(rate => new
-                {
-                    effectiveFrom = Date(rate.EffectiveFrom),
-                    hourlyRate = rate.HourlyRate,
-                    activityCodeId = rate.ActivityCodeId,
-                }),
-                salaries = (rates.Salaries ?? []).Where(salary => salary is not null).OrderBy(salary => salary.EffectiveFrom).Select(salary => new
-                {
-                    effectiveFrom = Date(salary.EffectiveFrom),
-                    annualAmount = salary.AnnualAmount,
-                }),
-                annualSalary = rates.AnnualSalary,
-                hourlyCost = rates.HourlyCost,
-                commissionRate = rates.CommissionRate,
-            };
-        }
-
         return Json(new
         {
             id = staff.ItemId,
@@ -161,7 +136,7 @@ internal sealed class GetStaffMemberTool : StaffManagementAIToolBase
             contractedHoursPerWeek = staff.ContractedHoursPerWeek,
             capabilities = staff.Capabilities,
             history = historyResults,
-            pay,
+            hasPayRates = staff.TryGet<StaffPayRates>(out var rates) && rates is not null,
         });
     }
 }

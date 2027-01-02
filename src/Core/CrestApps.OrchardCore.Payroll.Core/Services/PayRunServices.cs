@@ -281,6 +281,15 @@ public sealed class PayRunManager : CatalogManager<PayRun>, IPayRunManager
 
         return [.. (await _store.ListAsync(index => index.EmployerId.IsIn(ids), cancellationToken)).OrderByDescending(run => run.PayDate).ThenByDescending(run => run.CreatedUtc)];
     }
+
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<PayRun>> ListByPayDateAsync(string employerId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    {
+        var first = PayrollPayStatementLineIndex.DayNumber(from);
+        var last = PayrollPayStatementLineIndex.DayNumber(to);
+
+        return _store.ListAsync(index => index.EmployerId == employerId && index.PayDay >= first && index.PayDay <= last, cancellationToken);
+    }
 }
 
 /// <summary>
@@ -584,9 +593,11 @@ public sealed partial class DefaultPayRunService : IPayRunService
             var names = await _staff.GetAsync(profiles.Select(profile => profile.StaffMemberId), cancellationToken);
             var issues = run.Issues.Where(issue => only is not null && issue.StaffMemberId is not null && !only.Contains(issue.StaffMemberId)).ToList();
 
+            var leftHours = await ListRunsThatLeftHoursAsync(run, cancellationToken);
+
             foreach (var profile in profiles.Where(profile => only is null || only.Contains(profile.StaffMemberId)))
             {
-                var context = await CalculateOneAsync(run, profile, [.. inputs[profile.StaffMemberId]], cancellationToken);
+                var context = await CalculateOneAsync(run, profile, [.. inputs[profile.StaffMemberId]], leftHours, cancellationToken);
 
                 var statement = drafts.FirstOrDefault(draft => draft.ProfileId == profile.ItemId) ?? new PayStatement { ItemId = UniqueId.GenerateId(), CreatedUtc = _clock.UtcNow };
 
@@ -610,7 +621,9 @@ public sealed partial class DefaultPayRunService : IPayRunService
                 issues.AddRange(context.Warnings.Select(warning => new PayRunIssue { StaffMemberId = profile.StaffMemberId, Message = warning }));
             }
 
-            issues.AddRange(await IssuesOfSourcesAsync(new PayRunIssueContext { Run = run, Profiles = profiles, Inputs = entered, StaffMemberIds = only }, cancellationToken));
+            issues.AddRange(await IssuesOfSourcesAsync(new PayRunIssueContext { Run = run, Profiles = profiles, Inputs = entered, RunsThatLeftHours = leftHours, StaffMemberIds = only }, cancellationToken));
+
+            issues.AddRange(IssuesOfUnpaidInputs(entered, profiles, only));
 
             // A full calculation drops the drafts of people no longer in the run.
             if (only is null)
@@ -638,6 +651,8 @@ public sealed partial class DefaultPayRunService : IPayRunService
             run.Totals = Totals(drafts);
             run.Issues = issues;
             run.Version = UniqueId.GenerateId();
+            run.InputsVersion = VersionOf(entered);
+            run.LeftForLaterIds = [.. inputs.Where(typed => run.IsRegular && AreLeftForLater(typed)).Select(typed => typed.Key)];
             run.Status = PayRunStatus.Calculated;
             run.CalculatedUtc = _clock.UtcNow;
             run.PreparedById = user?.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -738,6 +753,13 @@ public sealed partial class DefaultPayRunService : IPayRunService
         if (run.Issues.Any(issue => issue.IsBlocker))
         {
             result.Errors.Add(S["The pay run has blockers: fix them and calculate it again."]);
+
+            return result;
+        }
+
+        if (await InputsChangedAsync(run, cancellationToken))
+        {
+            result.Errors.Add(S["The inputs changed since the pay run was calculated: calculate it again."]);
 
             return result;
         }
@@ -955,7 +977,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
 
     // Calculates one person's pay. An amount entered as what the person takes home is grossed up: the pay is worked out
     // without it, then again with the earning raised until net pay is that much more.
-    private async Task<PayCalculationContext> CalculateOneAsync(PayRun run, EmployeePayProfile profile, IReadOnlyList<PayRunInput> inputs, CancellationToken cancellationToken)
+    private async Task<PayCalculationContext> CalculateOneAsync(PayRun run, EmployeePayProfile profile, IReadOnlyList<PayRunInput> inputs, IReadOnlyList<PayRun> leftHours, CancellationToken cancellationToken)
     {
         var nets = inputs.Where(input => input.IsNet && input.Amount is > 0).ToList();
         var net = nets.FirstOrDefault();
@@ -969,6 +991,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
                 PayDate = run.PayDate,
                 Regular = run.IsRegular,
                 IncludeSourceInputs = run.IsRegular,
+                EarlierPeriods = [.. leftHours.Where(earlier => earlier.LeftForLaterIds.Contains(profile.StaffMemberId)).Select(earlier => (earlier.PeriodStart, earlier.PeriodEnd)).Distinct()],
                 SupplementalMethod = run.SupplementalMethod,
                 ExtraInputs = [.. extra.Select(input => ToPayInput(run, input))],
             };

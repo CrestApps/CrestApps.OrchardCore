@@ -371,6 +371,7 @@
 | `getSiteSeoOverview` | Seo | Read | Permission `ViewSeoReports` |
 | `getSiteSettings` | AI.Agent | Read | Policy `ManageSiteSettingsGroupPolicy` |
 | `getStaffMember` | Staff | Read | Policy `ViewStaffRecordPolicy` |
+| `getStaffPay` | Staff | Read | Policy `ViewStaffPayPolicy`, and the person's password again |
 | `getStockItem` | Inventory | Read | Permission `ViewInventory` |
 | `getStoreCart` | AgenticCommerce | Read | Anyone |
 | `getStoreProduct` | AgenticCommerce | Read | Anyone |

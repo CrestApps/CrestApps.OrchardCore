@@ -2,6 +2,7 @@ using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Staff.AI;
 using CrestApps.OrchardCore.Staff.AI.Access;
+using CrestApps.OrchardCore.Users.Core.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -35,10 +36,18 @@ public sealed class StaffManagementAIToolsStartup : StartupBase
 
         services.AddCoreAITool<GetStaffMemberTool>(GetStaffMemberTool.TheName)
             .WithTitle(S["Get staff member"])
-            .WithDescription(S["Returns one staff member's full record: employment details, manager, team memberships with dates and roles, capabilities, linked user, employment history and, when you may see them, date of birth and pay."])
+            .WithDescription(S["Returns one staff member's full record: employment details, manager, team memberships with dates and roles, capabilities, linked user, employment history and, when you may see it, date of birth."])
             .WithCategory(S["Staff"])
             .AsRead()
             .RequirePolicy<ViewStaffRecordPolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<GetStaffPayTool>(GetStaffPayTool.TheName)
+            .WithTitle(S["Get staff pay"])
+            .WithDescription(S["Returns what one staff member is paid: hourly rates, salaries, the cost of an hour and the commission rate. You confirm your password on the site first."])
+            .WithCategory(S["Staff"])
+            .AsRead()
+            .RequirePolicy<ConfirmPasswordPolicy<ViewStaffPayPolicy>>()
             .Selectable();
 
         services.AddCoreAITool<SaveStaffMemberTool>(SaveStaffMemberTool.TheName)

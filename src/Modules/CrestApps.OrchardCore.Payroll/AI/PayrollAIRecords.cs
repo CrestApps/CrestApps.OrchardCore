@@ -72,6 +72,14 @@ internal sealed class PayrollAIRecords
     }
 
     /// <summary>
+    /// Whether the site has an employer at all.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when one is set up.</returns>
+    public async Task<bool> HasEmployersAsync(CancellationToken cancellationToken)
+        => (await _employers.ListAsync(cancellationToken)).Count > 0;
+
+    /// <summary>
     /// Finds an employer among others by name, legal name or id.
     /// </summary>
     /// <param name="employers">The employers to look in.</param>

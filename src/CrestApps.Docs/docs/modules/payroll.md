@@ -440,11 +440,14 @@ A pay run takes the inputs of every `IPayInputSource` for its people and period,
 `IPayRunIssueSource` (`AddPayRunIssueSource`) lets a feature stop a run or warn about it. A calculation gives every source the run, its profiles, its inputs and the people it calculates (`PayRunIssueContext`), and adds what it returns to the run's issues. The time clock uses it for the regular, final and correction runs of a period:
 
 - A person paid by the hour whose time sheet of the period is open, handed in, sent back or approved but not locked **blocks** the run: its hours would be left out. So does one with no time sheet at all, unless hours are entered for them on the run.
-- To pay the others first, enter **0** hours for that person on the run. Their hours are paid by the run after the sheet is locked.
+- To pay the others first, choose **Pay in a later run** beside the blocker. It adds an input of 0 hours for that person, and the run remembers whom it left (`PayRun.LeftForLaterIds`). Typing 0 hours yourself does the same.
+- The next regular or final run that is calculated after the run was paid and the sheet was locked pays those hours too, once, and says so. Until the sheet is locked, each of these runs says that the hours are still left. It looks back at the runs of the last 366 days.
 - A person with a time sheet for the period and no pay profile is a warning: nobody pays them.
 - People with a salary, contractors and people who left before the period need no time sheet.
 
-`PayRunInputService` (Payroll.Core) adds and removes the inputs of a run by the same rules on its page and in the AI tools.
+`PayRunInputService` (Payroll.Core) adds and removes the inputs of a run by the same rules on its page and in the AI tools. It refuses an input for someone the run doesn't pay, and records who entered each one, who then can't approve the run.
+
+A calculation stores which inputs it used (`PayRun.InputsVersion`). When an input was added, changed or removed since, the run can't be submitted or processed until it is calculated again. This matters when a calculation fails, for example because the year of the pay date was closed in the meantime.
 
 `IPayStatementBalanceSource` gives the balances a statement shows; a calculation stores them on the statement (`PayStatement.Balances`) as of the pay date, shown on the statement page, in My Pay and on the PDF stub. Workforce Time Off gives each paid time-off type the worker may see.
 
@@ -472,7 +475,7 @@ The **Payroll AI Tools** feature (`CrestApps.OrchardCore.Payroll.AI`, depends on
 
 Every permission is checked for the employer of the run or the profile. No tool approves, processes, pays or cancels a run: that stays on the run's page. No tool returns a tax id or a bank account number.
 
-The seven tools that show pay ask for the person's password first, as the pages do: `payrollMyPayStatement`, `payrollPayRunChanges`, `getPayRun`, `getPayStatement`, `listPayProfiles`, `getPayProfile` and `calculatePayRun`. The assistant gives the person a link to the site's **Confirm your password** page, and goes on once they confirmed (see [Users](./users.md#ask-from-a-chat-or-a-connected-application)). `listPayRuns`, `createPayRun`, `addPayRunInput` and `submitPayRun` show no amount that the person did not give, and don't ask.
+The seven tools that show pay ask for the person's password first, as the pages do: `payrollMyPayStatement`, `payrollPayRunChanges`, `getPayRun`, `getPayStatement`, `listPayProfiles`, `getPayProfile` and `calculatePayRun`. So does `getStaffPay`, which shows the pay on a staff record (see [AI tools](../ai/tools.md)). The assistant gives the person a link to the site's **Confirm your password** page, and goes on once they confirmed (see [Users](./users.md#ask-from-a-chat-or-a-connected-application)). `listPayRuns`, `createPayRun`, `addPayRunInput` and `submitPayRun` show no amount that the person did not give, and don't ask.
 
 ## Payroll journal
 

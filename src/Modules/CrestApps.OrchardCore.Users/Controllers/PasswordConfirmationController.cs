@@ -1,7 +1,9 @@
 using CrestApps.OrchardCore.Users.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OpenIddict.Abstractions;
 using OrchardCore.Admin;
 using OrchardCore.Users;
 
@@ -61,7 +63,7 @@ public sealed class PasswordConfirmationController : Controller
         {
             ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null,
             Connection = connection,
-            Request = _connectionConfirmation.Read(User, connection),
+            Request = await ReadAsync(connection),
             HasPassword = await _userManager.HasPasswordAsync(user),
             Minutes = (int)_confirmation.Window.TotalMinutes,
         });
@@ -83,7 +85,7 @@ public sealed class PasswordConfirmationController : Controller
         }
 
         model.ReturnUrl = Url.IsLocalUrl(model.ReturnUrl) ? model.ReturnUrl : null;
-        model.Request = _connectionConfirmation.Read(User, model.Connection);
+        model.Request = await ReadAsync(model.Connection);
         model.HasPassword = await _userManager.HasPasswordAsync(user);
         model.Minutes = (int)_confirmation.Window.TotalMinutes;
 
@@ -92,16 +94,28 @@ public sealed class PasswordConfirmationController : Controller
             return View(model);
         }
 
-        var result = string.IsNullOrEmpty(model.Password)
-            ? Microsoft.AspNetCore.Identity.SignInResult.Failed
-            : await _signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: true);
+        if (string.IsNullOrEmpty(model.Password))
+        {
+            ModelState.AddModelError(nameof(model.Password), S["Enter your password."]);
+
+            return View(model);
+        }
+
+        var result = await _signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: true);
 
         if (result.Succeeded && !string.IsNullOrEmpty(model.Connection))
         {
             // Only the connection that asked is confirmed. Pages of this browser still ask.
-            await _connectionConfirmation.ConfirmAsync(User, model.Connection, HttpContext.RequestAborted);
+            if (await _connectionConfirmation.ConfirmAsync(User, model.Connection, HttpContext.RequestAborted))
+            {
+                return RedirectToAction(nameof(Confirmed));
+            }
 
-            return RedirectToAction(nameof(Confirmed));
+            // The link expired while the password was typed.
+            model.Request = null;
+            model.Password = null;
+
+            return View(model);
         }
 
         if (result.Succeeded)
@@ -127,5 +141,21 @@ public sealed class PasswordConfirmationController : Controller
     public IActionResult Confirmed()
     {
         return View((int)_confirmation.Window.TotalMinutes);
+    }
+
+    private async Task<PasswordConfirmationRequest> ReadAsync(string connection)
+    {
+        var request = await _connectionConfirmation.ReadAsync(User, connection, HttpContext.RequestAborted);
+
+        // A person knows an application by its name. Without OpenID there is none to ask.
+        if (!string.IsNullOrEmpty(request?.Client)
+            && HttpContext.RequestServices.GetService<IOpenIddictApplicationManager>() is { } applications
+            && await applications.FindByClientIdAsync(request.Client, HttpContext.RequestAborted) is { } application
+            && await applications.GetDisplayNameAsync(application, HttpContext.RequestAborted) is { Length: > 0 } name)
+        {
+            request.Client = name;
+        }
+
+        return request;
     }
 }

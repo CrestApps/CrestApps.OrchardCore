@@ -57,7 +57,8 @@ public sealed class AIAgentStartup : StartupBase
                 AddPayRunInputTool.ToolName,
                 CalculatePayRunTool.ToolName,
                 SubmitPayRunTool.ToolName,
-                MyPayStatementTool.ToolName);
+                MyPayStatementTool.ToolName,
+                "getStaffPay");
         });
     }
 }

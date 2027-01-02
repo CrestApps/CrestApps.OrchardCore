@@ -16,8 +16,8 @@ using ISession = YesSql.ISession;
 namespace CrestApps.OrchardCore.PlaywrightTests.Payroll;
 
 /// <summary>
-/// A pay run while somebody's time sheet is late: calculating it says who and why, and entering 0 hours for that person
-/// lets the run go on for the others.
+/// A pay run while somebody's time sheet is late: calculating it says who and why, and leaving that person's hours for
+/// a later run lets it go on for the others.
 /// </summary>
 public sealed class PayRunTimesheetJourneyTests
 {
@@ -70,11 +70,8 @@ public sealed class PayRunTimesheetJourneyTests
         await AssertPageAsync("pay-run-late-time-sheet", page);
 
         // It is paid in a later run, and no longer stops this one.
-        await page.Page.GetByLabel("Person", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Sam Rivera" });
-        await page.Page.GetByLabel("Pay code", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Index = 1 });
-        await page.Page.GetByLabel("Hours", new() { Exact = true }).FillAsync("0");
-        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
-        await Assertions.Expect(page.Page.GetByText("The input has been added.")).ToBeVisibleAsync();
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Pay Sam Rivera in a later run", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("Their hours are left for a later run.")).ToBeVisibleAsync();
         await Assertions.Expect(late).ToHaveCountAsync(0);
         await AssertPageAsync("pay-run-without-late-time-sheet", page);
     }
