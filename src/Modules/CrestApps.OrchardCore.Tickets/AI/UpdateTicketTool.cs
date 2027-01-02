@@ -61,7 +61,12 @@ public sealed class UpdateTicketTool : TicketAITool
     /// <param name="names">The arguments' names.</param>
     /// <returns><see langword="true"/> when the call changes one of them.</returns>
     internal static bool Changes(AIFunctionArguments arguments, string[] names)
-        => TicketToolArguments.HasAny(arguments, names) || TicketToolArguments.Words(arguments, "clear").Intersect(names, StringComparer.Ordinal).Any();
+        => names.Any(name => HasValue(arguments, name)) || TicketToolArguments.Words(arguments, "clear").Intersect(names, StringComparer.Ordinal).Any();
+
+    // Models also send 0 for a number of minutes they don't use.
+    private static bool HasValue(AIFunctionArguments arguments, string name)
+        => TicketToolArguments.HasAny(arguments, [name]) &&
+            (name != "estimatedMinutes" || !AIModuleTools.TryReadInt(arguments, name, out var minutes) || minutes != 0);
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -77,7 +82,7 @@ public sealed class UpdateTicketTool : TicketAITool
             return $"Nothing changed: clear can't empty '{other}'. It takes {string.Join(", ", _clearable)}.";
         }
 
-        if (clear.FirstOrDefault(name => TicketToolArguments.HasAny(arguments, [name])) is { } both)
+        if (clear.FirstOrDefault(name => HasValue(arguments, name)) is { } both)
         {
             return $"Nothing changed: {both} is given a value and is in clear too. Give one of them.";
         }
@@ -139,11 +144,12 @@ public sealed class UpdateTicketTool : TicketAITool
             return "give estimatedStart as a local date and time, such as 2026-12-07T13:00.";
         }
 
-        if (!AIModuleTools.TryReadInt(arguments, "estimatedMinutes", out var minutes) || minutes <= 0)
+        if (!AIModuleTools.TryReadInt(arguments, "estimatedMinutes", out var minutes) || minutes < 0)
         {
             return "estimatedMinutes must be a whole number of minutes, at least 1. To empty it, name it in clear.";
         }
 
+        minutes = minutes == 0 ? null : minutes;
         update.SetPlanning = clear.Overlaps(["impact", "urgency", "billingType"]);
         update.SetEstimate = startUtc is not null || minutes is not null || clear.Overlaps(["estimatedStart", "estimatedMinutes"]);
         update.Impact = update.SetPlanning && !clear.Contains("impact") ? impact ?? part.Impact : impact;

@@ -109,10 +109,10 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 | --- | --- | --- | --- |
 | See who has which certificate, and what runs out | `listCertificates`, `getSubjectSkills`, `findSkillHolders` | | |
 | Record, check and withdraw a certificate | `saveCertificate`, `setCertificateStatus` | | |
-| See who is overdue | `listOverdueLearners`, `runReport` | `listRequiredLearningPeople`, `getTeamRequiredLearning` | 04-P2-6 |
-| See what someone took | | `getLearnerRecord`, `listEnrollments` | 04-P2-6 |
-| Enroll people | | `enrollLearners`, `setEnrollmentStatus`, `extendEnrollment` | 04-P2-6 |
-| Assign training that is required | | `previewRequiredLearning`, `runRequiredLearning` | the record kind `learningRequirement` (04-P2-6) |
+| See who is overdue | `listOverdueLearners`, `listRequiredLearningPeople`, `getTeamRequiredLearning`, `runReport` | | |
+| See what someone took | `getLearnerRecord`, `listEnrollments` | | |
+| Enroll people | `enrollLearners`, `setEnrollmentStatus`, `extendEnrollment` | | |
+| Assign training that is required | `previewRequiredLearning`, `runRequiredLearning`, `saveRecord` for the rule | | |
 | Exempt someone | | `exemptFromRequiredLearning`, `removeRequiredLearningExemption` | not planned: the right answer is that it is done on the page of the requirement |
 
 `listOverdueLearners` comes with the feature Learning AI, which the made-up company doesn't have on yet.

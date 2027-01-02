@@ -70,7 +70,7 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
     /// <summary>The time logged under an agreement.</summary>
     public List<(string AgreementId, DateTime StartUtc, double Minutes)> Usage { get; } = [];
 
-    public static async Task<AgreementBillingKit> CreateAsync(AgreementBillingSettings settings = null, Action<IServiceCollection> configure = null)
+    public static async Task<AgreementBillingKit> CreateAsync(AgreementBillingSettings settings = null, Action<IServiceCollection> configure = null, decimal? approvalThreshold = null)
     {
         var kit = new AgreementBillingKit();
         var clock = new Mock<IClock>();
@@ -99,7 +99,7 @@ internal sealed class AgreementBillingKit : IAsyncDisposable
                 .Select(entry => new AgreementUsage { StartUtc = entry.StartUtc, Minutes = entry.Minutes })
                 .ToList());
 
-        kit.Harness = await InvoicingTestHarness.CreateAsync(new InvoicingSettings { DefaultCurrency = "USD" }, configureServices: services =>
+        kit.Harness = await InvoicingTestHarness.CreateAsync(new InvoicingSettings { DefaultCurrency = "USD", ApprovalThreshold = approvalThreshold }, configureServices: services =>
         {
             services.AddSingleton(clock.Object);
             services.AddSingleton(localClock.Object);

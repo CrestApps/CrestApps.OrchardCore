@@ -9,6 +9,14 @@ namespace CrestApps.OrchardCore.Learning.Programs.Services;
 public interface IRequiredLearningService
 {
     /// <summary>
+    /// Tidies a rule, such as its name and reminder days, and says why it can't be saved.
+    /// </summary>
+    /// <param name="requirement">The rule.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The reasons; empty when it can be saved.</returns>
+    Task<IReadOnlyList<string>> ValidateAsync(LearningRequirement requirement, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Validates and saves a rule.
     /// </summary>
     /// <returns>The reasons it was refused; empty when it was saved.</returns>
@@ -33,6 +41,14 @@ public interface IRequiredLearningService
     /// Lists who a rule would cover today, without changing anything.
     /// </summary>
     Task<IReadOnlyList<string>> PreviewAsync(LearningRequirement requirement, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Works out what <see cref="RunAsync"/> would do now, without changing anything or telling anyone.
+    /// </summary>
+    /// <param name="requirementId">The rule.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Who becomes required, who is released and who is still to be started, or why the rule can't run.</returns>
+    Task<RequiredLearningRunPreview> PreviewRunAsync(string requirementId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Applies a rule now: requires it of people who joined, marks people who left, and works out every state again.
@@ -84,7 +100,9 @@ public interface IRequiredLearningService
 /// <param name="Added">How many people it was required of now.</param>
 /// <param name="Removed">How many people left it.</param>
 /// <param name="Changed">How many states changed.</param>
-public sealed record RequiredLearningRunResult(int Covered, int Added, int Removed, int Changed);
+/// <param name="Problem">Why the rule did not run, such as an audience that no longer exists; <see langword="null"/>
+/// when it ran.</param>
+public sealed record RequiredLearningRunResult(int Covered, int Added, int Removed, int Changed, string Problem = null);
 
 /// <summary>
 /// A kind of target required learning can require, such as a course, a learning path or a certification path.
@@ -101,6 +119,12 @@ public interface IRequiredLearningTarget
     /// Gets the name shown.
     /// </summary>
     string DisplayName { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether what completed the target can end, such as a certificate that expires. A run
+    /// then requires it again of the people who lost it.
+    /// </summary>
+    bool CanLapse => false;
 
     /// <summary>
     /// Lists the targets to choose from.

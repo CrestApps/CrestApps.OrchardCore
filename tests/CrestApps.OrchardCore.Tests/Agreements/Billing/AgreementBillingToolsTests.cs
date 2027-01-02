@@ -220,11 +220,13 @@ public sealed class AgreementBillingToolsTests
         Assert.Single(Invoices(Assert.Single(Agreements(settled))));
     }
 
-    [Fact]
-    public async Task ADraftLeftBehind_AndWhereTheInvoicesAreSent_AreShown_AndTheDraftIsIssued()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADraftLeftBehind_AndWhereTheInvoicesAreSent_AreShown_AndTheDraftIsIssued_OrWaitsForItsApproval(bool needsApproval)
     {
         // Arrange: the billing stopped after it made its invoice.
-        await using var kit = await CreateAsync(new AgreementBillingSettings { SendInvoices = true });
+        await using var kit = await CreateAsync(new AgreementBillingSettings { SendInvoices = true }, approvalThreshold: needsApproval ? 60m : null);
         var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()], tell: false);
         kit.Now = kit.Now.AddHours(2);
         var draft = await kit.RunAsync(async services =>
@@ -260,8 +262,14 @@ public sealed class AgreementBillingToolsTests
 
         Assert.True(shown.GetProperty("emailedWhenIssued").GetBoolean());
         Assert.Equal((draft.ItemId, 70m, false), (left.GetProperty("id").GetString(), left.GetProperty("total").GetDecimal(), left.GetProperty("charged").GetBoolean()));
-        Assert.Equal(draft.ItemId, Assert.Single(billed.GetProperty("draftsIssued").EnumerateArray()).GetProperty("id").GetString());
-        Assert.Equal(InvoiceStatus.Open, (await kit.InvoicesAsync()).Single(invoice => invoice.ItemId == draft.ItemId).Status);
+
+        // The customer has the one, and the other only waits for its approver.
+        var (told, other) = needsApproval ? ("draftsWaitingForApproval", "draftsIssued") : ("draftsIssued", "draftsWaitingForApproval");
+
+        Assert.Equal(draft.ItemId, Assert.Single(billed.GetProperty(told).EnumerateArray()).GetProperty("id").GetString());
+        Assert.False(billed.TryGetProperty(other, out var none) && none.ValueKind == JsonValueKind.Array);
+        Assert.Equal(needsApproval, billed.GetProperty("message").GetString().Contains("submitted for approval", StringComparison.Ordinal));
+        Assert.Equal(needsApproval ? InvoiceStatus.PendingApproval : InvoiceStatus.Open, (await kit.InvoicesAsync()).Single(invoice => invoice.ItemId == draft.ItemId).Status);
     }
 
     [Fact]

@@ -137,13 +137,13 @@ public sealed class TicketToolsTests
         // Act
         var set = await JsonAsync(kit, new UpdateTicketTool(), new { ticket = id, impact = "High", urgency = "low", billingType = "Billable", estimatedStart = "2026-11-03T09:00", estimatedMinutes = 90, assigneeId = "ben", teamId = "tier-1" });
         var planned = await PartAsync(kit, id);
-        await CallAsync(kit, new UpdateTicketTool(), new { ticket = id, clear = new[] { "impact", "estimatedMinutes" } });
+        await CallAsync(kit, new UpdateTicketTool(), new { ticket = id, clear = new[] { "impact", "estimatedMinutes" }, estimatedMinutes = 0 });
         var cleared = await PartAsync(kit, id);
         await CallAsync(kit, new UpdateTicketTool(), new { ticket = id, clear = "estimatedStart, assigneeId", teamId = (string)null });
         var unassigned = await PartAsync(kit, id);
 
         // A model sends an empty text for the arguments it does not use.
-        await CallAsync(kit, new UpdateTicketTool(), new { ticket = id, priorityId = TicketKit.Urgent.ItemId, teamId = "", assigneeId = "", categoryId = "", urgency = "", billingType = "", clear = Array.Empty<string>() });
+        await CallAsync(kit, new UpdateTicketTool(), new { ticket = id, priorityId = TicketKit.Urgent.ItemId, teamId = "", assigneeId = "", categoryId = "", urgency = "", billingType = "", estimatedMinutes = 0, clear = Array.Empty<string>() });
         var raised = await PartAsync(kit, id);
 
         // Assert
@@ -168,6 +168,7 @@ public sealed class TicketToolsTests
     [InlineData("""{"billingType":"Free"}""")]
     [InlineData("""{"estimatedStart":"tomorrow"}""")]
     [InlineData("""{"estimatedMinutes":-5}""")]
+    [InlineData("""{"estimatedMinutes":0}""")]
     [InlineData("""{"desk":"support","priorityId":"urgent"}""")]
     [InlineData("""{"clear":["statusId"]}""")]
     [InlineData("""{"clear":["teamId"],"teamId":"tier-1"}""")]

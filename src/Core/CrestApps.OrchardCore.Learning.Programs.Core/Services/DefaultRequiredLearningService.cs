@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Learning.Programs.Core.Services;
 /// <summary>
 /// Applies required learning rules to the people of their audience and named people.
 /// </summary>
-public sealed class DefaultRequiredLearningService : IRequiredLearningService
+public sealed partial class DefaultRequiredLearningService : IRequiredLearningService
 {
     private const int PageSize = 500;
     private const int MaxReminderPasses = 200;
@@ -64,7 +64,7 @@ public sealed class DefaultRequiredLearningService : IRequiredLearningService
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<string>> SaveAsync(LearningRequirement requirement, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<string>> ValidateAsync(LearningRequirement requirement, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(requirement);
 
@@ -116,6 +116,14 @@ public sealed class DefaultRequiredLearningService : IRequiredLearningService
         {
             errors.Add(S["The days before escalation can't be negative."]);
         }
+
+        return errors;
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<string>> SaveAsync(LearningRequirement requirement, CancellationToken cancellationToken = default)
+    {
+        var errors = await ValidateAsync(requirement, cancellationToken);
 
         if (errors.Count > 0)
         {
@@ -198,146 +206,6 @@ public sealed class DefaultRequiredLearningService : IRequiredLearningService
         }
 
         return members.Order(StringComparer.Ordinal).ToArray();
-    }
-
-    /// <inheritdoc/>
-    public async Task<RequiredLearningRunResult> RunAsync(string requirementId, string actor, CancellationToken cancellationToken = default)
-    {
-        var (locker, locked) = await _distributedLock.TryAcquireLockAsync($"LearningRequirement:{requirementId}", _lockTimeout, _lockExpiration);
-
-        if (!locked)
-        {
-            _logger.LogWarning("A required learning rule is already running; this run is skipped.");
-
-            return new RequiredLearningRunResult(0, 0, 0, 0);
-        }
-
-        await using (locker)
-        {
-            var requirement = await FindByIdAsync(requirementId, cancellationToken);
-            var target = FindTarget(requirement?.TargetKind);
-
-            if (requirement is null || target is null)
-            {
-                return new RequiredLearningRunResult(0, 0, 0, 0);
-            }
-
-            var now = _clock.UtcNow;
-            var added = new List<RequiredLearningAssignment>();
-            var removed = 0;
-            IReadOnlyList<string> members = [];
-
-            if (requirement.Enabled && !string.IsNullOrEmpty(requirement.AudienceName)
-                && (_services.GetService<IUserAudienceService>() is not { } audienceService
-                    || !(await audienceService.ListAsync(cancellationToken)).Any(audience => string.Equals(audience.Name, requirement.AudienceName, StringComparison.OrdinalIgnoreCase))))
-            {
-                // The audience was deleted, renamed or its feature turned off: releasing everyone now would require
-                // them again, with new due dates and a second notice, when it comes back. The run fails instead.
-                _logger.LogWarning("A required learning rule names an audience that cannot be found; the run changed nothing.");
-
-                return new RequiredLearningRunResult(0, 0, 0, 0);
-            }
-
-            if (requirement.Enabled)
-            {
-                members = await PreviewAsync(requirement, cancellationToken);
-
-                var memberSet = members.ToHashSet(StringComparer.Ordinal);
-                var all = await _assignments.ListByRequirementAsync(requirement.ItemId, cancellationToken);
-                var existing = new Dictionary<string, RequiredLearningAssignment>(StringComparer.Ordinal);
-
-                // Two runs that overlapped may have made two assignments for one person: the earliest is kept and the
-                // others are closed, so a person is never reminded twice.
-                foreach (var group in all.GroupBy(assignment => assignment.UserId, StringComparer.Ordinal))
-                {
-                    var ordered = group.OrderBy(assignment => assignment.RequiredUtc).ThenBy(assignment => assignment.ItemId, StringComparer.Ordinal).ToArray();
-
-                    existing[group.Key] = ordered[0];
-
-                    foreach (var duplicate in ordered.Skip(1).Where(assignment => assignment.State != RequiredLearningState.NotRequired))
-                    {
-                        duplicate.State = RequiredLearningState.NotRequired;
-                        duplicate.RemovedUtc = now;
-                        duplicate.ModifiedUtc = now;
-                        await _assignments.UpdateAsync(duplicate, cancellationToken);
-                    }
-                }
-
-                foreach (var userId in members)
-                {
-                    if (!existing.TryGetValue(userId, out var assignment))
-                    {
-                        assignment = new RequiredLearningAssignment
-                        {
-                            RequirementId = requirement.ItemId,
-                            UserId = userId,
-                            State = RequiredLearningState.Required,
-                            RequiredUtc = now,
-                            DueUtc = await DueAsync(requirement, userId, now, cancellationToken),
-                        };
-
-                        await _assignments.CreateAsync(assignment, cancellationToken);
-                        added.Add(assignment);
-                    }
-                    else if (assignment.State == RequiredLearningState.NotRequired)
-                    {
-                        // Back in the audience: required again, with a due date counted from today.
-                        assignment.State = RequiredLearningState.Required;
-                        assignment.RemovedUtc = null;
-                        assignment.RequiredUtc = now;
-                        assignment.DueUtc = await DueAsync(requirement, userId, now, cancellationToken);
-                        assignment.RemindersSent = [];
-                        assignment.EscalatedUtc = null;
-                        assignment.RequiredNotifiedUtc = null;
-                        assignment.OverdueNotifiedUtc = null;
-                        assignment.StartedUtc = null;
-                        assignment.StartError = null;
-                        assignment.ModifiedUtc = now;
-                        await _assignments.UpdateAsync(assignment, cancellationToken);
-                        added.Add(assignment);
-                    }
-                }
-
-                foreach (var assignment in existing.Values.Where(assignment => assignment.IsOpen && !memberSet.Contains(assignment.UserId)))
-                {
-                    assignment.State = RequiredLearningState.NotRequired;
-                    assignment.RemovedUtc = now;
-                    assignment.ModifiedUtc = now;
-                    await _assignments.UpdateAsync(assignment, cancellationToken);
-                    removed++;
-                }
-            }
-
-            requirement.LastRunUtc = now;
-            requirement.LastRunCovered = requirement.Enabled ? members.Count : requirement.LastRunCovered;
-            await _requirements.UpdateAsync(requirement, cancellationToken);
-            await _session.SaveChangesAsync(cancellationToken);
-
-            // Starting a person on the target enrolls them, which commits the session: everything above is saved first.
-            // Every open assignment whose target shows nothing is started, not only the ones added now, so a run that
-            // was cut short, or a start that was refused, is finished by the next run.
-            if (requirement.Enabled)
-            {
-                foreach (var id in (await _assignments.ListByRequirementAsync(requirement.ItemId, cancellationToken)).Where(assignment => assignment.IsOpen).Select(assignment => assignment.ItemId).ToArray())
-                {
-                    await StartIfNeededAsync(requirement, target, id, actor, cancellationToken);
-                }
-            }
-
-            var changed = 0;
-
-            foreach (var assignment in await _assignments.ListByRequirementAsync(requirement.ItemId, cancellationToken))
-            {
-                if (await RefreshAsync(requirement, target, assignment, cancellationToken))
-                {
-                    changed++;
-                }
-            }
-
-            await _session.SaveChangesAsync(cancellationToken);
-
-            return new RequiredLearningRunResult(members.Count, added.Count, removed, changed);
-        }
     }
 
     /// <inheritdoc/>
@@ -668,89 +536,6 @@ public sealed class DefaultRequiredLearningService : IRequiredLearningService
         }
 
         return true;
-    }
-
-    // Starts one open assignment when its target shows nothing yet, records what the start did, and tells the person
-    // the learning is required once, after it worked. A completion from before counts: nothing is started and nobody is
-    // told; the refresh marks the assignment completed.
-    private async Task StartIfNeededAsync(LearningRequirement requirement, IRequiredLearningTarget target, string assignmentId, string actor, CancellationToken cancellationToken)
-    {
-        var assignment = await _assignments.FindByIdAsync(assignmentId, cancellationToken);
-
-        if (assignment is null || !assignment.IsOpen)
-        {
-            return;
-        }
-
-        var status = await target.GetStatusAsync(requirement.TargetId, assignment.UserId, cancellationToken);
-
-        if (status.CompletedUtc is not null)
-        {
-            return;
-        }
-
-        if (!status.Assigned)
-        {
-            var started = await target.StartAsync(requirement.TargetId, assignment.UserId, assignment.DueUtc, assignment.ItemId, actor, cancellationToken);
-
-            // Starting the target may commit the session: read the assignment again before changing it.
-            assignment = await _assignments.FindByIdAsync(assignmentId, cancellationToken);
-
-            if (!started.Succeeded)
-            {
-                assignment.StartError = started.Error ?? "Refused";
-                assignment.ModifiedUtc = _clock.UtcNow;
-                await _assignments.UpdateAsync(assignment, cancellationToken);
-                await _session.SaveChangesAsync(cancellationToken);
-                _logger.LogWarning("Required learning could not start the target of an assignment: {Error}", assignment.StartError);
-
-                return;
-            }
-        }
-
-        if (assignment.StartedUtc is not null && assignment.StartError is null && assignment.RequiredNotifiedUtc is not null)
-        {
-            return;
-        }
-
-        assignment.StartedUtc ??= _clock.UtcNow;
-        assignment.StartError = null;
-
-        var notify = assignment.RequiredNotifiedUtc is null;
-
-        assignment.RequiredNotifiedUtc ??= _clock.UtcNow;
-        assignment.ModifiedUtc = _clock.UtcNow;
-        await _assignments.UpdateAsync(assignment, cancellationToken);
-
-        // Marked before anyone is told, so a stop here never tells the person twice.
-        await _session.SaveChangesAsync(cancellationToken);
-
-        if (notify)
-        {
-            foreach (var observer in _services.GetServices<IRequiredLearningObserver>())
-            {
-                await observer.RequiredAsync(assignment, requirement, cancellationToken);
-            }
-        }
-    }
-
-    private async Task<DateTime?> DueAsync(LearningRequirement requirement, string userId, DateTime requiredUtc, CancellationToken cancellationToken)
-    {
-        DateOnly? dueDay = requirement.DueRule switch
-        {
-            RequiredLearningDueRule.FixedDate => requirement.DueDate,
-            RequiredLearningDueRule.DaysAfterRequired => (await LocalDayAsync(requiredUtc)).AddDays(requirement.DueDays),
-            RequiredLearningDueRule.DaysAfterHire => (await HireDateAsync(userId, cancellationToken) ?? await LocalDayAsync(requiredUtc)).AddDays(requirement.DueDays),
-            _ => null,
-        };
-
-        if (dueDay is not { } day)
-        {
-            return null;
-        }
-
-        // Due at the last second of the day in the site's time zone; enrollments keep due dates to the second.
-        return await _localClock.ConvertToUtcAsync(day.ToDateTime(new TimeOnly(23, 59, 59), DateTimeKind.Unspecified));
     }
 
     private async Task<DateOnly> LocalDayAsync(DateTime utc)

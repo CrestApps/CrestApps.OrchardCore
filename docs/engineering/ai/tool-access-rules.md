@@ -250,6 +250,7 @@
 | `enableTenant` | AI.Agent | Security | Permission `ManageTenants` |
 | `endCall` | Omnichannel.Voice.Core | Write | Anyone |
 | `endMembership` | Memberships | Destructive | Permission `ManageMemberships` |
+| `enrollLearners` | Learning | External | Policy `EnrollLearnersPolicy` |
 | `eraseCallRecording` | ContactCenter | Destructive | Policy `CallRecordingPolicy` |
 | `eraseCustomerData` | Customers | Destructive | Permission `ManageCustomers` |
 | `executeNonStartupRecipe` | AI.Agent | Security | Permission `ManageRecipes` |
@@ -263,6 +264,7 @@
 | `export_presentation_content` | CrestApps.Core.AI.Documents | - | Anyone |
 | `export_tabular_data` | CrestApps.Core.AI.Documents | - | Anyone |
 | `export_word` | CrestApps.Core.AI.Documents.Word | - | Anyone |
+| `extendEnrollment` | Learning | Write | Policy `ManageEnrollmentPolicy` |
 | `extract_pdf_data` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `extract_pdf_entities` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `extract_pdf_images` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
@@ -342,6 +344,7 @@
 | `getIntradayStatus` | Workforce.ContactCenter | Read | Permission `ManageWorkforceForecasts` |
 | `getInvoice` | Invoicing | Read | Permission `ViewInvoices` |
 | `getKnowledgeArticle` | KnowledgeBase | Read | Permission `View_KnowledgeArticle` |
+| `getLearnerRecord` | Learning | Read | Policy `LearnerRecordPolicy` |
 | `getLinkForContentItem` | AI.Agent | Read | Policy `LinkContentItemPolicy` |
 | `getLiveAIVoiceCallTranscript` | ContactCenter | Read | Policy `LiveAIVoiceCallPolicy` |
 | `getMarketingSegment` | Marketing | Read | Permission `ManageMarketing` |
@@ -391,6 +394,7 @@
 | `getSubscription` | Subscriptions | Read | Permission `ManageSubscriptions` |
 | `getTaxonomyTerms` | AI.Agent | Read | Policy `ViewTaxonomyPolicy` |
 | `getTeamAvailability` | Calendars | Read | Permission `AccessCalendars` |
+| `getTeamRequiredLearning` | Learning.Programs | Read | Permission `ViewTeamLearning` |
 | `getTelnyxConnectionStatus` | Telnyx | Read | Permission `ManageTelephonySettings` |
 | `getTenant` | AI.Agent | Read | Permission `ManageTenants` |
 | `getTenantHierarchyOverview` | TenantHierarchy | Read | Permission `ManageTenantHierarchy` |
@@ -495,6 +499,7 @@
 | `listDataPipelineStepTypes` | AI.Agent | Read | Permission `ViewDataPipelines` |
 | `listDeploymentPlans` | AI.Agent | Read | Policy `ListDeploymentPlansPolicy` |
 | `listDynamicTranslations` | AI.Agent | Read | Permission `ViewDynamicTranslations` |
+| `listEnrollments` | Learning | Read | Policy `ListEnrollmentsPolicy` |
 | `listForecasts` | Workforce.ContactCenter | Read | Permission `ManageWorkforceForecasts` |
 | `listFulfillmentRequests` | Fulfillment | Read | Permission `FulfillOrders` |
 | `listGiftCards` | Orders | Read | Permission `ManageGiftCards` |
@@ -545,6 +550,7 @@
 | `listReportSubscriptions` | Reports | Read | Permission `ManageReportSubscriptions` |
 | `listReportViews` | Reports | Read | Policy `ReportViewPolicy` |
 | `listReports` | Reports | Read | Policy `OpenReportPolicy` |
+| `listRequiredLearningPeople` | Learning.Programs | Read | Permission `ManageRequiredLearning` |
 | `listRoles` | AI.Agent | Read | Permission `ViewRoles` |
 | `listSecrets` | AI.Agent | Read | Permission `ViewSecrets` |
 | `listServiceLevelRisks` | ServiceLevels | Read | Policy `ListServiceLevelRisksPolicy` |
@@ -631,6 +637,7 @@
 | `previewInvoiceAction` | Invoicing | Read | Policy `PreviewInvoiceActionPolicy` |
 | `previewRecurringPlan` | Invoicing | Read | Permission `ManageRecurringInvoices` |
 | `previewRefund` | Orders | Read | Permission `ManageOrders` |
+| `previewRequiredLearning` | Learning.Programs | Read | Permission `ManageRequiredLearning` |
 | `previewTransactionAction` | Transactions | Read | Permission `ManageTransactions` |
 | `preview_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `preview_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
@@ -706,6 +713,7 @@
 | `runQuery` | AI.Agent | Read | Policy `RunQueryPolicy` |
 | `runRecurringPlanNow` | Invoicing | External | Permission `ManageRecurringInvoices` |
 | `runReport` | Reports | Read | Policy `OpenReportPolicy` |
+| `runRequiredLearning` | Learning.Programs | External | Permission `ManageRequiredLearning` |
 | `runServiceAgreement` | WorkOrders | Write | Permission `ManageAgreements` |
 | `runStoreSetupStep` | Commerce | Security | Permission `SetUpStore` |
 | `runWorkflowType` | AI.Agent | Destructive | Permission `ExecuteWorkflows` |
@@ -835,6 +843,7 @@
 | `setContentItemAccessRoles` | ContentAccessControl | Security | Policy `ContentItemAccessRolesPolicy` |
 | `setContentItemSchemaOrg` | Seo | Write | Policy `EditSeoContentItemPolicy` |
 | `setDefaultAdminScheme` | AI.Agent | Write | Permission `ApplyTheme` |
+| `setEnrollmentStatus` | Learning | Destructive | Policy `ManageEnrollmentPolicy` |
 | `setHomepage` | AI.Agent | Write | Policy `SetHomepagePolicy` |
 | `setLocalDncListImportState` | DncRegistry | Write | Permission `ManageDncRegistrySettings` |
 | `setMessagingAvailability` | Omnichannel.Messaging | Write | Permission `UseMessagingWorkspace` |

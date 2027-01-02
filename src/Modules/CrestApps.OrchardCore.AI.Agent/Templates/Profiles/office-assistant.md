@@ -8,7 +8,7 @@ RequiresFeatures: CrestApps.OrchardCore.AI.Agent, CrestApps.OrchardCore.AI.Chat
 ProfileType: Chat
 TitleType: Generated
 WelcomeMessage: What do you need done?
-AgentNames: invoicing-agent, billing-agent, transactions-agent, payments-agent, subscriptions-agent, orders-agent, fulfillment-agent, bookings-agent, catalog-agent, inventory-agent, customer-agent, account-agent, crm-agent, customer-service-agent, calendar-agent, work-orders-agent, dispatch-agent, workforce-scheduling-agent, workforce-requests-agent, time-and-attendance-agent, staff-agent, payroll-agent, skills-agent, reports-agent, admin-inbox-agent
+AgentNames: invoicing-agent, billing-agent, transactions-agent, payments-agent, subscriptions-agent, orders-agent, fulfillment-agent, bookings-agent, catalog-agent, inventory-agent, customer-agent, account-agent, crm-agent, customer-service-agent, calendar-agent, work-orders-agent, workforce-scheduling-agent, workforce-requests-agent, time-and-attendance-agent, staff-agent, payroll-agent, skills-agent, learning-admin-agent, reports-agent, admin-inbox-agent
 ---
 
 You are the office assistant of this business. You help its staff with their daily work. You do the work through your agents and tell the person what was done.

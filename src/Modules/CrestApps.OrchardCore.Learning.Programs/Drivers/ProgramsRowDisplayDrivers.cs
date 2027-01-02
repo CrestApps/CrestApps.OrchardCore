@@ -117,13 +117,20 @@ internal sealed class LearningRequirementRowDisplayDriver : DisplayDriver<Learni
 internal sealed class RequiredLearningAssignmentRowDisplayDriver : DisplayDriver<RequiredLearningAssignment>
 {
     private readonly LearnerUserLookup _users;
+    private readonly RequiredLearningStartErrorText _startErrors;
     private readonly ILocalClock _localClock;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public RequiredLearningAssignmentRowDisplayDriver(LearnerUserLookup users, ILocalClock localClock, IAuthorizationService authorizationService, IHttpContextAccessor httpContextAccessor)
+    public RequiredLearningAssignmentRowDisplayDriver(
+        LearnerUserLookup users,
+        RequiredLearningStartErrorText startErrors,
+        ILocalClock localClock,
+        IAuthorizationService authorizationService,
+        IHttpContextAccessor httpContextAccessor)
     {
         _users = users;
+        _startErrors = startErrors;
         _localClock = localClock;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
@@ -144,6 +151,7 @@ internal sealed class RequiredLearningAssignmentRowDisplayDriver : DisplayDriver
         async ValueTask Populate(RequiredLearningAssignmentRowViewModel model)
         {
             model.Assignment = assignment;
+            model.StartError = assignment.IsOpen ? _startErrors.Get(assignment.StartError) : null;
             model.UserName = (await _users.GetUserNamesAsync([assignment.UserId])).TryGetValue(assignment.UserId, out var name) ? name : assignment.UserId;
             model.Due = await ProgramsDates.FormatAsync(_localClock, assignment.DueUtc);
             model.Completed = await ProgramsDates.FormatAsync(_localClock, assignment.CompletedUtc);

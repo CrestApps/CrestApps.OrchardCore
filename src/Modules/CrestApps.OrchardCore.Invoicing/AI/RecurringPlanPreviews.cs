@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Invoicing.AI;
 
@@ -66,6 +67,17 @@ internal static class RecurringPlanPreviews
 
         foreach (var plan in plans)
         {
+            previews.Add(await ReadAsync(services, service, action, plan, today, cancellationToken));
+        }
+
+        return previews;
+    }
+
+    // One plan that can't be worked out is said, and doesn't keep the others from being shown and run.
+    private static async Task<RecurringPlanPreview> ReadAsync(IServiceProvider services, IRecurringPlanService service, string action, RecurringPlan plan, DateOnly today, CancellationToken cancellationToken)
+    {
+        try
+        {
             // The runs missed while a plan is paused are skipped; those a draft starts behind with are made.
             IReadOnlyList<DateOnly> upcoming = action == Resume
                 ? DefaultRecurringPlanService.NextOnOrAfter(plan, plan.NextRunDate is { } next && next > today ? next : today) is { } resumed ? [resumed] : []
@@ -73,15 +85,27 @@ internal static class RecurringPlanPreviews
             var due = upcoming.Where(date => date <= today).ToList();
             var runs = await service.PreviewRunsAsync(plan, [.. due.Take(MaxRuns), .. upcoming.Where(date => date > today).Take(1)], cancellationToken);
 
-            previews.Add(new RecurringPlanPreview(
+            return new RecurringPlanPreview(
                 plan,
                 [.. runs.Where(run => run.Occurrence <= today)],
                 runs.FirstOrDefault(run => run.Occurrence > today),
-                due.Count > MaxRuns));
+                due.Count > MaxRuns);
         }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(RecurringPlanPreviews)).LogError(exception, "What recurring plan '{PlanId}' would bill couldn't be worked out.", plan.ItemId);
 
-        return previews;
+            return new RecurringPlanPreview(plan, [], null, false, "What it would bill couldn't be worked out. Check the plan's page.");
+        }
     }
+
+    /// <summary>
+    /// Says which plan couldn't be worked out and why, for an answer.
+    /// </summary>
+    /// <param name="preview">The preview that has a problem.</param>
+    /// <returns>The values to write.</returns>
+    public static object DescribeProblem(RecurringPlanPreview preview)
+        => new { planId = preview.Plan.ItemId, plan = preview.Plan.Name, errors = new[] { preview.Problem } };
 
     /// <summary>
     /// Gives a token for what was shown to the user.

@@ -51,6 +51,7 @@ public sealed class OfficeAssistantTemplateTests
             "workforce-planning-agent",
         ],
         ["designs reports, which the reports agent then runs"] = ["report-builder-agent"],
+        ["plans technicians' routes, which no office task covers"] = ["dispatch-agent"],
         ["does marketing, which no office task covers"] = ["marketing-agent"],
         ["serves visitors who are not signed in"] = ["shop-agent", "visitor-help-agent"],
         ["serves only the person's own data"] = ["learning-tutor-agent", "my-work-agent"],

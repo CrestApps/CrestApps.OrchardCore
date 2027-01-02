@@ -163,6 +163,9 @@ public sealed class CertificationPathRequiredLearningTarget : IRequiredLearningT
 
     public string DisplayName => S["Certification path"];
 
+    /// <inheritdoc/>
+    public bool CanLapse => true;
+
     public async Task<IReadOnlyList<RequiredLearningTargetOption>> GetOptionsAsync(CancellationToken cancellationToken = default)
     {
         var options = new List<RequiredLearningTargetOption>();
@@ -230,6 +233,9 @@ public sealed class CertificationHeldRequiredLearningTarget : IRequiredLearningT
     public string Kind => ProgramsConstants.TargetKinds.CertificationHeld;
 
     public string DisplayName => S["Certification held"];
+
+    /// <inheritdoc/>
+    public bool CanLapse => true;
 
     public async Task<IReadOnlyList<RequiredLearningTargetOption>> GetOptionsAsync(CancellationToken cancellationToken = default)
         => _services.GetService<ICertificationManager>() is { } certifications

@@ -1383,6 +1383,37 @@ The learner tools need **Access learning** and read only the signed-in person's 
 | `listOverdueLearners` | Lists the learners whose course is past its due date. |
 | `listLearnersExpiringSoon` | Lists the learners whose access to a course ends within the coming days. |
 
+### Enrollment tools
+
+**Available when:** `CrestApps.OrchardCore.Learning` with `CrestApps.OrchardCore.AI.Agent` on
+
+Each call is checked as on the enrollment pages. Someone with **Manage enrollments** works with every course; the instructors and assistants of a course only with theirs, and they name the people instead of a whole team. People are found by user name, email address, or the name in the staff directory, and courses by their title.
+
+| Function | Description |
+| --- | --- |
+| `listEnrollments` | Lists who is enrolled in which course, with status, progress, due date, access end and grade, by course, person, status, number, or what is overdue or due before a day. |
+| `getLearnerRecord` | Shows every course a person took or is taking. Everyone with **Access learning** sees their own; **View learner records** shows everyone's. |
+| `enrollLearners` | Enrolls up to 50 people, or everyone in a team and the teams under it, with a due date and an access end, and tells them. Who is enrolled already or completed the course before stays as they are, and the answer names them. |
+| `setEnrollmentStatus` | Approves, declines, suspends, resumes, withdraws or completes an enrollment. Withdrawing and completing can't be undone. |
+| `extendEnrollment` | Gives a learner a new due date, a later access end, or both. |
+
+The **Learning admin agent** (`learning-admin-agent`) has these tools, the required learning tools below, and `listOverdueLearners` and `listLearnersExpiringSoon`.
+
+### Required learning tools
+
+**Available when:** `CrestApps.OrchardCore.Learning.Programs.RequiredLearning` with `CrestApps.OrchardCore.AI.Agent` on (`getTeamRequiredLearning` needs `CrestApps.OrchardCore.Learning.Programs.TeamLearning`)
+
+They need **Manage required learning**; `getTeamRequiredLearning` needs **View team learning**. The rules themselves are the record kind `learningRequirement`, read and changed with `listRecords`, `getRecord`, `saveRecord` and `deleteRecord`. The site applies an enabled rule within the hour, so a rule that is only prepared is saved turned off.
+
+| Function | Description |
+| --- | --- |
+| `listRequiredLearningPeople` | Lists who the rules cover, with each person's state and due date, and why someone could not be enrolled. Filter by rule, person or state. |
+| `getTeamRequiredLearning` | Shows managers the required learning of the people who report to them, directly or not, and of nobody else. |
+| `previewRequiredLearning` | Shows who a rule would enroll, tell and release if it ran now, with the due dates, and changes nothing. It returns the token the run needs. |
+| `runRequiredLearning` | Applies a rule now. It works once, only while what the preview showed is still so. |
+
+No tool exempts anyone: an exemption needs a reason and may need evidence, and is granted on the rule's **People** page.
+
 ### Survey tools
 
 **Available when:** `CrestApps.OrchardCore.Surveys.AI` on

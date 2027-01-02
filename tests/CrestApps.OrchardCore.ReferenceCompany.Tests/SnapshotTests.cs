@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using System.Text.Json;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -110,8 +111,9 @@ public sealed class SnapshotTests : IClassFixture<CompanySnapshotSite>
 
             while (!done.IsCancellationRequested)
             {
-                using var response = await client.GetAsync("Login", TestContext.Current.CancellationToken);
-                Assert.True(response.IsSuccessStatusCode, response.StatusCode.ToString());
+                // The admin sends a visitor to the login page. The login page itself limits how often it is asked for.
+                using var response = await client.GetAsync("Admin", TestContext.Current.CancellationToken);
+                Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
                 count++;
             }
 

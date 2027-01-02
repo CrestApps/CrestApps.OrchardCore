@@ -12,6 +12,9 @@ namespace CrestApps.OrchardCore.Learning.Core.Services;
 /// </summary>
 public sealed class CourseLookup
 {
+    // The courses whose title holds the text that are looked through for the one that is the text.
+    private const int MaxNamesakes = 100;
+
     private readonly ISession _session;
     private readonly IContentDefinitionManager _contentDefinitionManager;
 
@@ -86,5 +89,28 @@ public sealed class CourseLookup
             .OrderBy(index => index.DisplayText)
             .Take(max)
             .ListAsync(cancellationToken)).ToArray();
+    }
+
+    /// <summary>
+    /// Finds the courses a text names: the one with that content item id, or else every one with that title.
+    /// </summary>
+    /// <param name="reference">The content item id or the title.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The courses, drafts included; more than one when courses share the title.</returns>
+    public async Task<IReadOnlyList<ContentItem>> FindCoursesAsync(string reference, CancellationToken cancellationToken = default)
+    {
+        reference = reference?.Trim();
+
+        if (string.IsNullOrEmpty(reference) || await ListCourseTypesAsync() is not { Count: > 0 } courseTypes)
+        {
+            return [];
+        }
+
+        var types = courseTypes.ToArray();
+        var byId = await _session.Query<ContentItem, ContentItemIndex>(index => index.ContentItemId == reference && index.Latest && index.ContentType.IsIn(types)).FirstOrDefaultAsync(cancellationToken);
+
+        return byId is not null
+            ? [byId]
+            : (await SearchCoursesAsync(reference, MaxNamesakes, cancellationToken)).Where(course => string.Equals(course.DisplayText?.Trim(), reference, StringComparison.OrdinalIgnoreCase)).ToArray();
     }
 }

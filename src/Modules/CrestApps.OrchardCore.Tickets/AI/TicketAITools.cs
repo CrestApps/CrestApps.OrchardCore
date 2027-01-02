@@ -97,11 +97,7 @@ public abstract class TicketAITool : AIFunction
     /// <param name="arguments">The arguments of the call.</param>
     /// <returns>The argument's name, or <see langword="null"/> when the tool declares them all.</returns>
     protected string FindUnknownArgument(AIFunctionArguments arguments)
-    {
-        var declared = JsonSchema.GetProperty("properties");
-
-        return arguments.Keys.FirstOrDefault(name => !declared.TryGetProperty(name, out _));
-    }
+        => AIModuleTools.FindUnknownArgument(arguments, JsonSchema);
 
     /// <summary>
     /// The signed-in user as the actor of a change.

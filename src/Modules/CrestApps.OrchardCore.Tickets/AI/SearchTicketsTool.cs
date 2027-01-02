@@ -181,6 +181,21 @@ public sealed class SearchTicketsTool : TicketAITool
         }
 
         IReadOnlyList<ContentItem> page;
+        var notes = new List<string>();
+
+        // More tickets than one query takes can't be put in another order, so they come by their target instead.
+        if (!byDue && found.Count > TargetsPerRead)
+        {
+            byDue = true;
+            notes.Add($"{found.Count} tickets match, too many to put in that order, so the one that missed its target first, or misses it soonest, comes first. Narrow the search by desk, team, assignee or status to sort another way.");
+        }
+
+        if (isCut)
+        {
+            notes.Add(dueFromUtc is null
+                ? $"At least {MaxTargets} targets are overdue. Only those overdue the longest were looked at, so tickets that became overdue lately may be missing. The ticket list of the admin shows them all."
+                : $"At least {MaxTargets} targets are due then. Only the earliest {MaxTargets} were looked at, so later tickets may be missing. Give an earlier dueBefore.");
+        }
 
         if (byDue)
         {
@@ -192,10 +207,6 @@ public sealed class SearchTicketsTool : TicketAITool
                     .Skip(skip)
                     .Take(take),
             ];
-        }
-        else if (found.Count > TargetsPerRead)
-        {
-            return $"Nothing was listed: {found.Count} tickets match, too many to put in that order. Leave sort out to get the soonest target first, or narrow the search by desk, team, assignee or status.";
         }
         else
         {
@@ -209,7 +220,7 @@ public sealed class SearchTicketsTool : TicketAITool
             total = found.Count,
             page = (skip / take) + 1,
             tickets = await DescribeAsync(describer, page, targets, cancellationToken),
-            note = isCut ? $"At least {MaxTargets} targets are due then. Only the earliest {MaxTargets} were looked at, so later tickets may be missing. Give an earlier dueBefore." : null,
+            note = notes.Count > 0 ? string.Join(" ", notes) : null,
         });
 
         async Task<IReadOnlyList<ContentItem>> ListAsync(IReadOnlyList<string> ids)

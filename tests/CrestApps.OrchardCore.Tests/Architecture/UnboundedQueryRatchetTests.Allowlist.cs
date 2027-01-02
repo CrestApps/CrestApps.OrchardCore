@@ -256,7 +256,7 @@ public sealed partial class UnboundedQueryRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Learning.Classes/Drivers/ClassPartDisplayDriver.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Learning.Credentials/Controllers/CredentialAwardsAdminController.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Learning.Lti/Controllers/LtiServicesController.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Learning.Programs/Controllers/RequiredLearningController.cs"] = 2,
+        ["src/Modules/CrestApps.OrchardCore.Learning.Programs/Controllers/RequiredLearningController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Learning/Cohorts/LearningCohortsDisplayDriver.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Learning/Drivers/CourseItemPartDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Skills/Drivers/SkillCategoryReportFilterDisplayDriver.cs"] = 1,

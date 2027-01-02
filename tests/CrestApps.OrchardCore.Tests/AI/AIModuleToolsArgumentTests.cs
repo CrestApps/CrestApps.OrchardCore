@@ -46,6 +46,25 @@ public sealed class AIModuleToolsArgumentTests
         Assert.Equal(expected, value);
     }
 
+    [Theory]
+    [InlineData("""["ana", " ben ", "", "Ana"]""", true, "ana|ben")]
+    [InlineData("""[12, "ben"]""", true, "12|ben")]
+    [InlineData("\"ana, ben\"", true, "ana|ben")]
+    [InlineData("\"[\\\"ana\\\", \\\"ben\\\"]\"", true, "ana|ben")]
+    [InlineData("\"\"", true, "")]
+    [InlineData("null", true, "")]
+    [InlineData("""{"name":"ana"}""", false, "")]
+    [InlineData("""[{"name":"ana"}]""", false, "")]
+    public void TryReadStrings_ReadsArraysAndText(string json, bool read, string expected)
+    {
+        // Arrange
+        var arguments = new AIFunctionArguments { ["people"] = JsonSerializer.Deserialize<JsonElement>(json) };
+
+        // Act & Assert
+        Assert.Equal(read, AIModuleTools.TryReadStrings(arguments, "people", out var values));
+        Assert.Equal(expected, string.Join('|', values));
+    }
+
     [Fact]
     public void AMissingArgument_IsReadAsNotGiven_AndAPlainValueAsItself()
     {

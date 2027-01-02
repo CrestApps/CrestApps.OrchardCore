@@ -97,6 +97,10 @@ The video shows approving a request, changing the status and the dates, and comp
 
 <YouTube video="learning-enrollment-changes" title="Video of changing an enrollment" />
 
+## Ask the assistant
+
+An AI assistant with the **Learning admin agent** can list enrollments, enroll people or a whole team, and change an enrollment. Try **Enroll the finance team in Handling bank details, due January 15**. People who are enrolled already, or completed the course before, stay as they are, and the assistant names them.
+
 ## Reviews after completion
 
 If a quiz result a completed enrollment rests on is voided or lowered later, the enrollment stays completed and shows **Needs review**. Filter the list by **Needs review**, open the enrollment, decide what follows (such as booking a retake) and **Clear the review** with a note. The course's instructors get a notification when a review is needed.

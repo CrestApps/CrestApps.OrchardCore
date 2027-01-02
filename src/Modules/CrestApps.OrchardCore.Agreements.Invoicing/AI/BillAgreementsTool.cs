@@ -86,7 +86,7 @@ internal sealed class BillAgreementsTool : AIFunction
         }
 
         var billed = new List<object>();
-        var issued = new List<object>();
+        var taken = new List<(InvoiceStatus Status, object Description)>();
         var problems = agreements
             .Where(preview => !AgreementBillingDue.HasToInvoice(preview) && preview.Problems.Count > 0 && (agreementId is not null || preview.Status == AgreementStatus.Active))
             .Select(preview => AgreementBillingToolResults.DescribeProblem(preview, preview.Problems))
@@ -94,22 +94,24 @@ internal sealed class BillAgreementsTool : AIFunction
 
         foreach (var preview in due)
         {
-            await BillAsync(services, preview, billed, issued, problems, cancellationToken);
+            await BillAsync(services, preview, billed, taken, problems, cancellationToken);
         }
 
         var more = left > 0;
+        var (issued, waiting) = (taken.Where(invoice => invoice.Status != InvoiceStatus.PendingApproval).ToList(), taken.Where(invoice => invoice.Status == InvoiceStatus.PendingApproval).ToList());
 
         return AIModuleTools.Json(new
         {
             invoiceCount = billed.Count,
             invoices = billed,
-            draftsIssued = issued.Count > 0 ? issued : null,
+            draftsIssued = issued.Count > 0 ? issued.Select(invoice => invoice.Description) : null,
+            draftsWaitingForApproval = waiting.Count > 0 ? waiting.Select(invoice => invoice.Description) : null,
             problems = problems.Count > 0 ? problems : null,
             moreAgreementsDue = more ? true : (bool?)null,
             message = string.Concat(
                 billed.Count switch
                 {
-                    0 when issued.Count > 0 => "No new invoice was made.",
+                    0 when taken.Count > 0 => "No new invoice was made.",
                     0 => "Nothing was due that could be billed, so no invoice was made.",
                     1 => "1 invoice was made.",
                     _ => $"{billed.Count} invoices were made.",
@@ -120,13 +122,19 @@ internal sealed class BillAgreementsTool : AIFunction
                     1 => " 1 invoice that an earlier billing left as a draft was issued.",
                     _ => $" {issued.Count} invoices that an earlier billing left as drafts were issued.",
                 },
+                waiting.Count switch
+                {
+                    0 => null,
+                    1 => " 1 invoice that an earlier billing left as a draft was submitted for approval. The customer doesn't have it yet.",
+                    _ => $" {waiting.Count} invoices that an earlier billing left as drafts were submitted for approval. The customers don't have them yet.",
+                },
                 problems.Count > 0 ? " Tell the user about the agreements that have a problem." : null,
                 more ? " More agreements have something due: preview again to bill them." : null),
             note = AgreementBillingToolResults.UntrustedNote,
         });
     }
 
-    private static async Task BillAsync(IServiceProvider services, AgreementBillingPreview preview, List<object> billed, List<object> issued, List<object> problems, CancellationToken cancellationToken)
+    private static async Task BillAsync(IServiceProvider services, AgreementBillingPreview preview, List<object> billed, List<(InvoiceStatus Status, object Description)> taken, List<object> problems, CancellationToken cancellationToken)
     {
         AgreementBillingResult result;
 
@@ -152,12 +160,12 @@ internal sealed class BillAgreementsTool : AIFunction
             }
         }
 
-        // One that waits for its approval now is no draft any more either.
+        // One at the approval amount waits for its approver now, so it is told apart from those the customer has.
         foreach (var draft in preview.Drafts.Where(draft => !result.InvoiceIds.Contains(draft.InvoiceId)))
         {
             if (await invoices.FindByIdAsync(draft.InvoiceId, cancellationToken) is { Status: not InvoiceStatus.Draft } invoice)
             {
-                issued.Add(AgreementBillingToolResults.DescribeInvoice(services, preview, invoice));
+                taken.Add((invoice.Status, AgreementBillingToolResults.DescribeInvoice(services, preview, invoice)));
             }
         }
 

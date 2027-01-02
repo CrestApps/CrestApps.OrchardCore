@@ -1,13 +1,18 @@
 using System.Text.Json;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.ServiceLevels.Models;
+using CrestApps.OrchardCore.ServiceLevels.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.AI;
+using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Tickets.AI;
@@ -98,18 +103,43 @@ public sealed class SearchTicketsToolTests
         Assert.Contains(expected, answer, StringComparison.Ordinal);
     }
 
-    private static async Task<(TicketScopedQuery Asked, string Answer)> SearchAsync(string json)
+    [Theory]
+    [InlineData("""{"overdue":true,"sort":"priority","take":2}""", 501, "too many to put in that order")]
+    [InlineData("""{"overdue":true,"take":2}""", 5000, "The ticket list of the admin shows them all")]
+    [InlineData("""{"dueBefore":"2026-12-31T12:00","take":2}""", 5000, "Give an earlier dueBefore")]
+    public async Task MoreTicketsThanCanBeSorted_AreListedByTheirTarget_AndThatIsSaid(string json, int count, string note)
     {
+        // Act
+        var (_, answer) = await SearchAsync(json, count);
+
+        // Assert
+        var result = JsonSerializer.Deserialize<JsonElement>(answer);
+
+        Assert.Equal(count, result.GetProperty("total").GetInt32());
+        Assert.Equal(["Ticket 0", "Ticket 1"], result.GetProperty("tickets").EnumerateArray().Select(ticket => ticket.GetProperty("subject").GetString()));
+        Assert.Contains(note, result.GetProperty("note").GetString(), StringComparison.Ordinal);
+    }
+
+    private static async Task<(TicketScopedQuery Asked, string Answer)> SearchAsync(string json, int withTarget = 0)
+    {
+        // Every ticket misses its target a second after the one before it.
+        var timers = Enumerable.Range(0, withTarget)
+            .Select(i => new ServiceLevelTimer { ItemId = $"timer-{i}", Subject = DefaultTicketService.SubjectOf($"{i}"), Metric = "Resolution", DueUtc = CalendarTestHarness.Now.AddDays(-1).AddSeconds(i) })
+            .ToArray();
+        var tracker = new Mock<IServiceLevelTracker>();
+        tracker.Setup(value => value.ListDueAsync(It.IsAny<string>(), It.IsAny<DateTime?>(), It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, DateTime? _, DateTime _, int skip, int take, CancellationToken _) => timers.Skip(skip).Take(take).ToArray());
         TicketScopedQuery asked = null;
         var tickets = new Mock<ITicketService>();
         tickets.Setup(service => service.ListAsync(It.IsAny<TicketScopedQuery>(), It.IsAny<CancellationToken>()))
             .Callback((TicketScopedQuery query, CancellationToken _) => asked = query)
-            .ReturnsAsync(([], 0));
+            .ReturnsAsync((TicketScopedQuery query, CancellationToken _) => ([.. (query.TicketIds ?? []).Select(Ticket)], query.TicketIds?.Count ?? 0));
         var clock = new Mock<IClock>();
         clock.SetupGet(value => value.UtcNow).Returns(CalendarTestHarness.Now);
         await using var services = new ServiceCollection()
             .AddSingleton(tickets.Object)
             .AddSingleton(clock.Object)
+            .AddSingleton(tracker.Object)
             .AddSingleton<ILocalClock>(new FixedOffsetLocalClock(() => CalendarTestHarness.Now, TimeSpan.Zero))
             .AddSingleton(Catalog(new TicketDesk { ItemId = "support", Name = "Support" }))
             .AddSingleton(Catalog<TicketStatus>())
@@ -119,6 +149,18 @@ public sealed class SearchTicketsToolTests
         var answer = await new SearchTicketsTool().InvokeAsync(new AIFunctionArguments(arguments) { Services = services }, TestContext.Current.CancellationToken);
 
         return (asked, answer?.ToString());
+    }
+
+    private static ContentItem Ticket(string id)
+    {
+        var ticket = new ContentItem { ContentItemId = id, ContentType = TicketsConstants.DefaultContentType, DisplayText = $"Ticket {id}" };
+
+        ticket.Alter<TicketPart>(part =>
+        {
+            part.Number = id.PadLeft(6, '0');
+        });
+
+        return ticket;
     }
 
     private static ICatalog<T> Catalog<T>(params T[] records)

@@ -62,24 +62,33 @@ public sealed partial class DefaultRecurringPlanService
 
         var invoice = draft.Invoice;
 
-        foreach (var charge in await ListUnbilledAsync(plan, invoice, occurrence, cancellationToken))
+        // The run before this one takes the charges up to its own day.
+        var charges = (await ListUnbilledAsync(plan, invoice, occurrence, cancellationToken)).Where(charge => !taken.Contains(charge.Id)).ToArray();
+
+        foreach (var charge in charges)
         {
-            // The run before this one takes the charges up to its own day.
-            if (taken.Add(charge.Id))
-            {
-                invoice.Lines.Add(DefaultBillingService.CreateLine(charge, ChargesBillableSource.SourceType, IdGenerator.GenerateId()));
-            }
+            invoice.Lines.Add(DefaultBillingService.CreateLine(charge, ChargesBillableSource.SourceType, IdGenerator.GenerateId()));
         }
 
-        // As the issue does, so the taxes and the address are those the customer gets. The plan keeps its own contact.
-        await DocumentPartyDetails.FillAsync(_serviceProvider, invoice.BillTo, cancellationToken);
+        // As the issue does, so the taxes and the address are those the customer gets. A draft gets them when it is issued.
+        if (plan.Mode != RecurringPlanMode.Draft)
+        {
+            await DocumentPartyDetails.FillAsync(_serviceProvider, invoice.BillTo, cancellationToken);
+        }
+
         await InvoiceCalculation.ApplyAsync(_calculator, invoice, settings, issueDate: null, cancellationToken);
 
         var validation = await _invoices.ValidateAsync(invoice, cancellationToken);
 
-        return validation.Succeeded
-            ? new RecurringPlanRunPreview(occurrence, invoice, plan.Mode != RecurringPlanMode.Draft && InvoiceApprovalRules.Requires(invoice, settings), null)
-            : new RecurringPlanRunPreview(occurrence, null, false, string.Join(" ", validation.Errors.Select(error => error.ErrorMessage)));
+        // A run that fails lets its charges go, and the next one takes them.
+        if (!validation.Succeeded)
+        {
+            return new RecurringPlanRunPreview(occurrence, null, false, string.Join(" ", validation.Errors.Select(error => error.ErrorMessage)));
+        }
+
+        taken.UnionWith(charges.Select(charge => charge.Id));
+
+        return new RecurringPlanRunPreview(occurrence, invoice, plan.Mode != RecurringPlanMode.Draft && InvoiceApprovalRules.Requires(invoice, settings), null);
     }
 
     // Makes the invoice of one occurrence and records the run on the plan.

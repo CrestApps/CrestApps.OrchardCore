@@ -80,7 +80,15 @@ internal sealed class PreviewRecurringPlanTool : RecurringPlanCommandToolBase
             return Json(new { through = Date(today), plans, message = "No plan has a run due, so there is nothing to run." });
         }
 
-        var previews = await RecurringPlanPreviews.ReadAsync(scope.ServiceProvider, action, plans, today, cancellationToken);
+        var read = await RecurringPlanPreviews.ReadAsync(scope.ServiceProvider, action, plans, today, cancellationToken);
+        var previews = read.Where(preview => preview.Problem is null).ToList();
+        var problems = read.Where(preview => preview.Problem is not null).Select(RecurringPlanPreviews.DescribeProblem).ToList();
+
+        if (previews.Count == 0)
+        {
+            return Json(new { message = "Nothing was previewed, so nothing can be billed from here. Tell the user about the plans that have a problem.", problems });
+        }
+
         var (token, expiresAt) = await RecurringPlanPreviews.IssueAsync(services, action, previews, cancellationToken);
 
         if (token is null)
@@ -109,6 +117,7 @@ internal sealed class PreviewRecurringPlanTool : RecurringPlanCommandToolBase
                 .GroupBy(run => run.Invoice.Currency, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(group => group.Key, StringComparer.Ordinal)
                 .Select(group => new { currency = group.Key, invoices = group.Count(), total = group.Sum(run => run.Invoice.Totals?.Total ?? 0m) }),
+            problems = problems.Count > 0 ? problems : null,
             morePlansDue = more ? true : (bool?)null,
         });
     }

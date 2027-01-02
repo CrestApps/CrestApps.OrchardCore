@@ -67,6 +67,8 @@ public sealed class RequiredLearningStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddRequiredLearningCore();
+        services.AddScoped<RequiredLearningRules>();
+        services.AddScoped<RequiredLearningStartErrorText>();
         services.AddPermissionProvider<ProgramsPermissionProvider>();
         services.AddNavigationProvider<ProgramsAdminMenu>();
         services.AddDisplayDriver<LearningRequirement, LearningRequirementRowDisplayDriver>();
@@ -165,6 +167,7 @@ public sealed class TeamLearningStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddNavigationProvider<TeamLearningAdminMenu>();
+        services.AddScoped<TeamLearningReader>();
         services.AddDisplayDriver<TeamLearningRow, TeamLearningRowDisplayDriver>();
     }
 }

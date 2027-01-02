@@ -89,6 +89,11 @@ internal abstract class RecurringPlanCommandToolBase : InvoiceAIToolBase
 
             var previews = await RecurringPlanPreviews.ReadAsync(scope.ServiceProvider, previewed, [current], await TodayAsync(services), cancellationToken);
 
+            if (previews[0].Problem is { } problem)
+            {
+                return $"Nothing was changed: {problem}";
+            }
+
             if (await RecurringPlanPreviews.TakeAsync(services, Read(arguments, "previewToken"), previewed, previews, refused, cancellationToken) is { } refusal)
             {
                 return refusal;

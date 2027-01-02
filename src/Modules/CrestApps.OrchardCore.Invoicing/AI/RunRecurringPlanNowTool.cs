@@ -55,6 +55,7 @@ internal sealed class RunRecurringPlanNowTool : RecurringPlanCommandToolBase
         }
 
         var today = await TodayAsync(services);
+        var problems = new List<object>();
         IReadOnlyList<RecurringPlan> due;
         bool more;
 
@@ -72,7 +73,17 @@ internal sealed class RunRecurringPlanNowTool : RecurringPlanCommandToolBase
 
             if (due.Count > 0)
             {
-                var previews = await RecurringPlanPreviews.ReadAsync(scope.ServiceProvider, RecurringPlanPreviews.Run, due, today, cancellationToken);
+                var read = await RecurringPlanPreviews.ReadAsync(scope.ServiceProvider, RecurringPlanPreviews.Run, due, today, cancellationToken);
+                var previews = read.Where(preview => preview.Problem is null).ToList();
+
+                // Nobody was shown what these would bill, so they aren't run.
+                problems.AddRange(read.Where(preview => preview.Problem is not null).Select(RecurringPlanPreviews.DescribeProblem));
+                due = [.. previews.Select(preview => preview.Plan)];
+
+                if (due.Count == 0)
+                {
+                    return Json(new { message = "Nothing was run. Tell the user about the plans that have a problem.", problems });
+                }
 
                 if (await RecurringPlanPreviews.TakeAsync(services, Read(arguments, "previewToken"), RecurringPlanPreviews.Run, previews, "Nothing was run", cancellationToken) is { } refused)
                 {
@@ -82,7 +93,6 @@ internal sealed class RunRecurringPlanNowTool : RecurringPlanCommandToolBase
         }
 
         var invoices = new List<object>();
-        var problems = new List<object>();
         var notes = new List<object>();
 
         foreach (var plan in due)

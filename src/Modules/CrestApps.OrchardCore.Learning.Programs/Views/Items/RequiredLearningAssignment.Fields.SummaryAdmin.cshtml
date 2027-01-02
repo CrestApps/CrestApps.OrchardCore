@@ -11,3 +11,7 @@
         }
     </div>
 }
+@if (!string.IsNullOrEmpty(Model.StartError))
+{
+    <div class="text-danger small">@T["Not enrolled: {0}", Model.StartError]</div>
+}

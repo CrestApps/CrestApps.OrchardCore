@@ -49,4 +49,21 @@ public sealed class LearningRefusalText
             LearningRefusals.ConfirmStatement => S["Tick the statement to confirm it."],
             _ => new LocalizedString(code, code, resourceNotFound: true),
         };
+
+    /// <summary>
+    /// Gets the sentence for an error of <see cref="EnrollmentErrors"/>.
+    /// </summary>
+    /// <param name="code">The error code.</param>
+    /// <returns>The sentence.</returns>
+    public LocalizedString GetEnrollmentError(string code)
+        => code switch
+        {
+            EnrollmentErrors.CourseNotFound => S["The course does not exist or is not published."],
+            EnrollmentErrors.PrerequisitesNotMet => S["The learner does not meet the course's prerequisites (courses, certifications or skills). Tick \"Skip prerequisites\" to enroll anyway."],
+            EnrollmentErrors.InvalidTransition => S["The enrollment cannot make this change in its current state."],
+            EnrollmentErrors.ReasonRequired => S["Give a reason for this change."],
+            EnrollmentErrors.Busy => S["Someone else is changing this enrollment. Try again."],
+            EnrollmentErrors.NotFound => S["The enrollment was not found."],
+            _ => S["The enrollment could not be changed."],
+        };
 }

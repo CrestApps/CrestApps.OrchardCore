@@ -136,6 +136,77 @@ public sealed class RecurringPlanPreviewTests
         Assert.Equal(new[] { empty, large }.Order(StringComparer.Ordinal), run.GetProperty("notes").EnumerateArray().Select(note => note.GetProperty("planId").GetString()).Order(StringComparer.Ordinal));
     }
 
+    [Fact]
+    public async Task ChargesOfARunThatFails_AreBilledByTheNextOne_InThePreviewToo()
+    {
+        // Arrange: what the plan follows refuses the run of October, whose charge the run of November then takes.
+        var source = new Mock<IRecurringPlanSource>();
+        source.SetupGet(value => value.Name).Returns("Agreement");
+        source.Setup(value => value.PrepareAsync(It.IsAny<RecurringPlanRunContext>(), It.IsAny<CancellationToken>()))
+            .Callback((RecurringPlanRunContext context, CancellationToken _) =>
+            {
+                context.Invoice.Lines.Add(new DocumentLine { Id = "line", Name = "Hosting", Quantity = 1m, UnitPrice = 100m });
+
+                if (context.Occurrence == new DateOnly(2026, 10, 1))
+                {
+                    context.Invoice.Number = "TAKEN";
+                }
+            })
+            .Returns(Task.CompletedTask);
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddSingleton(source.Object));
+        var planId = await AddPlanAsync(harness, plan =>
+        {
+            plan.Source = "Agreement";
+            plan.StartDate = new DateOnly(2026, 10, 1);
+            plan.BillUnbilledCharges = true;
+        });
+        await AddChargeAsync(harness, "Visit in September", 40m, new DateOnly(2026, 9, 20));
+        await harness.InScopeAsync(services => services.GetRequiredService<IRecurringPlanService>().ActivateAsync(planId, TestContext.Current.CancellationToken));
+
+        // Act
+        var preview = await harness.InScopeAsync(async services =>
+        {
+            var plan = await services.GetRequiredService<IRecurringPlanManager>().FindByIdAsync(planId, TestContext.Current.CancellationToken);
+
+            return await services.GetRequiredService<IRecurringPlanService>().PreviewRunsAsync(plan, [new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 1)], TestContext.Current.CancellationToken);
+        });
+
+        // Assert
+        Assert.Null(preview[0].Invoice);
+        Assert.True(preview[1].Invoice is not null, preview[1].Message);
+        Assert.Contains(preview[1].Invoice.Lines, line => (line.Description ?? line.Name) == "Visit in September");
+    }
+
+    [Fact]
+    public async Task APlanThatCannotBeWorkedOut_IsSaid_AndTheOthersAreShownAndRun()
+    {
+        // Arrange
+        var source = new Mock<IRecurringPlanSource>();
+        source.SetupGet(value => value.Name).Returns("Agreement");
+        source.Setup(value => value.PrepareAsync(It.IsAny<RecurringPlanRunContext>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("No record."));
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddLogging().AddSingleton(source.Object));
+        var broken = await AddPlanAsync(harness, plan => plan.Source = "Agreement");
+
+        await harness.InScopeAsync(services => services.GetRequiredService<IRecurringPlanService>().ActivateAsync(broken, TestContext.Current.CancellationToken));
+
+        // Act
+        var alone = await PreviewAsync(harness, "run");
+        var good = await AddPlanAsync(harness);
+
+        await harness.InScopeAsync(services => services.GetRequiredService<IRecurringPlanService>().ActivateAsync(good, TestContext.Current.CancellationToken));
+
+        var preview = await PreviewAsync(harness, "run");
+        var run = await InvokeAsync(harness, new RunRecurringPlanNowTool(), TokenOf(preview));
+
+        // Assert
+        Assert.False(alone.TryGetProperty("previewToken", out var token) && token.ValueKind == JsonValueKind.String);
+        Assert.Equal(broken, Assert.Single(alone.GetProperty("problems").EnumerateArray()).GetProperty("planId").GetString());
+        Assert.Equal(good, Assert.Single(preview.GetProperty("plans").EnumerateArray()).GetProperty("id").GetString());
+        Assert.Equal(broken, Assert.Single(preview.GetProperty("problems").EnumerateArray()).GetProperty("planId").GetString());
+        Assert.Equal(good, Assert.Single(run.GetProperty("invoices").EnumerateArray()).GetProperty("planId").GetString());
+        Assert.Equal(broken, Assert.Single(run.GetProperty("problems").EnumerateArray()).GetProperty("planId").GetString());
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

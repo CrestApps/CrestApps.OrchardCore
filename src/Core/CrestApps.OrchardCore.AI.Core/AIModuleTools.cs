@@ -239,6 +239,70 @@ public static class AIModuleTools
     }
 
     /// <summary>
+    /// Gets the first argument of a call that the tool doesn't declare: a misspelled argument must not be passed over,
+    /// as the call would do something else than was asked.
+    /// </summary>
+    /// <param name="arguments">The arguments of the tool invocation.</param>
+    /// <param name="schema">The tool's JSON schema.</param>
+    /// <returns>The argument's name, or <see langword="null"/> when the tool declares them all.</returns>
+    public static string FindUnknownArgument(AIFunctionArguments arguments, JsonElement schema)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        var declared = schema.GetProperty("properties");
+
+        return arguments.Keys.FirstOrDefault(name => !declared.TryGetProperty(name, out _));
+    }
+
+    /// <summary>
+    /// Reads an argument that holds a list of texts. A model sends it as an array, as the JSON text of one, or as one text
+    /// with commas; all are accepted.
+    /// </summary>
+    /// <param name="arguments">The arguments of the tool invocation.</param>
+    /// <param name="key">The name of the argument.</param>
+    /// <param name="values">The trimmed texts without blanks and repeats, none when the argument is missing or blank.</param>
+    /// <returns><see langword="false"/> when the argument is given but is not a list of texts.</returns>
+    public static bool TryReadStrings(AIFunctionArguments arguments, string key, out IReadOnlyList<string> values)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        values = [];
+
+        if (!arguments.TryGetFirst(key, out var argument) || argument is null or JsonElement { ValueKind: JsonValueKind.Null or JsonValueKind.Undefined })
+        {
+            return true;
+        }
+
+        IEnumerable<string> texts;
+
+        if (ToNode(argument) is { } node)
+        {
+            if (node is not JsonArray array || array.Any(item => item is not null && item.GetValueKind() is not (JsonValueKind.String or JsonValueKind.Number)))
+            {
+                return false;
+            }
+
+            texts = array.Select(item => item?.ToString());
+        }
+        else if (argument is IEnumerable<string> list)
+        {
+            texts = list;
+        }
+        else if (arguments.TryGetFirstString(key, allowEmptyString: true, out var text))
+        {
+            texts = (text ?? string.Empty).Split(',');
+        }
+        else
+        {
+            return false;
+        }
+
+        values = [.. texts.Where(text => !string.IsNullOrWhiteSpace(text)).Select(text => text.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+        return true;
+    }
+
+    /// <summary>
     /// Reads an argument that holds a JSON object. A model sends it as an object or as JSON text; both are accepted.
     /// </summary>
     /// <param name="arguments">The arguments of the tool invocation.</param>
