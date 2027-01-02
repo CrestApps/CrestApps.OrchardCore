@@ -302,6 +302,7 @@ public sealed class RecurringPlansAdminController : Controller
             Upcoming = plan.Status is RecurringPlanStatus.Draft or RecurringPlanStatus.Active ? _service.GetUpcoming(plan, 6) : [],
             CanManage = await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ManageRecurringInvoices),
             IsManagedElsewhere = IsManagedElsewhere(plan),
+            HasMissedRuns = plan.Status == RecurringPlanStatus.Paused && plan.NextRunDate < await GetTodayAsync(),
             Meters = meters,
         });
     }

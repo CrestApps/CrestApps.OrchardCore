@@ -1415,16 +1415,23 @@ These tools are meant for customer-facing assistants. Anyone may call them, visi
 
 **Available when:** `CrestApps.OrchardCore.Tickets` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools need the ticket permissions, for every desk or for the desk of the ticket. `getTicket` reads a ticket the caller may view: with **View all tickets**, **View the tickets of my teams** or **View the tickets assigned to me**. The tools that change a ticket also need **Reply to tickets** for a reply, **Add internal notes to tickets** for a note, **Edit tickets** for a status, priority or category, and **Assign tickets** for a team or assignee. `createTicket` needs **Reply to tickets** on the desk. `searchTickets` needs **View all tickets**, for every desk or for the desk the call names; anyone else can search the tickets assigned to them, with `assignee` set to `me` and a desk whose tickets they may view. `listTicketOptions` is for whoever may view or reply to tickets. They are in the **Tickets** category and selectable on AI profiles. See [Tickets](../modules/tickets/ai.md#ai-tools).
+These tools need the ticket permissions, for every desk or for the desk of the ticket. `getTicket` reads a ticket the caller may view: with **View all tickets**, **View the tickets of my teams** or **View the tickets assigned to me**. The tools that change a ticket also need **Reply to tickets** for a reply, **Add internal notes to tickets** for a note, **Edit tickets** for a status, priority, category, desk, planning value or link, **Assign tickets** for a team or assignee, and **Merge tickets** on both tickets for a merge. Moving a ticket also needs to view and edit tickets on the new desk, a link is only made to a record the caller may see, and logging time needs **Reply to tickets**. An approval is read and decided by its approvers, who need no access to the desk. `createTicket` needs **Reply to tickets** on the desk. `searchTickets` needs **View all tickets**, for every desk or for the desk the call names; anyone else can search the tickets assigned to them, with `assignee` set to `me` and a desk whose tickets they may view, or those of a team they are in, with `teamId` and a desk whose team tickets they may view. `listTicketOptions` is for whoever may view or reply to tickets. They are in the **Tickets** category and selectable on AI profiles. See [Tickets](../modules/tickets/ai.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
 | `listTicketOptions` | Lists the desks, every status with its category, the priorities and the ticket categories, with the ids the other ticket tools take. |
-| `searchTickets` | Finds tickets by number or subject words, status category, desk and assignee (`take` up to 25). |
+| `searchTickets` | Finds tickets by number or subject words, status category, desk, team, assignee and requester (an e-mail address, or `Kind:Id` from `findParty`). `dueBefore` finds the tickets that miss a service-level target between now and a local time, soonest first, with the targets they miss; `overdue` finds those past one. Sorted by change, creation, due time or priority, in pages of up to 25. A status, sort or time it can't read is refused instead of passed over. |
 | `getTicket` | Reads a ticket by id or number with its latest 20 replies, internal notes and events. |
 | `createTicket` | Opens a ticket on a desk, for a requester named by name and e-mail, with a category from `listTicketOptions`. |
 | `addTicketReply` | Sends a public reply (e-mailed to the requester) or adds an internal note (`internal: true`), and can set a status with a reply. Asks for approval. |
-| `updateTicket` | Changes a ticket's status, priority or category, or its team or assignee. |
+| `updateTicket` | Changes a ticket's status, priority, category, desk, team or assignee, or its planning: impact, urgency, billing type, planned start, estimated minutes and agreement. An empty text clears a value. |
+| `mergeTickets` | Closes a ticket and goes on with its conversation on another one, which gets its people. Asks for approval: a merge can't be undone. |
+| `linkTicket` | Links a ticket to another ticket or a record such as an order, says how they relate, or removes the link. |
+| `logTicketTime` | Logs time the signed-in user spent on a ticket. With **Time Tracker** on, on a desk that records time. |
+| `getTicketApproval` | Reads what a ticket asks approval for, its steps and their decisions, and whether it waits for the user. With **Ticket Approvals** on. |
+| `decideTicketApproval` | Approves or refuses the step a ticket waits for, as its approver. Refusing needs a comment, which the requester reads. Asks for approval: a decision can't be undone. |
+
+Times are in the user's or the site's time zone.
 
 ### Service level tools
 

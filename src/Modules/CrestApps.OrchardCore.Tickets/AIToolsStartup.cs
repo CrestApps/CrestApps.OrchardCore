@@ -53,7 +53,13 @@ public sealed class AIToolsStartup : StartupBase
         services.AddCoreAITool<AddTicketReplyTool>(AddTicketReplyTool.TheName).WithTitle(S["Add ticket reply"]).WithDescription(S["Sends a public reply or adds an internal note to a ticket."]).WithCategory(S["Tickets"]).AsExternal()
             .RequirePolicy<TicketPolicy>()
             .Selectable();
-        services.AddCoreAITool<UpdateTicketTool>(UpdateTicketTool.TheName).WithTitle(S["Update ticket"]).WithDescription(S["Changes a ticket's status, priority, team or assignee."]).WithCategory(S["Tickets"]).AsWrite()
+        services.AddCoreAITool<UpdateTicketTool>(UpdateTicketTool.TheName).WithTitle(S["Update ticket"]).WithDescription(S["Changes a ticket's status, priority, category, desk, team, assignee or planning."]).WithCategory(S["Tickets"]).AsWrite()
+            .RequirePolicy<TicketPolicy>()
+            .Selectable();
+        services.AddCoreAITool<MergeTicketsTool>(MergeTicketsTool.TheName).WithTitle(S["Merge tickets"]).WithDescription(S["Closes a ticket and goes on with its conversation on another one. It can't be undone."]).WithCategory(S["Tickets"]).AsDestructive()
+            .RequirePolicy<TicketPolicy>()
+            .Selectable();
+        services.AddCoreAITool<LinkTicketTool>(LinkTicketTool.TheName).WithTitle(S["Link ticket"]).WithDescription(S["Links a ticket to another ticket or record the user may see, or removes the link."]).WithCategory(S["Tickets"]).AsWrite()
             .RequirePolicy<TicketPolicy>()
             .Selectable();
 

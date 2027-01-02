@@ -58,36 +58,58 @@ public abstract class TicketAITool : AIFunction
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken);
 
     protected static string Text(AIFunctionArguments arguments, string name)
-        => arguments.TryGetFirstString(name, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
+        => TicketToolArguments.Text(arguments, name);
 
-    protected static async Task<ContentItem> FindAsync(AIFunctionArguments arguments)
-    {
-        var id = Text(arguments, "ticket");
-        var tickets = arguments.Services.GetRequiredService<ITicketService>();
+    protected static Task<ContentItem> FindAsync(AIFunctionArguments arguments)
+        => FindAsync(arguments.Services.GetRequiredService<ITicketService>(), Text(arguments, "ticket"));
 
-        return id is null ? null : await tickets.GetAsync(id) ?? await tickets.FindByNumberAsync(id);
-    }
+    /// <summary>
+    /// Finds a ticket by its id or number.
+    /// </summary>
+    /// <param name="tickets">The ticket service.</param>
+    /// <param name="idOrNumber">The id or the number, or <see langword="null"/>.</param>
+    /// <returns>The ticket, or <see langword="null"/>.</returns>
+    internal static async Task<ContentItem> FindAsync(ITicketService tickets, string idOrNumber)
+        => string.IsNullOrEmpty(idOrNumber) ? null : await tickets.GetAsync(idOrNumber) ?? await tickets.FindByNumberAsync(idOrNumber);
 
     protected static string Json(object value)
         => JsonSerializer.Serialize(value, JsonOptions);
 
     /// <summary>
-    /// A ticket as the model gives it, with the names of its desk, status and priority next to their ids, so an answer
-    /// can name them instead of guessing from an id.
+    /// A ticket as the model reads it: with the names of its desk, status, priority, team and person next to their ids,
+    /// and its times in the user's time zone.
     /// </summary>
-    protected static async Task<JsonNode> NamedAsync(IServiceProvider services, TicketApiModel model, CancellationToken cancellationToken)
+    /// <param name="services">The services of the call.</param>
+    /// <param name="ticket">The ticket.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The ticket as JSON text.</returns>
+    protected static async Task<string> DescribeAsync(IServiceProvider services, ContentItem ticket, CancellationToken cancellationToken)
     {
-        var node = JsonSerializer.SerializeToNode(model, JsonOptions) as JsonObject;
-        var desks = await services.GetRequiredService<ICatalog<TicketDesk>>().GetAllAsync(cancellationToken);
-        var statuses = await services.GetRequiredService<ICatalog<TicketStatus>>().GetAllAsync(cancellationToken);
-        var priorities = await services.GetRequiredService<ICatalog<TicketPriority>>().GetAllAsync(cancellationToken);
+        var describer = await TicketDescriber.CreateAsync(services, cancellationToken);
 
-        node["desk"] = desks.FirstOrDefault(desk => desk.ItemId == model.DeskId)?.Name;
-        node["status"] = statuses.FirstOrDefault(status => status.ItemId == model.StatusId)?.Name;
-        node["priority"] = priorities.FirstOrDefault(priority => priority.ItemId == model.PriorityId)?.Name;
-
-        return node;
+        return Json(await describer.DescribeAsync(ticket, cancellationToken));
     }
+
+    /// <summary>
+    /// Gets the first argument of a call that the tool doesn't declare: a misspelled argument must not be passed over,
+    /// as the call would do something else than was asked.
+    /// </summary>
+    /// <param name="arguments">The arguments of the call.</param>
+    /// <returns>The argument's name, or <see langword="null"/> when the tool declares them all.</returns>
+    protected string FindUnknownArgument(AIFunctionArguments arguments)
+    {
+        var declared = JsonSchema.GetProperty("properties");
+
+        return arguments.Keys.FirstOrDefault(name => !declared.TryGetProperty(name, out _));
+    }
+
+    /// <summary>
+    /// The signed-in user as the actor of a change.
+    /// </summary>
+    /// <param name="user">The user, or <see langword="null"/>.</param>
+    /// <returns>The actor.</returns>
+    protected static TicketActor ActorOf(ClaimsPrincipal user)
+        => TicketActor.User(user?.FindFirstValue(ClaimTypes.NameIdentifier), user?.Identity?.Name);
 
     protected static PartyRef CallerOf(ClaimsPrincipal user)
         => user?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId ? new PartyRef(PartyKinds.User, userId) : default;
@@ -130,65 +152,6 @@ public sealed class ListTicketOptionsTool : TicketAITool
 }
 
 /// <summary>
-/// Finds tickets.
-/// </summary>
-public sealed class SearchTicketsTool : TicketAITool
-{
-    public const string TheName = "searchTickets";
-
-    public SearchTicketsTool()
-        : base("""
-            "query": { "type": "string", "description": "A ticket number or words of the subject." },
-            "status": { "type": "string", "description": "Status categories, comma separated: New, Open, Pending, OnHold, Solved, Closed." },
-            "deskId": { "type": "string", "description": "Only this desk's tickets." },
-            "assignee": { "type": "string", "description": "'me' (the signed-in user), 'unassigned' or a user id." },
-            "take": { "type": "integer", "description": "How many to return, at most 25. Defaults to 10." }
-            """)
-    {
-    }
-
-    public override string Name => TheName;
-
-    public override string Description => "Finds tickets, latest change first: by number or subject words, status category, desk and assignee. Returns each ticket's id, number, subject, status, priority, people and times.";
-
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
-    {
-        var take = AIModuleTools.TryReadInt(arguments, "take", out var number) && number is { } count ? Math.Clamp(count, 1, 25) : 10;
-        var query = new TicketQuery
-        {
-            Search = Text(arguments, "query"),
-            DeskIds = Text(arguments, "deskId") is { } deskId ? [deskId] : [],
-            Categories = [.. (Text(arguments, "status") ?? string.Empty)
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(value => Enum.TryParse<TicketStatusCategory>(value, ignoreCase: true, out var category) ? category : (TicketStatusCategory?)null)
-                .Where(category => category.HasValue)
-                .Select(category => category.Value)],
-            Assignee = Text(arguments, "assignee"),
-            Take = take,
-        };
-
-        var desks = await arguments.Services.GetRequiredService<ICatalog<TicketDesk>>().GetAllAsync(cancellationToken);
-        var scoped = new TicketScopedQuery
-        {
-            Query = query,
-            AllDeskIds = [.. desks.Select(desk => desk.ItemId)],
-            UserId = user?.FindFirstValue(ClaimTypes.NameIdentifier),
-        };
-
-        var (tickets, total) = await arguments.Services.GetRequiredService<ITicketService>().ListAsync(scoped, cancellationToken);
-
-        var named = new List<JsonNode>();
-
-        foreach (var ticket in tickets)
-        {
-            named.Add(await NamedAsync(arguments.Services, TicketApiModel.From(ticket), cancellationToken));
-        }
-
-        return Json(new { total, tickets = named });
-    }
-}
-
-/// <summary>
 /// Reads a ticket and its latest replies, notes and events.
 /// </summary>
 public sealed class GetTicketTool : TicketAITool
@@ -220,7 +183,15 @@ public sealed class GetTicketTool : TicketAITool
             Take = 20,
         }, cancellationToken);
 
-        return Json(new { ticket = await NamedAsync(arguments.Services, TicketApiModel.From(ticket), cancellationToken), entries = page.Entries.Select(entry => TicketApiEntry.From(entry, [], null)) });
+        var describer = await TicketDescriber.CreateAsync(arguments.Services, cancellationToken);
+        var entries = new List<JsonNode>();
+
+        foreach (var entry in page.Entries)
+        {
+            entries.Add(await describer.DescribeAsync(entry));
+        }
+
+        return Json(new { ticket = await describer.DescribeAsync(ticket, cancellationToken), entries });
     }
 }
 
@@ -275,7 +246,7 @@ public sealed class CreateTicketTool : TicketAITool
         }, cancellationToken);
 
         return result.Succeeded
-            ? Json(TicketApiModel.From(result.Ticket))
+            ? await DescribeAsync(services, result.Ticket, cancellationToken)
             : "The ticket wasn't opened: " + string.Join(" ", result.Errors);
     }
 }
@@ -304,9 +275,7 @@ public sealed class AddTicketReplyTool : TicketAITool
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         // A public reply can't be taken back once it is e-mailed, so a misspelled "internal" adds nothing either.
-        var declared = JsonSchema.GetProperty("properties");
-
-        if (arguments.Keys.FirstOrDefault(name => !declared.TryGetProperty(name, out _)) is { } unknown)
+        if (FindUnknownArgument(arguments) is { } unknown)
         {
             return $"Nothing was added: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
         }
@@ -334,58 +303,7 @@ public sealed class AddTicketReplyTool : TicketAITool
         }, cancellationToken);
 
         return result.Succeeded
-            ? Json(TicketApiModel.From(result.Ticket ?? ticket))
+            ? await DescribeAsync(arguments.Services, result.Ticket ?? ticket, cancellationToken)
             : "Nothing was added: " + string.Join(" ", result.Errors);
-    }
-}
-
-/// <summary>
-/// Changes a ticket's status, priority, team or assignee.
-/// </summary>
-public sealed class UpdateTicketTool : TicketAITool
-{
-    public const string TheName = "updateTicket";
-
-    public UpdateTicketTool()
-        : base("""
-            "ticket": { "type": "string", "description": "The ticket's id or number." },
-            "statusId": { "type": "string", "description": "The new status, from listTicketOptions." },
-            "priorityId": { "type": "string", "description": "The new priority, from listTicketOptions." },
-            "teamId": { "type": "string", "description": "The new team; an empty text clears it." },
-            "assigneeId": { "type": "string", "description": "The user to assign it to; an empty text unassigns it." },
-            "categoryId": { "type": "string", "description": "The new category, from listTicketOptions; an empty text clears it. Only the category changes." }
-            """, "ticket")
-    {
-    }
-
-    public override string Name => TheName;
-
-    public override string Description => "Changes a ticket's status, priority, category, team or assignee. Values left out stay as they are.";
-
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
-    {
-        if (await FindAsync(arguments) is not { } ticket)
-        {
-            return "No ticket has that id or number.";
-        }
-
-        var update = new TicketUpdate
-        {
-            StatusId = Text(arguments, "statusId"),
-            PriorityId = Text(arguments, "priorityId"),
-            TeamId = arguments.TryGetFirstString("teamId", out var teamId) ? teamId?.Trim() ?? string.Empty : null,
-            AssigneeId = arguments.TryGetFirstString("assigneeId", out var assigneeId) ? assigneeId?.Trim() ?? string.Empty : null,
-            CategoryId = arguments.TryGetFirstString("categoryId", out var categoryId) ? categoryId?.Trim() ?? string.Empty : null,
-        };
-
-        var result = await arguments.Services.GetRequiredService<ITicketService>().UpdateAsync(
-            ticket.ContentItemId,
-            update,
-            TicketActor.User(user?.FindFirstValue(ClaimTypes.NameIdentifier), user?.Identity?.Name),
-            cancellationToken);
-
-        return result.Succeeded
-            ? Json(TicketApiModel.From(result.Ticket ?? ticket))
-            : "Nothing changed: " + string.Join(" ", result.Errors);
     }
 }

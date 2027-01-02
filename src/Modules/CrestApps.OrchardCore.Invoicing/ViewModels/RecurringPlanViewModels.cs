@@ -104,6 +104,11 @@ public class RecurringPlanDetailViewModel
     public bool IsManagedElsewhere { get; set; }
 
     /// <summary>
+    /// Gets or sets whether runs came due while the plan was paused, which resuming it skips.
+    /// </summary>
+    public bool HasMissedRuns { get; set; }
+
+    /// <summary>
     /// Gets or sets the names and units of the meters the plan's usage charges bill, by id.
     /// </summary>
     public IReadOnlyDictionary<string, UsageMeter> Meters { get; set; } = new Dictionary<string, UsageMeter>();

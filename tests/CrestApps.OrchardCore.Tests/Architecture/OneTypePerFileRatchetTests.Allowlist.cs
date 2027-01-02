@@ -1242,7 +1242,7 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Resources/Startup.cs"] = 3, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.ServiceLevels/Startup.cs"] = 4,
         ["src/Modules/CrestApps.OrchardCore.Tickets.ContactCenter/Models/TicketQueueModels.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Tickets/AI/TicketAITools.cs"] = 7,
+        ["src/Modules/CrestApps.OrchardCore.Tickets/AI/TicketAITools.cs"] = 5,
         ["src/Modules/CrestApps.OrchardCore.Tickets/AI/TicketAssistant.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.Tickets/AIToolsStartup.cs"] = 4, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Tickets/Agreements/TicketAgreementsStartup.cs"] = 2,

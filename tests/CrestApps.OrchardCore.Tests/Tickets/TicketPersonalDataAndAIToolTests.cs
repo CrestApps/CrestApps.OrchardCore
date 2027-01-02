@@ -1,3 +1,4 @@
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Parties.Models;
@@ -18,6 +19,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.Modules;
 using YesSql;
 using ISession = YesSql.ISession;
 
@@ -134,6 +136,11 @@ public sealed class TicketPersonalDataAndAIToolTests
             .AddSingleton(tickets.Object)
             .AddSingleton(access.Object)
             .AddSingleton(accessor.Object)
+            .AddSingleton(EmptyCatalog<TicketDesk>())
+            .AddSingleton(EmptyCatalog<TicketStatus>())
+            .AddSingleton(EmptyCatalog<TicketPriority>())
+            .AddSingleton(Mock.Of<IClock>())
+            .AddSingleton(Mock.Of<ILocalClock>())
             .BuildServiceProvider();
         var tool = new UpdateTicketTool();
 
@@ -153,6 +160,15 @@ public sealed class TicketPersonalDataAndAIToolTests
 
     private static AIFunctionArguments Arguments(IServiceProvider services, params (string Name, object Value)[] values)
         => new(values.ToDictionary(value => value.Name, value => value.Value)) { Services = services };
+
+    private static ICatalog<T> EmptyCatalog<T>()
+        where T : CrestApps.Core.Models.CatalogItem
+    {
+        var catalog = new Mock<ICatalog<T>>();
+        catalog.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        return catalog.Object;
+    }
 
     private static ContentItem Ticket(string id, string subject, PartyRef requester, ContactInfo contact)
     {

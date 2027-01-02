@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.AI;
@@ -9,6 +10,7 @@ using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Tickets.AI;
 
@@ -97,6 +99,7 @@ public sealed class AddTicketReplyToolTests
     private static Task<TicketKit> CreateKitAsync()
         => TicketKit.CreateAsync(configureServices: services => services
             .AddSingleton(RecipeRoundTrip.Localizer<TicketEmailObserver>())
+            .AddSingleton<ILocalClock>(new FixedOffsetLocalClock(() => CalendarTestHarness.Now, TimeSpan.Zero))
             .AddScoped<ITicketObserver, TicketEmailObserver>());
 
     private static async Task<string> OpenTicketAsync(TicketKit kit)

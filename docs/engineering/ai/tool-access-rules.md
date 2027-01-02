@@ -149,6 +149,7 @@
 | `decidePredictabilityPay` | Workforce | External | Policy `TeamLaborRulesPolicy` |
 | `decidePunchCorrection` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
 | `decideShiftTrade` | Workforce | External | Policy `TeamShiftExchangePolicy` |
+| `decideTicketApproval` | Tickets | Destructive | Policy `TicketApprovalPolicy` |
 | `decideTimeOffRequest` | Workforce | External | Policy `TeamTimeOffPolicy` |
 | `decideTimesheet` | Workforce | External | Policy `TeamTimesheetsPolicy` |
 | `declareShiftTips` | PointOfSale | External | Permission `ManageRegisters` |
@@ -394,6 +395,7 @@
 | `getTenant` | AI.Agent | Read | Permission `ManageTenants` |
 | `getTenantHierarchyOverview` | TenantHierarchy | Read | Permission `ManageTenantHierarchy` |
 | `getTicket` | Tickets | Read | Policy `TicketPolicy` |
+| `getTicketApproval` | Tickets | Read | Policy `TicketApprovalPolicy` |
 | `getTimeTotals` | TimeTracker | Read | Permission `ViewTimeEntries` |
 | `getTimeline` | Timeline | Read | Policy `TimelineRecordPolicy` |
 | `getTimesheet` | Workforce | Read | Policy `TeamTimesheetsPolicy` |
@@ -430,6 +432,7 @@
 | `issueCreditNote` | Invoicing | External | Permission `ManageCreditNotes` |
 | `issueGiftCard` | Orders | External | Permission `ManageGiftCards` |
 | `issueInvoice` | Invoicing | Destructive | Policy `IssueInvoicePolicy` |
+| `linkTicket` | Tickets | Write | Policy `TicketPolicy` |
 | `link_slide_data` | CrestApps.Core.AI.Documents | - | Anyone |
 | `listA2AConnections` | AI.Agent | Read | Permission `ManageA2AConnections` |
 | `listAIAlerts` | AI.Agent | Read | Permission `ManageAIQuality` |
@@ -593,6 +596,7 @@
 | `list_user_memories` | CrestApps.Core.AI | - | Anyone |
 | `loadActivityBatch` | Omnichannel.Managements | External | Permission `ManageActivityBatches` |
 | `localizeContentItem` | AI.Agent | Write | Policy `LocalizeContentItemPolicy` |
+| `logTicketTime` | Tickets | Write | Policy `TicketPolicy` |
 | `manage_pdf_annotations` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `manage_pdf_attachments` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `manage_pdf_layers` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
@@ -603,6 +607,7 @@
 | `markNotifications` | AI.Agent | Write | Permission `ManageNotifications` |
 | `markPurchaseOrderOrdered` | Inventory | Write | Permission `ManageInventory` |
 | `mcp_invoke` | CrestApps.Core.AI.Mcp | - | Anyone |
+| `mergeTickets` | Tickets | Destructive | Policy `TicketPolicy` |
 | `moderateClassified` | Classifieds | External | Permission `ModerateClassifieds` |
 | `moderateProductReview` | Reviews | Write | Permission `ManageProductReviews` |
 | `moveCalendarEvent` | Calendars | External | Permission `AccessCalendars` |

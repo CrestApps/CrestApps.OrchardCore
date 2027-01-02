@@ -2,6 +2,8 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Teams.Models;
+using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tickets;
@@ -11,6 +13,7 @@ using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -41,6 +44,14 @@ public sealed class TicketToolAccessTests
         { UpdateTicketTool.TheName, "categoryId=laptops", TicketOperation.Edit },
         { UpdateTicketTool.TheName, "teamId=tier-1", TicketOperation.Assign },
         { UpdateTicketTool.TheName, "assigneeId= ", TicketOperation.Assign },
+        { UpdateTicketTool.TheName, "assigneeId=", TicketOperation.Assign },
+        { UpdateTicketTool.TheName, "categoryId=", TicketOperation.Edit },
+        { UpdateTicketTool.TheName, "impact=High", TicketOperation.Edit },
+        { UpdateTicketTool.TheName, "estimatedMinutes=30", TicketOperation.Edit },
+        { UpdateTicketTool.TheName, "agreementId=", TicketOperation.Edit },
+        { MergeTicketsTool.TheName, "intoTicket=1001", TicketOperation.Merge },
+        { LinkTicketTool.TheName, "record=Ticket:1001", TicketOperation.Edit },
+        { LogTicketTimeTool.TheName, "minutes=30", TicketOperation.Reply },
     };
 
     [Theory]
@@ -112,6 +123,100 @@ public sealed class TicketToolAccessTests
     }
 
     [Fact]
+    public async Task MovingATicket_NeedsToEditTicketsOnTheNewDeskToo()
+    {
+        // Arrange
+        string[] held = [Name(TicketOperation.ViewAll, _support), Name(TicketOperation.Edit, _support)];
+        var toHr = Arguments("deskId=hr");
+
+        // Act
+        var refused = await DecideAsync(UpdateTicketTool.TheName, toHr, held);
+        var gone = await DecideAsync(UpdateTicketTool.TheName, Arguments("deskId=gone"), held);
+        var mayOnlyView = await DecideAsync(UpdateTicketTool.TheName, toHr, [.. held, Name(TicketOperation.ViewAll, _hr)]);
+        var allowed = await DecideAsync(UpdateTicketTool.TheName, toHr, [.. held, Name(TicketOperation.ViewTeam, _hr), Name(TicketOperation.Edit, _hr)]);
+
+        // Assert
+        Assert.False(refused.IsAllowed);
+        Assert.Contains("desk it moves to", refused.Reason, StringComparison.Ordinal);
+        Assert.Equal(refused.Reason, gone.Reason);
+        Assert.False(mayOnlyView.IsAllowed);
+        Assert.True(allowed.IsAllowed);
+        Assert.True((await DecideAsync(UpdateTicketTool.TheName, Arguments("deskId=support"), held)).IsAllowed);
+    }
+
+    [Fact]
+    public async Task Merging_NeedsThePermissionOnBothTickets()
+    {
+        // Arrange
+        string[] held = [Name(TicketOperation.ViewAll, _support), Name(TicketOperation.Merge, _support)];
+
+        // Act
+        var refused = await DecideAsync(MergeTicketsTool.TheName, Arguments("intoTicket=t-hr"), held);
+        var gone = await DecideAsync(MergeTicketsTool.TheName, Arguments("intoTicket=gone"), held);
+        var allowed = await DecideAsync(MergeTicketsTool.TheName, Arguments("intoTicket=t-hr"), [.. held, Name(TicketOperation.ViewAll, _hr), Name(TicketOperation.Merge, _hr)]);
+
+        // Assert
+        Assert.False(refused.IsAllowed);
+        Assert.Equal(refused.Reason, gone.Reason);
+        Assert.True(allowed.IsAllowed);
+    }
+
+    [Fact]
+    public async Task ALink_IsOnlyMadeToATicketTheCallerMayView_AndAnyLinkMayBeRemoved()
+    {
+        // Arrange
+        string[] held = [Name(TicketOperation.ViewAll, _support), Name(TicketOperation.Edit, _support)];
+        var toHr = Arguments("record=Ticket:t-hr");
+
+        // Act & Assert
+        Assert.False((await DecideAsync(LinkTicketTool.TheName, toHr, held)).IsAllowed);
+        Assert.False((await DecideAsync(LinkTicketTool.TheName, Arguments("record=Order:o1"), held)).IsAllowed);
+        Assert.True((await DecideAsync(LinkTicketTool.TheName, toHr, [.. held, Name(TicketOperation.ViewAll, _hr)])).IsAllowed);
+
+        toHr["remove"] = true;
+
+        Assert.True((await DecideAsync(LinkTicketTool.TheName, toHr, held)).IsAllowed);
+    }
+
+    [Theory]
+    [InlineData("mia", true, true)]
+    [InlineData("fay", true, false)]
+    [InlineData("zoe", false, false)]
+    public async Task AnApproval_IsReadByItsApprovers_AndDecidedByThoseOfTheStepItWaitsFor(string userId, bool mayRead, bool mayDecide)
+    {
+        // Arrange (an approver has no access to the desk)
+        using var services = CreateServices(userId, "AccessAdminPanel");
+        using var withoutAdmin = CreateServices(userId, "SomethingElse");
+        using var viewer = CreateServices(userId, "AccessAdminPanel", Name(TicketOperation.ViewAll, _hr));
+        var arguments = new Dictionary<string, object> { ["ticket"] = "t-approval" };
+        var unasked = new Dictionary<string, object> { ["ticket"] = "t-hr" };
+
+        // Act & Assert
+        Assert.Equal(mayRead, (await AIToolAccessTestServices.DecideAsync(GetTicketApprovalTool.TheName, services, arguments)).IsAllowed);
+        Assert.Equal(mayDecide, (await AIToolAccessTestServices.DecideAsync(DecideTicketApprovalTool.TheName, services, arguments)).IsAllowed);
+        Assert.False((await AIToolAccessTestServices.DecideAsync(GetTicketApprovalTool.TheName, withoutAdmin, arguments)).IsAllowed);
+        Assert.True((await AIToolAccessTestServices.DecideAsync(GetTicketApprovalTool.TheName, viewer, arguments)).IsAllowed);
+        Assert.Equal(mayDecide, (await AIToolAccessTestServices.DecideAsync(DecideTicketApprovalTool.TheName, viewer, arguments)).IsAllowed);
+        Assert.False((await AIToolAccessTestServices.DecideAsync(GetTicketApprovalTool.TheName, viewer, unasked)).IsAllowed);
+    }
+
+    [Fact]
+    public async Task SearchingTheTicketsOfATeam_IsForItsMembers_OnADeskWhoseTeamTicketsTheyMayView()
+    {
+        // Arrange
+        var held = Name(TicketOperation.ViewTeam, _support);
+        var mine = new Dictionary<string, object> { ["deskId"] = "support", ["teamId"] = "tier-1" };
+
+        // Act & Assert
+        Assert.True((await DecideAsync(SearchTicketsTool.TheName, mine, held)).IsAllowed);
+        Assert.False((await DecideAsync(SearchTicketsTool.TheName, new() { ["deskId"] = "support", ["teamId"] = "tier-2" }, held)).IsAllowed);
+        Assert.False((await DecideAsync(SearchTicketsTool.TheName, new() { ["deskId"] = "hr", ["teamId"] = "tier-1" }, held)).IsAllowed);
+        Assert.False((await DecideAsync(SearchTicketsTool.TheName, new() { ["teamId"] = "tier-1" }, held)).IsAllowed);
+        Assert.True((await DecideAsync(SearchTicketsTool.TheName, new() { ["teamId"] = "tier-1" }, held, Name(TicketOperation.ViewTeam, _hr))).IsAllowed);
+        Assert.False((await DecideAsync(SearchTicketsTool.TheName, mine, Name(TicketOperation.ViewAssigned, _support))).IsAllowed);
+    }
+
+    [Fact]
     public async Task ATicketThatDoesNotExist_AndOneOfAnotherDesk_GetTheSameAnswer()
     {
         // Arrange
@@ -175,7 +280,7 @@ public sealed class TicketToolAccessTests
     public async Task TheDesks_AreForWhoWorksOnOne(TicketOperation operation, bool expected)
     {
         // Arrange
-        using var services = CreateServices(Name(operation, _hr));
+        using var services = CreateServices("ana", Name(operation, _hr));
         var policy = ActivatorUtilities.CreateInstance<TicketDeskPolicy>(services);
 
         // Act & Assert
@@ -189,7 +294,7 @@ public sealed class TicketToolAccessTests
     public async Task AUserWhoMayViewTicketsOfOneDesk_MayPickTheTicketTools(TicketOperation operation, bool expected)
     {
         // Arrange
-        using var services = CreateServices(Name(operation, _hr));
+        using var services = CreateServices("ana", Name(operation, _hr));
         var policy = ActivatorUtilities.CreateInstance<TicketPolicy>(services);
 
         // Act & Assert
@@ -213,12 +318,12 @@ public sealed class TicketToolAccessTests
 
     private static async Task<AIToolAccessDecision> DecideAsync(string toolName, Dictionary<string, object> arguments, params string[] held)
     {
-        using var services = CreateServices(held);
+        using var services = CreateServices("ana", held);
 
         return await AIToolAccessTestServices.DecideAsync(toolName, services, arguments);
     }
 
-    private static ServiceProvider CreateServices(params string[] held)
+    private static ServiceProvider CreateServices(string userId, params string[] held)
     {
         var desks = new Mock<ICatalog<TicketDesk>>();
         desks.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync([_support, _hr]);
@@ -231,9 +336,27 @@ public sealed class TicketToolAccessTests
         tickets.Setup(value => value.FindByNumberAsync("1001")).ReturnsAsync(support);
         tickets.Setup(value => value.GetAsync("t-hr")).ReturnsAsync(Ticket("t-hr", _hr));
 
+        var waiting = Ticket("t-approval", _hr);
+        waiting.Alter<TicketPart>(part => part.Approval = new TicketApproval
+        {
+            State = TicketApprovalState.Pending,
+            Steps = [new TicketApprovalStep { Name = "Manager", ApproverIds = ["mia"] }, new TicketApprovalStep { Name = "Finance", ApproverIds = ["fay"] }],
+        });
+        tickets.Setup(value => value.GetAsync("t-approval")).ReturnsAsync(waiting);
+
+        var memberships = new Mock<ITeamMembershipService>();
+        memberships.Setup(value => value.GetMembershipsAsync(It.IsAny<string>(), It.IsAny<DateOnly?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new TeamMember { TeamId = "tier-1", UserId = userId }]);
+
         var services = AgentToolTestContext.CreateServices(authorize: (permission, _) => Holds(permission, held));
+        var context = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId), new Claim(ClaimTypes.Name, userId)], "Test")),
+        };
+        services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = context });
         services.AddSingleton(desks.Object);
         services.AddSingleton(tickets.Object);
+        services.AddSingleton(memberships.Object);
         services.AddSingleton<ITicketAccessService>(provider => new DefaultTicketAccessService(provider.GetRequiredService<IAuthorizationService>(), desks.Object, provider));
 
         return services.BuildServiceProvider();

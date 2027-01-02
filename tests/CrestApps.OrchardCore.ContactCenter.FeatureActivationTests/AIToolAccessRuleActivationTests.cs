@@ -83,6 +83,7 @@ public sealed class AIToolAccessRuleActivationTests
         "CrestApps.OrchardCore.Staff",
         "CrestApps.OrchardCore.Surveys.AI",
         "CrestApps.OrchardCore.Tickets",
+        "CrestApps.OrchardCore.Tickets.Approvals",
         "CrestApps.OrchardCore.TimeTracker",
         "CrestApps.OrchardCore.Timeline",
         "CrestApps.OrchardCore.Users",
@@ -116,7 +117,7 @@ public sealed class AIToolAccessRuleActivationTests
         { "ai-agent-tool-rules", _agentFeatures, 50, true },
         // Some of these features create their tables with a recipe that needs a request, which this host does not have, so
         // this tenant only shows that the policies can be created.
-        { "business-tool-rules", _businessFeatures, 118, false },
+        { "business-tool-rules", _businessFeatures, 119, false },
     };
 
     [Theory]

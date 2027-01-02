@@ -62,7 +62,7 @@ public sealed class TicketRecordKindsTests
         }
 
         Assert.Equal(
-            ["addTicketReply", "createTicket", "getTicket", "listTicketOptions", "searchTickets", "updateTicket"],
+            ["addTicketReply", "createTicket", "getTicket", "linkTicket", "listTicketOptions", "mergeTickets", "searchTickets", "updateTicket"],
             tools.Keys.Order(StringComparer.Ordinal));
     }
 

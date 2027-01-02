@@ -1,9 +1,7 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Tickets.ViewModels;
-using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -64,16 +62,6 @@ public sealed class TicketApprovalsController : Controller
             return Forbid();
         }
 
-        // The request as the requester wrote it: its first public message.
-        var query = new TimelineQuery { Subject = new RecordRef(TicketsConstants.RecordKind, id), Kinds = [TicketsConstants.EntryKinds.Reply], Take = 1 };
-        var newest = await _timeline.ListAsync(query, cancellationToken);
-
-        if (newest.Total > 1)
-        {
-            query.Skip = newest.Total - 1;
-            newest = await _timeline.ListAsync(query, cancellationToken);
-        }
-
         return View(new TicketApprovalViewModel
         {
             TicketId = id,
@@ -82,7 +70,7 @@ public sealed class TicketApprovalsController : Controller
             CanDecide = approval.Current?.ApproverIds.Contains(userId, StringComparer.Ordinal) == true,
             CanOpenTicket = canOpen,
             RequesterName = part.RequesterContact?.Name ?? part.RequesterContact?.Email,
-            FirstMessage = newest.Entries.Count > 0 ? newest.Entries[0].Body : null,
+            FirstMessage = await TicketApprovalRequest.GetTextAsync(_timeline, id, cancellationToken),
         });
     }
 

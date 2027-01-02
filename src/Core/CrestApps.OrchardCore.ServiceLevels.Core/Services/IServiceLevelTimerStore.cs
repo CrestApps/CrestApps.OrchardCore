@@ -91,4 +91,15 @@ public interface IServiceLevelTimerStore
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The timers.</returns>
     Task<IReadOnlyList<ServiceLevelTimer>> ListNewlyWarnedAsync(DateTime nowUtc, int take, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the running timers of a kind of record that are due in a span of time, the earliest due first.
+    /// </summary>
+    /// <param name="subjectKind">The kind of record.</param>
+    /// <param name="dueFromUtc">The start of the span, or <see langword="null"/> to list what is past due too.</param>
+    /// <param name="dueBeforeUtc">The end of the span, which is not in it.</param>
+    /// <param name="take">How many to return at most.</param>
+    /// <param name="cancellationToken">A token to cancel the query.</param>
+    /// <returns>The timers.</returns>
+    Task<IReadOnlyList<ServiceLevelTimer>> ListDueAsync(string subjectKind, DateTime? dueFromUtc, DateTime dueBeforeUtc, int take, CancellationToken cancellationToken = default);
 }

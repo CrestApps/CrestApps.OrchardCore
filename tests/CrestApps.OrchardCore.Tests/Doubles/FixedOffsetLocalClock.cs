@@ -1,3 +1,5 @@
+using System.Globalization;
+using Moq;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Doubles;
@@ -25,7 +27,18 @@ internal sealed class FixedOffsetLocalClock : ILocalClock
         => Task.FromResult(new DateTimeOffset(DateTime.SpecifyKind(_utcNow(), DateTimeKind.Utc)).ToOffset(Offset));
 
     public Task<ITimeZone> GetLocalTimeZoneAsync()
-        => throw new NotSupportedException();
+    {
+        if (Offset.Ticks % TimeSpan.TicksPerHour != 0)
+        {
+            throw new NotSupportedException("Only an offset of whole hours has a time zone.");
+        }
+
+        // The names of these zones have the sign the other way around: Etc/GMT-2 is two hours ahead of UTC.
+        var hours = (int)Offset.TotalHours;
+        var id = hours == 0 ? "UTC" : string.Create(CultureInfo.InvariantCulture, $"Etc/GMT{(hours > 0 ? "-" : "+")}{Math.Abs(hours)}");
+
+        return Task.FromResult(Mock.Of<ITimeZone>(zone => zone.TimeZoneId == id));
+    }
 
     public Task<DateTimeOffset> ConvertToLocalAsync(DateTimeOffset utcDateTime)
         => Task.FromResult(utcDateTime.ToOffset(Offset));

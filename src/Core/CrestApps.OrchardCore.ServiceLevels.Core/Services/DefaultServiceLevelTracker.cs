@@ -314,6 +314,14 @@ public sealed class DefaultServiceLevelTracker : IServiceLevelTracker
     public Task<IReadOnlyList<ServiceLevelTimer>> GetTimersAsync(RecordRef subject, bool activeOnly = false, CancellationToken cancellationToken = default)
         => _store.ListBySubjectAsync(subject, activeOnly, cancellationToken);
 
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<ServiceLevelTimer>> ListDueAsync(string subjectKind, DateTime? dueFromUtc, DateTime dueBeforeUtc, int take, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(subjectKind);
+
+        return _store.ListDueAsync(subjectKind, dueFromUtc, dueBeforeUtc, take, cancellationToken);
+    }
+
     private async Task<IReadOnlyList<ServiceLevelTimer>> ActiveAsync(RecordRef subject, string metric, CancellationToken cancellationToken)
     {
         var timers = await _store.ListBySubjectAsync(subject, activeOnly: true, cancellationToken);

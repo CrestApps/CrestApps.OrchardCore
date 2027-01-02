@@ -55,13 +55,13 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 
 | Step | On main | In #1487 | Missing |
 | --- | --- | --- | --- |
-| Find tickets and read them | `searchTickets`, `getTicket`, `listTicketOptions` | | a search by due time, team and requester (04-P2-5) |
-| See what will miss its target | `listServiceLevelRisks`, `getServiceLevelTimers` | | |
+| Find tickets and read them | `searchTickets`, `getTicket`, `listTicketOptions` | | |
+| See what will miss its target | `searchTickets`, `listServiceLevelRisks`, `getServiceLevelTimers` | | |
 | Look up an article and answer | `searchKnowledgeBase`, `getKnowledgeArticle`, `addTicketReply` | | |
-| Change status, priority, team and person | `updateTicket` | | the desk and the plan (04-P2-5) |
+| Change status, priority, team, person, desk and plan | `updateTicket` | | |
 | Open a ticket for someone | `createTicket` | | |
-| Merge duplicates, link related ones | | `mergeTickets`, `linkTicket` | 04-P2-5 |
-| Log time and decide an approval | | `logTicketTime`, `decideTicketApproval` | 04-P2-5 |
+| Merge duplicates, link related ones | `mergeTickets`, `linkTicket` | | |
+| Log time and decide an approval | `logTicketTime`, `getTicketApproval`, `decideTicketApproval` | | |
 
 ## Stock
 

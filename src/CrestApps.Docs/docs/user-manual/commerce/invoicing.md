@@ -296,7 +296,7 @@ With **Invoicing Recurring** enabled, **Commerce** → **Recurring invoices** li
 
 The plan's page shows its next runs and every run it made, with a link to each invoice. Runs happen on their own; **Run what is due now** makes the invoices due today at once. A run that can't issue its invoice (for example, with no one to bill) keeps the draft and shows as **Failed** with the reason, and the plan carries on with its next run. A plan that starts in the past catches up the runs it missed when it next runs, up to 12 runs at a time.
 
-**Pause** stops the runs; **Resume from today** carries on, without invoicing what was missed while paused. **Cancel the plan** stops it for good; the invoices it made stay as they are. A change to a running plan applies to the runs after it.
+**Pause** stops the runs and **Resume** carries on. When runs were missed while the plan was paused, the button reads **Resume from today**: those runs are not invoiced. **Cancel the plan** stops it for good; the invoices it made stay as they are. A change to a running plan applies to the runs after it.
 
 ## See how invoicing is doing
 

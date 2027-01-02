@@ -343,6 +343,8 @@ public sealed class ServiceLevelRealStoreTests
 
         public Task<IReadOnlyList<ServiceLevelTimer>> ListNewlyBreachedAsync(DateTime nowUtc, int take, CancellationToken cancellationToken = default) => _inner.ListNewlyBreachedAsync(nowUtc, take, cancellationToken);
 
+        public Task<IReadOnlyList<ServiceLevelTimer>> ListDueAsync(string subjectKind, DateTime? dueFromUtc, DateTime dueBeforeUtc, int take, CancellationToken cancellationToken = default) => _inner.ListDueAsync(subjectKind, dueFromUtc, dueBeforeUtc, take, cancellationToken);
+
         public Task<IReadOnlyList<ServiceLevelTimer>> ListNewlyWarnedAsync(DateTime nowUtc, int take, CancellationToken cancellationToken = default) => _inner.ListNewlyWarnedAsync(nowUtc, take, cancellationToken);
     }
 

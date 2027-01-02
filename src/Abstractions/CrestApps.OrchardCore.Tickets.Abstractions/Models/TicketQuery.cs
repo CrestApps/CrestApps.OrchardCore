@@ -6,7 +6,7 @@ namespace CrestApps.OrchardCore.Tickets.Models;
 public sealed class TicketQuery
 {
     /// <summary>
-    /// Gets or sets the text to find in the number or subject.
+    /// Gets or sets the text to find: a ticket's number, or words that are all in its subject, in any order.
     /// </summary>
     public string Search { get; set; }
 
@@ -47,7 +47,7 @@ public sealed class TicketQuery
     public List<string> ContentTypes { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the requester to list, as <c>Kind:Id</c>.
+    /// Gets or sets the requester to list, as <c>Kind:Id</c> or as their e-mail address.
     /// </summary>
     public string Requester { get; set; }
 

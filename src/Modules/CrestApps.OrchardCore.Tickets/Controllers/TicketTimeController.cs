@@ -4,8 +4,6 @@ using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Tickets.TimeTracker;
 using CrestApps.OrchardCore.Tickets.ViewModels;
-using CrestApps.OrchardCore.Users;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +11,6 @@ using OrchardCore.Admin;
 using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
-using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Tickets.Controllers;
 
@@ -82,7 +79,7 @@ public sealed class TicketTimeController : Controller
             new TicketTimeLog
             {
                 UserId = User.FindFirstValue(ClaimTypes.NameIdentifier),
-                UserName = await NameAsync(cancellationToken),
+                UserName = await TicketTimeUserName.GetAsync(HttpContext.RequestServices, User, cancellationToken),
                 Actor = User.Identity?.Name,
                 Minutes = minutes.Value,
                 StartUtc = model.Started is { } started ? await _localClock.ToUtcLenientAsync(started) : null,
@@ -101,19 +98,5 @@ public sealed class TicketTimeController : Controller
         }
 
         return RedirectToAction("Display", "Tickets", new { id });
-    }
-
-    // The name the user's time shows, as their own clocking in gives it.
-    private async Task<string> NameAsync(CancellationToken cancellationToken)
-    {
-        var name = User.Identity?.Name;
-
-        if (HttpContext.RequestServices.GetService<IDisplayNameProvider>() is { } names
-            && await HttpContext.RequestServices.GetRequiredService<UserManager<IUser>>().GetUserAsync(User) is { } user)
-        {
-            name = await names.GetAsync(user, cancellationToken) ?? name;
-        }
-
-        return name;
     }
 }

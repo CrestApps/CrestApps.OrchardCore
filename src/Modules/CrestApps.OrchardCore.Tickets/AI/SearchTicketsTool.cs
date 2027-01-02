@@ -1,0 +1,282 @@
+using System.Security.Claims;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.ServiceLevels.Models;
+using CrestApps.OrchardCore.ServiceLevels.Services;
+using CrestApps.OrchardCore.Tickets.Models;
+using CrestApps.OrchardCore.Tickets.Services;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement;
+using OrchardCore.Modules;
+
+namespace CrestApps.OrchardCore.Tickets.AI;
+
+/// <summary>
+/// Finds tickets.
+/// </summary>
+public sealed class SearchTicketsTool : TicketAITool
+{
+    public const string TheName = "searchTickets";
+
+    /// <summary>
+    /// The most service-level targets one search by due time looks at.
+    /// </summary>
+    internal const int MaxTargets = 500;
+
+    public SearchTicketsTool()
+        : base("""
+            "query": { "type": "string", "description": "A ticket number, or words that are all in the subject." },
+            "status": { "type": "string", "description": "Status categories, comma separated: New, Open, Pending, OnHold, Solved, Closed. Work that isn't finished is New,Open,Pending,OnHold." },
+            "deskId": { "type": "string", "description": "Only this desk's tickets, from listTicketOptions." },
+            "teamId": { "type": "string", "description": "Only the tickets of this team." },
+            "assignee": { "type": "string", "description": "'me' (the signed-in user), 'unassigned' or a user id." },
+            "requester": { "type": "string", "description": "Who asked: their e-mail address, or Kind:Id from findParty, such as Contact:4x7. Account:Id finds the tickets of everyone at that account." },
+            "dueBefore": { "type": "string", "description": "Only the tickets that miss a service-level target between now and this time if nobody acts, as a local date and time (yyyy-MM-ddTHH:mm). Those that wait for the requester miss nothing." },
+            "overdue": { "type": "boolean", "description": "True for the tickets already past a target. With dueBefore, both are listed." },
+            "sort": { "type": "string", "enum": ["updated", "created", "due", "priority"], "description": "Latest change first (the default), newest first, soonest target first (the default with dueBefore or overdue), or most urgent first." },
+            "page": { "type": "integer", "description": "The page, from 1." },
+            "take": { "type": "integer", "description": "How many to return on a page, at most 25. Defaults to 10." }
+            """)
+    {
+    }
+
+    public override string Name => TheName;
+
+    public override string Description => "Finds tickets by number or subject words, status category, desk, team, assignee and requester, or by when they miss a service-level target. Returns how many there are and, for each on the page, its id, number, subject, status, priority, people and times in the user's time zone. With dueBefore or overdue, each ticket lists the targets it misses and when.";
+
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var services = arguments.Services;
+
+        if (FindUnknownArgument(arguments) is { } unknown)
+        {
+            return $"Nothing was searched: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
+        }
+
+        if (!TryReadQuery(arguments, out var query, out var problem))
+        {
+            return "Nothing was searched: " + problem;
+        }
+
+        var (isValidTime, dueBefore) = await TicketToolArguments.ReadLocalTimeAsync(arguments, "dueBefore");
+
+        if (!isValidTime)
+        {
+            return "Nothing was searched: give dueBefore as a local date and time, such as 2026-12-07T13:00.";
+        }
+
+        if (!AIModuleTools.TryReadBool(arguments, "overdue", out var overdue))
+        {
+            return "Nothing was searched: overdue must be true or false.";
+        }
+
+        var desks = await services.GetRequiredService<ICatalog<TicketDesk>>().GetAllAsync(cancellationToken);
+
+        if (query.DeskIds.Count > 0 && !desks.Any(desk => desk.ItemId == query.DeskIds[0]))
+        {
+            return "Nothing was searched: no desk has that id. Take one from listTicketOptions.";
+        }
+
+        var describer = await TicketDescriber.CreateAsync(services, cancellationToken);
+        var allDeskIds = desks.Select(desk => desk.ItemId).ToArray();
+        var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (dueBefore is not null || overdue == true)
+        {
+            var now = services.GetRequiredService<IClock>().UtcNow;
+
+            if (dueBefore < now && overdue != true)
+            {
+                return "Nothing was searched: dueBefore has passed already. Use overdue for the tickets past a target.";
+            }
+
+            return await SearchByTargetAsync(services, describer, query, allDeskIds, userId, overdue == true ? null : now, dueBefore ?? now, SortGiven(arguments), cancellationToken);
+        }
+
+        var (tickets, total) = await services.GetRequiredService<ITicketService>().ListAsync(
+            new TicketScopedQuery { Query = query, AllDeskIds = allDeskIds, UserId = userId },
+            cancellationToken);
+
+        return Json(new { total, page = PageOf(query), tickets = await DescribeAsync(describer, tickets, null, cancellationToken) });
+    }
+
+    // The tickets whose running targets are due in the span. The targets say which tickets and when, so a ticket past one
+    // target still takes its place by the next one it misses.
+    private static async Task<string> SearchByTargetAsync(
+        IServiceProvider services,
+        TicketDescriber describer,
+        TicketQuery query,
+        IReadOnlyList<string> deskIds,
+        string userId,
+        DateTime? dueFromUtc,
+        DateTime dueBeforeUtc,
+        bool sortGiven,
+        CancellationToken cancellationToken)
+    {
+        var timers = await services.GetRequiredService<IServiceLevelTracker>()
+            .ListDueAsync(TicketsConstants.RecordKind, dueFromUtc, dueBeforeUtc, MaxTargets + 1, cancellationToken);
+        var isCut = timers.Count > MaxTargets;
+        var targets = timers
+            .Take(MaxTargets)
+            .GroupBy(timer => timer.Subject.Id, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.Ordinal);
+        var byDue = !sortGiven || query.Sort == TicketSort.Due;
+        var (skip, take) = (query.Skip, query.Take);
+
+        // The order by target is not one the index knows, so all of them are read and put in order here.
+        if (byDue)
+        {
+            query.Skip = 0;
+            query.Take = MaxTargets;
+        }
+
+        var (tickets, total) = await services.GetRequiredService<ITicketService>().ListAsync(
+            new TicketScopedQuery { Query = query, AllDeskIds = deskIds, UserId = userId, TicketIds = [.. targets.Keys] },
+            cancellationToken);
+
+        if (byDue)
+        {
+            tickets =
+            [
+                .. tickets
+                    .OrderBy(ticket => targets[ticket.ContentItemId][0].DueUtc)
+                    .ThenBy(ticket => ticket.GetOrCreate<TicketPart>().Number, StringComparer.Ordinal)
+                    .Skip(skip)
+                    .Take(take),
+            ];
+            query.Skip = skip;
+            query.Take = take;
+        }
+
+        return Json(new
+        {
+            total,
+            page = PageOf(query),
+            tickets = await DescribeAsync(describer, tickets, targets, cancellationToken),
+            note = isCut ? $"More than {MaxTargets} targets are due then. Only the earliest {MaxTargets} were looked at, so later tickets are missing. Give an earlier dueBefore." : null,
+        });
+    }
+
+    private static async Task<List<JsonNode>> DescribeAsync(
+        TicketDescriber describer,
+        IReadOnlyList<ContentItem> tickets,
+        Dictionary<string, ServiceLevelTimer[]> targets,
+        CancellationToken cancellationToken)
+    {
+        var described = new List<JsonNode>();
+
+        foreach (var ticket in tickets)
+        {
+            var values = await describer.DescribeAsync(ticket, cancellationToken);
+
+            if (targets is not null)
+            {
+                var missed = new JsonArray();
+
+                foreach (var timer in targets[ticket.ContentItemId])
+                {
+                    missed.Add(new JsonObject { ["metric"] = timer.Metric, ["due"] = await describer.ToLocalAsync(timer.DueUtc) });
+                }
+
+                values["targets"] = missed;
+            }
+
+            described.Add(values);
+        }
+
+        return described;
+    }
+
+    private static bool TryReadQuery(AIFunctionArguments arguments, out TicketQuery query, out string problem)
+    {
+        query = null;
+
+        if (!TryReadStatuses(StatusText(arguments), out var categories))
+        {
+            problem = "status takes New, Open, Pending, OnHold, Solved and Closed, comma separated. For a status with another name, take its category from listTicketOptions.";
+
+            return false;
+        }
+
+        var sort = TicketSort.Updated;
+
+        if (Text(arguments, "sort") is { } sortText && (!Enum.TryParse(sortText, ignoreCase: true, out sort) || !Enum.IsDefined(sort)))
+        {
+            problem = "sort must be updated, created, due or priority.";
+
+            return false;
+        }
+
+        var requester = Text(arguments, "requester");
+        string accountId = null;
+
+        if (PartyRef.TryParse(requester, out var party))
+        {
+            if (string.Equals(party.Kind, PartyKinds.Account, StringComparison.OrdinalIgnoreCase))
+            {
+                (accountId, requester) = (party.Id, null);
+            }
+        }
+        else if (requester is not null && !requester.Contains('@'))
+        {
+            problem = "give requester as an e-mail address or as Kind:Id from findParty.";
+
+            return false;
+        }
+
+        var assignee = Text(arguments, "assignee");
+        var take = AIModuleTools.TryReadInt(arguments, "take", out var number) && number is { } count ? Math.Clamp(count, 1, 25) : 10;
+        var page = AIModuleTools.TryReadInt(arguments, "page", out number) && number is { } given ? Math.Clamp(given, 1, 10_000) : 1;
+
+        problem = null;
+        query = new TicketQuery
+        {
+            Search = Text(arguments, "query"),
+            DeskIds = Text(arguments, "deskId") is { } deskId ? [deskId] : [],
+            TeamIds = Text(arguments, "teamId") is { } teamId ? [teamId] : [],
+            Categories = categories,
+            Assignee = string.Equals(assignee, "unassigned", StringComparison.OrdinalIgnoreCase) ? TicketAssignees.Unassigned : assignee,
+            Requester = requester,
+            AccountId = accountId,
+            Sort = sort,
+            Skip = (page - 1) * take,
+            Take = take,
+        };
+
+        return true;
+    }
+
+    // A model also sends a list for a comma separated text, and every value of it counts.
+    private static string StatusText(AIFunctionArguments arguments)
+        => arguments.TryGetValue("status", out var value) && value is JsonElement { ValueKind: JsonValueKind.Array } list
+            ? list.GetRawText()
+            : Text(arguments, "status");
+
+    // A name that isn't a category is said, not passed over: without it the search would return tickets of every status.
+    private static bool TryReadStatuses(string text, out List<TicketStatusCategory> categories)
+    {
+        categories = [];
+
+        foreach (var value in (text ?? string.Empty).Split([',', '[', ']', '"', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (!Enum.TryParse<TicketStatusCategory>(value.Replace(" ", string.Empty, StringComparison.Ordinal), ignoreCase: true, out var category) || !Enum.IsDefined(category))
+            {
+                return false;
+            }
+
+            categories.Add(category);
+        }
+
+        return true;
+    }
+
+    private static bool SortGiven(AIFunctionArguments arguments)
+        => Text(arguments, "sort") is not null;
+
+    private static int PageOf(TicketQuery query)
+        => (query.Skip / query.Take) + 1;
+}

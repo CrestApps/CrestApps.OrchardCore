@@ -1,10 +1,14 @@
+using System.Globalization;
+using System.Text.Json;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Scheduling.Core.Services;
 using CrestApps.OrchardCore.Scheduling.Services;
 using CrestApps.OrchardCore.ServiceLevels.Services;
 using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Tickets.AI;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 
@@ -51,6 +55,38 @@ public sealed class ServiceLayerTests : IClassFixture<ServiceLayerSite>
 
         static string Describe(string status, IEnumerable<(string Metric, string State, DateTime? DueUtc, DateTime? EndedUtc, DateTime? MissedUtc)> targets)
             => $"{status}: {string.Join("; ", targets.Select(target => $"{target.Metric} {target.State} due {target.DueUtc:yyyy-MM-dd HH:mm} ended {target.EndedUtc:yyyy-MM-dd HH:mm} missed {target.MissedUtc:yyyy-MM-dd HH:mm}").Order(StringComparer.Ordinal))}";
+    }
+
+    [Fact]
+    public async Task TicketsThatMissATargetBeforeLunch_AreFoundByTheSearchTool_InTheAnswersOrder()
+    {
+        // Arrange
+        var lunch = ReferenceCompanyOptions.DefaultMoment.Date.AddHours(13);
+        var expected = _answers.MissedBefore(lunch)
+            .Select(ticket => (Id: ReferenceId.For("ticket", ticket.Key), DueAt: ticket.Value.Min(target => target.DueAt)))
+            .OrderBy(ticket => ticket.DueAt)
+            .ToArray();
+
+        // Act
+        var found = await _site.InTenantAsync(async services =>
+        {
+            var answer = (await new SearchTicketsTool().InvokeAsync(
+                new AIFunctionArguments(new Dictionary<string, object> { ["dueBefore"] = lunch.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), ["take"] = 25 }) { Services = services },
+                TestContext.Current.CancellationToken)).ToString();
+
+            return JsonElement.Parse(answer).GetProperty("tickets").EnumerateArray()
+                .Select(ticket => (ticket.GetProperty("id").GetString(), DateTimeOffset.Parse(ticket.GetProperty("targets")[0].GetProperty("due").GetString(), CultureInfo.InvariantCulture).DateTime))
+                .ToArray();
+        });
+
+        // Assert
+        Assert.Equal(12, expected.Length);
+
+        // Two of them are due at the same minute, and either may come first.
+        Assert.Equal(expected.Select(ticket => ticket.DueAt), found.Select(ticket => (DateTime?)ticket.Item2));
+        Assert.Equal(
+            expected.Select(ticket => ((string, DateTime?))(ticket.Id, ticket.DueAt)).Order(),
+            found.Select(ticket => ((string, DateTime?))ticket).Order());
     }
 
     [Theory]
