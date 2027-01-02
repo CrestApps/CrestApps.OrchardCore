@@ -550,6 +550,7 @@ internal static class MoodleCourseRows
             "choice" => S["choice"],
             "feedback" => S["feedback survey"],
             "glossary" => S["glossary"],
+            "customcert" => S["certificate"],
             "data" => S["database"],
             "imscp" => S["IMS content package"],
             "mootyper" => S["MooTyper typing practice"],

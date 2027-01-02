@@ -70,8 +70,6 @@ public static class MoodleMoveServiceCollectionExtensions
 
         return services
             .AddUnmoved(MoodleTables.Groupings, MoodleStageOrder.CohortMembers)
-            .AddUnmoved(MoodleTables.CertificateIssues, MoodleStageOrder.Certificates)
-            .AddUnmoved(MoodleTables.Badges, MoodleStageOrder.Certificates)
             .AddUnmoved(MoodleTables.CourseCompetencies, MoodleStageOrder.Competencies)
             .AddUnmoved(MoodleTables.CourseUserCompetencies, MoodleStageOrder.Competencies)
             .AddUnmoved(MoodleTables.ForumDiscussions, MoodleStageOrder.Archive)
@@ -119,19 +117,6 @@ public static class MoodleMoveServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IMoodleRecordChecker, TChecker>());
 
         return services;
-    }
-
-    /// <summary>
-    /// Adds the kinds of records a comparison counts and doesn't look at, as they stay in Moodle.
-    /// </summary>
-    /// <param name="services">The services.</param>
-    /// <returns>The services.</returns>
-    public static IServiceCollection AddMoodleUnmovedCheckers(this IServiceCollection services)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        return services
-            .AddScoped<IMoodleRecordChecker>(_ => new MoodleUnmovedChecker(MoodleTables.CertificateIssues, MoodleStageOrder.Certificates));
     }
 
     private static IServiceCollection AddUnmoved(this IServiceCollection services, string kind, int order)

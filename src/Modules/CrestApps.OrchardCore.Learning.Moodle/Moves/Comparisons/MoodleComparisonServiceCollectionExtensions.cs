@@ -27,7 +27,6 @@ internal static class MoodleComparisonServiceCollectionExtensions
         services.AddMoodleRecordChecker<MoodleSubmissionGradeChecker>();
         services.AddMoodleRecordChecker<MoodleGradeChecker>();
         services.AddMoodleRecordChecker<MoodleCourseCompletionChecker>();
-        services.AddMoodleUnmovedCheckers();
 
         return services;
     }

@@ -67,6 +67,13 @@ internal sealed class CertificateImporter : ICertificateImporter
 
         record.ItemId = existing?.ItemId ?? (string.IsNullOrEmpty(record.ItemId) ? IdGenerator.GenerateId() : record.ItemId);
         record.DocumentId = existing?.DocumentId;
+
+        // As with a certificate recorded here.
+        if (record.ExpiresOn is null && record.IssuedOn is { } issuedOn && certification.ValidityMonths is { } months)
+        {
+            record.ExpiresOn = issuedOn.AddMonths(months).AddDays(-1);
+        }
+
         // Only this site's own certificates have one.
         record.VerificationCode = null;
 

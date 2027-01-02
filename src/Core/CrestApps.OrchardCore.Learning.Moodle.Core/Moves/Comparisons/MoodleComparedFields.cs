@@ -109,4 +109,24 @@ public static class MoodleComparedFields
     /// What a grader wrote.
     /// </summary>
     public const string Feedback = nameof(Feedback);
+
+    /// <summary>
+    /// The old code of a certificate, which finds it here.
+    /// </summary>
+    public const string Code = nameof(Code);
+
+    /// <summary>
+    /// The first day of a certificate.
+    /// </summary>
+    public const string IssuedOn = nameof(IssuedOn);
+
+    /// <summary>
+    /// The last day of a certificate.
+    /// </summary>
+    public const string ExpiresOn = nameof(ExpiresOn);
+
+    /// <summary>
+    /// Whether a certificate was withdrawn.
+    /// </summary>
+    public const string Withdrawn = nameof(Withdrawn);
 }

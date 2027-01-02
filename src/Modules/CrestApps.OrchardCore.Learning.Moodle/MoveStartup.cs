@@ -1,7 +1,9 @@
 using CrestApps.OrchardCore.Learning.Moodle.ContentTransfer;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Certificates;
 using CrestApps.OrchardCore.Learning.Moodle.Drivers;
 using CrestApps.OrchardCore.Learning.Moodle.Migrations;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.Certificates;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Attempts;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Comparisons;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Courses;
@@ -74,6 +76,8 @@ public sealed class MoveStartup : StartupBase
         services.AddMoodleAttempts();
         services.AddMoodleCoursework();
         services.AddMoodleGrades();
+        services.AddMoodleCertificates();
+        services.AddMoodleRecordCarrier<MoodleBadgeCredentialCarrier>();
         services.AddMoodleUnmovedRecords();
         services.AddMoodleComparisons();
     }

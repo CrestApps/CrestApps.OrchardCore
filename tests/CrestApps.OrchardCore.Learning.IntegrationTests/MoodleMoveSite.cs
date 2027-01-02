@@ -49,7 +49,7 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
 
     public string AdminId { get; private set; }
 
-    public static async Task<MoodleMoveSite> StartAsync(string name, string[] mediaExtensions = null)
+    public static async Task<MoodleMoveSite> StartAsync(string name, string[] mediaExtensions = null, params string[] features)
     {
         var options = new OrchardTestHostOptions
         {
@@ -63,7 +63,7 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
         }
 
         var host = await OrchardTestHost.StartAsync(options);
-        await host.SetupTenantAsync(ShellSettings.DefaultShellName, "Blank", _features);
+        await host.SetupTenantAsync(ShellSettings.DefaultShellName, "Blank", [.. _features, .. features]);
 
         var site = new MoodleMoveSite(host);
         site.AdminId = await site.RunAsync(async services =>

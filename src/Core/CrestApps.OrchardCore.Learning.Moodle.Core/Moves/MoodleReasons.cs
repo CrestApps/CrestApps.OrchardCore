@@ -376,6 +376,11 @@ public static class MoodleReasons
     public const string ExtensionNotBrought = "ExtensionNotBrought";
 
     /// <summary>
+    /// The certification that was chosen is not there any more.
+    /// </summary>
+    public const string CertificationMissing = "CertificationMissing";
+
+    /// <summary>
     /// Nothing here takes this kind of record. The value is the kind.
     /// </summary>
     public const string KindNotMoved = "KindNotMoved";

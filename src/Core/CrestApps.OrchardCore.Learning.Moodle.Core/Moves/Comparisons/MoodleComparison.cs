@@ -20,6 +20,11 @@ public sealed class MoodleComparison
     /// </summary>
     public const string DateFormat = "yyyy-MM-ddTHH:mm:ss";
 
+    /// <summary>
+    /// How a day without a time is kept.
+    /// </summary>
+    public const string DayFormat = "yyyy-MM-dd";
+
     private readonly IClock _clock;
     private readonly ITimeZone _timeZone;
     private readonly List<string> _values = [];

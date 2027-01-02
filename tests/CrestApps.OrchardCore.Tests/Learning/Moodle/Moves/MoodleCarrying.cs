@@ -14,17 +14,22 @@ internal static class MoodleCarrying
     /// <summary>
     /// Carries the rows and gives their outcomes, as "id:outcome:reason".
     /// </summary>
-    public static async Task<IReadOnlyList<string>> CarryAsync(IServiceProvider services, string kind, IMoodleRecordSource source, IDictionary<string, string> answers = null, bool isDryRun = false, IEnumerable<string> only = null, string userId = null)
+    public static async Task<IReadOnlyList<string>> CarryAsync(IServiceProvider services, string kind, IMoodleRecordSource source, IDictionary<string, string> answers = null, bool isDryRun = false, IEnumerable<string> only = null, string userId = null, string runId = null)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
 
         source = (source as StubRecordSource)?.Reopen() ?? source;
 
         var carrier = services.GetServices<IMoodleRecordCarrier>().Single(carrier => carrier.Kind == kind);
-        var run = new ImportRun { ItemId = "run-" + Guid.NewGuid().ToString("N")[..8], SourceSystem = source.SiteKey, IsDryRun = isDryRun, UserId = userId };
+        var run = new ImportRun { ItemId = runId ?? "run-" + Guid.NewGuid().ToString("N")[..8], SourceSystem = source.SiteKey, IsDryRun = isDryRun, UserId = userId };
         var ledger = services.GetRequiredService<IImportLedger>();
         var context = new MoodleCarryContext(run, source, new MoodleAnswers { Values = answers ?? new Dictionary<string, string>() }, ledger);
         var records = new List<MoodleRecord>();
+
+        if (!carrier.CanRead(source))
+        {
+            return [];
+        }
 
         await foreach (var record in carrier.ReadAsync(context, cancellationToken))
         {
