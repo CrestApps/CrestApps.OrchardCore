@@ -1,5 +1,6 @@
 using Stopwatch = System.Diagnostics.Stopwatch;
 using System.Globalization;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
@@ -26,6 +27,8 @@ public sealed partial class CallWorld
     private readonly Dictionary<string, int> _records = new(StringComparer.Ordinal);
     private readonly List<BrokenRule> _broken = [];
     private readonly List<string> _log = [];
+    private readonly Dictionary<string, CarrierNotice> _delivered = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTime> _stops = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _retries = new(StringComparer.Ordinal);
     private ContactCenterDeadlineScheduler _deadlines;
     private FaultInjector _faults;
@@ -120,7 +123,8 @@ public sealed partial class CallWorld
         await _site.ResetAsync(_scenario.Settings.Start, queue => new SimulatedCarrier(queue, _faults, _random.Stream("carrier"), Trace));
 
         var plans = _scenario.Operations
-            .Where(operation => operation.Kind == CallOperationKind.Record)
+            .Where(operation => operation.Kind != CallOperationKind.CallIn && operation.Customer is not null)
+            .DistinctBy(operation => operation.Person)
             .ToDictionary(operation => People.GetNumber(operation.Person), operation => operation.Customer, StringComparer.Ordinal);
 
         Carrier.GetPlan = number => plans.GetValueOrDefault(number) ?? new CustomerPlan(CustomerAnswer.Person, 3_000, 20_000, 15_000);
@@ -154,13 +158,18 @@ public sealed partial class CallWorld
         {
             await StepAsync(cancellationToken);
 
-            if (IsQuiet)
+            if (await IsQuietAsync(cancellationToken))
             {
                 break;
             }
         }
 
         await FinishAsync(cancellationToken);
+
+        if (RepeatsMessages)
+        {
+            await RepeatMessagesAsync(cancellationToken);
+        }
     }
 
     private async Task StepAsync(CancellationToken cancellationToken)
@@ -246,6 +255,11 @@ public sealed partial class CallWorld
 
                 break;
 
+            case CallOperationKind.Stops:
+                await StopAsync(People.GetNumber(operation.Person), cancellationToken);
+
+                break;
+
             case CallOperationKind.Outage:
                 Carrier.StartOutage(TimeSpan.FromMilliseconds(operation.DurationMs));
 
@@ -276,11 +290,24 @@ public sealed partial class CallWorld
             await dialer.EnqueueAsync(activity.ItemId, SimulatedContactCenter.CampaignId, profile);
         });
 
+    private async Task StopAsync(string number, CancellationToken cancellationToken)
+    {
+        await _site.InScopeAsync(services => services.GetRequiredService<IConsentService>().RecordAsync(
+            ConsentChannels.Phone,
+            number,
+            new ConsentChange { OptedOut = true, Source = "simulator", ReceivedUtc = UtcNow },
+            cancellationToken));
+
+        _stops.TryAdd(number, UtcNow);
+        Trace.Add(Now, "stops", number);
+    }
+
     private async Task DeliverAsync(CarrierNotice notice, CancellationToken cancellationToken)
     {
         try
         {
             await _site.InScopeAsync(services => services.GetRequiredService<SimulatedCarrierInbox>().HandleAsync(notice, cancellationToken));
+            _delivered.TryAdd(notice.Id, notice);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {

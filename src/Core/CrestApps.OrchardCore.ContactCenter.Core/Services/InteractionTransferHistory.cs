@@ -26,6 +26,9 @@ public static class InteractionTransferHistory
     /// <summary>The result recorded when the caller left the contact center for an external number.</summary>
     public const string SentToExternalNumber = "Sent to external number";
 
+    /// <summary>The result recorded when nobody answered at the external number.</summary>
+    public const string ExternalNumberNotReached = "External number not reached";
+
     /// <summary>The result recorded when a warm transfer was handed over after the consult.</summary>
     public const string HandedOverAfterConsult = "Handed over after consult";
 

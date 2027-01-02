@@ -8,6 +8,9 @@ namespace CrestApps.OrchardCore.ContactCenter.Simulation;
 /// </summary>
 public static class CallScenarioGenerator
 {
+    // The people calls are sent on to are never the ones who are called.
+    private const int _firstOutsider = 1_000;
+
     private static readonly (DialerMode Mode, double Weight)[] _modes =
     [
         (DialerMode.Progressive, 4),
@@ -36,6 +39,10 @@ public static class CallScenarioGenerator
         (AgentAction.TakesBreak, 2),
         (AgentAction.ClosesLaptop, 1),
         (AgentAction.SignsOut, 1),
+        (AgentAction.HoldsCall, 2),
+        (AgentAction.TransfersToAgent, 2),
+        (AgentAction.TransfersToQueue, 2),
+        (AgentAction.TransfersOutside, 2),
     ];
 
     /// <summary>
@@ -88,6 +95,12 @@ public static class CallScenarioGenerator
             AddAction(operations, random.Stream($"action-{action}"), agents, length);
         }
 
+        for (var stop = 1; stop <= calls / 10; stop++)
+        {
+            var one = random.Stream($"stop-{stop}");
+            operations.Add(new CallOperation { Kind = CallOperationKind.Stops, AfterMs = one.Next(1_000, length), Person = one.Next(1, calls) });
+        }
+
         if (setup.NextBool(0.05))
         {
             operations.Add(new CallOperation { Kind = CallOperationKind.Outage, AfterMs = setup.Next(1_000, length), DurationMs = setup.Next(5_000, 240_000) });
@@ -111,7 +124,23 @@ public static class CallScenarioGenerator
         var action = random.PickWeighted(_actions);
         var agent = random.Next(1, agents);
         var after = random.Next(1_000, length);
-        operations.Add(new CallOperation { Kind = CallOperationKind.Agent, AfterMs = after, Agent = agent, Action = action });
+        operations.Add(new CallOperation
+        {
+            Kind = CallOperationKind.Agent,
+            AfterMs = after,
+            Agent = agent,
+            Action = action,
+            Person = action switch
+            {
+                AgentAction.TransfersToAgent => random.Next(1, agents),
+                AgentAction.TransfersOutside => random.Next(_firstOutsider, People.Count),
+                _ => 0,
+            },
+            Customer = action == AgentAction.TransfersOutside
+                ? new CustomerPlan(random.PickWeighted(_answers), random.Next(800, 24_000), random.Next(2_000, 90_000), random.Next(4_000, 25_000))
+                : null,
+            DurationMs = action == AgentAction.HoldsCall ? random.Next(2_000, 60_000) : 0,
+        });
 
         AgentAction? undone = action switch
         {

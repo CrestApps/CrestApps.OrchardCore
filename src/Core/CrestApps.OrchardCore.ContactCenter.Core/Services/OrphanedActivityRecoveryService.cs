@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore.Modules;
 using YesSql;
 using YesSql.Services;
@@ -48,6 +49,7 @@ public sealed class OrphanedActivityRecoveryService : IOrphanedActivityRecoveryS
     private readonly ILogger _logger;
     private readonly IDialerAttemptFinalizer _dialerAttemptFinalizer;
     private readonly IInteractionEventStore _eventStore;
+    private readonly TimeSpan _longestWrapUp;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OrphanedActivityRecoveryService"/> class.
@@ -66,6 +68,7 @@ public sealed class OrphanedActivityRecoveryService : IOrphanedActivityRecoveryS
     /// end did not (the event was lost or failed), instead of dialing it again or failing it.
     /// </param>
     /// <param name="eventStore">The interaction event log, which says whether an inbound caller abandoned the call.</param>
+    /// <param name="availabilityOptions">How long an agent may wrap up a call.</param>
     public OrphanedActivityRecoveryService(
         ISession session,
         IInteractionManager interactionManager,
@@ -77,7 +80,8 @@ public sealed class OrphanedActivityRecoveryService : IOrphanedActivityRecoveryS
         IClock clock,
         ILogger<OrphanedActivityRecoveryService> logger,
         IDialerAttemptFinalizer dialerAttemptFinalizer,
-        IInteractionEventStore eventStore)
+        IInteractionEventStore eventStore,
+        IOptions<AgentAvailabilityOptions> availabilityOptions)
     {
         _session = session;
         _interactionManager = interactionManager;
@@ -90,6 +94,9 @@ public sealed class OrphanedActivityRecoveryService : IOrphanedActivityRecoveryS
         _logger = logger;
         _dialerAttemptFinalizer = dialerAttemptFinalizer;
         _eventStore = eventStore;
+
+        // A minute longer than the agent availability recovery waits, so that it always goes first.
+        _longestWrapUp = availabilityOptions.Value.MaximumWrapUpDuration + TimeSpan.FromMinutes(1);
     }
 
     /// <inheritdoc/>
@@ -279,9 +286,9 @@ public sealed class OrphanedActivityRecoveryService : IOrphanedActivityRecoveryS
 
         // The call is over but its agent is still wrapping it up, and the disposition they give is what finishes the
         // record. Live, an agent taking longer than the grace period over a call an AI handed them had it failed under
-        // them. A wrap-up nobody finishes is closed by the agent availability recovery once it runs past the longest
-        // allowed, and the record is recovered on the pass after that.
-        if (interaction is { WrapUpStartedUtc: not null, WrapUpCompletedUtc: null })
+        // them. A wrap-up nobody finishes is over once it runs past the longest allowed. The agent availability recovery
+        // closes it for an agent who is still wrapping up, and nothing does for one who signed out, so the time decides.
+        if (interaction is { WrapUpStartedUtc: { } started, WrapUpCompletedUtc: null } && started + _longestWrapUp > now)
         {
             return (false, null);
         }

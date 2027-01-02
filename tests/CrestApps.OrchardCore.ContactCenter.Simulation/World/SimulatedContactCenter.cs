@@ -6,7 +6,10 @@ using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Telephony;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Entities;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.ContactCenter.Simulation;
 
@@ -19,6 +22,9 @@ public static class SimulatedContactCenter
     /// The most agents a run can have.
     /// </summary>
     public const int MaximumAgents = 30;
+
+    /// <summary>The largest share of answered calls nobody may be there for, in percent.</summary>
+    public const double MaximumAbandonedPercent = 3;
 
     /// <summary>The id of the campaign.</summary>
     public const string CampaignId = "simulated-campaign";
@@ -86,6 +92,13 @@ public static class SimulatedContactCenter
             item.TargetQueueId = QueueId;
         });
 
+        // An agent may send a person on to any number, as the outbound rules allow.
+        var siteService = services.GetRequiredService<ISiteService>();
+        var site = await siteService.LoadSiteSettingsAsync();
+        site.Alter<ContactCenterExternalTransferSettings>(item => item.AllowUnlistedNumbers = true);
+        site.Alter<TelephonySettings>(item => item.DefaultProviderName = SimulatedVoiceProvider.ProviderName);
+        await siteService.UpdateSiteSettingsAsync(site);
+
         for (var number = 1; number <= MaximumAgents; number++)
         {
             await CreateAsync(services.GetRequiredService<IAgentProfileManager>(), GetAgentId(number), item =>
@@ -118,6 +131,7 @@ public static class SimulatedContactCenter
             item.DefaultRegionCode = "US";
             item.AnsweringMachineDetection = settings.DetectsMachines ? DialerAnsweringMachineDetection.Premium : DialerAnsweringMachineDetection.Disabled;
             item.EnforceAbandonmentCap = true;
+            item.MaxAbandonmentRatePercent = MaximumAbandonedPercent;
             item.SafeHarborEnabled = true;
             item.SafeHarborMessage = "This is a call from the simulator. Nobody is free to talk.";
         });

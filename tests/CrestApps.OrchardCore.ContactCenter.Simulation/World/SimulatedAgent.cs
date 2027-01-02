@@ -1,9 +1,14 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
+using CrestApps.OrchardCore.Telephony;
+using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.DependencyInjection;
+using TransferRequest = CrestApps.OrchardCore.ContactCenter.Core.Models.TransferRequest;
 
 namespace CrestApps.OrchardCore.ContactCenter.Simulation;
 
@@ -131,6 +136,26 @@ public sealed class SimulatedAgent
 
                 break;
 
+            case AgentAction.TransfersToAgent:
+                await TransferAsync(InteractionTransferTargetType.Agent, SimulatedContactCenter.GetAgentId(operation.Person), cancellationToken);
+
+                break;
+
+            case AgentAction.TransfersToQueue:
+                await TransferAsync(InteractionTransferTargetType.Queue, SimulatedContactCenter.QueueId, cancellationToken);
+
+                break;
+
+            case AgentAction.TransfersOutside:
+                await TransferAsync(InteractionTransferTargetType.External, People.GetNumber(operation.Person), cancellationToken);
+
+                break;
+
+            case AgentAction.HoldsCall:
+                await HoldAsync(TimeSpan.FromMilliseconds(operation.DurationMs), cancellationToken);
+
+                break;
+
             case AgentAction.IgnoresNextOffer or AgentAction.DeclinesNextOffer or AgentAction.DoubleClicksNextOffer:
                 _nextOffer = operation.Action;
 
@@ -211,6 +236,71 @@ public sealed class SimulatedAgent
         var result = await _world.Site.InScopeAsync(services => services.GetRequiredService<IContactCenterCallCommandService>().AcceptInboundOfferAsync(offer.ItemId, UserId, cancellationToken));
         _world.Trace.Add(_world.Now, "accept", $"{Id} {(result.Succeeded ? "ok" : result.Reason)}");
     }
+
+    private SimulatedLeg FindPersonOnThePhone()
+        => _world.Carrier.Legs.LastOrDefault(item =>
+            item is { State: LegState.Answered, Kind: LegKind.Customer or LegKind.Caller } &&
+            item.JoinedTo.Any(id => _world.Carrier.Find(id) is { Kind: LegKind.Agent } other && other.Party == UserId));
+
+    private async Task TransferAsync(InteractionTransferTargetType type, string target, CancellationToken cancellationToken)
+    {
+        if (!IsOnline || FindPersonOnThePhone() is not { } person)
+        {
+            return;
+        }
+
+        var result = await _world.Site.InScopeAsync(async services =>
+        {
+            var interaction = await services.GetRequiredService<IInteractionManager>().FindByProviderInteractionIdAsync(SimulatedVoiceProvider.ProviderName, person.Id, cancellationToken);
+
+            return interaction is null
+                ? TransferResult.Failure("The call is not known.")
+                : await services.GetRequiredService<IContactCenterTransferService>().TransferAsync(new TransferRequest
+                {
+                    InteractionId = interaction.ItemId,
+                    Type = InteractionTransferType.Blind,
+                    TargetType = type,
+                    TargetId = target,
+                    InitiatedByAgentId = Id,
+                    InitiatedByUserId = UserId,
+                    Principal = CreatePrincipal(),
+                }, cancellationToken);
+        });
+
+        if (result.Succeeded)
+        {
+            person.TransferredUtc = _world.UtcNow;
+        }
+
+        _world.Trace.Add(_world.Now, "transfer", $"{Id} {person.Id} {type} {target} {(result.Succeeded ? "ok" : result.Reason)}");
+    }
+
+    private async Task HoldAsync(TimeSpan duration, CancellationToken cancellationToken)
+    {
+        if (!IsOnline || FindPersonOnThePhone() is not { } person)
+        {
+            return;
+        }
+
+        var call = new CallReference { CallId = person.Id };
+        await _world.Site.InScopeAsync(services => services.GetRequiredService<ITelephonyService>().HoldAsync(call, cancellationToken));
+
+        _world.Schedule(duration, $"{Id} resumes", async token =>
+        {
+            if (person.IsLive)
+            {
+                await _world.Site.InScopeAsync(services => services.GetRequiredService<ITelephonyService>().ResumeAsync(call, token));
+            }
+        });
+    }
+
+    private ClaimsPrincipal CreatePrincipal()
+        => new(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.NameIdentifier, UserId),
+            new Claim(ClaimTypes.Name, UserId),
+            new Claim("Permission", ContactCenterPermissions.TransferExternally.Name),
+        ], "Simulator"));
 
     private async Task CompleteAsync(CancellationToken cancellationToken)
     {

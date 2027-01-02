@@ -437,6 +437,12 @@ internal sealed class IvrIntegrationFixture : IAsyncDisposable
             services.GetRequiredService<IInteractionManager>(),
             external.Object,
             Router,
+            new AgentExternalTransferOutcomeSink(
+                services.GetRequiredService<IInteractionManager>(),
+                treatment,
+                Harness.Session,
+                NullLogger<AgentExternalTransferOutcomeSink>.Instance,
+                new PassThroughStringLocalizer<AgentExternalTransferOutcomeSink>()),
             NullLogger<IvrExternalTransferOutcomeSink>.Instance);
 
         var callbackService = new Mock<ICallbackService>();

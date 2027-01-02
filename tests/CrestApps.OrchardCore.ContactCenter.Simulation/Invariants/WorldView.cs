@@ -65,6 +65,16 @@ public sealed record WorldView
     public IReadOnlyList<OutboundDecisionRecord> Decisions { get; init; } = [];
 
     /// <summary>
+    /// Gets the numbers of the people who said that they don't want to be called, with the moment it was stored.
+    /// </summary>
+    public IReadOnlyDictionary<string, DateTime> Stops { get; init; } = new Dictionary<string, DateTime>();
+
+    /// <summary>
+    /// Gets the largest share of answered calls nobody may be there for, in percent. Zero when the campaign has no such limit.
+    /// </summary>
+    public double MaximumAbandonedPercent { get; init; }
+
+    /// <summary>
     /// Gets the legs that are new.
     /// </summary>
     public IReadOnlyList<SimulatedLeg> NewLegs { get; init; } = [];

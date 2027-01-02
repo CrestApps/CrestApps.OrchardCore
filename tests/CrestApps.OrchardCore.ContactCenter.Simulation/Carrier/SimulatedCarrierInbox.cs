@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.Telephony.Core.Services;
 using CrestApps.OrchardCore.Telephony.Models;
 
@@ -15,6 +16,7 @@ public sealed class SimulatedCarrierInbox
     private readonly IContactCenterAgentLegFailureService _agentLegs;
     private readonly IAgentPreDialCoordinator _preDial;
     private readonly IInboundVoiceEventSink _inbound;
+    private readonly IExternalTransferOutcomeSink _transfers;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SimulatedCarrierInbox"/> class.
@@ -23,16 +25,19 @@ public sealed class SimulatedCarrierInbox
     /// <param name="agentLegs">What tracks the legs of agents.</param>
     /// <param name="preDial">What tracks the legs rung ahead of a click.</param>
     /// <param name="inbound">What routes calls from outside.</param>
+    /// <param name="transfers">What is told how a transfer went.</param>
     public SimulatedCarrierInbox(
         INormalizedVoiceEventIngestor ingestor,
         IContactCenterAgentLegFailureService agentLegs,
         IAgentPreDialCoordinator preDial,
-        IInboundVoiceEventSink inbound)
+        IInboundVoiceEventSink inbound,
+        IExternalTransferOutcomeSink transfers)
     {
         _ingestor = ingestor;
         _agentLegs = agentLegs;
         _preDial = preDial;
         _inbound = inbound;
+        _transfers = transfers;
     }
 
     /// <summary>
@@ -52,6 +57,8 @@ public sealed class SimulatedCarrierInbox
         }
         else if (leg.Kind == LegKind.Transfer)
         {
+            await HandleTransferAsync(notice, cancellationToken);
+
             return;
         }
 
@@ -126,6 +133,26 @@ public sealed class SimulatedCarrierInbox
         {
             await _agentLegs.RecordEndedAsync(provider, leg.PeerId, leg.Id, notice.AtUtc, notice.Cause, cancellationToken);
         }
+    }
+
+    // The leg of a transfer only says how the transfer went, and only when it was marked.
+    private async Task HandleTransferAsync(CarrierNotice notice, CancellationToken cancellationToken)
+    {
+        if (notice.Leg.InteractionId is null || notice.Verdict is not null || notice.State is not (LegState.Answered or LegState.Ended))
+        {
+            return;
+        }
+
+        await _transfers.HandleAsync(new ExternalTransferOutcome
+        {
+            ProviderName = SimulatedVoiceProvider.ProviderName,
+            InteractionId = notice.Leg.InteractionId,
+            ProviderLegId = notice.Leg.Id,
+            Answered = notice.State == LegState.Answered,
+            CallerLeft = notice.Cause == HangupCause.Canceled,
+            HangupCause = notice.Cause?.ToString(),
+            DeliveryId = notice.Id,
+        }, cancellationToken);
     }
 
     private static VoiceCallState GetState(CarrierNotice notice)

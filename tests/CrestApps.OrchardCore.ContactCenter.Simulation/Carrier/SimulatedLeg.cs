@@ -60,7 +60,7 @@ public sealed class SimulatedLeg
     /// <summary>
     /// Gets a value indicating whether an agent's leg is joined to its peer as soon as it is answered.
     /// </summary>
-    public bool JoinsOnAnswer { get; init; }
+    public bool JoinsOnAnswer { get; internal set; }
 
     /// <summary>
     /// Gets or sets the customer leg an agent's leg was rung for.
@@ -145,4 +145,24 @@ public sealed class SimulatedLeg
     /// Gets or sets when the application was first told that the leg ended.
     /// </summary>
     public DateTime? EndToldUtc { get; set; }
+
+    /// <summary>
+    /// Gets the id of the interaction a transfer was marked with, so that the application is told how it went.
+    /// </summary>
+    public string InteractionId { get; internal set; }
+
+    /// <summary>
+    /// Gets what plays to the party now: music, a ringing tone or speech. Nothing means silence, or the other person.
+    /// </summary>
+    public string Audio { get; internal set; }
+
+    /// <summary>
+    /// Gets a value indicating whether a request to play something was lost on its way.
+    /// </summary>
+    public bool IsAudioLost { get; internal set; }
+
+    /// <summary>
+    /// Gets or sets when an agent last sent the party on to somebody else.
+    /// </summary>
+    public DateTime? TransferredUtc { get; set; }
 }

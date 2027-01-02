@@ -30,6 +30,24 @@ internal static class SimulationAssert
     /// </summary>
     /// <param name="world">The run.</param>
     /// <returns>The events.</returns>
+    /// <summary>
+    /// Gets the only leg of a kind, and shows the run when there is none or more than one.
+    /// </summary>
+    /// <param name="world">The run.</param>
+    /// <param name="kind">The kind.</param>
+    /// <returns>The leg.</returns>
+    public static SimulatedLeg Single(CallWorld world, LegKind kind)
+    {
+        var legs = world.Carrier.Legs.Where(leg => leg.Kind == kind).ToArray();
+
+        if (legs.Length != 1)
+        {
+            Assert.Fail($"There are {legs.Length} legs of the kind {kind}.\n{Describe(world)}");
+        }
+
+        return legs[0];
+    }
+
     public static string Describe(CallWorld world)
         => string.Join('\n', world.Trace.Entries.Where(IsInteresting).Select(entry => entry.ToString())
             .Concat(world.Log.Distinct().Select(error => $"error {error}")));

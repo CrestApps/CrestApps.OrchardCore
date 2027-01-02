@@ -215,6 +215,12 @@ public sealed class ContactCenterTransferService : IContactCenterTransferService
                     TargetType = InteractionTransferTargetType.External,
                     Target = context.TargetId,
                     Leg = permission.Leg,
+
+                    // The agent leaves now, so somebody has to be told when nobody answers.
+                    Metadata = new Dictionary<string, string>
+                    {
+                        [ContactCenterConstants.TransferMetadata.ReportOutcome] = bool.TrueString,
+                    },
                 }, commandCancellationToken));
         }
         catch (TimeoutException)

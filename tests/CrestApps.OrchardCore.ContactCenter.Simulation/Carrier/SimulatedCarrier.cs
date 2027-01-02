@@ -376,13 +376,60 @@ public sealed class SimulatedCarrier
     /// </summary>
     /// <param name="legId">The leg.</param>
     /// <param name="what">What.</param>
-    public Task PlayAsync(string legId, string what)
-        => CommandAsync("play", () =>
+    public async Task PlayAsync(string legId, string what)
+    {
+        try
         {
-            var leg = GetLive(legId);
-            leg.Heard.Add(what);
-            Trace("plays", $"{leg.Id} {what}");
-        });
+            await CommandAsync("play", () =>
+            {
+                var leg = GetLive(legId);
+                leg.Heard.Add(what);
+                leg.Audio = what is "silence" or "resume" ? null : what;
+                Trace("plays", $"{leg.Id} {what}");
+            });
+        }
+        catch (Exception exception) when (exception is CarrierUnreachableException or CarrierRefusedException && Find(legId) is { IsLive: true } leg)
+        {
+            leg.IsAudioLost = true;
+
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Sends a party on to another number. They hear it ring, and are joined to whoever answers. When nobody does, they stay
+    /// on the line, and the sender is told only if it marked the call.
+    /// </summary>
+    /// <param name="legId">The leg of the party.</param>
+    /// <param name="call">The call to the other number.</param>
+    /// <param name="interactionId">The mark, if the sender wants to be told.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The leg to the other number.</returns>
+    public async Task<SimulatedLeg> TransferAsync(string legId, CarrierDial call, string interactionId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(call);
+
+        SimulatedLeg leg = null;
+
+        await CommandAsync("transfer", () =>
+        {
+            var party = GetLive(legId);
+
+            if (party.State != LegState.Answered)
+            {
+                throw new CarrierRefusedException("The call is not answered yet.");
+            }
+
+            leg = Add(LegKind.Transfer, call.Number, call.From, GetPlan(call.Number), call);
+            leg.PeerId = party.Id;
+            leg.InteractionId = interactionId;
+            leg.JoinsOnAnswer = true;
+            Part(party);
+            party.Audio = "ringback";
+        }, () => RingOutAsync(leg, call, cancellationToken), () => leg.IsUnheard = true);
+
+        return leg;
+    }
 
     /// <summary>
     /// Says a last message, and hangs up after it.
@@ -488,6 +535,7 @@ public sealed class SimulatedCarrier
         foreach (var leg in new[] { one, other })
         {
             leg.AloneSinceUtc = null;
+            leg.Audio = null;
 
             if (leg.FirstJoinedUtc is null)
             {
@@ -545,8 +593,39 @@ public sealed class SimulatedCarrier
         leg.EndedByParty = byParty;
         Part(leg);
         leg.AloneSinceUtc = null;
+        EndTransfer(leg);
         Trace("ended", $"{leg.Id} {cause}{(byParty ? " by party" : string.Empty)}");
         Soon(leg, LegState.Ended, cause);
+    }
+
+    // Two outside parties who were joined end together. One who waited for the other stays, and hears the ringing stop.
+    private void EndTransfer(SimulatedLeg leg)
+    {
+        if (leg.Kind != LegKind.Transfer)
+        {
+            foreach (var target in _ordered.Where(item => item.IsLive && item.Kind == LegKind.Transfer && item.PeerId == leg.Id).ToArray())
+            {
+                End(target, target.State == LegState.Answered ? HangupCause.NormalClearing : HangupCause.Canceled, byParty: false);
+            }
+
+            return;
+        }
+
+        if (Find(leg.PeerId) is not { IsLive: true } party)
+        {
+            return;
+        }
+
+        if (leg.AnsweredUtc is not null)
+        {
+            End(party, HangupCause.NormalClearing, byParty: false);
+
+            return;
+        }
+
+        party.Audio = null;
+        party.AloneSinceUtc = UtcNow;
+        WaitAlone(party);
     }
 
     private void GiveVerdict(SimulatedLeg leg)

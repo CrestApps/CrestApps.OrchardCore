@@ -23,7 +23,10 @@ public sealed class CallsMatchTheCarrier : ICallInvariant
     {
         ArgumentNullException.ThrowIfNull(view);
 
-        var known = view.Sessions.Select(session => session.ProviderCallId).Where(id => id is not null).ToHashSet(StringComparer.Ordinal);
+        // A caller who waits is known by the interaction alone: the call gets its session when somebody takes it.
+        var known = view.Sessions.Select(session => session.ProviderCallId)
+            .Concat(view.Interactions.Where(item => !item.IsSettled).Select(item => item.ProviderInteractionId))
+            .Where(id => id is not null).ToHashSet(StringComparer.Ordinal);
         var live = view.Legs.Where(leg => leg.IsLive && leg.IsOutside && !leg.IsUnheard).Select(leg => leg.Id).ToHashSet(StringComparer.Ordinal);
 
         foreach (var id in _unknown.GetOverdue(live.Except(known), view.NowUtc, _unknownCall))

@@ -77,7 +77,8 @@ public sealed class ContactCenterTransferServiceTests
                 request.ProviderCallId == "call-1" &&
                 request.TransferType == InteractionTransferType.Blind &&
                 request.TargetType == InteractionTransferTargetType.External &&
-                request.Target == "+15557654321"),
+                request.Target == "+15557654321" &&
+                request.Metadata[ContactCenterConstants.TransferMetadata.ReportOutcome] == bool.TrueString),
             It.IsAny<CancellationToken>()), Times.Once);
 
         // The call has left the contact center, and it leaves through provider truth like any other ending.

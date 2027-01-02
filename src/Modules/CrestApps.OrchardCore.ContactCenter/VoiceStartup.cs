@@ -141,6 +141,9 @@ public sealed class VoiceStartup : StartupBase
             .AddSingleton<IProviderWebhookIngressLimiter, ProviderWebhookIngressLimiter>()
             .AddContactCenterTransferRules()
             .AddScoped<IContactCenterTransferService, ContactCenterTransferService>()
+            // Whether a number outside an agent sent somebody on to answered, so that nobody is left in silence.
+            .AddScoped<AgentExternalTransferOutcomeSink>()
+            .AddScoped<IExternalTransferOutcomeSink>(provider => provider.GetRequiredService<AgentExternalTransferOutcomeSink>())
             .AddScoped<IContactCenterMonitoringService, ContactCenterMonitoringService>()
             // What a supervisor's own leg reports, and the supervisors a call still had when it ended.
             .AddScoped<ISupervisorLegEventSink, SupervisorLegEventSink>()

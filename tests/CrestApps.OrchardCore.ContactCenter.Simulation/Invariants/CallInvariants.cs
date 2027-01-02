@@ -20,7 +20,10 @@ public static class CallInvariants
             new CallsMatchTheCarrier(),
             new NobodyHasTwoCalls(),
             new CountsMatchTheCarrier(),
+            new FewCallsAreAbandoned(),
             new NoRecordIsLost(),
+            new NobodyIsCalledAfterAStop(),
+            new NobodyIsLeftInSilence(),
             new NothingIsLeftOver(),
         ];
 }

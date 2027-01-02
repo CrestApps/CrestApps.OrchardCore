@@ -43,7 +43,7 @@ public sealed class CarrierTests(SimulatedSiteFixture fixture) : IClassFixture<S
 
         // Assert
         SimulationAssert.Holds(world);
-        var customer = Assert.Single(world.Carrier.Legs, leg => leg.Kind == LegKind.Customer);
+        var customer = SimulationAssert.Single(world, LegKind.Customer);
         Assert.NotNull(customer.FirstJoinedUtc);
         Assert.Equal(HangupCause.NormalClearing, customer.Cause);
     }
@@ -60,7 +60,7 @@ public sealed class CarrierTests(SimulatedSiteFixture fixture) : IClassFixture<S
 
         // Assert
         SimulationAssert.Holds(world);
-        Assert.Null(Assert.Single(world.Carrier.Legs, leg => leg.Kind == LegKind.Customer).AnsweredUtc);
+        Assert.Null(SimulationAssert.Single(world, LegKind.Customer).AnsweredUtc);
         Assert.Equal(AgentPresenceStatus.Available, Assert.Single(world.View.Agents).PresenceStatus);
     }
 
@@ -72,7 +72,7 @@ public sealed class CarrierTests(SimulatedSiteFixture fixture) : IClassFixture<S
 
         // Assert
         SimulationAssert.Holds(world);
-        Assert.NotNull(Assert.Single(world.Carrier.Legs, leg => leg.Kind == LegKind.Caller).FirstJoinedUtc);
+        Assert.NotNull(SimulationAssert.Single(world, LegKind.Caller).FirstJoinedUtc);
     }
 
     [Theory]

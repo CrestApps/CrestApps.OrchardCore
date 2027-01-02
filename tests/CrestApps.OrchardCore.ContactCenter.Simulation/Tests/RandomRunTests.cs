@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Testing.Simulation;
 
 namespace CrestApps.OrchardCore.ContactCenter.Simulation.Tests;
@@ -8,11 +9,11 @@ namespace CrestApps.OrchardCore.ContactCenter.Simulation.Tests;
 public sealed class RandomRunTests(SimulatedSiteFixture fixture) : IClassFixture<SimulatedSiteFixture>
 {
     /// <summary>
-    /// The environment variable with how many seeds run.
+    /// The environment variable with how many seeds run, or, with a comma, which ones.
     /// </summary>
     private const string SeedsVariable = "CRESTAPPS_SIMULATION_SEEDS";
 
-    public static TheoryData<int> Seeds { get; } = [.. Enumerable.Range(1, int.TryParse(Environment.GetEnvironmentVariable(SeedsVariable), out var count) ? count : 4)];
+    public static TheoryData<int> Seeds { get; } = ReadSeeds(Environment.GetEnvironmentVariable(SeedsVariable));
 
     [Theory]
     [MemberData(nameof(Seeds))]
@@ -26,5 +27,15 @@ public sealed class RandomRunTests(SimulatedSiteFixture fixture) : IClassFixture
 
         // Assert
         SimulationAssert.Holds(world);
+    }
+
+    private static TheoryData<int> ReadSeeds(string value)
+    {
+        if (value?.Contains(',', StringComparison.Ordinal) == true)
+        {
+            return [.. value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(text => int.Parse(text, CultureInfo.InvariantCulture))];
+        }
+
+        return [.. Enumerable.Range(1, int.TryParse(value, CultureInfo.InvariantCulture, out var count) ? count : 4)];
     }
 }

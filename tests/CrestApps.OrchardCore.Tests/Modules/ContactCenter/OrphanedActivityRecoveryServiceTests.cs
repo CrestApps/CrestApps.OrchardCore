@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.Indexes;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Modules;
 using YesSql;
@@ -117,6 +118,27 @@ public sealed class OrphanedActivityRecoveryServiceTests
         Assert.Equal(0, recovered);
         Assert.Equal(ActivityStatus.InProgress, activity.Status);
         harness.VerifyNoRecovery();
+    }
+
+    [Fact]
+    public async Task RecoverCandidates_WhenTheAgentLeftWithoutWrappingUp_RecoversTheRecord()
+    {
+        // Arrange - an agent who signed out while the call was ringing took it all the same, and never closed it.
+        var harness = new Harness();
+        var activity = harness.NewActivity(ActivityStatus.Dialing);
+
+        harness.Interactions
+            .Setup(m => m.FindByActivityIdAsync(activity.ItemId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Interaction { AnsweredUtc = _now.AddMinutes(-20), WrapUpStartedUtc = _now.AddMinutes(-17) }
+                .RestorePersistedStatus(InteractionStatus.Ended));
+
+        // Act
+        var recovered = await harness.Service.RecoverCandidatesAsync([activity], _now, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(1, recovered);
+        Assert.Equal(ActivityStatus.Failed, activity.Status);
+        harness.VerifyNeverEnqueued();
     }
 
     [Fact]
@@ -464,7 +486,8 @@ public sealed class OrphanedActivityRecoveryServiceTests
                 clock.Object,
                 NullLogger<OrphanedActivityRecoveryService>.Instance,
                 dialerAttemptFinalizer: null,
-                Events.Object);
+                Events.Object,
+                Options.Create(new AgentAvailabilityOptions()));
         }
 
         public OmnichannelActivity NewActivity(

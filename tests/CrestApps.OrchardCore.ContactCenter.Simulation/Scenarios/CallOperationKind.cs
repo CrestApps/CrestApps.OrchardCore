@@ -16,4 +16,7 @@ public enum CallOperationKind
 
     /// <summary>The carrier is down for a while.</summary>
     Outage,
+
+    /// <summary>A person says that they don't want to be called any more.</summary>
+    Stops,
 }

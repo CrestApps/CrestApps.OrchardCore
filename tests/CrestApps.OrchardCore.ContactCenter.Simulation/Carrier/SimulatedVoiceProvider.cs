@@ -258,14 +258,12 @@ public sealed class SimulatedVoiceProvider :
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var (leg, refused, unknown) = await PlaceAsync(request.Leg, request.CallerId, request.Metadata, commandId: null, activityId: null, LegKind.Transfer, cancellationToken);
+        var (leg, refused, unknown) = await PlaceAsync(request.Leg, request.CallerId, request.Metadata, commandId: null, activityId: null, LegKind.Transfer, cancellationToken, request.ProviderCallId, ReportsOutcome(request) ? request.InteractionId : null);
 
         if (leg is null)
         {
             return Fail("transfer_failed", refused, unknown);
         }
-
-        leg.PeerId = request.ProviderCallId;
 
         return new ContactCenterVoiceProviderResult
         {
@@ -336,7 +334,9 @@ public sealed class SimulatedVoiceProvider :
         string commandId,
         string activityId,
         LegKind kind,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string transferredLegId = null,
+        string interactionId = null)
     {
         if (leg is null || leg.IsInternal)
         {
@@ -352,7 +352,7 @@ public sealed class SimulatedVoiceProvider :
 
         try
         {
-            var placed = await _carrier.DialAsync(new CarrierDial
+            var call = new CarrierDial
             {
                 Kind = kind,
                 Number = leg.Endpoint,
@@ -364,7 +364,11 @@ public sealed class SimulatedVoiceProvider :
                 RingLimit = metadata is not null &&
                     metadata.TryGetValue(TelephonyConstants.RequestMetadata.RingTimeoutSeconds, out var text) &&
                     int.TryParse(text, CultureInfo.InvariantCulture, out var seconds) ? TimeSpan.FromSeconds(seconds) : null,
-            }, cancellationToken);
+            };
+
+            var placed = kind == LegKind.Transfer
+                ? await _carrier.TransferAsync(transferredLegId, call, interactionId, cancellationToken)
+                : await _carrier.DialAsync(call, cancellationToken);
 
             await _outboundLegs.ReportAsync(leg, OutboundAttemptState.Accepted, placed.Id, cancellationToken);
 
@@ -383,6 +387,12 @@ public sealed class SimulatedVoiceProvider :
             return (null, exception.Message, true);
         }
     }
+
+    private static bool ReportsOutcome(ContactCenterVoiceTransferRequest request)
+        => request.Metadata is not null &&
+            request.Metadata.TryGetValue(ContactCenterConstants.TransferMetadata.ReportOutcome, out var value) &&
+            bool.TryParse(value, out var reports) &&
+            reports;
 
     private TelephonyCall ToCall(SimulatedLeg leg)
         => new()

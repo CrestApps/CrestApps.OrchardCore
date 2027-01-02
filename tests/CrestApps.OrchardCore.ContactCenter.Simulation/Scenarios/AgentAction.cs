@@ -40,4 +40,13 @@ public enum AgentAction
 
     /// <summary>Puts the call on hold, and takes it back a while later.</summary>
     HoldsCall,
+
+    /// <summary>Sends the person they talk to on to another agent.</summary>
+    TransfersToAgent,
+
+    /// <summary>Sends the person they talk to back to the queue.</summary>
+    TransfersToQueue,
+
+    /// <summary>Sends the person they talk to on to a number outside.</summary>
+    TransfersOutside,
 }

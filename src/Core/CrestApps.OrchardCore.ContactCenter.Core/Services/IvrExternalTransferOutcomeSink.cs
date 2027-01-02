@@ -5,9 +5,10 @@ using Microsoft.Extensions.Logging;
 namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
 
 /// <summary>
-/// Finishes a transfer a phone menu started to an outside number, once the provider says whether the destination
-/// answered: an answered transfer settles the call as transferred, and a failed one puts the caller where the menu's
-/// fallback, or else the entry point, sends them.
+/// Finishes a transfer to an outside number, once the provider says whether the destination answered. For one a phone menu
+/// started, an answered transfer settles the call as transferred, and a failed one puts the caller where the menu's
+/// fallback, or else the entry point, sends them. One an agent started belongs to
+/// <see cref="AgentExternalTransferOutcomeSink"/>.
 /// </summary>
 /// <remarks>
 /// A concurrency conflict is never caught here: the webhook inbox retries the delivery in a fresh scope, which reads
@@ -18,6 +19,7 @@ public sealed class IvrExternalTransferOutcomeSink : IExternalTransferOutcomeSin
     private readonly IInteractionManager _interactionManager;
     private readonly IIvrExternalTransferService _transferService;
     private readonly IIvrCallRouter _callRouter;
+    private readonly AgentExternalTransferOutcomeSink _agentTransfers;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -26,16 +28,19 @@ public sealed class IvrExternalTransferOutcomeSink : IExternalTransferOutcomeSin
     /// <param name="interactionManager">The interaction manager.</param>
     /// <param name="transferService">The service that started the transfer.</param>
     /// <param name="callRouter">The router that puts a caller whose transfer failed somewhere else.</param>
+    /// <param name="agentTransfers">What looks after a person an agent sent on.</param>
     /// <param name="logger">The logger.</param>
     public IvrExternalTransferOutcomeSink(
         IInteractionManager interactionManager,
         IIvrExternalTransferService transferService,
         IIvrCallRouter callRouter,
+        AgentExternalTransferOutcomeSink agentTransfers,
         ILogger<IvrExternalTransferOutcomeSink> logger)
     {
         _interactionManager = interactionManager;
         _transferService = transferService;
         _callRouter = callRouter;
+        _agentTransfers = agentTransfers;
         _logger = logger;
     }
 
@@ -47,6 +52,12 @@ public sealed class IvrExternalTransferOutcomeSink : IExternalTransferOutcomeSin
         if (string.IsNullOrEmpty(outcome.InteractionId))
         {
             return false;
+        }
+
+        // An agent who sent the call on has left it already, and nothing of a menu waits for it.
+        if (await _agentTransfers.HandleAsync(outcome, cancellationToken))
+        {
+            return true;
         }
 
         var interaction = await _interactionManager.FindByIdAsync(outcome.InteractionId, cancellationToken);

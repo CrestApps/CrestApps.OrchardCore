@@ -21,6 +21,8 @@ public sealed partial class CallWorld
     // Long enough for everything that looks again after a while, such as a call the carrier never reported the end of.
     private static readonly TimeSpan _quietFor = TimeSpan.FromMinutes(8);
 
+    private static readonly TimeSpan _recoveryFor = TimeSpan.FromMinutes(45);
+
     private static readonly VoiceCallState[] _liveStates =
     [
         VoiceCallState.Planned,
@@ -31,7 +33,8 @@ public sealed partial class CallWorld
         VoiceCallState.Ending,
     ];
 
-    private readonly Dictionary<string, string> _brokenBefore = new(StringComparer.Ordinal);
+    private static readonly InteractionStatus[] _settled = [InteractionStatus.Ended, InteractionStatus.Failed];
+
     private TimeSpan _maximumWrapUp;
     private DateTime? _quietSinceUtc;
     private int _checkedLegs;
@@ -63,7 +66,21 @@ public sealed partial class CallWorld
         _quietSinceUtc = isBusy ? null : _quietSinceUtc ?? UtcNow;
     }
 
-    private bool IsQuiet => _quietSinceUtc is { } since && UtcNow - since >= _quietFor;
+    // A record that was left behind is found by a task that waits long enough to be sure, so a run with one waits for it.
+    private async Task<bool> IsQuietAsync(CancellationToken cancellationToken)
+        => _quietSinceUtc is { } since &&
+            UtcNow - since >= _quietFor &&
+            (UtcNow - since >= _recoveryFor || !await HasLooseRecordAsync(cancellationToken));
+
+    private Task<bool> HasLooseRecordAsync(CancellationToken cancellationToken)
+        => _site.InScopeAsync(async services =>
+        {
+            var activities = await ListAsync(services.GetRequiredService<ISession>().Query<OmnichannelActivity, OmnichannelActivityIndex>(
+                index => index.CampaignId == SimulatedContactCenter.CampaignId,
+                collection: OmnichannelConstants.CollectionName), cancellationToken);
+
+            return NoRecordIsLost.GetLost(activities, View.QueueItems, UtcNow).Any();
+        });
 
     private async Task FinishAsync(CancellationToken cancellationToken)
     {
@@ -103,6 +120,8 @@ public sealed partial class CallWorld
                 DetectsMachines = _scenario.Settings.DetectsMachines,
                 Legs = Carrier.Legs,
                 NewLegs = newLegs,
+                Stops = _stops,
+                MaximumAbandonedPercent = SimulatedContactCenter.MaximumAbandonedPercent,
                 HeldLocks = _site.Lock.HeldKeys,
                 Agents = await ListAsync(session.Query<AgentProfile, AgentProfileIndex>(index => index.PresenceStatus != AgentPresenceStatus.Offline, collection: collection), cancellationToken),
                 Reservations = await ListAsync(session.Query<ActivityReservation, ActivityReservationIndex>(index => index.Status == ReservationStatus.Pending, collection: collection), cancellationToken),
@@ -110,7 +129,9 @@ public sealed partial class CallWorld
                     index => index.Status == QueueItemStatus.Waiting || index.Status == QueueItemStatus.Reserved || index.Status == QueueItemStatus.Assigned,
                     collection: collection), cancellationToken),
                 Sessions = await ListAsync(session.Query<CallSession, CallSessionIndex>(index => index.State.IsIn(_liveStates), collection: collection), cancellationToken),
-                Interactions = hasEnded ? await ListAsync(session.Query<Interaction, InteractionIndex>(collection: collection), cancellationToken) : [],
+                Interactions = await ListAsync(hasEnded
+                    ? session.Query<Interaction, InteractionIndex>(collection: collection)
+                    : session.Query<Interaction, InteractionIndex>(index => index.Status.IsNotIn(_settled), collection: collection), cancellationToken),
                 Activities = hasEnded ? await ListAsync(session.Query<OmnichannelActivity, OmnichannelActivityIndex>(
                     index => index.CampaignId == SimulatedContactCenter.CampaignId,
                     collection: OmnichannelConstants.CollectionName), cancellationToken) : [],

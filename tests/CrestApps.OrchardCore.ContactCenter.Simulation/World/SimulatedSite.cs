@@ -1,9 +1,11 @@
+using System.Globalization;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Extensions;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Simulation;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -150,6 +152,43 @@ public sealed class SimulatedSite : IAsyncDisposable
 
             return true;
         });
+
+    /// <summary>
+    /// Reads everything that is stored, except the log of work that is still to do.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>What is stored, by where it is.</returns>
+    public async Task<IReadOnlyDictionary<string, string>> ReadDocumentsAsync(CancellationToken cancellationToken = default)
+    {
+        var documents = new Dictionary<string, string>(StringComparer.Ordinal);
+        await using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = _database, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        await connection.OpenAsync(cancellationToken);
+
+        foreach (var table in await ReadAsync(connection, "SELECT name, name, name FROM sqlite_master WHERE type = 'table' AND name LIKE '%Document' AND sql LIKE '%Content%' AND sql LIKE '%Version%'", cancellationToken))
+        {
+            foreach (var (id, type, content) in await ReadAsync(connection, $"SELECT Id, Type, Content FROM \"{table.Id}\"", cancellationToken))
+            {
+                documents.Add($"{type.Split(',')[0].Split('.')[^1]} {table.Id}/{id}", content);
+            }
+        }
+
+        return documents;
+    }
+
+    private static async Task<List<(string Id, string Type, string Content)>> ReadAsync(SqliteConnection connection, string query, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = query;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var rows = new List<(string, string, string)>();
+
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            rows.Add((Convert.ToString(reader[0], CultureInfo.InvariantCulture), Convert.ToString(reader[1], CultureInfo.InvariantCulture), Convert.ToString(reader[2], CultureInfo.InvariantCulture)));
+        }
+
+        return rows;
+    }
 
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()

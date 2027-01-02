@@ -30,11 +30,7 @@ public sealed class NobodyIsLeftAlone : ICallInvariant
 
         foreach (var leg in view.Legs.Where(leg => leg is { Kind: LegKind.Customer, AnsweredUtc: not null, IsUnheard: false } && leg.Plan.Answer == CustomerAnswer.Person))
         {
-            var until = leg.FirstJoinedUtc ?? leg.EndedUtc ?? view.NowUtc;
-            var waited = until - leg.AnsweredUtc.Value;
-            var bound = leg.DetectsMachines ? _bound + _detection : _bound;
-
-            if (waited <= bound || leg.Heard.Any(item => item.StartsWith("last:", StringComparison.Ordinal)))
+            if (!IsLeftAlone(leg, view.NowUtc) || leg.Heard.Any(item => item.StartsWith("last:", StringComparison.Ordinal)))
             {
                 continue;
             }
@@ -43,8 +39,17 @@ public sealed class NobodyIsLeftAlone : ICallInvariant
 
             if (interaction is null || (!DialerCallMetadata.IsAbandoned(interaction) && !DialerCallMetadata.WasAnsweredByMachine(interaction)))
             {
-                yield return $"{leg.Id} was answered and heard nobody for {waited.TotalSeconds:0.#} s, and the call does not count as abandoned.";
+                yield return $"{leg.Id} was answered and heard nobody in time, and the call does not count as abandoned.";
             }
         }
     }
+
+    /// <summary>
+    /// Whether nobody was there in time for somebody who answered.
+    /// </summary>
+    /// <param name="leg">The leg of the person, who has answered.</param>
+    /// <param name="utcNow">The moment it is.</param>
+    /// <returns><see langword="true"/> when they heard nobody in time.</returns>
+    internal static bool IsLeftAlone(SimulatedLeg leg, DateTime utcNow)
+        => (leg.FirstJoinedUtc ?? leg.EndedUtc ?? utcNow) - leg.AnsweredUtc.Value > (leg.DetectsMachines ? _bound + _detection : _bound);
 }

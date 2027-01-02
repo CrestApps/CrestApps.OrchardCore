@@ -23,16 +23,22 @@ public sealed class NoRecordIsLost : ICallInvariant
             yield break;
         }
 
-        foreach (var activity in view.Activities)
+        foreach (var activity in GetLost(view.Activities, view.QueueItems, view.NowUtc))
         {
-            if (activity.Status is ActivityStatus.Completed or ActivityStatus.Cancelled or ActivityStatus.Failed or ActivityStatus.Purged ||
-                activity.ScheduledUtc > view.NowUtc ||
-                view.QueueItems.Any(item => item.ActivityItemId == activity.ItemId))
-            {
-                continue;
-            }
-
             yield return $"The record for {activity.PreferredDestination} is {activity.Status}, in no queue and without a next time.";
         }
     }
+
+    /// <summary>
+    /// Gets the records nobody will look at again.
+    /// </summary>
+    /// <param name="activities">The records.</param>
+    /// <param name="queueItems">What waits or is with an agent.</param>
+    /// <param name="utcNow">The moment it is.</param>
+    /// <returns>The records.</returns>
+    internal static IEnumerable<OmnichannelActivity> GetLost(IEnumerable<OmnichannelActivity> activities, IReadOnlyList<QueueItem> queueItems, DateTime utcNow)
+        => activities.Where(activity =>
+            activity.Status is not (ActivityStatus.Completed or ActivityStatus.Cancelled or ActivityStatus.Failed or ActivityStatus.Purged) &&
+            !(activity.ScheduledUtc > utcNow) &&
+            !queueItems.Any(item => item.ActivityItemId == activity.ItemId));
 }
