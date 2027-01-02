@@ -45,6 +45,7 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
             model.MaximumSharedWith = CodesText(rule.MaximumSharedWith);
             model.ThresholdIncomeOf = CodesText(rule.ThresholdIncomeOf);
             model.ResidentCredit = rule.ResidentCredit.ToString();
+            model.ResidentCreditMaximumShare = Text(rule.ResidentCreditMaximumShare);
         }).Location(l => l.Zone("Content", "5").Card(_rateSource, "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
@@ -69,6 +70,7 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
         rule.MaximumSharedWith = Codes(model.MaximumSharedWith);
         rule.ThresholdIncomeOf = Codes(model.ThresholdIncomeOf);
         rule.ResidentCredit = Choice<IncomeTaxResidentCredit>(model.ResidentCredit);
+        rule.ResidentCreditMaximumShare = Number(model.ResidentCreditMaximumShare, nameof(model.ResidentCreditMaximumShare), context);
 
         return Edit(rule, context);
     }

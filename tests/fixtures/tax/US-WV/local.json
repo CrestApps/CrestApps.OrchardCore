@@ -1,9 +1,7 @@
 {
   "jurisdiction": "US-WV",
   "status": "partial",
-  "gaps": [
-    "Weirton: newspapers report a fee of $5 a week since spring 2026 (Ordinance 2272), $2 before. No page of the city was found that says it, so no rule is made of it."
-  ],
+  "gaps": [],
   "sources": [
     {
       "id": "us-wv-huntington-fee",
@@ -79,6 +77,54 @@
       "effectiveFrom": "2020-01-01",
       "effectiveTo": null,
       "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: $2.00 per week, withheld by employers from each employee's pay. No individual shall pay the fee more than once for the same week of employment regardless of multiple employment."
+    },
+    {
+      "id": "us-wv-weirton-regulations",
+      "agency": "City of Weirton",
+      "title": "Municipal Service Fee Ordinance, Administrative Regulations",
+      "edition": "2026",
+      "url": "https://www.cityofweirton.com/DocumentCenter/View/68/Municipal-Service-Fee-Administrative-Regulations-PDF",
+      "sha256": "0a1ca12b4ad15ac03240796d13442a3c84d6c09f04d980136b302786eb80e08c",
+      "fetched": "2027-01-02",
+      "pages": 2,
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-weirton-2272",
+      "agency": "City of Weirton",
+      "title": "Ordinance No. 2272",
+      "edition": "April 13, 2026",
+      "url": "https://www.cityofweirton.com/DocumentCenter/View/3819/Municipal-Service-Fee-Ordinance-No-2272-PDF",
+      "sha256": "b82dd4025e798a7ead7c01ff7b7b8e9e98b8bab029f6a7512ec82433ae2738e6",
+      "fetched": "2027-01-02",
+      "pages": 2,
+      "effectiveFrom": "2026-05-13",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-weirton-1417",
+      "agency": "City of Weirton",
+      "title": "Ordinance No. 1417",
+      "edition": "March 8, 2004",
+      "url": "https://www.cityofweirton.com/DocumentCenter/View/69/Municipal-Service-Fee-Ordinance-No-1417-PDF",
+      "sha256": "568ae425ca50cb1eb7202b4bad25818f76550a191d5b6988050acfc3ab945de8",
+      "fetched": "2027-01-02",
+      "pages": 7,
+      "effectiveFrom": "2004-07-01",
+      "effectiveTo": "2026-05-16"
+    },
+    {
+      "id": "us-wv-weirton-return",
+      "agency": "City of Weirton",
+      "title": "Report of Municipal Service Fee Withheld",
+      "edition": "2026",
+      "url": "https://www.cityofweirton.com/DocumentCenter/View/67/Municipal-Service-Fee-Quarterly-Return---Blank-PDF",
+      "sha256": "68c4061f7207ced43bb9d8a4f400ff84a37cd43442b9307298e8e37fdad14b86",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-05-17",
+      "effectiveTo": null
     }
   ],
   "taxes": [
@@ -264,18 +310,86 @@
       "place": "Weirton",
       "jurisdiction": "US-WV-WEIRTON",
       "level": "City",
-      "name": "Weirton city service fee",
+      "name": "Weirton municipal service fee",
       "payer": "employee",
       "kind": "headTax",
       "years": {
-        "2026": [],
-        "2027": []
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-05-16",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-weirton-regulations",
+            "page": 1
+          },
+          {
+            "effectiveFrom": "2026-05-17",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 5,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-weirton-regulations",
+            "page": 1,
+            "fixedAmountPerPeriod": {
+              "24": 10.83,
+              "12": 21.66
+            }
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 5,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-weirton-regulations",
+            "page": 1,
+            "fixedAmountPerPeriod": {
+              "24": 10.83,
+              "12": 21.66
+            },
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
       },
-      "wages": null,
-      "rules": [],
-      "returns": null,
-      "w2": null,
-      "status": "unavailable"
+      "wages": "None: the amount is for each week worked, whatever the pay.",
+      "rules": [
+        "5.00 for each calendar week from May 17, 2026, and 2.00 until May 16, 2026 [us-wv-weirton-regulations p. 1]",
+        "10.83 when paid twice a month and 21.66 when paid monthly [us-wv-weirton-regulations p. 1; us-wv-weirton-return p. 1]",
+        "For people who work in the city at least 30 days a year [us-wv-weirton-regulations p. 1]",
+        "With several jobs, one employer withholds it, and the pay stub is the proof for the others [us-wv-weirton-regulations p. 2]"
+      ],
+      "returns": {
+        "forms": "Report of Municipal Service Fee Withheld, within 30 days of the end of the quarter [us-wv-weirton-regulations p. 1]"
+      },
+      "w2": null
     },
     {
       "code": "WHL",

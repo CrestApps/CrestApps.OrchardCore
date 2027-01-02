@@ -113,13 +113,21 @@
     </div>
 </div>
 <div class="ocat-wrapper">
-    <label asp-for="ResidentCredit" class="ocat-label">@T["Residents who work in another state"]</label>
+    <label asp-for="ResidentCredit" class="ocat-label">@T["Residents who work in another state or city"]</label>
     <div class="ocat-end">
         <select asp-for="ResidentCredit" class="form-select">
             <option value="None">@T["Withhold in full"]</option>
-            <option value="Difference">@T["Withhold what is left after the other state's tax"]</option>
-            <option value="NotWithheld">@T["Don't withhold on wages the other state taxes"]</option>
+            <option value="Difference">@T["Withhold what is left after the other place's tax"]</option>
+            <option value="NotWithheld">@T["Don't withhold on wages the other place taxes"]</option>
         </select>
-        <span class="hint">@T["What the state a person lives in does with wages the state they work in withholds from too, as its employer guide says."]</span>
+        <span class="hint">@T["What the state a person lives in does with wages the state they work in withholds from too, or a city with another city of its state, as its employer guide says."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ResidentCreditMaximumShare">
+    <label asp-for="ResidentCreditMaximumShare" class="ocat-label">@T["Most the other place's tax takes off (%)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ResidentCreditMaximumShare" class="form-control" inputmode="decimal" placeholder="50" />
+        <span asp-validation-for="ResidentCreditMaximumShare" class="text-danger"></span>
+        <span class="hint">@T["When what is left after the other place's tax is withheld: the most of this tax it takes off, such as half in Michigan's cities; empty for all of it."]</span>
     </div>
 </div>

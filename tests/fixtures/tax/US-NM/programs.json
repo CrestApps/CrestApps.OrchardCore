@@ -48,10 +48,23 @@
       "pages": 6,
       "effectiveFrom": "2026-07-01",
       "effectiveTo": null
+    },
+    {
+      "id": "us-nm-ui-tax-2027",
+      "agency": "New Mexico Department of Workforce Solutions",
+      "title": "Unemployment Insurance Tax Information",
+      "edition": "2027",
+      "url": "https://www.dws.nm.gov/UI-Tax-Information",
+      "sha256": "96d0313136eb83a381d9d90f4eb5071b3d4479f6d2e8f5b3f6388442f298c6f3",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The taxable wage base for wages paid during calendar year 2027 is $36,000.00. The reserve factor for calendar year 2027 is 3.6769."
     }
   ],
   "gaps": [
-    "Unemployment wage base and new employer rate for 2027: www.dws.state.nm.us refuses automated requests (\"Request Rejected\"). Address to be read by a person: https://www.dws.state.nm.us/Unemployment/Unemployment-for-a-Business/Unemployment-Insurance-Tax-Information/How-UI-Tax-Rates-Are-Calculated. The 2026 base comes from the U.S. Department of Labor; the state's own surcharges and assessments for 2026 were not read."
+    "The 2026 unemployment wage base comes from the U.S. Department of Labor; the state's own surcharges and assessments for 2026 and 2027 were not read."
   ],
   "unemployment": {
     "agency": "New Mexico Department of Workforce Solutions",
@@ -63,7 +76,13 @@
         "newEmployerRate": null,
         "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. New employers pay the average rate of their industry. It does not show surcharges or assessments collected with the tax."
       },
-      "2027": null
+      "2027": {
+        "wageBase": 36000,
+        "source": "us-nm-ui-tax-2027",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "New employers pay the average rate of their industry, and at least 1%: it is on the notice of the employer. The reserve factor of 2027 is 3.6769."
+      }
     },
     "employeeShare": null,
     "surcharges": []

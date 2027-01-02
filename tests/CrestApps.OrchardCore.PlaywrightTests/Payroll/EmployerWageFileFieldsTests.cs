@@ -92,6 +92,38 @@ public sealed class EmployerWageFileFieldsTests : IClassFixture<PayrollSiteFixtu
         await Assertions.Expect(page.Page.GetByText("A PIN is saved.")).ToHaveCountAsync(0);
     }
 
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task AMichiganCitysTax_ShowsHowMuchAnotherCitysTaxTakesOff_AndRefusesMoreThanAll(string viewportName)
+    {
+        // Arrange
+        await using var page = await _payroll.OpenAsync(viewportName);
+
+        await _payroll.AddRulesAsync("IncomeTaxUnitedStatesFederal2027", "IncomeTaxUnitedStatesMichigan2027");
+
+        var id = await _payroll.InTenantAsync(async services => (await services.GetRequiredService<IIncomeTaxRuleManager>().ListAsync()).First(rule => rule.TaxCode == "US-MI-FLINT-R").ItemId);
+
+        await page.GotoPrivateAsync("Admin/taxation/income-tax-rules/edit/" + id);
+
+        var most = page.Page.GetByLabel("Most the other place's tax takes off (%)", new() { Exact = true });
+
+        // Assert
+        await Assertions.Expect(page.Page.GetByLabel("Residents who work in another state or city", new() { Exact = true })).ToHaveValueAsync("Difference");
+        await Assertions.Expect(most).ToHaveValueAsync("50");
+        await most.ScrollIntoViewIfNeededAsync();
+        await page.CheckAsync("income-tax-rule-other-city");
+
+        // Act: more than the whole tax, then the right share.
+        await most.FillAsync("150");
+        await page.SubmitAsync("Save");
+        await Assertions.Expect(page.Page.Locator(".text-danger, .validation-summary-errors", new() { HasText = "percent from 0 to 100" }).First).ToBeVisibleAsync();
+        await most.FillAsync("50");
+        await page.SubmitAsync("Save");
+
+        // Assert
+        Assert.Equal(50m, await _payroll.InTenantAsync(async services => (await services.GetRequiredService<IIncomeTaxRuleManager>().ListAsync()).First(rule => rule.ItemId == id).ResidentCreditMaximumShare));
+    }
+
     [Fact]
     public async Task TheNorthernMarianasIncomeTax_ShowsTheTaxThatLowersIt_OnItsRule()
     {

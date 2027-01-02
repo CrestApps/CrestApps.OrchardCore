@@ -973,6 +973,27 @@
     "url": "https://www.michigan.gov/leo/bureaus-agencies/uia/employers/michigan-employer-advisor/2026/11/20/november"
   },
   {
+    "id": "us-mi-albion-income-tax",
+    "agency": "City of Albion",
+    "title": "Income Tax Information",
+    "edition": "As shown in January 2027",
+    "url": "https://www.cityofalbionmi.gov/departments/finance_and_treasury/income_tax/"
+  },
+  {
+    "id": "us-mi-battle-creek-income-tax",
+    "agency": "City of Battle Creek",
+    "title": "BC-1040 instructions, tax rates and exemptions",
+    "edition": "2025",
+    "url": "http://www.battlecreekmi.gov/DocumentCenter/View/18605/2025-Battle-Creek-1040-Part-2-Attachments-PDF"
+  },
+  {
+    "id": "us-mi-benton-harbor-income-tax",
+    "agency": "City of Benton Harbor",
+    "title": "Income Tax Department, and City Income Tax FAQ",
+    "edition": "As shown in January 2027",
+    "url": "https://www.bhcity.us/docview.aspx?docid=53140"
+  },
+  {
     "id": "us-mi-calendar-year-2027",
     "agency": "Michigan Department of Treasury",
     "title": "Withholding Tax Information by Calendar Year",
@@ -985,6 +1006,111 @@
     "title": "Form 5469, 2026 City of Detroit Income Tax Withholding Guide",
     "edition": "2026 (Rev. 05-25)",
     "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/City-Withholding/TY2026/5469_ty2026.pdf"
+  },
+  {
+    "id": "us-mi-east-lansing-income-tax",
+    "agency": "City of East Lansing",
+    "title": "Withholding Tax Guide",
+    "edition": "10/29/2018",
+    "url": "https://www.cityofeastlansing.com/DocumentCenter/View/7708/Withholding-Guide-East-Lansing-10292018"
+  },
+  {
+    "id": "us-mi-flint-income-tax",
+    "agency": "City of Flint",
+    "title": "2026 Employer's Withholding Tax Forms and Instructions, and F-1040 instructions",
+    "edition": "2026",
+    "url": "https://www.cityofflint.com/wp-content/uploads/2026/01/2025-City-of-Flint-Employers-Withholding-Forms-and-Instruction-Booklet.pdf"
+  },
+  {
+    "id": "us-mi-grand-rapids-income-tax",
+    "agency": "City of Grand Rapids",
+    "title": "2025 GR-1040R forms and instructions",
+    "edition": "2025",
+    "url": "https://www.grandrapidsmi.gov/media/wu1bna3f/2025-resident-printable.pdf"
+  },
+  {
+    "id": "us-mi-hamtramck-income-tax",
+    "agency": "City of Hamtramck",
+    "title": "H-1040 Individual Tax Booklet",
+    "edition": "2025",
+    "url": "https://hamtramckcity.gov/wp-content/uploads/2026/01/H-1040-Individual-Tax-Booklet-with-1040-Tax-Form-and-Instructions-2025-Copy.pdf"
+  },
+  {
+    "id": "us-mi-highland-park-income-tax",
+    "agency": "City of Highland Park",
+    "title": "HP-1040 Individual Tax Booklet",
+    "edition": "2025",
+    "url": "https://highlandparkmi.gov/media/v1vavnzl/hp-1040-individual-tax-booklet.pdf"
+  },
+  {
+    "id": "us-mi-ionia-income-tax",
+    "agency": "City of Ionia",
+    "title": "2025 Employer's Withholding Tax Forms and Instructions, and individual return instructions",
+    "edition": "2025",
+    "url": "https://www.cityofionia.org/DocumentCenter/View/539/Employer-Withholding-Tax-Forms-and-Instructions-2025-PDF"
+  },
+  {
+    "id": "us-mi-jackson-income-tax",
+    "agency": "City of Jackson",
+    "title": "Income Tax Division, and J-1040 instructions",
+    "edition": "2024",
+    "url": "https://www.cityofjackson.org/224/Income-Tax-Division"
+  },
+  {
+    "id": "us-mi-lansing-income-tax",
+    "agency": "City of Lansing",
+    "title": "Income Tax Information, and Individual Tax Forms",
+    "edition": "2025",
+    "url": "https://www.lansingmi.gov/income-tax-information"
+  },
+  {
+    "id": "us-mi-muskegon-income-tax",
+    "agency": "City of Muskegon",
+    "title": "CF-M1040 forms and instructions, and Form MW-4",
+    "edition": "2025",
+    "url": "https://muskegon-mi.gov/cresources/2025-CF-M1040-Form-and-Instructions-PROOF-3.pdf-final.pdf"
+  },
+  {
+    "id": "us-mi-pontiac-income-tax",
+    "agency": "City of Pontiac",
+    "title": "Income Tax FAQ, and P-1040 (NR)",
+    "edition": "As shown in January 2027",
+    "url": "https://www.pontiac.mi.us/departments/finance/income_tax/faqs.php"
+  },
+  {
+    "id": "us-mi-port-huron-income-tax",
+    "agency": "City of Port Huron",
+    "title": "PH-1040",
+    "edition": "2024",
+    "url": "https://www.porthuron.org/Documents/Government/Departments/Finance/Income%20Tax/2024/1040-2024%20fillable.pdf"
+  },
+  {
+    "id": "us-mi-portland-income-tax",
+    "agency": "City of Portland",
+    "title": "Income Tax Department, and P-1040 instructions",
+    "edition": "2023",
+    "url": "https://www.portland-michigan.org/153/Income-Tax-Office"
+  },
+  {
+    "id": "us-mi-saginaw-income-tax",
+    "agency": "City of Saginaw",
+    "title": "Withholding Tax Guide",
+    "edition": "2020",
+    "url": "https://www.saginaw-mi.com/DocumentCenter/View/711/2020-Withholding-Tax-Guide-PDF"
+  },
+  {
+    "id": "us-mi-springfield-income-tax",
+    "agency": "City of Springfield",
+    "title": "City of Springfield Income Tax",
+    "edition": "As shown in January 2027",
+    "url": "https://www.springfieldmich.com/departments/finance___administration/income_tax/index.php"
+  },
+  {
+    "id": "us-mi-walker-income-tax",
+    "agency": "City of Walker",
+    "title": "Withholding Tax Booklet, and FAQ",
+    "edition": "As shown in January 2027",
+    "url": "https://www.walker.city/DocumentCenter/View/751"
   },
   {
     "id": "us-mn-paid-leave-2027",
@@ -1251,6 +1377,13 @@
     "title": "FYI-104, New Mexico Withholding Tax",
     "edition": "Effective January 1, 2026 (REV. 11/2025)",
     "url": "https://realfile.tax.newmexico.gov/FYI-104%202026.pdf"
+  },
+  {
+    "id": "us-nm-ui-tax-2027",
+    "agency": "New Mexico Department of Workforce Solutions",
+    "title": "Unemployment Insurance Tax Information",
+    "edition": "2027",
+    "url": "https://www.dws.nm.gov/UI-Tax-Information"
   },
   {
     "id": "us-nm-wc-fee",
@@ -1874,6 +2007,13 @@
     "title": "Understanding City Fees",
     "edition": "As shown in January 2027",
     "url": "https://www.parkersburgwv.gov/departments/finance/fees.php"
+  },
+  {
+    "id": "us-wv-weirton-regulations",
+    "agency": "City of Weirton",
+    "title": "Municipal Service Fee Ordinance, Administrative Regulations",
+    "edition": "2026",
+    "url": "https://www.cityofweirton.com/DocumentCenter/View/68/Municipal-Service-Fee-Administrative-Regulations-PDF"
   },
   {
     "id": "us-wv-wheeling-fee",

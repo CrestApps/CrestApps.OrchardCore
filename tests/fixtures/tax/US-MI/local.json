@@ -3,7 +3,9 @@
   "status": "partial",
   "gaps": [
     "Detroit for 2027: Treasury's guide for the year isn't posted yet (2027-01-02), so there is no rule for it.",
-    "The income taxes of the other cities (Flint, Grand Rapids, Lansing and more): Treasury's pages give the legal default of 1% and 0.5% but no list of each city's rates."
+    "Big Rapids, Grayling, Lapeer, Hudson and Muskegon Heights: no document of the city itself that could be read gives the amount of an exemption (or, for Hudson and Muskegon Heights, the rates), so there is no rule for them. Grand Rapids' list gives 1% and 0.5%, with exemptions of 600, 3,000, 600, 1,000 and 600.",
+    "The cities' rates come from standing pages and the newest forms found, and fill 2026 and 2027. Pontiac's exemption is from a form of 2013 and Grand Rapids' list.",
+    "An employer withholds for a nonresident only in the one city where they earn the most, if it is at least 25% of their pay. The rule withholds in each city the person is set to work in, so set only that one."
   ],
   "sources": [
     {
@@ -18,6 +20,253 @@
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31",
       "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The City of Detroit income tax rate for residents is 2.4%. The City of Detroit income tax rate for nonresidents is 1.2%. Exemption $600 a year for each exemption claimed."
+    },
+    {
+      "id": "us-mi-grand-rapids-city-list",
+      "agency": "City of Grand Rapids, Income Tax Department",
+      "title": "Michigan Cities Imposing an Income Tax",
+      "edition": "As shown in January 2027",
+      "url": "https://www.grandrapidsmi.gov/Government/Departments/Income-Tax-Department/Michigan-Cities-Imposing-an-Income-Tax",
+      "sha256": "1e55f47e796c4c727299b908966bcf58df0df1d1a5947fe8c116b427b2388824",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Albion: resident 1%, non-resident 0.5%, exemption amount 600; Battle Creek: resident 1%, non-resident 0.5%, exemption amount 750; Benton Harbor: resident 1%, non-resident 0.5%, exemption amount 750; East Lansing: resident 1%, non-resident 0.5%, exemption amount 600; Flint: resident 1%, non-resident 0.5%, exemption amount 600; Grand Rapids: resident 1.5%, non-resident 0.75%, exemption amount 600; Hamtramck: resident 1%, non-resident 0.5%, exemption amount 600; Highland Park: resident 2%, non-resident 1%, exemption amount 600; Ionia: resident 1%, non-resident 0.5%, exemption amount 700; Jackson: resident 1%, non-resident 0.5%, exemption amount 600; Lansing: resident 1%, non-resident 0.5%, exemption amount 600; Muskegon: resident 1%, non-resident 0.5%, exemption amount 600; Pontiac: resident 1%, non-resident 0.5%, exemption amount 600; Port Huron: resident 1%, non-resident 0.5%, exemption amount 600; Portland: resident 1%, non-resident 0.5%, exemption amount 1000; Saginaw: resident 1.5%, non-resident 0.75%, exemption amount 750; Springfield: resident 1%, non-resident 0.5%, exemption amount 750; Walker: resident 1%, non-resident 0.5%, exemption amount 600"
+    },
+    {
+      "id": "us-mi-albion-income-tax",
+      "agency": "City of Albion",
+      "title": "Income Tax Information",
+      "edition": "As shown in January 2027",
+      "url": "https://www.cityofalbionmi.gov/departments/finance_and_treasury/income_tax/",
+      "sha256": "4e352a7a295bce53a52109806dbebfd304b59659266eda18f028c1fa45ee4a97",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: Withheld at 1% for Albion residents and 0.5% for nonresidents. The City of Albion gives a $600 exemption for the taxpayer, spouse and each dependent child."
+    },
+    {
+      "id": "us-mi-battle-creek-income-tax",
+      "agency": "City of Battle Creek",
+      "title": "BC-1040 instructions, tax rates and exemptions",
+      "edition": "2025",
+      "url": "http://www.battlecreekmi.gov/DocumentCenter/View/18605/2025-Battle-Creek-1040-Part-2-Attachments-PDF",
+      "sha256": "463ca164ccbf215bae511dd55ea8ac44ac9fc35ff0e56f379ccd29fca5e9d5c1",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: Resident rate 1%, nonresident rate 0.5%. Exemptions are $750.00 per person."
+    },
+    {
+      "id": "us-mi-benton-harbor-income-tax",
+      "agency": "City of Benton Harbor",
+      "title": "Income Tax Department, and City Income Tax FAQ",
+      "edition": "As shown in January 2027",
+      "url": "https://www.bhcity.us/docview.aspx?docid=53140",
+      "sha256": "996d58ca0da2efa2327eb4d5e10b5edac646ddaca4bae44decae92994ce71bd7",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: Residents are withheld at 1%, nonresidents at 0.50% on wages for work performed in the city. The personal exemption rate is $750 per exemption."
+    },
+    {
+      "id": "us-mi-east-lansing-income-tax",
+      "agency": "City of East Lansing",
+      "title": "Withholding Tax Guide",
+      "edition": "10/29/2018",
+      "url": "https://www.cityofeastlansing.com/DocumentCenter/View/7708/Withholding-Guide-East-Lansing-10292018",
+      "sha256": "f2f66bf670718cf6ae857ab420c59a909b14e0451233f92d1a12aaa47f4986cb",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: One percent (1%) of residents not subject to withholding in any other city; 1/2% (.005) of nonresidents who have East Lansing as their predominant place of employment. $600 for each personal and dependency exemption."
+    },
+    {
+      "id": "us-mi-flint-income-tax",
+      "agency": "City of Flint",
+      "title": "2026 Employer's Withholding Tax Forms and Instructions, and F-1040 instructions",
+      "edition": "2026",
+      "url": "https://www.cityofflint.com/wp-content/uploads/2026/01/2025-City-of-Flint-Employers-Withholding-Forms-and-Instruction-Booklet.pdf",
+      "sha256": "6863194570f4414237d971a0a8029a8465a254cef60bae94a181f8190f0547a1",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: Use 1% for residents of the City of Flint working in Flint or where no city tax is withheld, and 0.5% for nonresidents working in Flint and for residents working in another taxing city. Exemption value $600."
+    },
+    {
+      "id": "us-mi-grand-rapids-income-tax",
+      "agency": "City of Grand Rapids",
+      "title": "2025 GR-1040R forms and instructions",
+      "edition": "2025",
+      "url": "https://www.grandrapidsmi.gov/media/wu1bna3f/2025-resident-printable.pdf",
+      "sha256": "2793f132b92e98444303333b498a95abf353b0356de8ec5a1deedaf08aada24d",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: Exemptions: enter the number, multiply by 600. The resident rate (.015) or the non-resident rate (.0075)."
+    },
+    {
+      "id": "us-mi-hamtramck-income-tax",
+      "agency": "City of Hamtramck",
+      "title": "H-1040 Individual Tax Booklet",
+      "edition": "2025",
+      "url": "https://hamtramckcity.gov/wp-content/uploads/2026/01/H-1040-Individual-Tax-Booklet-with-1040-Tax-Form-and-Instructions-2025-Copy.pdf",
+      "sha256": "616163b4ad54d2baf171982731036ffd2a48b89ff9be14630b6180e15e654504",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: Resident tax rate 1.0%, nonresident rate 0.5%, personal exemption of $600."
+    },
+    {
+      "id": "us-mi-highland-park-income-tax",
+      "agency": "City of Highland Park",
+      "title": "HP-1040 Individual Tax Booklet",
+      "edition": "2025",
+      "url": "https://highlandparkmi.gov/media/v1vavnzl/hp-1040-individual-tax-booklet.pdf",
+      "sha256": "9c310a300122be4eeb5d55d7c2c0eb140946ce7f42e415b6e980438a24e91afe",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: Resident: 2%; nonresident: 1%. Personal exemption of $600 for 2025; multiply line 21a by $600.00."
+    },
+    {
+      "id": "us-mi-ionia-income-tax",
+      "agency": "City of Ionia",
+      "title": "2025 Employer's Withholding Tax Forms and Instructions, and individual return instructions",
+      "edition": "2025",
+      "url": "https://www.cityofionia.org/DocumentCenter/View/539/Employer-Withholding-Tax-Forms-and-Instructions-2025-PDF",
+      "sha256": "a8c5460d4ca18a3078f195b20adb808a5b5eb73f16e0833e2c0a3c9a8e66c9bf",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: Use 1% (.01) for residents working in Ionia, 1/2% for nonresidents working in Ionia and for residents working in another taxing city. Exemption value: $700."
+    },
+    {
+      "id": "us-mi-jackson-income-tax",
+      "agency": "City of Jackson",
+      "title": "Income Tax Division, and J-1040 instructions",
+      "edition": "2024",
+      "url": "https://www.cityofjackson.org/224/Income-Tax-Division",
+      "sha256": "fa25ef06cb3157d41c3b5b2b6d38ed34d6b4f4d096de617ce86386ee0038bc6e",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: Residents owe 1% of taxable income, non-residents that work in the city 0.5%. Multiply your exemptions by $600."
+    },
+    {
+      "id": "us-mi-lansing-income-tax",
+      "agency": "City of Lansing",
+      "title": "Income Tax Information, and Individual Tax Forms",
+      "edition": "2025",
+      "url": "https://www.lansingmi.gov/income-tax-information",
+      "sha256": "574be04cf9a73eef600b3700cccea92e9b5e1292edbf77b3bffbfc38bf81bc01",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: Residents pay a 1% income tax, and non-residents performing work in the City pay a 0.5% income tax. Line 16 (Exemptions) is multiplied by 600."
+    },
+    {
+      "id": "us-mi-muskegon-income-tax",
+      "agency": "City of Muskegon",
+      "title": "CF-M1040 forms and instructions, and Form MW-4",
+      "edition": "2025",
+      "url": "https://muskegon-mi.gov/cresources/2025-CF-M1040-Form-and-Instructions-PROOF-3.pdf-final.pdf",
+      "sha256": "663e610c3a075645cdf8be6d396e5306e23ef91ace356ab8b348fc05c230c71b",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: Resident rate 1%, nonresident rate 0.5%, $600 exemption. Without a filed MW-4, the employer must withhold without any exemption."
+    },
+    {
+      "id": "us-mi-pontiac-income-tax",
+      "agency": "City of Pontiac",
+      "title": "Income Tax FAQ, and P-1040 (NR)",
+      "edition": "As shown in January 2027",
+      "url": "https://www.pontiac.mi.us/departments/finance/income_tax/faqs.php",
+      "sha256": "897a9449f851629764abcf8882f3db15952c4b94f0acc205d2173c7719feba11",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: The individual tax rate is 1% (.01) for residents and 1/2% (.005) for nonresidents. Number of exemptions x 600.00 (form of 2013)."
+    },
+    {
+      "id": "us-mi-port-huron-income-tax",
+      "agency": "City of Port Huron",
+      "title": "PH-1040",
+      "edition": "2024",
+      "url": "https://www.porthuron.org/Documents/Government/Departments/Finance/Income%20Tax/2024/1040-2024%20fillable.pdf",
+      "sha256": "40b1dc971c25f92fe5c8f216a9610b7f02a2fa23ffce44a5f6c0479af5fe89ea",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: Number of exemptions x $600.00. Multiply by 1% (.01) if a resident or by 1/2 of 1% (.005) if a nonresident."
+    },
+    {
+      "id": "us-mi-portland-income-tax",
+      "agency": "City of Portland",
+      "title": "Income Tax Department, and P-1040 instructions",
+      "edition": "2023",
+      "url": "https://www.portland-michigan.org/153/Income-Tax-Office",
+      "sha256": "0d14b431454e10ef2ddad1a57b828c7b91cf46bed2278513bfb297357cc4a7c8",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: 1% for residents and businesses, 0.5% for nonresidents who work in the city. $1,000.00 per exemption."
+    },
+    {
+      "id": "us-mi-saginaw-income-tax",
+      "agency": "City of Saginaw",
+      "title": "Withholding Tax Guide",
+      "edition": "2020",
+      "url": "https://www.saginaw-mi.com/DocumentCenter/View/711/2020-Withholding-Tax-Guide-PDF",
+      "sha256": "dbb9ea909977e0789a651c0031cdf761a2a8d07f2b578802697bdceb1ac9ce55",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: Resident rate 1.5%, nonresident rate 0.75%. Each exemption is valued at $750.00 per year. For a resident whose other city has a nonresident rate under 0.75%: 1.5% minus that rate; at 0.75% or more: 0.75%."
+    },
+    {
+      "id": "us-mi-springfield-income-tax",
+      "agency": "City of Springfield",
+      "title": "City of Springfield Income Tax",
+      "edition": "As shown in January 2027",
+      "url": "https://www.springfieldmich.com/departments/finance___administration/income_tax/index.php",
+      "sha256": "539642923356e55ca157517761b819f38545e9ecba983cee8c07576ec8938da6",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: 1% for residents and businesses, 0.5% for non-residents. A personal exemption amount of $750."
+    },
+    {
+      "id": "us-mi-walker-income-tax",
+      "agency": "City of Walker",
+      "title": "Withholding Tax Booklet, and FAQ",
+      "edition": "As shown in January 2027",
+      "url": "https://www.walker.city/DocumentCenter/View/751",
+      "sha256": "5b94b7870e59b7ff088e7de6762cd2e7067c3f4ca7a3a6a587029ffc79126e65",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, and compared with the list of Michigan's cities of Grand Rapids' income tax department, because the page refuses automated requests. The hash is of the words read: 1% for residents, 0.5% for nonresidents working in the City of Walker. A resident whose predominant place of employment is another city with a 0.5% nonresident rate: 0.5%. The personal exemption is $600 per exemption."
     }
   ],
   "taxes": [
@@ -54,11 +303,1057 @@
       "wages": "The wages of the income tax",
       "rules": [
         "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-detroit-5469-2026 p. 1]",
-        "Form 5527 gives the exemptions [us-mi-detroit-5469-2026 p. 1]"
+        "Form 5527 gives the exemptions [us-mi-detroit-5469-2026 p. 1]",
+        "Residents who work in another city with an income tax: that city's nonresident rate comes off the 2.4% [us-mi-detroit-5469-2026 p. 1]"
       ],
       "returns": {
         "forms": "Form 5321 by February 28 [us-mi-detroit-5469-2026 p. 1]"
       },
+      "w2": null,
+      "creditsOtherCities": true
+    },
+    {
+      "code": "AL",
+      "place": "Albion",
+      "jurisdiction": "US-MI-ALBION",
+      "level": "City",
+      "name": "Albion city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-albion-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-albion-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-albion-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "BC",
+      "place": "Battle Creek",
+      "jurisdiction": "US-MI-BATTLECREEK",
+      "level": "City",
+      "name": "Battle Creek city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 750,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-battle-creek-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 750,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-battle-creek-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-battle-creek-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "BH",
+      "place": "Benton Harbor",
+      "jurisdiction": "US-MI-BENTONHARBOR",
+      "level": "City",
+      "name": "Benton Harbor city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 750,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-benton-harbor-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 750,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-benton-harbor-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-benton-harbor-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "EL",
+      "place": "East Lansing",
+      "jurisdiction": "US-MI-EASTLANSING",
+      "level": "City",
+      "name": "East Lansing city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-east-lansing-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-east-lansing-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-east-lansing-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "FL",
+      "place": "Flint",
+      "jurisdiction": "US-MI-FLINT",
+      "level": "City",
+      "name": "Flint city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-flint-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-flint-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-flint-income-tax p. 1]",
+        "Residents who work in another city with an income tax: that city's rate for nonresidents comes off, up to this city's own rate for nonresidents [us-mi-flint-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "GR",
+      "place": "Grand Rapids",
+      "jurisdiction": "US-MI-GRANDRAPIDS",
+      "level": "City",
+      "name": "Grand Rapids city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.0075,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-grand-rapids-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.0075,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-grand-rapids-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-grand-rapids-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "HAM",
+      "place": "Hamtramck",
+      "jurisdiction": "US-MI-HAMTRAMCK",
+      "level": "City",
+      "name": "Hamtramck city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-hamtramck-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-hamtramck-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-hamtramck-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "HP",
+      "place": "Highland Park",
+      "jurisdiction": "US-MI-HIGHLANDPARK",
+      "level": "City",
+      "name": "Highland Park city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.02,
+            "nonresidentRate": 0.01,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-highland-park-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.02,
+            "nonresidentRate": 0.01,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-highland-park-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-highland-park-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "ION",
+      "place": "Ionia",
+      "jurisdiction": "US-MI-IONIA",
+      "level": "City",
+      "name": "Ionia city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 700,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-ionia-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 700,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-ionia-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-ionia-income-tax p. 1]",
+        "Residents who work in another city with an income tax: that city's rate for nonresidents comes off, up to this city's own rate for nonresidents [us-mi-ionia-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "JAC",
+      "place": "Jackson",
+      "jurisdiction": "US-MI-JACKSON",
+      "level": "City",
+      "name": "Jackson city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-jackson-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-jackson-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-jackson-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "LAN",
+      "place": "Lansing",
+      "jurisdiction": "US-MI-LANSING",
+      "level": "City",
+      "name": "Lansing city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-lansing-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-lansing-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-lansing-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "MUS",
+      "place": "Muskegon",
+      "jurisdiction": "US-MI-MUSKEGON",
+      "level": "City",
+      "name": "Muskegon city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-muskegon-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-muskegon-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-muskegon-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "PON",
+      "place": "Pontiac",
+      "jurisdiction": "US-MI-PONTIAC",
+      "level": "City",
+      "name": "Pontiac city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-pontiac-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-pontiac-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-pontiac-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "PTH",
+      "place": "Port Huron",
+      "jurisdiction": "US-MI-PORTHURON",
+      "level": "City",
+      "name": "Port Huron city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-port-huron-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-port-huron-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-port-huron-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "POR",
+      "place": "Portland",
+      "jurisdiction": "US-MI-PORTLAND",
+      "level": "City",
+      "name": "Portland city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 1000,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-portland-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 1000,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-portland-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-portland-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "SAG",
+      "place": "Saginaw",
+      "jurisdiction": "US-MI-SAGINAW",
+      "level": "City",
+      "name": "Saginaw city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.0075,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 750,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-saginaw-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.0075,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 750,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-saginaw-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-saginaw-income-tax p. 1]",
+        "Residents who work in another city with an income tax: that city's rate for nonresidents comes off, up to this city's own rate for nonresidents [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "SPR",
+      "place": "Springfield",
+      "jurisdiction": "US-MI-SPRINGFIELD",
+      "level": "City",
+      "name": "Springfield city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 750,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-springfield-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 750,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-springfield-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-springfield-income-tax p. 1]",
+        "Residents who work in another city with an income tax: as in the guides of Saginaw, Flint, Ionia and Walker, which follow the same uniform ordinance, that city's rate for nonresidents comes off, up to this city's own [us-mi-saginaw-income-tax p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "WAL",
+      "place": "Walker",
+      "jurisdiction": "US-MI-WALKER",
+      "level": "City",
+      "name": "Walker city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "creditsOtherCities": true,
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-walker-income-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.005,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-walker-income-tax",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-walker-income-tax p. 1]",
+        "Residents who work in another city with an income tax: that city's rate for nonresidents comes off, up to this city's own rate for nonresidents [us-mi-walker-income-tax p. 1]"
+      ],
+      "returns": null,
       "w2": null
     }
   ]

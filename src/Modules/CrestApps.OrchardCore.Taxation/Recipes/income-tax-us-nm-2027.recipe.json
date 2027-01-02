@@ -293,6 +293,24 @@
           "Evidence": "Compared"
         },
         {
+          "ItemId": "4kqaym0ta3bcm6aavtkykdrd0h",
+          "TaxCode": "US-NM-SUI",
+          "Name": "New Mexico unemployment insurance",
+          "Jurisdiction": "US-NM",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "WageBase": 36000,
+          "SourceId": "us-nm-ui-tax-2027",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
           "ItemId": "4anmc8t3bx3ht4sjwpmrxfcdqn",
           "TaxCode": "US-NM-WCFEE-EE",
           "Name": "New Mexico workers' compensation fee (employee)",

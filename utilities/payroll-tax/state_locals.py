@@ -35,6 +35,7 @@ TAXES = {
     ("PA", "PGHPE"): {"category": SOCIAL},
     ("WV", "CHAS"): {"category": SOCIAL, "program": "US-WV-CHARLESTON-OPT"},
     ("WV", "PKB"): {"category": SOCIAL, "program": "US-WV-PARKERSBURG-OPT"},
+    ("WV", "WTN"): {"category": SOCIAL, "program": "US-WV-WEIRTON-OPT"},
     ("WV", "WHL"): {"category": SOCIAL, "program": "US-WV-WHEELING-OPT"},
     ("WV", "HTGN"): {"category": SOCIAL, "program": "US-WV-HUNTINGTON-OPT"},
     ("WV", "MGTN"): {"category": SOCIAL, "program": "US-WV-MORGANTOWN-OPT"},
@@ -116,6 +117,9 @@ def city(state, tax, version, start, end, add, rule_of):
             raise ValueError(f"US-{state} {tax['code']}: an amount per {version.get('fixedPer')}")
         rule = rule_of({**version, "figures": {"amount": {"page": version.get("page")}}}, {})
         threshold = version.get("threshold")
+        # What the city prints for a pay period of more than a week.
+        for periods, printed in (version.get("fixedAmountPerPeriod") or {}).items():
+            rule.put(f"{amount}/{periods}", printed)
         add(rule, place + ("-OPT-ER" if employer else "-OPT-EE"), tax["name"], start, end, {
             **common, "ByPlaceOfWork": True, "Source": "FixedAmount", "Method": "FixedAmount", amount: number(version["fixedAmount"]),
             **({"YearlyMaximum": number(version["yearlyMaximum"])} if version.get("yearlyMaximum") else {}),
@@ -137,7 +141,10 @@ def city(state, tax, version, start, end, add, rule_of):
         only = {"ByPlaceOfWork": True} if resident is None and more.get("work", True) and tax["kind"] != "income" else {}
         flat(version["rate"] if version.get("rate") is not None else resident if resident is not None else other, more.get("suffix", "-EIT"), tax["name"], **only)
     else:
-        flat(resident, "-R", f"{tax['name']} (resident)", Residency="Resident")
+        # A resident who works in another city of the state with such a tax: its rate comes off, up to this city's own rate
+        # for nonresidents.
+        credit = {"ResidentCredit": "Difference", "ResidentCreditMaximumShare": number(100 * other / resident)} if tax.get("creditsOtherCities") else {}
+        flat(resident, "-R", f"{tax['name']} (resident)", Residency="Resident", **credit)
         flat(other, "-NR", f"{tax['name']} (nonresident)", Residency="Nonresident")
 
 

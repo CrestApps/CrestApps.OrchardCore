@@ -642,7 +642,7 @@ A city or other local tax is a flat rate rule of its own jurisdiction. Michigan'
   "Category": "IncomeTax", "Payer": "Employee", "EffectiveFrom": "2026-01-01" }
 ```
 
-A resident of a taxing city pays only its resident rate; anyone else who works in a taxing city pays its nonresident rate; with neither, no city tax. The payer must be registered in the city's jurisdiction (or the rule names `CollectedBy`). A contribution such as Massachusetts' paid family and medical leave is a flat rate rule of category `SocialInsurance` with its wage base. Payroll resolves the home jurisdictions from the home address (`US-MI-DETROIT` for a Detroit address) and the work jurisdictions from the work site team or the employer.
+A resident of a taxing city pays only its resident rate; anyone else who works in a taxing city pays its nonresident rate; with neither, no city tax. To withhold for both cities, as Michigan's do, leave out the group and give the resident rule a `ResidentCredit` of `Difference` with its `ResidentCreditMaximumShare`, as the shipped rules have. The payer must be registered in the city's jurisdiction (or the rule names `CollectedBy`). A contribution such as Massachusetts' paid family and medical leave is a flat rate rule of category `SocialInsurance` with its wage base. Payroll resolves the home jurisdictions from the home address (`US-MI-DETROIT` for a Detroit address) and the work jurisdictions from the work site team or the employer.
 
 Form W-4's election adds **Nonresident alien** (`UnitedStatesIncomeTax.Fields.NonresidentAlien`): for a form from 2020 or later, the rule's `NonresidentAlienAddition` parameter (`UnitedStatesIncomeTax.NonresidentAlienAddition`, 16,100 in the 2026 recipe, from Publication 15-T) is added to the year's wages before withholding. The same rule has `QualifiedOvertime.Hours` (40) and `QualifiedOvertime.Premium` (0.5), which Payroll uses for Form W-2's code TT; a site that updates gets them on the federal rules it has.
 
@@ -659,11 +659,12 @@ Each state and year is a recipe, `income-tax-us-{state}-{year}.recipe.json`, wit
 | Field | Use |
 | --- | --- |
 | `SupplementalRates`, `SupplementalBasis` | A flat rate for each kind of supplemental pay (New York's bonus rate), and how supplemental pay without a flat rate is withheld on: with the pay of the period (`Period`), with a year of the regular pay when it is paid apart (`Year`), on its own (`Alone`), or always with a year of the regular pay and the year's earlier supplemental pay (`YearToDate`, for Massachusetts' surtax). |
-| `ResidentCredit` | What the home state withholds from someone the state of work withholds on: its whole tax (`None`), what its tax is over the other one (`Difference`), or nothing on those wages (`NotWithheld`). |
+| `ResidentCredit` | What the home state withholds from someone the state of work withholds on: its whole tax (`None`), what its tax is over the other one (`Difference`), or nothing on those wages (`NotWithheld`). On a city's rule, it is about another city of the same state. |
+| `ResidentCreditMaximumShare` | The most of the home's tax, as a percent of it, that `Difference` takes off (50 in Michigan's cities, whose residents get credit up to the city's own nonresident rate). |
 | `NewPayerValue` | The rate of an employer the agency hasn't assigned one, with `PayerValue`. |
 | `MinimumEmployees`, `MaximumEmployees` | The employer sizes the rule is for, counted from `IncomeTaxPayerFacts.Employees`. |
 | `Program` | A program a person can be exempt from, or an employer can have its own plan for. |
-| `HourlyAmount`, `WeeklyAmount`, `WeeklyMaximum`, `MonthlyAmount`, `MonthlyThreshold`, `QuarterlyAmount` | Amounts by the hour, week (a city's service fee), month (a head tax) and quarter. |
+| `HourlyAmount`, `WeeklyAmount`, `WeeklyMaximum`, `MonthlyAmount`, `MonthlyThreshold`, `QuarterlyAmount` | Amounts by the hour, week (a city's service fee; the parameter `WeeklyAmount/12` has the amount the city prints for a period of the year), month (a head tax) and quarter. |
 | `EndsForGood` | The tax was abolished, so no later rule is expected. |
 | `SourceId`, `SourcePage`, `Evidence` | The document the figures were read from, and how far they were compared with it (`Entered`, `Compared`, `Checked`, `Reviewed`). A change made on the site sets it back. |
 

@@ -666,7 +666,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **Exit check:** for each family, 20 real public addresses (government buildings) resolve to the right code, and wrong ones say so.
 
 - **01-P5-1 Cities with an earnings tax: Michigan cities, Kansas City, St. Louis, Wilmington** (size M; needs 01-P3-1, 01-P3-6, 01-P3-8)
-  - Built for St. Louis, Kansas City and, for 2026, Detroit. Open: Detroit in 2027, until Treasury posts the year's guide; Michigan's other cities, for which no official list of rates was found; Wilmington, whose own pages name no rate.
+  - Built for St. Louis, Kansas City, 18 cities of Michigan and, for 2026, Detroit. A resident who works in another taxing city of Michigan gets credit for its tax (`ResidentCreditMaximumShare`). Open: Detroit in 2027, until Treasury posts the year's guide; Big Rapids, Grayling, Lapeer, Hudson and Muskegon Heights, whose own documents don't give the exemption or the rates; Wilmington, whose own pages name no rate.
 - **01-P5-2 Indiana counties** (size M; needs 01-P3-2, 01-P2-7)
   - Checks: residence and work county on January 1; a move in March changes nothing until next year; out-of-state residents, with county tax still withheld for one from a reciprocal state.
   - Built.
@@ -679,7 +679,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
   - Checks: both directions of the higher-of rule; a services tax at its yearly maximum spread over 26 pays; Philadelphia's mid-year change.
   - Built from the state's register: earned income tax, local services tax, Philadelphia and Pittsburgh's payroll expense tax.
 - **01-P5-5 Kentucky, Alabama and West Virginia local taxes** (size M; needs 01-P3-2, 01-P3-5, 01-P3-9)
-  - Built for 31 places in Kentucky, and for Birmingham, and Charleston, Huntington, Morgantown, Parkersburg and Wheeling in West Virginia. Open: Kentucky's other places, Alabama's other cities and Weirton, whose new amount is only in newspapers.
+  - Built for 31 places in Kentucky, and for Birmingham, and Charleston, Huntington, Morgantown, Parkersburg, Weirton and Wheeling in West Virginia. Open: Kentucky's other places and Alabama's other cities.
 - **01-P5-6 Regional and employer local taxes: Oregon transit districts, Portland area income taxes and Eugene's payroll tax, Colorado occupational taxes, Newark and Jersey City** (size M; needs 01-P3-4, 01-P3-6, 01-P3-9)
   - Built for TriMet, Lane Transit, the Metro and Multnomah taxes, Denver, Greenwood Village, Newark and Jersey City, Eugene, Glendale, Sheridan and the weekly fees of West Virginia. Aurora's tax ended on January 1, 2025.
 

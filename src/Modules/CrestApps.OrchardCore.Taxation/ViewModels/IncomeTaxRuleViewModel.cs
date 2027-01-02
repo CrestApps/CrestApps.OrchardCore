@@ -108,6 +108,8 @@ public class IncomeTaxFlatRateViewModel
     public string ExemptionAllowance { get; set; }
 
     public string ResidentCredit { get; set; }
+
+    public string ResidentCreditMaximumShare { get; set; }
 }
 
 /// <summary>

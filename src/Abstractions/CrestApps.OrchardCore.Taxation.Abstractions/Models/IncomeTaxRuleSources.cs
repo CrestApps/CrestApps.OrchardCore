@@ -44,6 +44,7 @@ public static class IncomeTaxRuleSources
         nameof(IncomeTaxRule.PaymentThreshold),
         nameof(IncomeTaxRule.WeeklyMaximum),
         nameof(IncomeTaxRule.ResidentCredit),
+        nameof(IncomeTaxRule.ResidentCreditMaximumShare),
         nameof(IncomeTaxRule.ProratedByMonths),
         nameof(IncomeTaxRule.MaximumSharedWith),
         nameof(IncomeTaxRule.ThresholdIncomeOf),
@@ -214,6 +215,7 @@ public static class IncomeTaxRuleSources
         yield return (nameof(IncomeTaxRule.MonthlyThreshold), rule.MonthlyThreshold is not null, () => rule.MonthlyThreshold = null);
         yield return (nameof(IncomeTaxRule.SupplementalBasis), rule.SupplementalBasis != IncomeTaxSupplementalBasis.Period, () => rule.SupplementalBasis = IncomeTaxSupplementalBasis.Period);
         yield return (nameof(IncomeTaxRule.ResidentCredit), rule.ResidentCredit != IncomeTaxResidentCredit.None, () => rule.ResidentCredit = IncomeTaxResidentCredit.None);
+        yield return (nameof(IncomeTaxRule.ResidentCreditMaximumShare), rule.ResidentCreditMaximumShare is not null, () => rule.ResidentCreditMaximumShare = null);
         yield return (nameof(IncomeTaxRule.Tables), rule.Tables is { Count: > 0 }, () => rule.Tables = new Dictionary<string, string>(StringComparer.Ordinal));
         yield return (nameof(IncomeTaxRule.Parameters), rule.Parameters is { Count: > 0 }, () => rule.Parameters = new Dictionary<string, decimal>(StringComparer.Ordinal));
     }

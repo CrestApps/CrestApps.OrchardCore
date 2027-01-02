@@ -54,7 +54,7 @@ The federal taxes (income tax, Social Security, Medicare and federal unemploymen
 | Nevada | None owed | None owed | Entered | Entered | Nevada career enhancement program |
 | New Hampshire | None owed | None owed | Entered | Entered | — |
 | New Jersey | Compared | Compared | Entered | Entered | New Jersey unemployment insurance, New Jersey workforce development funds, New Jersey temporary disability insurance, New Jersey family leave insurance |
-| New Mexico | Compared | Compared | Entered | Not included | New Mexico workers' compensation fee |
+| New Mexico | Compared | Compared | Entered | Entered | New Mexico workers' compensation fee |
 | New York | Compared | Compared | Entered | Entered | New York re-employment service fund, New York disability benefits, New York paid family leave |
 | North Carolina | Entered | Compared | Entered | Entered | — |
 | North Dakota | Compared | Not included | Entered | Entered | — |
@@ -86,13 +86,13 @@ The federal taxes (income tax, Social Security, Medicare and federal unemploymen
 | Colorado | Denver employee occupational privilege tax, Denver business occupational privilege tax, Glendale employee occupational privilege tax, Glendale business occupational privilege tax, Greenwood Village employee occupational privilege tax, Greenwood Village business occupational privilege tax, Sheridan employee occupational privilege tax, Sheridan business occupational privilege tax |
 | Indiana | Indiana county income tax |
 | Kentucky | Louisville Metro occupational license tax with transit and school board parts, Lexington-Fayette occupational license fee, Fayette County school district occupational license tax, Boone County payroll tax, Boone County mental health tax, Boone County Board of Education tax, City of Walton payroll tax, Ashland occupational license fee, Bowling Green occupational license fee, Elizabethtown occupational license tax, Henderson occupational license tax, Hopkinsville occupational license tax, Glasgow occupational license tax, Adair County occupational license tax, Bourbon County occupational license tax, Campbellsville occupational tax, Carroll County occupational license fee, Crittenden County occupational license fee, Dayton occupational license fee, City of Franklin payroll and occupational tax, Grant County occupational license tax, Hardin County industrial tax district license fee, Harrodsburg payroll tax, Hart County occupational tax, Hazard occupational license tax, Montgomery County license fee, Rockcastle County occupational license tax, Russell occupational license fee, Salem occupational license tax, Shelby County occupational license tax, Springfield occupational license tax, Vine Grove occupational license tax, West Buechel occupational tax, Whitesville occupational license tax, Robertson County occupational tax |
-| Michigan | Detroit city income tax |
+| Michigan | Detroit city income tax, Albion city income tax, Battle Creek city income tax, Benton Harbor city income tax, East Lansing city income tax, Flint city income tax, Grand Rapids city income tax, Hamtramck city income tax, Highland Park city income tax, Ionia city income tax, Jackson city income tax, Lansing city income tax, Muskegon city income tax, Pontiac city income tax, Port Huron city income tax, Portland city income tax, Saginaw city income tax, Springfield city income tax, Walker city income tax |
 | Missouri | Kansas City earnings tax, St. Louis earnings tax, St. Louis payroll expense tax |
 | New Jersey | Newark payroll tax, Jersey City payroll tax |
 | New York | New York City resident tax, Yonkers resident tax, Yonkers nonresident earnings tax, New York commuter transportation mobility tax, zone 1, New York commuter transportation mobility tax, zone 2 |
 | Ohio | Ohio school district income tax, Ohio municipal income tax |
 | Oregon | Metro supportive housing services tax, Multnomah County preschool for all tax, Eugene community safety payroll tax, employee part, Eugene community safety payroll tax, employer part, TriMet transit district tax, Lane Transit District tax |
 | Pennsylvania | Philadelphia wage tax, Local earned income tax (Act 32), Local services tax, Pittsburgh payroll expense tax |
-| West Virginia | Charleston city service fee, Huntington city service fee, Parkersburg city service fee, Wheeling city service fee, Morgantown municipal service fee |
+| West Virginia | Charleston city service fee, Huntington city service fee, Parkersburg city service fee, Weirton municipal service fee, Wheeling city service fee, Morgantown municipal service fee |
 
 Any other city, county or school district tax is a rule you add: see [Income tax rules](./income-tax.md#add-an-income-tax-rule).

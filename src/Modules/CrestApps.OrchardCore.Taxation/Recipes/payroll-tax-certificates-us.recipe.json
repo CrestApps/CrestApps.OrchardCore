@@ -1163,6 +1163,402 @@
           ]
         },
         {
+          "ItemId": "4h9wvs846ghvj9pkp2pxrn188t",
+          "Jurisdiction": "US-MI-ALBION",
+          "Name": "Withholding certificate (Albion)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4q4ebp1h0m2215hny9qy6mfwpk",
+          "Jurisdiction": "US-MI-BATTLECREEK",
+          "Name": "Withholding certificate (Battle Creek)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4qgdfwqfy1ge225gj0psgckaz5",
+          "Jurisdiction": "US-MI-BENTONHARBOR",
+          "Name": "Withholding certificate (Benton Harbor)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "40jtfgkye0rkam6fe04ba7xqpk",
+          "Jurisdiction": "US-MI-EASTLANSING",
+          "Name": "Form EL-W-4 (East Lansing)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "44vtbp5bmretmmf80syx64fxqb",
+          "Jurisdiction": "US-MI-FLINT",
+          "Name": "Withholding certificate (Flint)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4gpfx73fe0whn20ctaw3bk147q",
+          "Jurisdiction": "US-MI-GRANDRAPIDS",
+          "Name": "Withholding certificate (Grand Rapids)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4wpq493mv3bz9jvhrhy2g76f75",
+          "Jurisdiction": "US-MI-HAMTRAMCK",
+          "Name": "Withholding certificate (Hamtramck)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4s2ktgzn3a6q7q4shq5m1kxtgn",
+          "Jurisdiction": "US-MI-HIGHLANDPARK",
+          "Name": "Withholding certificate (Highland Park)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "40dffrk20eceprxxehqz8215hn",
+          "Jurisdiction": "US-MI-IONIA",
+          "Name": "Form IW-4 (Ionia)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "49v1asgnwfdbdj099wr3h0vg1f",
+          "Jurisdiction": "US-MI-JACKSON",
+          "Name": "Form J-W4 (Jackson)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4kzyh77f9pg8n0sratdabq9vx4",
+          "Jurisdiction": "US-MI-LANSING",
+          "Name": "Form LW-4 (Lansing)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4bg90te8dkfajayeddnk429ha5",
+          "Jurisdiction": "US-MI-MUSKEGON",
+          "Name": "Form MW-4 (Muskegon)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4mapmw6qee2jxbjckjrapmdefn",
+          "Jurisdiction": "US-MI-PONTIAC",
+          "Name": "Withholding certificate (Pontiac)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "43d9p8j6yzkrb57d1xadx9fk9h",
+          "Jurisdiction": "US-MI-PORTHURON",
+          "Name": "Withholding certificate (Port Huron)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4c3nxd1khy7wh1ezgpr7c4x1nr",
+          "Jurisdiction": "US-MI-PORTLAND",
+          "Name": "Withholding certificate (Portland)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4ysrbg7gkkq8k0hd4q386bpm4t",
+          "Jurisdiction": "US-MI-SAGINAW",
+          "Name": "Form SW-4 (Saginaw)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4g2yjde4femma1bphk560trdcb",
+          "Jurisdiction": "US-MI-SPRINGFIELD",
+          "Name": "Withholding certificate (Springfield)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4tk5m4g8x1a0pq1qqew5cq6vtb",
+          "Jurisdiction": "US-MI-WALKER",
+          "Name": "Withholding certificate (Walker)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
           "ItemId": "4h02amh7hx94jsvm22mqax6hmk",
           "Jurisdiction": "US-MN",
           "Name": "Form W-4MN (Minnesota)",

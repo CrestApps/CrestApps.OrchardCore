@@ -82,6 +82,81 @@ public sealed class NewCityAndStateTaxTests
     }
 
     [Theory]
+    [InlineData("ALBION", 0.01, 600)]
+    [InlineData("BATTLECREEK", 0.01, 750)]
+    [InlineData("BENTONHARBOR", 0.01, 750)]
+    [InlineData("EASTLANSING", 0.01, 600)]
+    [InlineData("FLINT", 0.01, 600)]
+    [InlineData("GRANDRAPIDS", 0.015, 600)]
+    [InlineData("HAMTRAMCK", 0.01, 600)]
+    [InlineData("HIGHLANDPARK", 0.02, 600)]
+    [InlineData("IONIA", 0.01, 700)]
+    [InlineData("JACKSON", 0.01, 600)]
+    [InlineData("LANSING", 0.01, 600)]
+    [InlineData("MUSKEGON", 0.01, 600)]
+    [InlineData("PONTIAC", 0.01, 600)]
+    [InlineData("PORTHURON", 0.01, 600)]
+    [InlineData("PORTLAND", 0.01, 1000)]
+    [InlineData("SAGINAW", 0.015, 750)]
+    [InlineData("SPRINGFIELD", 0.01, 750)]
+    [InlineData("WALKER", 0.01, 600)]
+    public async Task AMichiganCity_TaxesResidentsAtItsRate_AndOthersAtHalf_AfterItsExemptions(string city, decimal rate, decimal exemption)
+    {
+        foreach (var year in new[] { 2026, 2027 })
+        {
+            var resident = MichiganRequest(year, city, city);
+            var commuter = MichiganRequest(year, "TROY", city);
+            var taxed = 2000m - (2 * exemption / 26m);
+
+            Assert.Equal(taxed * rate, Tax(await CalculateAsync(resident), $"US-MI-{city}-R"), 2);
+            Assert.Equal(0m, Tax(await CalculateAsync(resident), $"US-MI-{city}-NR"));
+            Assert.Equal(taxed * rate / 2, Tax(await CalculateAsync(commuter), $"US-MI-{city}-NR"), 2);
+        }
+    }
+
+    // The guides of Saginaw and Walker, and Form 5469 for Detroit: the place of work takes its nonresident rate, and the
+    // home its own rate less that one, never less than its own rate for nonresidents.
+    [Theory]
+    [InlineData("SAGINAW", "FLINT", 0.01, 0.005)]
+    [InlineData("SAGINAW", "GRANDRAPIDS", 0.0075, 0.0075)]
+    [InlineData("SAGINAW", "DETROIT", 0.0075, 0.012)]
+    [InlineData("WALKER", "GRANDRAPIDS", 0.005, 0.0075)]
+    [InlineData("LANSING", "EASTLANSING", 0.005, 0.005)]
+    [InlineData("DETROIT", "HIGHLANDPARK", 0.014, 0.01)]
+    public async Task AMichiganResident_WhoWorksInAnotherTaxingCity_PaysBothWithoutPayingTwice(string home, string work, decimal homeRate, decimal workRate)
+    {
+        var request = MichiganRequest(2026, home, work);
+
+        foreach (var election in request.Elections)
+        {
+            election.Values = new Dictionary<string, string>(StringComparer.Ordinal) { ["Exemptions"] = "0" };
+        }
+
+        var result = await CalculateAsync(request);
+
+        Assert.Equal(2000m * homeRate, Tax(result, $"US-MI-{home}-R"), 2);
+        Assert.Equal(2000m * workRate, Tax(result, $"US-MI-{work}-NR"), 2);
+    }
+
+    // The city's regulations print an amount for each pay period, which a year's 52 weeks give but for a cent.
+    [Theory]
+    [InlineData("2026-05-16", 52, 2)]
+    [InlineData("2026-05-17", 52, 5)]
+    [InlineData("2027-01-15", 26, 10)]
+    [InlineData("2027-01-15", 24, 10.83)]
+    [InlineData("2027-01-15", 12, 21.66)]
+    public async Task WeirtonsFee_IsTheAmountTheCityPrintsForThePayPeriod(string payDate, int periods, decimal expected)
+    {
+        var request = Request("US-WV", 2026, 2000m);
+
+        request.PayDate = DateOnly.Parse(payDate, System.Globalization.CultureInfo.InvariantCulture);
+        request.PeriodsPerYear = periods;
+        request.WorkJurisdictions = ["US", "US-WV", "US-WV-WEIRTON"];
+
+        Assert.Equal(expected, Tax(await CalculateAsync(request), "US-WV-WEIRTON-OPT-EE"), 2);
+    }
+
+    [Theory]
     [InlineData("US-MO-KANSASCITY", "US-MO-KANSASCITY-EIT", 20)]
     [InlineData("US-AL-BIRMINGHAM", "US-AL-BIRMINGHAM-EIT", 20)]
     [InlineData("US-PA-PITTSBURGH", "US-PA-PITTSBURGH-PET", 11)]
@@ -130,6 +205,21 @@ public sealed class NewCityAndStateTaxTests
 
     private static Task<IncomeTaxResult> CalculateAsync(IncomeTaxRequest request)
         => ShippedTaxRules.Read($"us-{request.RegisteredJurisdictions.First()[3..].ToLowerInvariant()}-{request.PayDate.Year}").Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
+
+    private static IncomeTaxRequest MichiganRequest(int year, string home, string work)
+    {
+        var request = Request("US-MI", year, 2000m);
+
+        request.HomeJurisdictions = ["US", "US-MI", "US-MI-" + home];
+        request.WorkJurisdictions = ["US", "US-MI", "US-MI-" + work];
+
+        foreach (var city in new[] { home, work }.Distinct(StringComparer.Ordinal))
+        {
+            request.Elections.Add(new IncomeTaxElection { Jurisdiction = "US-MI-" + city, Values = new Dictionary<string, string>(StringComparer.Ordinal) { ["Exemptions"] = "2" } });
+        }
+
+        return request;
+    }
 
     private static decimal Tax(IncomeTaxResult result, string code)
         => result.Lines.Where(line => line.TaxCode == code).Sum(line => line.Amount);

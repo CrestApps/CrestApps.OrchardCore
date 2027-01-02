@@ -1029,9 +1029,128 @@
           "Category": "Unemployment"
         },
         {
+          "ItemId": "4twcyaerrtnnyzyq0bq0f0cprv",
+          "TaxCode": "US-MI-ALBION-R",
+          "Jurisdiction": "US-MI-ALBION",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4vts62dhdjrhg352qzjff1he5v",
+          "TaxCode": "US-MI-BATTLECREEK-R",
+          "Jurisdiction": "US-MI-BATTLECREEK",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4et1ebnn7r6qmd151tn2a4h7jq",
+          "TaxCode": "US-MI-BENTONHARBOR-R",
+          "Jurisdiction": "US-MI-BENTONHARBOR",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4mtg4ac6xvyrd2mm0gxaw2pdbj",
+          "TaxCode": "US-MI-EASTLANSING-R",
+          "Jurisdiction": "US-MI-EASTLANSING",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4tb1jgvqt12meb1yd2wp60bv3n",
+          "TaxCode": "US-MI-FLINT-R",
+          "Jurisdiction": "US-MI-FLINT",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "413r5pbhbtmybtwt6akkkzpgtb",
+          "TaxCode": "US-MI-GRANDRAPIDS-R",
+          "Jurisdiction": "US-MI-GRANDRAPIDS",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4wzhwx9r080qrkpxh9ek1ctghd",
+          "TaxCode": "US-MI-HAMTRAMCK-R",
+          "Jurisdiction": "US-MI-HAMTRAMCK",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4h9hzm4gbsxbwmc0b2a0nfxs3q",
+          "TaxCode": "US-MI-HIGHLANDPARK-R",
+          "Jurisdiction": "US-MI-HIGHLANDPARK",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "44kvszcr7rrgtxm6mg8t9ypka0",
+          "TaxCode": "US-MI-IONIA-R",
+          "Jurisdiction": "US-MI-IONIA",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "48q4hqr7qhm6j5sygwe7m0dx2e",
+          "TaxCode": "US-MI-JACKSON-R",
+          "Jurisdiction": "US-MI-JACKSON",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4hcvaq1vayg3qyfcyxtscq01es",
+          "TaxCode": "US-MI-LANSING-R",
+          "Jurisdiction": "US-MI-LANSING",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "49ffec1baxjy6pyzjgaf0hfw4a",
+          "TaxCode": "US-MI-MUSKEGON-R",
+          "Jurisdiction": "US-MI-MUSKEGON",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "45ba1jk16r5qdefsg6aj9fb08s",
+          "TaxCode": "US-MI-PONTIAC-R",
+          "Jurisdiction": "US-MI-PONTIAC",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4qc0ndrkdm2z6tprkx3ctpskbv",
+          "TaxCode": "US-MI-PORTHURON-R",
+          "Jurisdiction": "US-MI-PORTHURON",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4w1kenb3w3kp5eqg1f8bepch01",
+          "TaxCode": "US-MI-PORTLAND-R",
+          "Jurisdiction": "US-MI-PORTLAND",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4grsesvjjzyprg2t4gr8gbycn1",
+          "TaxCode": "US-MI-SAGINAW-R",
+          "Jurisdiction": "US-MI-SAGINAW",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
           "ItemId": "41hwa39ygp6wyhwy228zs8p41z",
           "TaxCode": "US-MI-SIT",
           "Jurisdiction": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4prpr1dgs0e42ar9vhjythaj6j",
+          "TaxCode": "US-MI-SPRINGFIELD-R",
+          "Jurisdiction": "US-MI-SPRINGFIELD",
+          "CollectedBy": "US-MI",
           "Category": "IncomeTax"
         },
         {
@@ -1044,6 +1163,13 @@
           "ItemId": "41e5em6pgfd756rz4gncrvfjjk",
           "TaxCode": "US-MI-DETROIT-R",
           "Jurisdiction": "US-MI-DETROIT",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4w5jkvmxhv15z2z5x0xkpf5g2n",
+          "TaxCode": "US-MI-WALKER-R",
+          "Jurisdiction": "US-MI-WALKER",
           "CollectedBy": "US-MI",
           "Category": "IncomeTax"
         },

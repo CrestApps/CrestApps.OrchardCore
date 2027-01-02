@@ -265,7 +265,8 @@ public sealed partial class IncomeTaxRulesProvider
         return ordered;
     }
 
-    // Whether the tax of the state a person lives in is lowered by another state's tax on the same wages.
+    // Whether the tax of the state a person lives in is lowered by another state's tax on the same wages, or the tax of
+    // their city by that of another city of the state.
     private static bool IsCredited(IncomeTaxRule home, IncomeTaxLine work, IncomeTaxRequest request)
         => IsCredited(home, new IncomeTaxRule { Jurisdiction = work.Jurisdiction, Category = work.Category, Payer = work.Payer, Program = work.Program }, request);
 
@@ -274,8 +275,9 @@ public sealed partial class IncomeTaxRulesProvider
             && work.Payer == IncomeTaxPayer.Employee
             && string.IsNullOrEmpty(work.Program)
             && string.Equals(work.Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase)
-            && work.Jurisdiction.Split('-').Length == 2
-            && !string.Equals(StateOf(home.Jurisdiction), StateOf(work.Jurisdiction), StringComparison.OrdinalIgnoreCase)
+            && (IsState(home.Jurisdiction)
+                ? IsState(work.Jurisdiction) && !string.Equals(StateOf(home.Jurisdiction), StateOf(work.Jurisdiction), StringComparison.OrdinalIgnoreCase)
+                : !IsState(work.Jurisdiction) && string.Equals(StateOf(home.Jurisdiction), StateOf(work.Jurisdiction), StringComparison.OrdinalIgnoreCase))
             && string.Equals(home.Jurisdiction.Split('-')[0], work.Jurisdiction.Split('-')[0], StringComparison.OrdinalIgnoreCase)
             && (request.HomeJurisdictions ?? []).Contains(home.Jurisdiction, StringComparer.OrdinalIgnoreCase)
             && !(request.HomeJurisdictions ?? []).Contains(work.Jurisdiction, StringComparer.OrdinalIgnoreCase);
@@ -379,6 +381,9 @@ public sealed partial class IncomeTaxRulesProvider
             : income.TryGetValue($"{rule.Category}@{rule.Jurisdiction}", out var amount)
                 || income.TryGetValue($"{rule.Category}@{StateOf(rule.Jurisdiction)}", out amount)
                 || income.TryGetValue(rule.Category, out amount) ? amount : 0m;
+
+    private static bool IsState(string jurisdiction)
+        => jurisdiction.Split('-').Length == 2;
 
     // The state or province of a jurisdiction: US-MI for US-MI-DETROIT.
     private static string StateOf(string jurisdiction)

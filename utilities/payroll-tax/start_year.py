@@ -22,7 +22,7 @@ KEPT = {
     "TaxCode", "Name", "Jurisdiction", "CollectedBy", "ByPlaceOfWork", "ExceptJurisdictions", "Residency", "ExclusiveGroup",
     "GroupPriority", "ElectionsFrom", "Category", "IncomeKinds", "Payer", "Enabled", "Source", "Method", "PayerValue",
     "RateFromRegistration", "ShareOfTaxCode", "Annualize", "UsesElections", "DeductedTaxCodes", "CreditedTaxCodes", "SupplementalBasis",
-    "ResidentCredit", "Program", "EndsForGood", "MaximumSharedWith", "ThresholdIncomeOf", "ProratedByMonths",
+    "ResidentCredit", "ResidentCreditMaximumShare", "Program", "EndsForGood", "MaximumSharedWith", "ThresholdIncomeOf", "ProratedByMonths",
 }
 EMPTIED = {"SourceId": None, "SourcePage": None, "Evidence": "None"}
 

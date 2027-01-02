@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Tests.Taxation;
 public sealed class IncomeTaxCertificateTests
 {
     [Theory]
-    [InlineData("us", 49, "US-GA")]
+    [InlineData("us", 67, "US-GA")]
     [InlineData("canada", 3, "CA-QC")]
     public async Task TheRecipe_AddsEveryCertificateOnce_AndKeepsWhatTheSiteChanged(string country, int count, string jurisdiction)
     {

@@ -561,6 +561,30 @@
           "Evidence": "Entered"
         },
         {
+          "ItemId": "4xd19kjkpkp68xbchpee6vd8w7",
+          "TaxCode": "US-WV-WEIRTON-OPT-EE",
+          "Name": "Weirton municipal service fee",
+          "Jurisdiction": "US-WV-WEIRTON",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FixedAmount",
+          "Method": "FixedAmount",
+          "CollectedBy": "US-WV",
+          "ByPlaceOfWork": true,
+          "WeeklyAmount": 5,
+          "Program": "US-WV-WEIRTON-OPT",
+          "Parameters": {
+            "WeeklyAmount/24": 10.83,
+            "WeeklyAmount/12": 21.66
+          },
+          "SourceId": "us-wv-weirton-regulations",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
           "ItemId": "4z2babgr04jgetfj4j87g41fqd",
           "TaxCode": "US-WV-WHEELING-OPT-EE",
           "Name": "Wheeling city service fee",

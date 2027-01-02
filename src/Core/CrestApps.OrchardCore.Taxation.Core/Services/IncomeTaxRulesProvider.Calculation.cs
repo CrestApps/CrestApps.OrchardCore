@@ -363,7 +363,7 @@ public sealed partial class IncomeTaxRulesProvider
         if (rule.WeeklyAmount is { } weekly)
         {
             var toDate = ToDate(rule, request);
-            var weeks = Math.Max(0m, Math.Round(weekly * 52m / Math.Max(1, request.PeriodsPerYear), 2, MidpointRounding.AwayFromZero) - toDate.PeriodTax);
+            var weeks = Math.Max(0m, WeeksOf(rule, weekly, request) - toDate.PeriodTax);
 
             line = subject <= 0 ? null : Line(rule, subject, rule.YearlyMaximum is { } weekMaximum ? Math.Min(weeks, Math.Max(0m, weekMaximum - toDate.YearTax)) : weeks, 0, subject);
 
@@ -481,10 +481,10 @@ public sealed partial class IncomeTaxRulesProvider
     {
         var toDate = ToDate(rule, request);
 
-        // The state a person lives in takes what is left after the state they worked in, on the same wages.
+        // The state (or city) a person lives in takes what is left after the one they worked in, on the same wages.
         if (rule.ResidentCredit == IncomeTaxResidentCredit.Difference)
         {
-            tax -= Math.Min(Math.Max(0, tax), others.Where(line => IsCredited(rule, line, request)).Sum(line => line.Amount));
+            tax -= Math.Min(Math.Max(0, tax) * (rule.ResidentCreditMaximumShare ?? 100m) / 100m, others.Where(line => IsCredited(rule, line, request)).Sum(line => line.Amount));
         }
 
         // A tax the law counts toward this one, never to less than nothing.
@@ -507,6 +507,17 @@ public sealed partial class IncomeTaxRulesProvider
         }
 
         return tax;
+    }
+
+    // The weeks of the pay period at the weekly amount, or the amount the agency prints for that period
+    // (WeeklyAmount/12), which can be a cent off.
+    private static decimal WeeksOf(IncomeTaxRule rule, decimal weekly, IncomeTaxRequest request)
+    {
+        var periods = Math.Max(1, request.PeriodsPerYear);
+
+        return rule.Parameters?.TryGetValue(string.Create(CultureInfo.InvariantCulture, $"{nameof(IncomeTaxRule.WeeklyAmount)}/{periods}"), out var printed) == true
+            ? printed
+            : Math.Round(weekly * 52m / periods, 2, MidpointRounding.AwayFromZero);
     }
 
     // Supplemental income at the flat rate of its kind, or the rule's when its kind has none.

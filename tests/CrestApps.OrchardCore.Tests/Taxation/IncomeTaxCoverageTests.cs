@@ -19,7 +19,7 @@ public sealed class IncomeTaxCoverageTests
     private static readonly DateOnly _payDate = new(2027, 1, 15);
 
     [Theory]
-    [InlineData("us", 264)]
+    [InlineData("us", 282)]
     [InlineData("canada", 33)]
     public async Task TheRecipe_AddsEveryTaxOnce_AndKeepsWhatTheSiteChanged(string country, int count)
     {

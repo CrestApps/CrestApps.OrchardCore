@@ -252,6 +252,11 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
             context.Result.Fail(new ValidationResult(S["A rate is a percent from 0 to 100."], [nameof(IncomeTaxRule.Rate)]));
         }
 
+        if (rule.ResidentCreditMaximumShare is < 0 or > 100)
+        {
+            context.Result.Fail(new ValidationResult(S["The most another place's tax takes off is a percent from 0 to 100."], [nameof(IncomeTaxRule.ResidentCreditMaximumShare)]));
+        }
+
         if (rule.FixedAmount is < 0 || rule.WageBase is < 0 || rule.AllowanceAmount is < 0 || rule.ExemptionAllowance is < 0 || rule.WageThreshold is < 0 || rule.SupplementalExcessThreshold is < 0 || rule.YearlyExemption is < 0 || rule.YearlyMaximum is < 0
             || rule.MonthlyAmount is < 0 || rule.MonthlyThreshold is < 0 || rule.PaymentThreshold is < 0 || rule.WeeklyMaximum is < 0 || rule.HourlyAmount is < 0 || rule.QuarterlyAmount is < 0 || rule.WeeklyAmount is < 0 || rule.NewPayerValue is < 0 || rule.MinimumEmployees is < 0 || rule.MaximumEmployees is < 0)
         {

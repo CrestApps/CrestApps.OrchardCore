@@ -338,9 +338,17 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     public decimal? MonthlyThreshold { get; set; }
 
     /// <summary>
-    /// Gets or sets what the state a person lives in does when the state they work in withholds from the same wages.
+    /// Gets or sets what the state a person lives in does when the state they work in withholds from the same wages. On a
+    /// city's rule, it is about the other cities of the same state.
     /// </summary>
     public IncomeTaxResidentCredit ResidentCredit { get; set; }
+
+    /// <summary>
+    /// Gets or sets the most of this tax, as a percent of it, that <see cref="IncomeTaxResidentCredit.Difference"/> takes
+    /// off for the tax of the place of work, or <see langword="null"/> for all of it. A Michigan city gives its residents
+    /// credit for another city's tax up to its own rate for nonresidents, which is half of the residents' rate (50).
+    /// </summary>
+    public decimal? ResidentCreditMaximumShare { get; set; }
 
     /// <summary>
     /// Gets or sets the fewest people the payer employs for the rule to apply, or <see langword="null"/> for any number.
