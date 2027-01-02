@@ -337,7 +337,7 @@ public sealed class CanadaPayrollFilingsTests
         // 2028 uses the maximums of 2027 and says so; 2027 has its own.
         Assert.Empty(known.OldValues);
         Assert.Equal([("MaximumInsurableEarnings", 2027), ("MaximumParentalInsurableEarnings", 2027), ("MaximumPensionableEarnings", 2027)], unknown.OldValues.Select(value => (value.Name, value.Year)));
-        Assert.Equal(2, unknown.Notes.Count(note => note.Contains("the figure of 2027", StringComparison.Ordinal)));
+        Assert.Equal(3, unknown.Notes.Count(note => note.Contains("the figure of 2027", StringComparison.Ordinal)));
         Assert.Contains("MaximumInsurableEarnings (2027)", Assert.Single(refused.Errors), StringComparison.Ordinal);
         Assert.True(confirmed.Succeeded);
         Assert.Equal(PayrollFilingStatus.Filed, unknown.Status);
