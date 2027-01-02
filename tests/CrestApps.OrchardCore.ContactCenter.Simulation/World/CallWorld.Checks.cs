@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.OutboundRules.Core.Indexes;
 using CrestApps.OrchardCore.OutboundRules.Core.Models;
+using CrestApps.OrchardCore.OutboundRules.Models;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -105,6 +106,7 @@ public sealed partial class CallWorld
             const string collection = ContactCenterStorage.CollectionName;
             var session = services.GetRequiredService<ISession>();
             var newLegs = Carrier.Legs.Skip(_checkedLegs).ToArray();
+            await FindDecisionsAsync(session, newLegs, cancellationToken);
             var newDecisions = newLegs.Select(leg => leg.DecisionId).OfType<string>().ToArray();
             _checkedLegs = Carrier.Legs.Count;
             _maximumWrapUp = _maximumWrapUp > TimeSpan.Zero
@@ -115,6 +117,7 @@ public sealed partial class CallWorld
             {
                 NowUtc = UtcNow,
                 HasEnded = hasEnded,
+                IsCarrierReachable = Carrier.IsReachable,
                 MaximumWrapUp = _maximumWrapUp,
                 IsPaced = _scenario.Settings.Mode != DialerMode.Preview,
                 DetectsMachines = _scenario.Settings.DetectsMachines,
@@ -144,6 +147,23 @@ public sealed partial class CallWorld
                     : [],
             };
         });
+
+    // A real carrier isn't told which decision a call was placed with, so it is looked up: the newest one that allowed a call to
+    // the number, and that no other call was placed with.
+    private async Task FindDecisionsAsync(ISession session, IEnumerable<SimulatedLeg> legs, CancellationToken cancellationToken)
+    {
+        foreach (var leg in legs.Where(leg => leg.DecisionId is null && leg.Kind is LegKind.Customer or LegKind.Transfer))
+        {
+            var decisions = await ListAsync(session.Query<OutboundDecisionRecord, OutboundDecisionIndex>(
+                index => index.Destination == leg.Party && index.Outcome == (int)OutboundOutcome.Allowed,
+                collection: OutboundRulesConstants.CollectionName), cancellationToken);
+
+            leg.DecisionId = decisions
+                .OrderByDescending(decision => decision.DecidedUtc)
+                .FirstOrDefault(decision => decision.DecidedUtc <= leg.CreatedUtc && !Carrier.Legs.Any(other => other.Kind == leg.Kind && other.DecisionId == decision.ItemId))
+                ?.ItemId;
+        }
+    }
 
     private static async Task<IReadOnlyList<T>> ListAsync<T>(IQuery<T> query, CancellationToken cancellationToken)
         where T : class

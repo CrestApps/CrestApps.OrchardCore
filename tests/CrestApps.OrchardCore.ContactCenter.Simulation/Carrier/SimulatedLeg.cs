@@ -8,6 +8,26 @@ namespace CrestApps.OrchardCore.ContactCenter.Simulation;
 public sealed class SimulatedLeg
 {
     /// <summary>
+    /// Gets or sets the address the leg was sent to, when it isn't the party's number.
+    /// </summary>
+    public string Address { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the application wrote on the leg, and reads again in every message about it.
+    /// </summary>
+    public string ClientState { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the leg is hung up when whoever it is joined to leaves.
+    /// </summary>
+    public bool EndsWithPeer { get; set; }
+
+    /// <summary>
+    /// Gets whether nothing was at the address the leg was sent to.
+    /// </summary>
+    public bool IsUnreachable { get; internal set; }
+
+    /// <summary>
     /// Gets the id the application was given. It counts up, so a run is the same each time.
     /// </summary>
     public required string Id { get; init; }
@@ -40,7 +60,7 @@ public sealed class SimulatedLeg
     /// <summary>
     /// Gets the decision of the outbound rules the leg was placed with, or <see langword="null"/> when it came without one.
     /// </summary>
-    public string DecisionId { get; init; }
+    public string DecisionId { get; set; }
 
     /// <summary>
     /// Gets the activity the application said the leg is for.

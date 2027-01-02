@@ -49,6 +49,7 @@ public sealed class RuleComparisonTests(ITestOutputHelper output)
 
         Assert.Empty(comparison.Differences.Where(difference => difference.IsUnlawful).Take(1));
         Assert.Empty(comparison.Differences.Take(1));
+        Assert.Empty(comparison.Unrepeatable.Take(1));
 
         // Both answers have to be common, or agreeing means little.
         Assert.InRange((double)comparison.AllowedCount / count, 0.1, 0.9);

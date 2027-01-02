@@ -19,11 +19,15 @@ public sealed class SimulatedAgent
 {
     private static readonly TimeSpan _heartbeat = TimeSpan.FromSeconds(30);
 
+    // People say a few words before they are sent on, or put on hold.
+    private static readonly TimeSpan _firstWords = TimeSpan.FromSeconds(3);
+
     private readonly CallWorld _world;
     private readonly AgentPlan _plan;
     private readonly HashSet<string> _seenOffers = new(StringComparer.Ordinal);
     private int _connections;
     private DateTime? _writesUpUntilUtc;
+    private readonly Queue<CallOperation> _nextCall = new();
     private AgentAction? _nextOffer;
 
     internal SimulatedAgent(CallWorld world, AgentPlan plan)
@@ -82,6 +86,13 @@ public sealed class SimulatedAgent
     {
         ArgumentNullException.ThrowIfNull(operation);
 
+        if (operation.WaitsForCall && FindPersonOnThePhone() is null)
+        {
+            _nextCall.Enqueue(operation);
+
+            return;
+        }
+
         switch (operation.Action)
         {
             case AgentAction.TakesBreak:
@@ -128,6 +139,7 @@ public sealed class SimulatedAgent
                 var left = ConnectionId;
                 await OpenPageAsync();
                 await _world.Site.InScopeAsync(services => services.GetRequiredService<IAgentSessionService>().DisconnectAsync(UserId, left, cancellationToken));
+                await _world.Site.Face.ClosePhoneAsync(UserId, left, cancellationToken);
 
                 break;
 
@@ -164,6 +176,14 @@ public sealed class SimulatedAgent
     }
 
     /// <summary>
+    /// Returns whether something can only be done during a call.
+    /// </summary>
+    /// <param name="action">What an agent does.</param>
+    /// <returns><see langword="true"/> when it takes a call.</returns>
+    public static bool NeedsCall(AgentAction action)
+        => action is AgentAction.HangsUp or AgentAction.HoldsCall or AgentAction.TransfersToAgent or AgentAction.TransfersToQueue or AgentAction.TransfersOutside;
+
+    /// <summary>
     /// Looks at the screen.
     /// </summary>
     /// <param name="profile">What the site says about the agent.</param>
@@ -177,6 +197,13 @@ public sealed class SimulatedAgent
             {
                 TakeOffer(offer);
             }
+        }
+
+        if (_nextCall.Count > 0 && FindPersonOnThePhone() is not null)
+        {
+            // Whoever hangs up within these few words leaves it undone.
+            var operation = _nextCall.Dequeue() with { WaitsForCall = false };
+            _world.Schedule(_firstWords, $"{Id} {operation.Action}", cancellationToken => DoAsync(operation, cancellationToken));
         }
 
         if (profile.PresenceStatus != AgentPresenceStatus.WrapUp)
@@ -251,7 +278,7 @@ public sealed class SimulatedAgent
 
         var result = await _world.Site.InScopeAsync(async services =>
         {
-            var interaction = await services.GetRequiredService<IInteractionManager>().FindByProviderInteractionIdAsync(SimulatedVoiceProvider.ProviderName, person.Id, cancellationToken);
+            var interaction = await services.GetRequiredService<IInteractionManager>().FindByProviderInteractionIdAsync(_world.Site.Face.ProviderName, person.Id, cancellationToken);
 
             return interaction is null
                 ? TransferResult.Failure("The call is not known.")
@@ -343,6 +370,7 @@ public sealed class SimulatedAgent
         Phone.IsOnline = true;
         _connections++;
         await _world.Site.InScopeAsync(services => services.GetRequiredService<IAgentSessionService>().ConnectAsync(UserId, ConnectionId, UserId, UserId));
+        await _world.Site.Face.OpenPhoneAsync(UserId, ConnectionId, CancellationToken.None);
         ScheduleHeartbeat(_connections);
     }
 

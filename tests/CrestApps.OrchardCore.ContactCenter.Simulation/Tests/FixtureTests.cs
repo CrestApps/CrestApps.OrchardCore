@@ -17,9 +17,12 @@ public sealed partial class FixtureTests(SimulatedSiteFixture fixture) : IClassF
         // Arrange
         var path = Path.Combine(GetFolder(), name);
         var file = await FailureFile<CallScenario>.ReadAsync(path, CallScenarioCheck.CreateRunner(fixture.Site), TestContext.Current.CancellationToken);
+        await using var other = file.Scenario.Settings.Carrier == CarrierKind.Contracts
+            ? null
+            : await SimulatedSite.StartAsync(SimulatedSiteFixture.Start, file.Scenario.Settings.CreateFace());
 
         // Act
-        var world = await CallWorld.RunAsync(fixture.Site, file.Scenario, cancellationToken: TestContext.Current.CancellationToken);
+        var world = await CallWorld.RunAsync(other ?? fixture.Site, file.Scenario, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         SimulationAssert.Holds(world);

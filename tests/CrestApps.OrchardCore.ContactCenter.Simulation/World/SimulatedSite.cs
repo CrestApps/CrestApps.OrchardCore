@@ -42,8 +42,9 @@ public sealed class SimulatedSite : IAsyncDisposable
     private string _database;
     private byte[] _emptyDatabase;
 
-    private SimulatedSite(DateTimeOffset start)
+    private SimulatedSite(DateTimeOffset start, ICarrierFace face)
     {
+        Face = face;
         Queue = new SimulationQueue(start);
         Lock = new SimulatedDistributedLock(Queue.Clock);
     }
@@ -69,13 +70,24 @@ public sealed class SimulatedSite : IAsyncDisposable
     public SimulatedCarrier Carrier { get; private set; }
 
     /// <summary>
+    /// Gets how the site sees the carrier.
+    /// </summary>
+    public ICarrierFace Face { get; }
+
+    /// <summary>
+    /// Gets the address of the site.
+    /// </summary>
+    public Uri Address { get; private set; }
+
+    /// <summary>
     /// Starts a site.
     /// </summary>
     /// <param name="start">The moment the clock stands at while the site is set up.</param>
+    /// <param name="face">How the site sees the carrier; through contracts alone when it isn't given.</param>
     /// <returns>The site.</returns>
-    public static async Task<SimulatedSite> StartAsync(DateTimeOffset start)
+    public static async Task<SimulatedSite> StartAsync(DateTimeOffset start, ICarrierFace face = null)
     {
-        var site = new SimulatedSite(start);
+        var site = new SimulatedSite(start, face ?? new ContractFace());
 
         site._host = await OrchardTestHost.StartAsync(new OrchardTestHostOptions
         {
@@ -89,10 +101,12 @@ public sealed class SimulatedSite : IAsyncDisposable
         });
 
         await site._host.AddTenantAsync(TenantName, TenantName.ToLowerInvariant());
-        await site._host.SetupTenantAsync(TenantName, OrchardTestHost.BlankRecipe, _features);
+        await site._host.SetupTenantAsync(TenantName, OrchardTestHost.BlankRecipe, [.. _features, .. site.Face.Features]);
+        site.Address = new Uri(site._host.BaseAddress, $"{TenantName.ToLowerInvariant()}/");
 
         // Started once, so that what the first start writes is in the copy every run begins with.
-        await site.InScopeAsync(SimulatedContactCenter.CreateAsync);
+        await site.InScopeAsync(site.Face.SetUpAsync);
+        await site.InScopeAsync(services => SimulatedContactCenter.CreateAsync(services, site.Face.ProviderName));
         await site.InScopeAsync(SimulatedContactCenter.ConfirmRulesAsync);
         await site.RunPendingAsync();
         await site.ReleaseAsync();
@@ -123,6 +137,7 @@ public sealed class SimulatedSite : IAsyncDisposable
         Queue = new SimulationQueue(start);
         Lock = new SimulatedDistributedLock(Queue.Clock);
         Carrier = createCarrier(Queue);
+        Face.Start(this);
     }
 
     private Task ReleaseAsync()
@@ -208,12 +223,6 @@ public sealed class SimulatedSite : IAsyncDisposable
         services.Replace(ServiceDescriptor.Singleton<IDistributedLock>(_ => Lock));
         services.Replace(ServiceDescriptor.Singleton<ILocalLock>(_ => Lock));
 
-        services.AddTelephonyProvider<SimulatedVoiceProvider>(SimulatedVoiceProvider.ProviderName);
-        services.AddScoped<SimulatedVoiceProvider>();
-        services.AddScoped<IContactCenterVoiceProvider>(provider => provider.GetRequiredService<SimulatedVoiceProvider>());
-        services.AddScoped<IAgentPhoneStatusProvider>(provider => provider.GetRequiredService<SimulatedVoiceProvider>());
-        services.Replace(ServiceDescriptor.Scoped<IQueueTreatmentProvider>(provider => provider.GetRequiredService<SimulatedVoiceProvider>()));
-        services.AddScoped<IDefaultCallerIdProvider>(provider => provider.GetRequiredService<SimulatedVoiceProvider>());
-        services.AddScoped<SimulatedCarrierInbox>();
+        Face.AddServices(services);
     }
 }

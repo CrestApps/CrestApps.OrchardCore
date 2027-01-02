@@ -21,7 +21,9 @@ public sealed class NoAgentIsStuck : ICallInvariant
     {
         ArgumentNullException.ThrowIfNull(view);
 
-        var stuck = view.Agents
+        // Whether an accepted call reached the agent can't be found out while the carrier is down, so the agent is kept for it.
+        // The time starts when the carrier is back.
+        var stuck = !view.IsCarrierReachable ? [] : view.Agents
             .Where(agent => agent.PresenceStatus is AgentPresenceStatus.Reserved or AgentPresenceStatus.Busy)
             .Where(agent => !view.Legs.Any(leg => leg.IsLive && leg.Party == agent.UserId) &&
                 !view.Reservations.Any(offer => offer.AgentId == agent.ItemId && offer.Status == ReservationStatus.Pending) &&

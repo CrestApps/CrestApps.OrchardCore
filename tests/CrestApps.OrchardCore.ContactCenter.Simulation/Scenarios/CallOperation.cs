@@ -47,4 +47,9 @@ public sealed record CallOperation
     /// Gets how the person agreed, before the campaign, to be called to be sold something.
     /// </summary>
     public AgreementStrength? Agreed { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether an agent who isn't on a call does it during the next one. Otherwise nothing happens.
+    /// </summary>
+    public bool WaitsForCall { get; init; }
 }

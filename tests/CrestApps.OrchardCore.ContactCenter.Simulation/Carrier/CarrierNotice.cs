@@ -17,4 +17,15 @@ public sealed record CarrierNotice(
     LegState State,
     DateTime AtUtc,
     HangupCause? Cause = null,
-    AnswerClassification? Verdict = null);
+    AnswerClassification? Verdict = null)
+{
+    /// <summary>
+    /// Gets what happened in the carrier's own words, when it is something other than a new state.
+    /// </summary>
+    public string Event { get; init; }
+
+    /// <summary>
+    /// Gets what the message holds besides.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Details { get; init; }
+}

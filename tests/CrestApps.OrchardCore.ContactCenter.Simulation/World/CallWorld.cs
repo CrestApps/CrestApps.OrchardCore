@@ -140,7 +140,7 @@ public sealed partial class CallWorld
         Carrier.Deliver = DeliverAsync;
 
         _deadlines = await _site.InScopeAsync(services => Task.FromResult((ContactCenterDeadlineScheduler)services.GetRequiredService<IContactCenterDeadlineScheduler>()));
-        await _site.InScopeAsync(services => SimulatedContactCenter.CreateCampaignAsync(services, _scenario.Settings));
+        await _site.InScopeAsync(services => SimulatedContactCenter.CreateCampaignAsync(services, _scenario.Settings, _site.Face.ProviderName));
         await Work.DiscoverAsync();
 
         foreach (var plan in _scenario.Agents)
@@ -177,6 +177,11 @@ public sealed partial class CallWorld
             {
                 break;
             }
+        }
+
+        foreach (var request in _site.Face.UnknownRequests.Distinct(StringComparer.Ordinal))
+        {
+            Break("exception", $"The application asked the carrier for something nobody simulates: {request}");
         }
 
         await FinishAsync(cancellationToken);
@@ -369,7 +374,7 @@ public sealed partial class CallWorld
     {
         try
         {
-            await _site.InScopeAsync(services => services.GetRequiredService<SimulatedCarrierInbox>().HandleAsync(notice, cancellationToken));
+            await _site.Face.DeliverAsync(notice, cancellationToken);
             _delivered.TryAdd(notice.Id, notice);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)

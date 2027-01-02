@@ -62,7 +62,8 @@ public static class SimulatedContactCenter
     /// Creates it all.
     /// </summary>
     /// <param name="services">The services of the site.</param>
-    public static async Task CreateAsync(IServiceProvider services)
+    /// <param name="providerName">The provider that places the calls.</param>
+    public static async Task CreateAsync(IServiceProvider services, string providerName)
     {
         ArgumentNullException.ThrowIfNull(services);
 
@@ -100,7 +101,7 @@ public static class SimulatedContactCenter
         var siteService = services.GetRequiredService<ISiteService>();
         var site = await siteService.LoadSiteSettingsAsync();
         site.Alter<ContactCenterExternalTransferSettings>(item => item.AllowUnlistedNumbers = true);
-        site.Alter<TelephonySettings>(item => item.DefaultProviderName = SimulatedVoiceProvider.ProviderName);
+        site.Alter<TelephonySettings>(item => item.DefaultProviderName = providerName);
         await siteService.UpdateSiteSettingsAsync(site);
 
         for (var number = 1; number <= MaximumAgents; number++)
@@ -122,7 +123,8 @@ public static class SimulatedContactCenter
     /// </summary>
     /// <param name="services">The services of the tenant.</param>
     /// <param name="settings">How the run dials, and what for.</param>
-    public static async Task CreateCampaignAsync(IServiceProvider services, CallSettings settings)
+    /// <param name="providerName">The provider that places the calls.</param>
+    public static async Task CreateCampaignAsync(IServiceProvider services, CallSettings settings, string providerName)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(settings);
@@ -135,7 +137,7 @@ public static class SimulatedContactCenter
             await campaigns.UpdateAsync(campaign);
         }
 
-        await CreateProfileAsync(services, settings);
+        await CreateProfileAsync(services, settings, providerName);
     }
 
     /// <summary>
@@ -167,12 +169,12 @@ public static class SimulatedContactCenter
             };
     }
 
-    private static Task CreateProfileAsync(IServiceProvider services, CallSettings settings)
+    private static Task CreateProfileAsync(IServiceProvider services, CallSettings settings, string providerName)
         => CreateAsync(services.GetRequiredService<IDialerProfileManager>(), ProfileId, item =>
         {
             item.Name = "Simulated profile";
             item.Mode = settings.Mode;
-            item.ProviderName = SimulatedVoiceProvider.ProviderName;
+            item.ProviderName = providerName;
             item.CallerId = SimulatedVoiceProvider.OwnNumber;
             item.CallsPerAgent = settings.CallsPerAgent;
             item.MaxAttempts = settings.MaxAttempts;

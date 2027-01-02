@@ -1,15 +1,20 @@
-The phone of an agent who waits for a customer isn't released when the customer is gone.
-Found by: I3
+The phone of an agent who waits for a customer isn't released when the customer is gone, because it was answered.
+Found by: I15
 
-diff --git a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.Answer.cs b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.Answer.cs
---- a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.Answer.cs
-+++ b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.Answer.cs
-@@ -293,7 +293,7 @@ public sealed partial class ProviderVoiceEventService
-     // Hangs up the agent leg parked for a dialed call once this delivery commits, unless it was joined to the customer.
-     private void ScheduleParkedAgentLegRelease(Interaction interaction)
+diff --git a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/AgentPreDialCoordinator.cs b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/AgentPreDialCoordinator.cs
+index d993ffa7..69c8b12f 100644
+--- a/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/AgentPreDialCoordinator.cs
++++ b/src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/AgentPreDialCoordinator.cs
+@@ -619,6 +619,12 @@ public sealed partial class AgentPreDialCoordinator : IAgentPreDialCoordinator
+     private async Task ReleaseLegAsync(AgentPreDialLeg leg, CancellationToken cancellationToken)
      {
--        if (_preDialCoordinator is null || interaction.Direction != InteractionDirection.Outbound)
-+        if (_preDialCoordinator is null || interaction.Direction != InteractionDirection.Inbound)
-         {
-             return;
-         }
+         await _store.RemoveAsync(leg, cancellationToken);
++
++        if (leg.AgentAnsweredUtc.HasValue)
++        {
++            return;
++        }
++
+         await HangupAsync(leg.ProviderName, leg.AgentLegId, cancellationToken);
+     }
+ 

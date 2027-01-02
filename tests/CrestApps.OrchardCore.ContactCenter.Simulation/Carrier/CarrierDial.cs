@@ -44,4 +44,9 @@ public sealed record CarrierDial
     /// Gets how long it may ring.
     /// </summary>
     public TimeSpan? RingLimit { get; init; }
+
+    /// <summary>
+    /// Gets what the application writes on the leg, and reads again in every message about it.
+    /// </summary>
+    public string ClientState { get; init; }
 }

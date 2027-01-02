@@ -11,8 +11,10 @@ namespace CrestApps.OrchardCore.ContactCenter.Simulation;
 /// <param name="AllowedCount">How many both allow.</param>
 /// <param name="StricterCount">How many only the company's own settings stop.</param>
 /// <param name="Differences">Those about which the two don't agree, in order.</param>
-internal sealed record RuleComparison(int Count, int AllowedCount, int StricterCount, IReadOnlyList<RuleDifference> Differences)
+internal sealed record RuleComparison(int Count, int AllowedCount, int StricterCount, IReadOnlyList<RuleDifference> Differences, int RepeatedCount, IReadOnlyList<int> Unrepeatable)
 {
+    private const int RepeatsEvery = 10;
+
     /// <summary>
     /// Compares the two.
     /// </summary>
@@ -24,6 +26,8 @@ internal sealed record RuleComparison(int Count, int AllowedCount, int StricterC
     public static RuleComparison Run(GateReader gate, SimulationSeed seed, int count, bool untilFirst = false)
     {
         var differences = new ConcurrentBag<RuleDifference>();
+        var unrepeatable = new ConcurrentBag<int>();
+        var repeated = 0;
         var allowed = 0;
         var stricter = 0;
 
@@ -35,6 +39,17 @@ internal sealed record RuleComparison(int Count, int AllowedCount, int StricterC
 
             var decision = gate.Read(contact, settings);
             var answer = LawReader.Read(contact);
+
+            // Storing a decision and reading it back is most of the work, so a part of them is made again.
+            if (index % RepeatsEvery == 0)
+            {
+                Interlocked.Increment(ref repeated);
+
+                if (!gate.IsRepeatable(contact, settings))
+                {
+                    unrepeatable.Add(index);
+                }
+            }
 
             if (decision.IsAllowed == answer.IsLawful)
             {
@@ -62,6 +77,6 @@ internal sealed record RuleComparison(int Count, int AllowedCount, int StricterC
             }
         });
 
-        return new RuleComparison(count, allowed, stricter, [.. differences.OrderBy(difference => difference.Index)]);
+        return new RuleComparison(count, allowed, stricter, [.. differences.OrderBy(difference => difference.Index)], repeated, [.. unrepeatable.Order()]);
     }
 }

@@ -188,7 +188,7 @@ public sealed class SimulatedVoiceProvider :
                 answersByItself: true,
                 joinsOnAnswer: true,
                 request.AgentLegTimeoutSeconds > 0 ? TimeSpan.FromSeconds(request.AgentLegTimeoutSeconds) : null,
-                cancellationToken);
+                cancellationToken: cancellationToken);
 
             return Connected(request.ProviderCallId, leg.Id, VoiceCallState.Dialing);
         }
@@ -220,7 +220,7 @@ public sealed class SimulatedVoiceProvider :
                 answersByItself: request.AnswerOnArrival,
                 joinsOnAnswer: false,
                 request.TimeoutSeconds > 0 ? TimeSpan.FromSeconds(request.TimeoutSeconds) : null,
-                cancellationToken);
+                cancellationToken: cancellationToken);
 
             return Connected(request.ProviderCallId, leg.Id, VoiceCallState.Dialing);
         }

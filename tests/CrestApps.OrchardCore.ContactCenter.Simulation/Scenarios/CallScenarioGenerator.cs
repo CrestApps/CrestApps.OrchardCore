@@ -167,6 +167,7 @@ public static class CallScenarioGenerator
                 ? new CustomerPlan(random.PickWeighted(_answers), random.Next(800, 24_000), random.Next(2_000, 90_000), random.Next(4_000, 25_000))
                 : null,
             DurationMs = action == AgentAction.HoldsCall ? random.Next(2_000, 60_000) : 0,
+            WaitsForCall = SimulatedAgent.NeedsCall(action),
         });
 
         AgentAction? undone = action switch

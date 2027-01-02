@@ -36,4 +36,20 @@ public sealed record CallSettings
     /// Gets a value indicating whether the campaign sells something. It tells something otherwise, which needs no consent.
     /// </summary>
     public bool Sells { get; init; }
+
+    /// <summary>
+    /// Gets how the application reaches the carrier.
+    /// </summary>
+    public CarrierKind Carrier { get; init; }
+
+    /// <summary>
+    /// Creates what the application sees of the carrier.
+    /// </summary>
+    /// <returns>A new one, for one site.</returns>
+    public ICarrierFace CreateFace()
+        => Carrier switch
+        {
+            CarrierKind.Telnyx => new TelnyxFace(),
+            _ => new ContractFace(),
+        };
 }

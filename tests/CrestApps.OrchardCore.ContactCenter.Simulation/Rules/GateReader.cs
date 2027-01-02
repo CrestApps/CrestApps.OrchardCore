@@ -1,7 +1,9 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Consent.Grants;
 using CrestApps.OrchardCore.DncRegistry;
 using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules.Core.Models;
 using CrestApps.OrchardCore.OutboundRules.Core.Services;
 using CrestApps.OrchardCore.OutboundRules.Data;
 using CrestApps.OrchardCore.OutboundRules.Facts;
@@ -10,6 +12,7 @@ using CrestApps.OrchardCore.OutboundRules.Reference;
 using CrestApps.OrchardCore.OutboundRules.Rules;
 using CrestApps.OrchardCore.PhoneNumbers;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.ContactCenter.Simulation;
 
@@ -25,6 +28,8 @@ internal sealed class GateReader
 
     private readonly OutboundRuleEvaluator _evaluator = CreateEvaluator();
     private readonly OutboundRuleSet _rules;
+    private readonly OutboundReplayer _replayer;
+    private readonly Lazy<OutboundRuleSet> _storedRules;
     private readonly RuleConfirmation[] _confirmations;
 
     /// <summary>
@@ -34,6 +39,8 @@ internal sealed class GateReader
     public GateReader(OutboundRuleSet rules = null)
     {
         _rules = rules ?? ProductRules;
+        _replayer = new OutboundReplayer(_evaluator, Options.Create(new OutboundRulesOptions()));
+        _storedRules = new Lazy<OutboundRuleSet>(() => OutboundRuleSetReader.ReadWritten(_rules.Version, OutboundRuleSetReader.Write(_rules)));
 
         var due = new DateOnly(2099, 12, 31);
 
@@ -57,6 +64,23 @@ internal sealed class GateReader
     /// <returns>The decision.</returns>
     public OutboundDecision Read(PlannedContact contact, OwnSettings settings)
         => _evaluator.Evaluate(_rules, CreateRequest(contact), new OutboundFacts(CreateFacts(contact, settings)), contact.AtUtc);
+
+    /// <summary>
+    /// Stores a decision, reads it back and makes it again with the rules of that time.
+    /// </summary>
+    /// <param name="contact">The contact.</param>
+    /// <param name="settings">What the company asks for on top of the law.</param>
+    /// <returns>Whether every rule says the same.</returns>
+    public bool IsRepeatable(PlannedContact contact, OwnSettings settings)
+    {
+        var facts = new OutboundFacts(CreateFacts(contact, settings));
+        var record = new OutboundDecisionRecord { ItemId = "decision", Request = CreateRequest(contact) };
+        record.Apply(_evaluator.Evaluate(_rules, record.Request, facts, contact.AtUtc), facts.All);
+
+        var stored = JObject.FromObject(record).ToJsonString();
+
+        return _replayer.Replay(JObject.Parse(stored).ToObject<OutboundDecisionRecord>(), _storedRules.Value)?.IsSame == true;
+    }
 
     private static OutboundContactRequest CreateRequest(PlannedContact contact)
         => new()

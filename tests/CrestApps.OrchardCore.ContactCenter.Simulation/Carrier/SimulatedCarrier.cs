@@ -8,7 +8,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Simulation;
 /// The telephone network and the carrier's side of every call. It knows nothing about the application: it takes requests,
 /// lets people ring, answer and hang up as their plan says, and sends messages about it. It reaches nobody.
 /// </summary>
-public sealed class SimulatedCarrier
+public sealed partial class SimulatedCarrier
 {
     /// <summary>
     /// How long a phone rings when the application sets no limit.
@@ -195,6 +195,8 @@ public sealed class SimulatedCarrier
     /// <param name="answersByItself">Whether the phone answers without a click.</param>
     /// <param name="joinsOnAnswer">Whether the agent is joined to the peer as soon as the phone answers.</param>
     /// <param name="ringLimit">How long it may ring.</param>
+    /// <param name="clientState">What the application wrote on the leg.</param>
+    /// <param name="isKnown">Whether the phone is where the carrier was told to ring it.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The leg.</returns>
     public async Task<SimulatedLeg> RingAgentAsync(
@@ -204,6 +206,8 @@ public sealed class SimulatedCarrier
         bool answersByItself,
         bool joinsOnAnswer,
         TimeSpan? ringLimit,
+        string clientState = null,
+        bool isKnown = true,
         CancellationToken cancellationToken = default)
     {
         SimulatedLeg leg = null;
@@ -219,17 +223,19 @@ public sealed class SimulatedCarrier
                 PeerId = peerId,
                 ReservationId = reservationId,
                 JoinsOnAnswer = joinsOnAnswer,
+                ClientState = clientState,
                 CreatedUtc = UtcNow,
             });
-        }, () => RingPhoneAsync(leg, phone, answersByItself, ringLimit ?? LongestRing, cancellationToken));
+        }, () => RingPhoneAsync(leg, phone, isKnown, answersByItself, ringLimit ?? LongestRing, cancellationToken));
 
         return leg;
     }
 
-    private async Task RingPhoneAsync(SimulatedLeg leg, AgentPhone phone, bool answersByItself, TimeSpan limit, CancellationToken cancellationToken)
+    private async Task RingPhoneAsync(SimulatedLeg leg, AgentPhone phone, bool isKnown, bool answersByItself, TimeSpan limit, CancellationToken cancellationToken)
     {
-        if (!phone.IsOnline)
+        if (!phone.IsOnline || !isKnown)
         {
+            leg.IsUnreachable = true;
             Later(TimeSpan.FromMilliseconds(200), leg, "unreachable", () => EndAsync(leg, HangupCause.Rejected, byParty: true));
 
             return;
@@ -318,7 +324,8 @@ public sealed class SimulatedCarrier
     /// </summary>
     /// <param name="first">A leg.</param>
     /// <param name="second">The other.</param>
-    public Task JoinAsync(string first, string second)
+    /// <param name="moves">Whether both leave whoever they are joined to first.</param>
+    public Task JoinAsync(string first, string second, bool moves = false)
         => CommandAsync("join", () =>
         {
             var one = GetLive(first);
@@ -326,7 +333,13 @@ public sealed class SimulatedCarrier
 
             if (one.State != LegState.Answered || other.State != LegState.Answered)
             {
-                throw new CarrierRefusedException("The call is not answered yet.");
+                throw new CarrierRefusedException("The call is not answered yet.", CarrierRefusal.NotAnswered);
+            }
+
+            if (moves)
+            {
+                Part(one);
+                Part(other);
             }
 
             Join(one, other);
@@ -417,7 +430,7 @@ public sealed class SimulatedCarrier
 
             if (party.State != LegState.Answered)
             {
-                throw new CarrierRefusedException("The call is not answered yet.");
+                throw new CarrierRefusedException("The call is not answered yet.", CarrierRefusal.NotAnswered);
             }
 
             leg = Add(LegKind.Transfer, call.Number, call.From, GetPlan(call.Number), call);
@@ -464,6 +477,7 @@ public sealed class SimulatedCarrier
             DecisionId = call?.DecisionId,
             ActivityId = call?.ActivityId,
             DetectsMachines = call?.DetectsMachines == true,
+            ClientState = call?.ClientState,
             CreatedUtc = UtcNow,
         });
 
@@ -551,6 +565,8 @@ public sealed class SimulatedCarrier
 
     private void Part(SimulatedLeg leg)
     {
+        var left = new List<SimulatedLeg>();
+
         foreach (var id in leg.JoinedTo.ToArray())
         {
             var other = _legs[id];
@@ -561,6 +577,11 @@ public sealed class SimulatedCarrier
             {
                 other.AloneSinceUtc = UtcNow;
                 WaitAlone(other);
+
+                if (other.EndsWithPeer)
+                {
+                    left.Add(other);
+                }
             }
         }
 
@@ -570,6 +591,11 @@ public sealed class SimulatedCarrier
         {
             leg.AloneSinceUtc = UtcNow;
             WaitAlone(leg);
+        }
+
+        foreach (var other in left)
+        {
+            End(other, HangupCause.NormalClearing, byParty: false);
         }
     }
 
@@ -641,7 +667,7 @@ public sealed class SimulatedCarrier
     }
 
     private SimulatedLeg GetLive(string legId)
-        => Find(legId) is { IsLive: true } leg ? leg : throw new CarrierRefusedException("The call is over, or there never was one.");
+        => Find(legId) is { IsLive: true } leg ? leg : throw new CarrierRefusedException("The call is over, or there never was one.", CarrierRefusal.CallOver);
 
     // What follows at the carrier goes on also when the sender never hears that the request arrived.
     private async Task CommandAsync(string name, Action effect, Func<Task> follow = null, Action unheard = null)
@@ -701,7 +727,7 @@ public sealed class SimulatedCarrier
 
     private Task TellAsync(CarrierNotice notice, CancellationToken cancellationToken)
     {
-        if (notice.State == LegState.Ended)
+        if (notice is { State: LegState.Ended, Event: null })
         {
             notice.Leg.EndToldUtc ??= UtcNow;
         }
@@ -719,9 +745,9 @@ public sealed class SimulatedCarrier
 
     private void Send(CarrierNotice notice)
     {
-        var fault = _faults.Pass(CarrierFaults.Webhook, GetName(notice.State));
+        var fault = _faults.Pass(CarrierFaults.Webhook, GetName(notice));
         var delay = _random.Stream("webhook-delay").NextLogNormal(TimeSpan.FromMilliseconds(120), 0.5);
-        var name = $"webhook {notice.Id} {notice.Leg.Id} {(notice.Verdict is { } verdict ? verdict : notice.State)}";
+        var name = $"webhook {notice.Id} {notice.Leg.Id} {(notice.Verdict is { } verdict ? verdict.ToString() : notice.Event ?? notice.State.ToString())}";
 
         if (fault is not null)
         {
@@ -732,8 +758,8 @@ public sealed class SimulatedCarrier
         {
             case CarrierFaults.Lost:
                 // Nobody is told of the call, and nothing asks for it: the caller hears the ringing until they give up.
-                notice.Leg.IsUnheard |= notice is { State: LegState.Initiated, Leg.Kind: LegKind.Caller };
-                notice.Leg.IsAnswerLost |= notice is { State: LegState.Answered, Verdict: null };
+                notice.Leg.IsUnheard |= notice is { State: LegState.Initiated, Leg.Kind: LegKind.Caller, Event: null };
+                notice.Leg.IsAnswerLost |= notice is { State: LegState.Answered, Verdict: null, Event: null };
                 return;
 
             case CarrierFaults.Late:
@@ -775,4 +801,7 @@ public sealed class SimulatedCarrier
             LegState.Answered => "answered",
             _ => "ended",
         };
+
+    private static string GetName(CarrierNotice notice)
+        => notice.Event ?? GetName(notice.State);
 }

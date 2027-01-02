@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using CrestApps.OrchardCore.Testing.Simulation;
+using CrestApps.OrchardCore.Testing.Simulation.Reports;
 
 namespace CrestApps.OrchardCore.ContactCenter.Simulation;
 
@@ -12,16 +13,23 @@ namespace CrestApps.OrchardCore.ContactCenter.Simulation;
 internal static class SimulationCommands
 {
     private static readonly DateTimeOffset _siteStart = new(2027, 2, 1, 15, 0, 0, TimeSpan.Zero);
+
+    // A failure of one of these may be a way to call people who must not be called. It is for the maintainers alone until
+    // it is fixed, as SECURITY.md asks.
+    private static readonly string[] _privateRules = ["I1", "I2", "I13"];
+
     private static readonly JsonSerializerOptions _json = new() { WriteIndented = true };
 
     /// <summary>
     /// The commands, with what they take.
     /// </summary>
     public const string Help = """
-        run     Runs random scenarios.   --runs 10 --calls 30 --agents 5 --workers 1 --seed v1:… --shard 1/4 --failures folder --results file.json --shrink yes --until I9 --times yes
+        run     Runs random scenarios.   --runs 10 --calls 30 --agents 5 --workers 1 --seed v1:… --shard 1/4 --failures folder --results file.json --shrink yes --until I9 --times yes --carrier telnyx
+                With --run v1:… it runs only the run of that seed, as a failure names it.
         rules   Compares the calling rules with a second reading of the laws.   --contacts 1000000 --seed v1:… --results file.json
         replay  Runs the scenario of a failure file again.   replay file.json
         shrink  Makes the scenario of a failure file smaller.   shrink file.json --failures folder
+        With --private file, run and rules write failures there that not everybody may read, and say nothing else about them.
         Anything else goes to the test runner.
         """;
 
@@ -73,8 +81,17 @@ internal static class SimulationCommands
         var folder = options.GetText("failures");
         var shrinks = options.GetText("shrink", "no") is "yes" or "true";
         var until = options.GetText("until");
-        var failures = new ConcurrentBag<RunFailure>();
+        var hides = options.GetText("private") is not null;
+        var failures = new ConcurrentBag<SimulationFailure>();
+        var carrier = Enum.Parse<CarrierKind>(options.GetText("carrier", nameof(CarrierKind.Contracts)), ignoreCase: true);
         var waiting = new ConcurrentQueue<int>(GetShard(options.GetText("shard", "1/1"), options.GetNumber("runs", 10)));
+        var only = options.GetText("run") is { } named ? SimulationSeed.Parse(named) : (SimulationSeed?)null;
+
+        if (only is not null)
+        {
+            waiting = new ConcurrentQueue<int>([0]);
+        }
+
         var runs = waiting.Count;
         long count = 0;
         long events = 0;
@@ -89,14 +106,14 @@ internal static class SimulationCommands
         {
             for (var worker = 0; worker < options.GetNumber("workers", 1); worker++)
             {
-                sites.Add(await SimulatedSite.StartAsync(_siteStart));
+                sites.Add(await SimulatedSite.StartAsync(_siteStart, new CallSettings { Carrier = carrier }.CreateFace()));
             }
 
             var started = Stopwatch.GetTimestamp();
 
             await Task.WhenAll(sites.Select(site => Task.Run(() => WorkAsync(site), cancellationToken)));
 
-            var summary = new RunSummary
+            var summary = new SimulationSummary
             {
                 Kind = "calls",
                 Seed = seed.ToString(),
@@ -131,7 +148,8 @@ internal static class SimulationCommands
         {
             while (waiting.TryDequeue(out var index))
             {
-                var scenario = CallScenarioGenerator.Create(seed.Derive(index), calls, agents);
+                var scenario = CallScenarioGenerator.Create(only ?? seed.Derive(index), calls, agents);
+                scenario = scenario with { Settings = scenario.Settings with { Carrier = carrier } };
 
                 var runner = CallScenarioCheck.CreateRunner(site, world =>
                 {
@@ -156,13 +174,15 @@ internal static class SimulationCommands
                 string file = null;
 
                 // The first of a group is made smaller. The others would only give the same again.
-                if (folder is not null && !failures.Any(failure => failure.Group == group))
+                if (folder is not null && !(hides && IsPrivate(broken.RuleId)) && !failures.Any(failure => failure.Group == group))
                 {
                     file = await FailureWriter.WriteAsync(site, scenario, result, broken, folder, shrinks, cancellationToken);
                 }
 
-                failures.Add(new RunFailure(broken.RuleId, group, scenario.Seed, broken.Message, file));
-                await output.WriteLineAsync($"{scenario.Seed} breaks {string.Join(", ", result.BrokenRules.Select(rule => rule.RuleId).Distinct())}: {broken.Message.Split('\n')[0]}{(file is null ? null : $" ({file})")}");
+                failures.Add(new SimulationFailure(broken.RuleId, group, scenario.Seed, broken.Message, file, IsPrivate(broken.RuleId)));
+                await output.WriteLineAsync(hides && IsPrivate(broken.RuleId)
+                    ? "A run failed in a way that is reported to the maintainers only."
+                    : $"{scenario.Seed} breaks {string.Join(", ", result.BrokenRules.Select(rule => rule.RuleId).Distinct())}: {broken.Message.Split('\n')[0]}{(file is null ? null : $" ({file})")}");
 
                 if (broken.RuleId == until)
                 {
@@ -179,39 +199,49 @@ internal static class SimulationCommands
         var comparison = RuleComparison.Run(new GateReader(), seed, options.GetNumber("contacts", 1_000_000));
 
         await output.WriteLineAsync($"Seed {seed}: {comparison.AllowedCount} lawful and allowed, {comparison.StricterCount} stopped by a company's own settings.");
+        await output.WriteLineAsync($"{comparison.RepeatedCount} stored decisions made again, {comparison.Unrepeatable.Count} said something else.");
 
         var groups = comparison.Differences
             .GroupBy(difference => difference.Subject)
             .OrderByDescending(group => group.Count())
             .ToArray();
 
-        foreach (var group in groups.Take(20))
+        foreach (var group in options.GetText("private") is null ? groups.Take(20) : [])
         {
             await output.WriteLineAsync($"{group.Count()} x {group.First()}");
         }
 
         await ReportAsync(
-            new RunSummary
+            new SimulationSummary
             {
                 Kind = "rules",
                 Seed = seed.ToString(),
                 Runs = 1,
                 Count = comparison.Count,
                 Seconds = Math.Round(Stopwatch.GetElapsedTime(started).TotalSeconds, 1),
-                Failures = [.. groups.Select(group => new RunFailure("I2", $"I2 {group.Key}", seed.ToString(), group.First().ToString(), File: null))],
+                Failures =
+                [
+                    .. groups.Select(group => new SimulationFailure("I2", $"I2 {group.Key}", seed.ToString(), group.First().ToString(), IsPrivate: true)),
+                    .. comparison.Unrepeatable.Take(1).Select(index => new SimulationFailure(
+                        "repeat",
+                        "repeat a stored decision can't be made again",
+                        seed.ToString(),
+                        $"{comparison.Unrepeatable.Count} stored decisions say something else when they are made again, the first one for contact {index}.",
+                        IsPrivate: false)),
+                ],
             },
             options,
             output,
             cancellationToken);
 
-        return groups.Length == 0 ? 0 : 1;
+        return groups.Length == 0 && comparison.Unrepeatable.Count == 0 ? 0 : 1;
     }
 
     private static async Task<int> ReplayAsync(string path, TextWriter output, CancellationToken cancellationToken)
     {
-        await using var site = await SimulatedSite.StartAsync(_siteStart);
+        var file = await ReadAsync(path, cancellationToken);
+        await using var site = await SimulatedSite.StartAsync(_siteStart, file.Scenario.Settings.CreateFace());
         var runner = CallScenarioCheck.CreateRunner(site);
-        var file = await FailureFile<CallScenario>.ReadAsync(path, runner, cancellationToken);
         var result = await runner.RunAsync(file.Scenario, cancellationToken);
 
         foreach (var entry in result.Trace.Entries)
@@ -231,9 +261,9 @@ internal static class SimulationCommands
 
     private static async Task<int> ShrinkAsync(CommandOptions options, TextWriter output, CancellationToken cancellationToken)
     {
-        await using var site = await SimulatedSite.StartAsync(_siteStart);
+        var file = await ReadAsync(options.Words[0], cancellationToken);
+        await using var site = await SimulatedSite.StartAsync(_siteStart, file.Scenario.Settings.CreateFace());
         var runner = CallScenarioCheck.CreateRunner(site, ruleId: string.Empty);
-        var file = await FailureFile<CallScenario>.ReadAsync(options.Words[0], runner, cancellationToken);
         var result = await runner.RunAsync(file.Scenario, cancellationToken);
 
         if (result.BrokenRules.FirstOrDefault(rule => rule.RuleId == file.RuleId) is not { } broken)
@@ -250,22 +280,40 @@ internal static class SimulationCommands
         return 0;
     }
 
-    private static async Task ReportAsync(RunSummary summary, CommandOptions options, TextWriter output, CancellationToken cancellationToken)
+    // Which site is needed is in the file, so it is read before there is one.
+    private static Task<FailureFile<CallScenario>> ReadAsync(string path, CancellationToken cancellationToken)
+        => FailureFile<CallScenario>.ReadAsync(path, CallScenarioCheck.CreateRunner(site: null), cancellationToken);
+
+    private static async Task ReportAsync(SimulationSummary summary, CommandOptions options, TextWriter output, CancellationToken cancellationToken)
     {
         await output.WriteLineAsync(string.Create(
             CultureInfo.InvariantCulture,
             $"{summary.Count} {(summary.Kind == "rules" ? "contacts" : "calls")} in {summary.Seconds} s, {summary.PerSecond} a second. {summary.Failures.Count} failures in {summary.Failures.DistinctBy(failure => failure.Group).Count()} groups."));
 
+        if (options.GetText("private") is { } hidden && summary.Failures.Where(failure => failure.IsPrivate).ToArray() is { Length: > 0 } secret)
+        {
+            await WriteAsync(hidden, summary with { IsPrivate = true, Failures = secret }, cancellationToken);
+            summary = summary with { Failures = [.. summary.Failures.Except(secret)], PrivateFailures = secret.Length };
+        }
+
         if (options.GetText("results") is { } path)
         {
-            if (Path.GetDirectoryName(path) is { Length: > 0 } folder)
-            {
-                Directory.CreateDirectory(folder);
-            }
-
-            await File.WriteAllTextAsync(path, JsonSerializer.Serialize(summary, _json) + "\n", cancellationToken);
+            await WriteAsync(path, summary, cancellationToken);
         }
     }
+
+    private static async Task WriteAsync(string path, SimulationSummary summary, CancellationToken cancellationToken)
+    {
+        if (Path.GetDirectoryName(path) is { Length: > 0 } folder)
+        {
+            Directory.CreateDirectory(folder);
+        }
+
+        await File.WriteAllTextAsync(path, JsonSerializer.Serialize(summary, _json) + "\n", cancellationToken);
+    }
+
+    private static bool IsPrivate(string ruleId)
+        => _privateRules.Contains(ruleId, StringComparer.Ordinal);
 
     private static IEnumerable<int> GetShard(string shard, int runs)
     {

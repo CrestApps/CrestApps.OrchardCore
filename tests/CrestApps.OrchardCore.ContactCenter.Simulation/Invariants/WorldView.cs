@@ -101,6 +101,11 @@ public sealed record WorldView
     public IReadOnlyCollection<string> HeldLocks { get; init; } = [];
 
     /// <summary>
+    /// Gets a value indicating whether the carrier can be asked and told something.
+    /// </summary>
+    public bool IsCarrierReachable { get; init; } = true;
+
+    /// <summary>
     /// Gets a value indicating whether everything has come to rest: nobody is on the phone, and everybody had time to finish.
     /// </summary>
     public bool HasEnded { get; init; }
