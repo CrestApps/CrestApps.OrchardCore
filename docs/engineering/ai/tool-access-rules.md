@@ -5,6 +5,7 @@
 | Tool | Module | Kind | Who may call it |
 | --- | --- | --- | --- |
 | `addAdherenceException` | Workforce.ContactCenter | Write | Policy `TeamAdherencePolicy` |
+| `addPayRunInput` | Payroll | Write | Policy `AddPayRunInputPolicy` |
 | `addTicketReply` | Tickets | External | Policy `TicketPolicy` |
 | `addTimelineNote` | Timeline | Write | Policy `TimelineRecordPolicy` |
 | `addTimesheetLine` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
@@ -50,6 +51,7 @@
 | `auditSeoPage` | Seo | Write | Policy `AuditSeoPagePolicy` |
 | `bookAppointment` | Scheduling | Write | Anyone |
 | `buyShipmentLabel` | Shipping | External | Permission `FulfillOrders` |
+| `calculatePayRun` | Payroll | Write | Policy `PreparePayRunPolicy`, and the person's password again |
 | `callBackSharedVoicemail` | ContactCenter | External | Policy `SharedVoicemailPolicy` |
 | `cancelAIActivity` | Omnichannel.Managements | Write | Permission `EditActivity` |
 | `cancelBooking` | Bookings | Destructive | Permission `ManageBookings` |
@@ -120,6 +122,7 @@
 | `createInstallmentPlan` | Subscriptions | Write | Permission `ManageInstallmentPlans` |
 | `createOrUpdateContentItem` | AI.Agent | Write | Policy `SaveContentItemPolicy` |
 | `createOrUpdateWorkflow` | AI.Agent | Security | Policy `ImportWorkflowPolicy` |
+| `createPayRun` | Payroll | Write | Policy `CreatePayRunPolicy` |
 | `createShiftSchedule` | Workforce | Write | Policy `TeamSchedulesPolicy` |
 | `createShiftTrade` | Workforce | External | Policy `TeamShiftExchangePolicy` |
 | `createShipment` | Shipping | Write | Permission `FulfillOrders` |
@@ -347,6 +350,9 @@
 | `getOrderReturn` | Orders | Read | Permission `ManageOrders` |
 | `getPageMarkdown` | Seo | Read | Permission `ViewSeoReports` |
 | `getPageSeoReport` | Seo | Read | Permission `ViewSeoReports` |
+| `getPayProfile` | Payroll | Read | Policy `ViewPayProfilesPolicy`, and the person's password again |
+| `getPayRun` | Payroll | Read | Policy `ViewPayRunPolicy`, and the person's password again |
+| `getPayStatement` | Payroll | Read | Policy `ViewPayStatementPolicy`, and the person's password again |
 | `getProductFeedStatus` | Products | Read | Permission `ManageProductFeeds` |
 | `getPurchaseOrder` | Inventory | Read | Permission `ViewInventory` |
 | `getRecord` | AI.Agent | Read | Policy `ReadAIRecordKindPolicy` |
@@ -505,6 +511,8 @@
 | `listOrderReturns` | Orders | Read | Permission `ManageOrders` |
 | `listOrders` | Orders | Read | Permission `ManageOrders` |
 | `listOverdueLearners` | Learning.AI | Read | Permission `ViewLearnerRecords` |
+| `listPayProfiles` | Payroll | Read | Policy `ViewPayProfilesPolicy`, and the person's password again |
+| `listPayRuns` | Payroll | Read | Policy `ListPayRunsPolicy` |
 | `listPaymentIssues` | Transactions | Read | Permission `ManageRefunds` |
 | `listPayments` | Transactions | Read | Permission `ManageRefunds` |
 | `listPermissions` | AI.Agent | Read | Permission `ViewRoles` |
@@ -595,8 +603,8 @@
 | `ocr_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `optimize_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `pauseOrResumeRecurringPlan` | Invoicing | Write | Permission `ManageRecurringInvoices` |
-| `payrollMyPayStatement` | Payroll | Read | Permission `ViewOwnPay` |
-| `payrollPayRunChanges` | Payroll | Read | Policy `ViewPayRunPolicy` |
+| `payrollMyPayStatement` | Payroll | Read | Policy `ViewOwnPayPolicy`, and the person's password again |
+| `payrollPayRunChanges` | Payroll | Read | Policy `ViewPayRunPolicy`, and the person's password again |
 | `postIntradayOffer` | Workforce.ContactCenter | Write | Permission `ManageWorkforceForecasts` |
 | `postOpenShift` | Workforce | Write | Policy `TeamShiftExchangePolicy` |
 | `prepareTimesheets` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
@@ -837,6 +845,7 @@
 | `staffReportingLine` | Staff | Read | Permission `ViewStaff` |
 | `startAIActivity` | Omnichannel.Managements | External | Permission `EditActivity` |
 | `startStoreCheckout` | AgenticCommerce | Write | Anyone |
+| `submitPayRun` | Payroll | Write | Policy `PreparePayRunPolicy` |
 | `submitToIndexNow` | Seo | External | Permission `ManageAdvancedSeoSettings` |
 | `summarizeAIQuality` | AI.Agent | Read | Permission `ManageAIQuality` |
 | `summarizeReceivables` | Invoicing | Read | Permission `ViewInvoices` |

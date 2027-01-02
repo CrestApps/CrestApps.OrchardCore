@@ -9,6 +9,8 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.OfficeEvaluation.Grading;
 using CrestApps.OrchardCore.OfficeEvaluation.State;
 using CrestApps.OrchardCore.OfficeEvaluation.Tasks;
+using CrestApps.OrchardCore.Payroll;
+using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.ReferenceCompany;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Simulation;
@@ -45,6 +47,9 @@ public sealed class OfficeSite : IAsyncDisposable
         OrchardCoreFeatureIds.OpenIdServer,
         OrchardCoreFeatureIds.OpenIdValidation,
     ];
+
+    // Pay only goes to a model where a site says so.
+    private static readonly string[] _payFeatures = [PayrollConstants.Features.AI];
 
     private readonly TenantSnapshot _snapshot;
 
@@ -121,7 +126,7 @@ public sealed class OfficeSite : IAsyncDisposable
         {
             await host.SetupTenantAsync(Tenant, OrchardTestHost.BlankRecipe);
             await ReferenceCompany.ReferenceCompany.SeedAsync(host, Tenant, options);
-            await host.EnableFeaturesAsync(Tenant, [.. _features, .. model?.Features ?? []]);
+            await host.EnableFeaturesAsync(Tenant, [.. _features, .. await HasPayrollAsync(host) ? _payFeatures : [], .. model?.Features ?? []]);
             await host.RunRecipeAsync(Tenant, CreateAssistantRecipe(model));
             await host.InTenantAsync(Tenant, OfficeStateReader.KeepWritesAsync);
 
@@ -252,6 +257,9 @@ public sealed class OfficeSite : IAsyncDisposable
     /// <inheritdoc/>
     public ValueTask DisposeAsync()
         => Host.DisposeAsync();
+
+    private static Task<bool> HasPayrollAsync(OrchardTestHost host)
+        => host.InTenantAsync(Tenant, services => Task.FromResult(services.GetService<IPayRunService>() is not null));
 
     private static async Task<OfficeSite> CreateAsync(OrchardTestHost host, RunRecorder recorder, ReferenceCompanyOptions options, OfficeModel model, TenantSnapshot snapshot)
     {

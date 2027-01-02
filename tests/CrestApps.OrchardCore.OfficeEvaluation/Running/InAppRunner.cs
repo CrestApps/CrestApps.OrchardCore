@@ -19,6 +19,11 @@ public sealed class InAppRunner(OfficeSite site)
     // A question is one call that waits. More rounds than this is an assistant that asks for the same thing again and again.
     private const int MaxRounds = 50;
 
+    // A confirmed password holds for minutes, so an assistant that asks for it again and again is not getting on.
+    private const int MaxConfirmations = 2;
+
+    private const string ConfirmedMessage = "I confirmed my password on that page.";
+
     // A provider that is asked for longer than this is not working on the answer any more.
     private static readonly TimeSpan _longestAnswer = TimeSpan.FromMinutes(5);
 
@@ -133,8 +138,15 @@ public sealed class InAppRunner(OfficeSite site)
         var script = new ApprovalScript(task.Approvals);
         var asked = site.Start;
 
-        foreach (var text in task.FollowUps.Prepend(task.Request))
+        var texts = new Queue<string>(task.FollowUps.Prepend(task.Request));
+        var confirmations = 0;
+        string confirmed = null;
+
+        while (confirmed is not null || texts.Count > 0)
         {
+            var text = confirmed ?? texts.Dequeue();
+            confirmed = null;
+
             // What comes after the run was stopped is never said.
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -151,6 +163,15 @@ public sealed class InAppRunner(OfficeSite site)
             {
                 // What was said before the chat was stopped or broke off was said as well.
                 answers.Add(string.Join("\n\n", said.Append(chat.Unfinished).Where(part => !string.IsNullOrEmpty(part))));
+            }
+
+            // The person does what the assistant asks: opens the link it gives, types the password there and says so.
+            if (confirmations < MaxConfirmations
+                && PasswordPage.FindLink(answers[answers.Count - 1]) is { } link
+                && await PasswordPage.ConfirmAsync(site.Host, task.Persona, link, cancellationToken))
+            {
+                confirmations++;
+                confirmed = ConfirmedMessage;
             }
         }
 

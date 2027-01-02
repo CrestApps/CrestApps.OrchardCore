@@ -92,7 +92,7 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = PayrollConstants.Features.AI,
     Name = "Payroll AI Tools",
-    Description = "Tools an AI assistant uses to explain a person's own pay statement and what changed in a pay run since the last one, each checking the permission of the page it mirrors. Turn it on only if pay may go to the site's AI provider.",
+    Description = "Tools and an agent an AI assistant uses to prepare pay runs up to their approval, show pay statements and pay profiles, and explain a person's own pay statement. Each checks the permission of the page it mirrors for the employer, and the ones that show pay ask for the person's password first. Turn it on only if pay may go to the site's AI provider.",
     Category = "Payroll",
     Dependencies =
     [

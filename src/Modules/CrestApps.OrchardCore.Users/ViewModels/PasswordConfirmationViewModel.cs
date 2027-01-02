@@ -18,6 +18,17 @@ public class PasswordConfirmationViewModel
     public string ReturnUrl { get; set; }
 
     /// <summary>
+    /// Gets or sets the token of the chat or the connected application that asks, when it is not a page.
+    /// </summary>
+    public string Connection { get; set; }
+
+    /// <summary>
+    /// Gets or sets who asks, for <see cref="Connection"/>; <see langword="null"/> when its link no longer works.
+    /// </summary>
+    [BindNever]
+    public PasswordConfirmationRequest Request { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the person's account has a password.
     /// </summary>
     [BindNever]

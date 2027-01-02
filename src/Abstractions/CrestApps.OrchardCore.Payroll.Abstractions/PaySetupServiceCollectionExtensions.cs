@@ -108,4 +108,20 @@ public static class PaySetupServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Registers a source of what is wrong with a pay run, such as time sheets that are not approved.
+    /// </summary>
+    /// <typeparam name="TSource">The source.</typeparam>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddPayRunIssueSource<TSource>(this IServiceCollection services)
+        where TSource : class, IPayRunIssueSource
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayRunIssueSource, TSource>());
+
+        return services;
+    }
 }

@@ -64,8 +64,9 @@ public sealed class OpenPayRunTests : IClassFixture<PeopleLayerSite>
         // Nor does it pay anyone else.
         Assert.Empty(gross.Keys.Except(answers.Keys.Select(staff => ReferenceId.For("staff", staff))));
 
+        // Somebody on leave is only left out.
         Assert.Equal(
-            answers.Values.Where(answer => answer.Blocks.Any(block => block is PayBlock.ProfileNotFinished or PayBlock.BankAccountNotVerified)).Select(answer => ReferenceId.For("staff", answer.Staff)).Order(StringComparer.Ordinal),
+            answers.Values.Where(answer => answer.Blocks.Any(block => block != PayBlock.OnLeave)).Select(answer => ReferenceId.For("staff", answer.Staff)).Order(StringComparer.Ordinal),
             issues.Where(issue => issue.IsBlocker).Select(issue => issue.StaffMemberId).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
 
         static async Task<ClaimsPrincipal> SignInAsync(IServiceProvider services)

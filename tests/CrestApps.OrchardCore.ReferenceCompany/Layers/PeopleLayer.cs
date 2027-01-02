@@ -929,7 +929,8 @@ internal sealed class PeopleLayer : ReferenceLayer
         input.RunId = ReferenceId.For("pay-run", row["run"]);
         input.StaffMemberId = GetStaffId(row["staff"]);
         input.PayCodeId = (await services.GetRequiredService<IPayCodeManager>().FindByCodeAsync(row["code"])).ItemId;
-        input.Amount = row.Number("amount");
+        input.Hours = row.NumberOrNull("hours");
+        input.Amount = row.NumberOrNull("amount");
         input.Note = row["note"];
         input.Origin = "Typed on the pay run's page";
         input.EnteredById = (await SignInAsync(services, PayrollClerk)).FindFirstValue(ClaimTypes.NameIdentifier);

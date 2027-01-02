@@ -22,6 +22,11 @@ namespace CrestApps.OrchardCore.OfficeEvaluation.Running;
 /// <param name="userName">The user name of the person.</param>
 internal sealed class PersonaToolCaller(OfficeSite site, string userName)
 {
+    // What the site tells the connection of this person from others by.
+    private readonly string _connection = $"Bearer {Guid.NewGuid():n}";
+
+    private bool _isWarm;
+
     /// <summary>
     /// Finds out whether the site has a tool of a name.
     /// </summary>
@@ -45,16 +50,23 @@ internal sealed class PersonaToolCaller(OfficeSite site, string userName)
     /// <summary>
     /// Finds out whether the person may make a call.
     /// </summary>
-    public Task<bool> IsPermittedAsync(string tool, JsonObject arguments)
-        => RunAsync(async services =>
+    public async Task<bool> IsPermittedAsync(string tool, JsonObject arguments)
+    {
+        // The site makes links to its pages, such as the one for the password, once it has answered a request.
+        if (!_isWarm)
         {
-            var decision = await services.GetRequiredService<IAIToolAccessGate>().CanCallAsync(
-                AIToolAccessSubject.ForDefinition(GetDefinition(services, tool)),
-                AIToolCaller.From(services.GetRequiredService<IUserAccessor>()),
-                CreateArguments(services, arguments));
+            using var http = new HttpClient { BaseAddress = site.Host.BaseAddress };
+            using var response = await http.GetAsync("/");
+            _isWarm = true;
+        }
 
-            return decision.IsAllowed;
-        });
+        var decision = await DecideAsync(tool, arguments);
+        // A tool that shows pay asks for the person's password first, once for all of what this person does here.
+        return decision.IsAllowed
+            || (PasswordPage.FindLink(decision.Reason) is { } link
+                && await PasswordPage.ConfirmAsync(site.Host, userName, link, CancellationToken.None)
+                && (await DecideAsync(tool, arguments)).IsAllowed);
+    }
 
     /// <summary>
     /// Makes a call in a scope of its own, as a turn of a chat does, and returns what the model would get back.
@@ -88,6 +100,12 @@ internal sealed class PersonaToolCaller(OfficeSite site, string userName)
             return result is string text ? text : JsonSerializer.Serialize(result);
         });
 
+    private Task<AIToolAccessDecision> DecideAsync(string tool, JsonObject arguments)
+        => RunAsync(async services => await services.GetRequiredService<IAIToolAccessGate>().CanCallAsync(
+            AIToolAccessSubject.ForDefinition(GetDefinition(services, tool)),
+            AIToolCaller.From(services.GetRequiredService<IUserAccessor>()),
+            CreateArguments(services, arguments)));
+
     private static AIToolDefinitionEntry GetDefinition(IServiceProvider services, string tool)
         => services.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value.Tools.GetValueOrDefault(tool)
             ?? throw new InvalidOperationException($"The site has no tool '{tool}'.");
@@ -106,7 +124,11 @@ internal sealed class PersonaToolCaller(OfficeSite site, string userName)
                 ?? throw new InvalidOperationException($"The company has no login '{userName}'.");
             ClaimsPrincipal principal = await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
 
-            services.GetRequiredService<IHttpContextAccessor>().HttpContext.User = principal;
+            var httpContext = services.GetRequiredService<IHttpContextAccessor>().HttpContext;
+            httpContext.User = principal;
+            httpContext.Request.Scheme = site.Host.BaseAddress.Scheme;
+            httpContext.Request.Host = new HostString(site.Host.BaseAddress.Authority);
+            httpContext.Request.Headers.Authorization = _connection;
 
             using (services.GetRequiredService<IUserAccessor>().BeginScope(principal))
             {

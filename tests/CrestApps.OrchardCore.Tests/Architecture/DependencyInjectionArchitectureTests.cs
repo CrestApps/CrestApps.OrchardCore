@@ -63,6 +63,9 @@ public sealed class DependencyInjectionArchitectureTests
             "ReportExecutionContextFactory",
             "It reads the site's default culture only when the Localization feature registers ILocalizationService; a null-object default is the fix."),
         new DependencyInjectionException(
+            "ConfirmPasswordPolicy",
+            "An AI tool's access policy is named on the tool and created for a call, never registered, so the policy it wraps is created the same way."),
+        new DependencyInjectionException(
             "ContactCenterScopeExecutor",
             "Its whole purpose is to open a tenant scope and run work in it, so the container is the thing it operates on."),
         new DependencyInjectionException(

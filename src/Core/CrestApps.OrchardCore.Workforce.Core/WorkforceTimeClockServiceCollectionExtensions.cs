@@ -31,6 +31,7 @@ public static class WorkforceTimeClockServiceCollectionExtensions
         services.AddPaySetupCore();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPaySetupUsage, TimeClockPaySetupUsage>());
         services.AddPayInputSource<TimeClockPayInputSource>();
+        services.AddPayRunIssueSource<TimesheetPayRunIssueSource>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<PayCode>, ShiftDifferentialPayCodeHandler>());
         services.TryAddScoped<TimeClockPolicyStore>();
         services.TryAddScoped<TimeClockKioskStore>();

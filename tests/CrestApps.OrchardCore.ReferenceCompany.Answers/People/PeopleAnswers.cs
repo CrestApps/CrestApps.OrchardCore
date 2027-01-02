@@ -211,7 +211,8 @@ public sealed class PeopleAnswers
 
         foreach (var input in _tables["pay-run-inputs"].Where(row => run is not null && row["run"] == run.Key && row["staff"] == person.Key))
         {
-            yield return new PayLineAnswer(input["code"], null, null, input.Number("amount"));
+            // Hours are only typed for someone whose time sheet is late, and they are 0.
+            yield return new PayLineAnswer(input["code"], input.NumberOrNull("hours"), null, input.Number("amount"));
         }
 
         if (staff.Date("terminationDate") is { } last && last >= start && last <= end && person.Number("vacationHours") - TakenBy(person.Key, last) is > 0m and var hours)

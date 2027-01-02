@@ -1,17 +1,48 @@
 @model CrestApps.OrchardCore.Users.ViewModels.PasswordConfirmationViewModel
 
+@{
+    var isConnection = !string.IsNullOrEmpty(Model.Connection);
+    var isExpired = isConnection && Model.Request is null;
+}
+
 <zone Name="Title">
     <breadcrumb name="UsersPasswordConfirmation" title="@T["Confirm your password"]" />
 </zone>
 
 <form method="post" class="no-multisubmit">
     <input type="hidden" asp-for="ReturnUrl" />
+    <input type="hidden" asp-for="Connection" />
     <div class="card mb-3">
         <div class="card-header">@T["Confirm it's you"]</div>
         <div class="card-body">
-            @if (Model.HasPassword)
+            @if (isExpired)
             {
-                <p class="hint">@T["This page shows private information, such as pay. Enter your password to see it. Your own pay asks every time you open it; other private pages won't ask again for {0} minutes in this browser.", Model.Minutes]</p>
+                <div class="alert alert-warning mb-0">@T["This link has expired, or it was made for someone else. Go back to the chat and ask again to get a new one."]</div>
+            }
+            else if (Model.HasPassword)
+            {
+                @if (!isConnection)
+                {
+                    <p class="hint">@T["This page shows private information, such as pay. Enter your password to see it. Your own pay asks every time you open it; other private pages won't ask again for {0} minutes in this browser.", Model.Minutes]</p>
+                }
+                else if (Model.Request.IsBrowser)
+                {
+                    <p>@T["The assistant you are chatting with wants to show you private information, such as pay. Enter your password to let it do so for {0} minutes.", Model.Minutes]</p>
+                }
+                else
+                {
+                    <p>
+                        @if (string.IsNullOrEmpty(Model.Request.Client))
+                        {
+                            @T["An application that is connected to your account wants to read private information, such as pay, in your name. Enter your password to let it do so for {0} minutes.", Model.Minutes]
+                        }
+                        else
+                        {
+                            @T["The application {0}, which is connected to your account, wants to read private information, such as pay, in your name. Enter your password to let it do so for {1} minutes.", Model.Request.Client, Model.Minutes]
+                        }
+                    </p>
+                    <div class="alert alert-warning">@T["Continue only if you just asked for this yourself in that application. If someone sent you this link, close the page."]</div>
+                }
                 <div class="ocat-limited-wrapper" asp-validation-class-for="Password">
                     <label asp-for="Password" class="ocat-label ocat-label-required">@T["Your password"]</label>
                     <div class="ocat-limited">
@@ -27,7 +58,7 @@
         </div>
     </div>
     <div class="action-bar-bottom">
-        @if (Model.HasPassword)
+        @if (Model.HasPassword && !isExpired)
         {
             <button class="btn btn-primary" type="submit">@T["Confirm"]</button>
         }

@@ -111,15 +111,13 @@ internal sealed class PayRunDisplayDriver : DisplayDriver<PayRun>
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.PayScheduleId), S["Choose the pay schedule whose people the run pays."]);
         }
 
-        // An empty period takes the schedule's period of today, and its pay date.
+        // An empty period takes the schedule's period of today, or of the day given, and its pay date.
         if ((model.PeriodStart is null || model.PeriodEnd is null || model.PayDate is null) && !string.IsNullOrEmpty(run.PayScheduleId)
             && await _schedules.FindByIdAsync(run.PayScheduleId) is { } schedule)
         {
-            var (start, end) = schedule.PeriodOn(DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime));
+            var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
 
-            model.PeriodStart ??= start;
-            model.PeriodEnd ??= end;
-            model.PayDate ??= schedule.PayDateFor(model.PeriodEnd.Value);
+            (model.PeriodStart, model.PeriodEnd, model.PayDate) = PayRunDates.Complete(schedule, today, model.PeriodStart, model.PeriodEnd, model.PayDate);
         }
 
         if (model.PeriodStart is { } periodStart && model.PeriodEnd is { } periodEnd && model.PayDate is { } payDate)

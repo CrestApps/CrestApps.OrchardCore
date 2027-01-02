@@ -31,6 +31,7 @@ public sealed class PayRunsController : Controller
     private readonly IPayRunManager _runs;
     private readonly IPayRunService _service;
     private readonly IPayRunInputManager _inputs;
+    private readonly PayRunInputService _inputService;
     private readonly IPayrollScopeService _scope;
     private readonly IPayProfileService _profileService;
     private readonly EmployerStore _employers;
@@ -50,6 +51,7 @@ public sealed class PayRunsController : Controller
         IPayRunManager runs,
         IPayRunService service,
         IPayRunInputManager inputs,
+        PayRunInputService inputService,
         IPayrollScopeService scope,
         IPayProfileService profileService,
         EmployerStore employers,
@@ -67,6 +69,7 @@ public sealed class PayRunsController : Controller
         _runs = runs;
         _service = service;
         _inputs = inputs;
+        _inputService = inputService;
         _scope = scope;
         _profileService = profileService;
         _employers = employers;
@@ -300,16 +303,8 @@ public sealed class PayRunsController : Controller
             return Forbid();
         }
 
-        if (!run.IsOpen)
-        {
-            await _notifier.ErrorAsync(H["The pay run was processed or cancelled; it takes no more inputs."]);
-
-            return RedirectToAction(nameof(Details), new { id });
-        }
-
         var input = await _inputs.NewAsync();
 
-        input.RunId = run.ItemId;
         input.StaffMemberId = model?.StaffMemberId;
         input.PayCodeId = model?.PayCodeId;
         input.Date = model?.Date;
@@ -330,32 +325,7 @@ public sealed class PayRunsController : Controller
         input.EarnedFrom = model?.EarnedFrom;
         input.EarnedTo = model?.EarnedTo;
 
-        if ((input.EarnedFrom is null) != (input.EarnedTo is null) || input.EarnedTo < input.EarnedFrom || input.EarnedTo >= run.PeriodStart)
-        {
-            await _notifier.ErrorAsync(H["Give both days of the weeks the amount was earned in, before the run's period, or neither."]);
-
-            return RedirectToAction(nameof(Details), new { id });
-        }
-
-        if (input.IsNet && input.Amount is not > 0)
-        {
-            await _notifier.ErrorAsync(H["A take-home amount is an amount: the gross is worked out from it."]);
-
-            return RedirectToAction(nameof(Details), new { id });
-        }
-
-        var validation = await _inputs.ValidateAsync(input);
-
-        if (!validation.Succeeded)
-        {
-            await _notifier.ErrorAsync(H["{0}", string.Join(" ", validation.Errors.Select(error => error.ErrorMessage))]);
-
-            return RedirectToAction(nameof(Details), new { id });
-        }
-
-        await _inputs.CreateAsync(input);
-        await RecalculateAsync(run, input.StaffMemberId);
-        await _notifier.SuccessAsync(H["The input has been added."]);
+        await NotifyAsync(await _inputService.AddAsync(run, input, User, HttpContext.RequestAborted), H["The input has been added."]);
 
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -375,16 +345,7 @@ public sealed class PayRunsController : Controller
             return Forbid();
         }
 
-        if (!run.IsOpen)
-        {
-            await _notifier.ErrorAsync(H["The pay run was processed or cancelled; its inputs are kept as they were."]);
-
-            return RedirectToAction(nameof(Details), new { id });
-        }
-
-        await _inputs.DeleteAsync(input);
-        await RecalculateAsync(run, input.StaffMemberId);
-        await _notifier.SuccessAsync(H["The input has been removed."]);
+        await NotifyAsync(await _inputService.RemoveAsync(run, input, User, HttpContext.RequestAborted), H["The input has been removed."]);
 
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -534,8 +495,16 @@ public sealed class PayRunsController : Controller
             staffNames[staffMemberId] = await _names.StaffAsync(staffMemberId);
         }
 
+        // An issue can be about someone who has no pay profile, whom the run can't pay.
+        var others = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var staffMemberId in run.Issues.Select(issue => issue.StaffMemberId).Where(id => id is not null && !staffNames.ContainsKey(id)).Distinct(StringComparer.Ordinal))
+        {
+            others[staffMemberId] = await _names.StaffAsync(staffMemberId);
+        }
+
         string NameOf(string staffMemberId)
-            => staffMemberId is null ? null : staffNames.GetValueOrDefault(staffMemberId) ?? staffMemberId;
+            => staffMemberId is null ? null : staffNames.GetValueOrDefault(staffMemberId) ?? others.GetValueOrDefault(staffMemberId) ?? staffMemberId;
 
         var model = new PayRunDetailsViewModel
         {
@@ -580,18 +549,21 @@ public sealed class PayRunsController : Controller
         return model;
     }
 
-    private async Task RecalculateAsync(PayRun run, string staffMemberId)
+    private async Task NotifyAsync(PayRunInputResult result, LocalizedHtmlString success)
     {
-        // A run already calculated is calculated again for that person; an approval is for one calculation.
-        if (run.Status != PayRunStatus.Draft)
+        if (result.Error is not null)
         {
-            var result = await _service.CalculateAsync(run, User, [staffMemberId], HttpContext.RequestAborted);
+            await _notifier.ErrorAsync(H["{0}", result.Error]);
 
-            foreach (var error in result.Errors)
-            {
-                await _notifier.WarningAsync(H["{0}", error]);
-            }
+            return;
         }
+
+        foreach (var warning in result.Warnings)
+        {
+            await _notifier.WarningAsync(H["{0}", warning]);
+        }
+
+        await _notifier.SuccessAsync(success);
     }
 
     private async Task NotifyAsync(PayRunResult result, LocalizedHtmlString success)

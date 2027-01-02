@@ -142,6 +142,31 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
     }
 
     [Fact]
+    public async Task ToolThatShowsPay_AsksThePersonForTheirPassword()
+    {
+        // The agent passes on what the tool says, and the person opens the link and says they confirmed it.
+        _fixture.Script = request =>
+        {
+            var offered = ScriptedModel.GetToolNames(request);
+            var isResult = ScriptedModel.GetLastRole(request) == "tool";
+            var last = ScriptedModel.GetLastText(request);
+
+            return !isResult && offered.Contains("listPayProfiles") ? new ScriptedAnswer(null, "listPayProfiles", new JsonObject { ["search"] = "Ethan" })
+                : !isResult && offered.Contains("payroll-agent") ? new ScriptedAnswer(null, "payroll-agent", new JsonObject { ["prompt"] = last })
+                : new ScriptedAnswer(last ?? "Pay profile");
+        };
+
+        var task = _refund with { Persona = "paul.novak", Request = "Show me the pay profile of Ethan Brooks.", Approvals = [], Expect = [] };
+        var result = await RunAsync(task);
+
+        Assert.Null(result.Error);
+        Assert.Equal(2, result.Run.Answers.Count);
+        Assert.Contains("/confirm-password?connection=", result.Run.Answers[0], StringComparison.Ordinal);
+        Assert.Contains("Ethan Brooks", result.Run.Answers[1], StringComparison.Ordinal);
+        Assert.Equal("listPayProfiles", Assert.Single(result.Run.Calls, call => call.Tool != "payroll-agent").Tool);
+    }
+
+    [Fact]
     public async Task ModelThatDoesNotAnswer_MakesTheRunInvalid()
     {
         _fixture.Script = _ => new ScriptedAnswer(null, StatusCode: 503);

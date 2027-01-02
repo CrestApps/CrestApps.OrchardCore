@@ -9,12 +9,13 @@ namespace CrestApps.OrchardCore.Users.Controllers;
 
 /// <summary>
 /// Asks the signed-in person for their password again before a sensitive page, such as their pay, and returns them to
-/// it. Failed tries count toward the account's lockout, like a sign-in.
+/// it. It also asks for a chat or a connected application that wants to show them the same information. Failed tries count toward the account's lockout, like a sign-in.
 /// </summary>
 [Admin]
 public sealed class PasswordConfirmationController : Controller
 {
     private readonly IPasswordConfirmation _confirmation;
+    private readonly IConnectionPasswordConfirmation _connectionConfirmation;
     private readonly UserManager<IUser> _userManager;
     private readonly SignInManager<IUser> _signInManager;
 
@@ -24,12 +25,19 @@ public sealed class PasswordConfirmationController : Controller
     /// Initializes a new instance of the <see cref="PasswordConfirmationController"/> class.
     /// </summary>
     /// <param name="confirmation">The password confirmation.</param>
+    /// <param name="connectionConfirmation">The password confirmation of chats and connected applications.</param>
     /// <param name="userManager">The user manager.</param>
     /// <param name="signInManager">The sign-in manager, for the password check and its lockout.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public PasswordConfirmationController(IPasswordConfirmation confirmation, UserManager<IUser> userManager, SignInManager<IUser> signInManager, IStringLocalizer<PasswordConfirmationController> stringLocalizer)
+    public PasswordConfirmationController(
+        IPasswordConfirmation confirmation,
+        IConnectionPasswordConfirmation connectionConfirmation,
+        UserManager<IUser> userManager,
+        SignInManager<IUser> signInManager,
+        IStringLocalizer<PasswordConfirmationController> stringLocalizer)
     {
         _confirmation = confirmation;
+        _connectionConfirmation = connectionConfirmation;
         _userManager = userManager;
         _signInManager = signInManager;
         S = stringLocalizer;
@@ -39,9 +47,10 @@ public sealed class PasswordConfirmationController : Controller
     /// Shows the password box.
     /// </summary>
     /// <param name="returnUrl">The local page to return to.</param>
+    /// <param name="connection">The token of the chat or the connected application that asks, when it is not a page.</param>
     /// <returns>The page.</returns>
     [Admin("confirm-password", "UsersPasswordConfirmation")]
-    public async Task<IActionResult> Index(string returnUrl)
+    public async Task<IActionResult> Index(string returnUrl, string connection)
     {
         if (await _userManager.GetUserAsync(User) is not { } user)
         {
@@ -51,6 +60,8 @@ public sealed class PasswordConfirmationController : Controller
         return View(new PasswordConfirmationViewModel
         {
             ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null,
+            Connection = connection,
+            Request = _connectionConfirmation.Read(User, connection),
             HasPassword = await _userManager.HasPasswordAsync(user),
             Minutes = (int)_confirmation.Window.TotalMinutes,
         });
@@ -72,10 +83,11 @@ public sealed class PasswordConfirmationController : Controller
         }
 
         model.ReturnUrl = Url.IsLocalUrl(model.ReturnUrl) ? model.ReturnUrl : null;
+        model.Request = _connectionConfirmation.Read(User, model.Connection);
         model.HasPassword = await _userManager.HasPasswordAsync(user);
         model.Minutes = (int)_confirmation.Window.TotalMinutes;
 
-        if (!model.HasPassword)
+        if (!model.HasPassword || (!string.IsNullOrEmpty(model.Connection) && model.Request is null))
         {
             return View(model);
         }
@@ -83,6 +95,14 @@ public sealed class PasswordConfirmationController : Controller
         var result = string.IsNullOrEmpty(model.Password)
             ? Microsoft.AspNetCore.Identity.SignInResult.Failed
             : await _signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: true);
+
+        if (result.Succeeded && !string.IsNullOrEmpty(model.Connection))
+        {
+            // Only the connection that asked is confirmed. Pages of this browser still ask.
+            await _connectionConfirmation.ConfirmAsync(User, model.Connection, HttpContext.RequestAborted);
+
+            return RedirectToAction(nameof(Confirmed));
+        }
 
         if (result.Succeeded)
         {
@@ -97,5 +117,15 @@ public sealed class PasswordConfirmationController : Controller
         model.Password = null;
 
         return View(model);
+    }
+
+    /// <summary>
+    /// Tells the person to go back to the chat or the application that asked.
+    /// </summary>
+    /// <returns>The page.</returns>
+    [Admin("confirm-password/done", "UsersPasswordConfirmed")]
+    public IActionResult Confirmed()
+    {
+        return View((int)_confirmation.Window.TotalMinutes);
     }
 }

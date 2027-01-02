@@ -568,6 +568,7 @@ public sealed class PayRunTests
             services.GetRequiredService<IPayRunManager>(),
             services.GetRequiredService<IPayRunService>(),
             services.GetRequiredService<IPayRunInputManager>(),
+            services.GetRequiredService<PayRunInputService>(),
             services.GetRequiredService<IPayrollScopeService>(),
             services.GetRequiredService<IPayProfileService>(),
             services.GetRequiredService<EmployerStore>(),
@@ -717,6 +718,8 @@ public sealed class PayRunTests
                 services.AddSingleton<IDistributedLock, KeyedDistributedLock>();
                 services.AddSingleton<ILocalClock>(new FixedOffsetLocalClock(() => DateTime.UtcNow, TimeSpan.Zero));
                 services.AddScoped<CrestApps.OrchardCore.Payroll.Services.PayrollNames>();
+                services.AddScoped<CrestApps.OrchardCore.Payroll.AI.PayrollAIRecords>();
+                services.AddSingleton<CrestApps.OrchardCore.Users.IConnectionPasswordConfirmation>(new FakeConnectionPasswordConfirmation());
                 configure?.Invoke(services);
             },
             async schemaBuilder =>

@@ -569,7 +569,8 @@ public sealed partial class DefaultPayRunService : IPayRunService
 
             var profiles = await ProfilesAsync(run, cancellationToken);
             var only = staffMemberIds?.ToHashSet(StringComparer.Ordinal);
-            var inputs = (await _inputs.ListByRunAsync(run.ItemId, cancellationToken)).ToLookup(input => input.StaffMemberId, StringComparer.Ordinal);
+            var entered = await _inputs.ListByRunAsync(run.ItemId, cancellationToken);
+            var inputs = entered.ToLookup(input => input.StaffMemberId, StringComparer.Ordinal);
 
             // A run that pays only its inputs (supplemental, off-cycle, contractors) pays the people who have some, not
             // everyone on the schedule with an empty statement: unless it names its people.
@@ -630,6 +631,13 @@ public sealed partial class DefaultPayRunService : IPayRunService
                 }
 
                 issues.AddRange(context.Warnings.Select(warning => new PayRunIssue { StaffMemberId = profile.StaffMemberId, Message = warning }));
+            }
+
+            var checkedRun = new PayRunIssueContext { Run = run, Profiles = profiles, Inputs = entered, StaffMemberIds = only };
+
+            foreach (var source in _services.GetServices<IPayRunIssueSource>())
+            {
+                issues.AddRange(await source.GetIssuesAsync(checkedRun, cancellationToken));
             }
 
             // A full calculation drops the drafts of people no longer in the run.
