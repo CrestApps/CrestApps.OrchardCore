@@ -45,6 +45,25 @@ public sealed class AlteredPackTests : IDisposable
     }
 
     [Fact]
+    public void LeadsThatBecameOneContact_AreOnePerson()
+    {
+        Add("leads", CopyOf("leads", "lead-mira-ibarra", ("key", "extra"), ("phone", "+15125550167"), ("email", "extra@example.com")));
+        Assert.Contains("Phone", Answers.Crm.Leads["extra"].Channels);
+
+        Add("lead-opt-outs", "extra,lead-mira-ibarra,Phone,2026-11-01 09:00,");
+
+        Assert.DoesNotContain("Phone", Answers.Crm.Leads["extra"].Channels);
+    }
+
+    [Fact]
+    public void OpportunityWithoutAContact_HasNoNextStep()
+    {
+        Add("opportunities", CopyOf("opportunities", "opp-northside-chairs", ("key", "extra"), ("contact", "")));
+
+        Assert.False(Answers.Crm.Opportunities["extra"].HasNextStep);
+    }
+
+    [Fact]
     public void WhatIsPlannedWithALead_IsANextStepWithTheContactItBecame()
     {
         Add("opportunities", CopyOf("opportunities", "opp-northside-chairs", ("key", "extra"), ("contact", "beacon-travel-billing")));

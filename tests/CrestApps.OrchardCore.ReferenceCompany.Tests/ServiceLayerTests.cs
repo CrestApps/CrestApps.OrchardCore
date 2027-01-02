@@ -38,18 +38,19 @@ public sealed class ServiceLayerTests : IClassFixture<ServiceLayerSite>
                 var part = (await services.GetRequiredService<ITicketService>().GetAsync(id)).GetOrCreate<TicketPart>();
                 var timers = await services.GetRequiredService<IServiceLevelTracker>().GetTimersAsync(new RecordRef(TicketsConstants.RecordKind, id), cancellationToken: TestContext.Current.CancellationToken);
 
+                // That one which still runs is late is something the site only writes down when its monitor comes by.
                 // The due time of a paused target is the one it had when it stopped, so it says nothing.
-                return Describe(part.StatusCategory.ToString(), timers.Select(timer => (timer.Metric, timer.State.ToString(), timer.State.ToString() == "Paused" ? null : (DateTime?)timer.DueUtc, timer.EndedUtc)));
+                return Describe(part.StatusCategory.ToString(), timers.Select(timer => (timer.Metric, timer.State.ToString(), timer.State.ToString() == "Paused" ? null : (DateTime?)timer.DueUtc, timer.EndedUtc, timer.State.ToString() == "Running" ? null : timer.BreachedUtc)));
             });
 
-            Assert.Equal((answer.Key, Describe(answer.Status, answer.Targets.Select(target => (target.Metric, target.State, ToUtc(target.DueAt), ToUtc(target.EndedAt))))), (answer.Key, actual));
+            Assert.Equal((answer.Key, Describe(answer.Status, answer.Targets.Select(target => (target.Metric, target.State, ToUtc(target.DueAt), ToUtc(target.EndedAt), ToUtc(target.MissedAt))))), (answer.Key, actual));
         }
 
         static DateTime? ToUtc(DateTime? local)
             => local is { } time ? ReferenceSeedContext.ToUtc(time) : null;
 
-        static string Describe(string status, IEnumerable<(string Metric, string State, DateTime? DueUtc, DateTime? EndedUtc)> targets)
-            => $"{status}: {string.Join("; ", targets.Select(target => $"{target.Metric} {target.State} due {target.DueUtc:yyyy-MM-dd HH:mm} ended {target.EndedUtc:yyyy-MM-dd HH:mm}").Order(StringComparer.Ordinal))}";
+        static string Describe(string status, IEnumerable<(string Metric, string State, DateTime? DueUtc, DateTime? EndedUtc, DateTime? MissedUtc)> targets)
+            => $"{status}: {string.Join("; ", targets.Select(target => $"{target.Metric} {target.State} due {target.DueUtc:yyyy-MM-dd HH:mm} ended {target.EndedUtc:yyyy-MM-dd HH:mm} missed {target.MissedUtc:yyyy-MM-dd HH:mm}").Order(StringComparer.Ordinal))}";
     }
 
     [Theory]

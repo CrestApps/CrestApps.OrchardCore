@@ -16,6 +16,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Abstractions.Setup;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Builders;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
 using OrchardCore.Setup.Services;
@@ -184,6 +185,8 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         options.ConfigureServices?.Invoke(builder.Services);
         builder.Services.Configure<ShellOptions>(shellOptions => shellOptions.ShellsApplicationDataPath = applicationDataPath);
 
+        AddTenantStarts(builder.Services);
+
         if (!options.RunBackgroundTasks)
         {
             TurnOffBackgroundTasks(builder.Services);
@@ -204,6 +207,14 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         }
 
         return application;
+    }
+
+    private static void AddTenantStarts(IServiceCollection services)
+    {
+        var registration = services.Last(descriptor => descriptor.ServiceType == typeof(IShellContextFactory));
+
+        services.Remove(registration);
+        services.AddSingleton<IShellContextFactory>(provider => new TenantStarts((IShellContextFactory)ActivatorUtilities.CreateInstance(provider, registration.ImplementationType)));
     }
 
     /// <summary>

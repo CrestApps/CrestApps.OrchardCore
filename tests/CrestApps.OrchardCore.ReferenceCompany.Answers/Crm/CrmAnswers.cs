@@ -99,13 +99,12 @@ public sealed class CrmAnswers
         return channel == "Phone" && _tables["do-not-call-list"].Any(row => row["number"] == address) ? "DoNotCallList" : null;
     }
 
+    // Leads that became the same contact are one person too.
     private static bool IsSamePerson(string kind, ReferenceRow person, string otherKind, ReferenceRow other)
-        => (kind, otherKind) switch
-        {
-            ("leads", "contacts") => person["convertedContact"] == other.Key,
-            ("contacts", "leads") => other["convertedContact"] == person.Key,
-            _ => kind == otherKind && person.Key == other.Key,
-        };
+        => (kind == otherKind && person.Key == other.Key) || (GetContact(kind, person) is { } contact && contact == GetContact(otherKind, other));
+
+    private static string GetContact(string kind, ReferenceRow person)
+        => kind == "leads" ? person["convertedContact"] : person.Key;
 
     private string GetAddress(ReferenceRow person, string channel)
     {
@@ -145,6 +144,11 @@ public sealed class CrmAnswers
     // What was planned with a lead goes on with the contact it became.
     private bool IsWith(ReferenceRow activity, string contact)
     {
+        if (contact is null)
+        {
+            return false;
+        }
+
         var (kind, key) = activity.Record("with");
 
         return kind == "leads" ? _tables.Find("leads", key)["convertedContact"] == contact : kind == "contacts" && key == contact;

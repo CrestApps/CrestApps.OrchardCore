@@ -23,6 +23,8 @@ public sealed class SnapshotTests : IClassFixture<CompanySnapshotSite>
 
     public SnapshotTests(CompanySnapshotSite site)
     {
+        Assert.SkipWhen(TestDatabase.IsSqlServer, "A snapshot of a tenant needs SQLite.");
+
         _site = site;
         _host = site.Host;
         _snapshot = site.Snapshot;
@@ -90,6 +92,40 @@ public sealed class SnapshotTests : IClassFixture<CompanySnapshotSite>
         Assert.True(finished.Task.IsCompletedSuccessfully);
         Assert.True(await finished.Task < restored);
         Assert.NotEqual("Left behind", await _host.InTenantAsync(Tenant, async services => (await services.GetRequiredService<ISiteService>().GetSiteSettingsAsync()).SiteName));
+    }
+
+    [Fact]
+    public async Task RequestsDuringARestore_WaitForTheRestoredSite()
+    {
+        using var done = new CancellationTokenSource();
+        var requests = Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
+        {
+            using var client = await _host.CreateClientAsync(cancellationToken: TestContext.Current.CancellationToken);
+            var count = 0;
+
+            while (!done.IsCancellationRequested)
+            {
+                using var response = await client.GetAsync("Login", TestContext.Current.CancellationToken);
+                Assert.True(response.IsSuccessStatusCode, response.StatusCode.ToString());
+                count++;
+            }
+
+            return count;
+        })).ToList();
+
+        try
+        {
+            for (var round = 0; round < 3; round++)
+            {
+                await _host.RestoreTenantAsync(_snapshot);
+            }
+        }
+        finally
+        {
+            await done.CancelAsync();
+        }
+
+        Assert.All(await Task.WhenAll(requests), count => Assert.True(count > 0));
     }
 
     [Fact]

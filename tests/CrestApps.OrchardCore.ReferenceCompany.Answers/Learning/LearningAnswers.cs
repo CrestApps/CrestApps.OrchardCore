@@ -80,6 +80,8 @@ public sealed class LearningAnswers
     }
 
     // A newer certificate that nobody checked yet, or that was withdrawn, doesn't take the place of the old one.
+    // The site keeps calling the old one renewed after its successor was withdrawn, so its holder is no longer reminded. That
+    // is a mistake of the site, and the default pack has no such certificate.
     private bool IsRenewed(string key)
         => _tables["certificates"].Any(other => other["renews"] == key && other["checkedAt"] is not null && other["revokedAt"] is null);
 

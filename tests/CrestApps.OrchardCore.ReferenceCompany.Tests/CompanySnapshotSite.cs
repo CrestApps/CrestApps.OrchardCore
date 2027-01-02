@@ -31,6 +31,12 @@ public sealed class CompanySnapshotSite : IAsyncLifetime
     /// <inheritdoc/>
     public async ValueTask InitializeAsync()
     {
+        // The tests skip themselves there.
+        if (TestDatabase.IsSqlServer)
+        {
+            return;
+        }
+
         var started = Stopwatch.GetTimestamp();
         Host = await ReferenceCompanySite.StartAsync([]);
         SetUpTime = Stopwatch.GetElapsedTime(started);
