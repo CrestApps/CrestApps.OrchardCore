@@ -243,12 +243,6 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
             throw PayrollFilingRecords.NoRows();
         }
 
-        string Text(Dictionary<string, object> row, string name)
-            => row.TryGetValue(name, out var value) ? Convert.ToString(value, CultureInfo.InvariantCulture) : null;
-
-        decimal Money(Dictionary<string, object> row, string name)
-            => row.TryGetValue(name, out var value) && value is not null ? Convert.ToDecimal(value, CultureInfo.InvariantCulture) : 0;
-
         int YearOf(Dictionary<string, object> row)
             => int.TryParse(Text(row, "Year"), out var value) ? value : 0;
 
@@ -302,34 +296,7 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
             throw new InvalidOperationException($"The T4 XML file can't hold a social insurance number that fails its check digit, and {invalid.Count} rows have one (staff members {string.Join(", ", invalid.Select(row => Text(row, "StaffMemberId")).Distinct(StringComparer.Ordinal))}): correct it on the pay profile.");
         }
 
-        var unplaced = rows.Where(row => string.IsNullOrEmpty(Text(row, "ProvinceOfEmployment"))).ToList();
-
-        if (unplaced.Count > 0)
-        {
-            throw new InvalidOperationException($"The T4 XML file needs each slip's province of employment (box 10), and {unplaced.Count} rows have none (staff members {string.Join(", ", unplaced.Select(row => Text(row, "StaffMemberId")).Distinct(StringComparer.Ordinal))}): prepare the T4 filing again.");
-        }
-
-        if (string.IsNullOrWhiteSpace(Text(rows[0], "ContactName")) || new string([.. (Text(rows[0], "ContactPhone") ?? string.Empty).Where(char.IsAsciiDigit)]).Length < 10)
-        {
-            throw new InvalidOperationException("The T4 XML file needs the employer's contact name and phone number (with its area code), set on the employer.");
-        }
-
-        if (string.IsNullOrWhiteSpace(Text(rows[0], "ContactEmail")))
-        {
-            throw new InvalidOperationException("The T4 XML file needs the employer's contact email, set on the employer.");
-        }
-
-        var crowded = rows.Where(row => CanadaT4Xml.OtherInformation.Count(line => Money(row, "Box" + line.Box) != 0) > CanadaT4Xml.MaximumOtherInformation).ToList();
-
-        if (crowded.Count > 0)
-        {
-            throw new InvalidOperationException($"A T4 slip holds six amounts of other information, and {crowded.Count} rows have more (staff members {string.Join(", ", crowded.Select(row => Text(row, "StaffMemberId")).Distinct(StringComparer.Ordinal))}): file a second slip for the rest with the CRA's Web Forms.");
-        }
-
-        if (string.IsNullOrWhiteSpace(Text(rows[0], "PensionPlanNumber")) && rows.Any(row => Money(row, "Box52") != 0))
-        {
-            throw new InvalidOperationException("The T4 XML file needs the pension plan's registration number (T4 box 50) for a slip with a pension adjustment, set under Canada on the employer.");
-        }
+        CheckSlips(rows);
 
         var dental = int.TryParse(Text(rows[0], "DentalBenefitsCode"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var code) ? code : (int?)null;
 
@@ -388,6 +355,45 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
         await stream.WriteAsync(Encoding.UTF8.GetBytes(xml), cancellationToken);
 
         return rows.Count;
+    }
+
+    private static string Text(Dictionary<string, object> row, string name)
+        => row.TryGetValue(name, out var value) ? Convert.ToString(value, CultureInfo.InvariantCulture) : null;
+
+    private static decimal Money(Dictionary<string, object> row, string name)
+        => row.TryGetValue(name, out var value) && value is not null ? Convert.ToDecimal(value, CultureInfo.InvariantCulture) : 0;
+
+    // Refuses a file without what the CRA requires of each slip and of the employer.
+    private static void CheckSlips(List<Dictionary<string, object>> rows)
+    {
+        var unplaced = rows.Where(row => string.IsNullOrEmpty(Text(row, "ProvinceOfEmployment"))).ToList();
+
+        if (unplaced.Count > 0)
+        {
+            throw new InvalidOperationException($"The T4 XML file needs each slip's province of employment (box 10), and {unplaced.Count} rows have none (staff members {string.Join(", ", unplaced.Select(row => Text(row, "StaffMemberId")).Distinct(StringComparer.Ordinal))}): prepare the T4 filing again.");
+        }
+
+        if (string.IsNullOrWhiteSpace(Text(rows[0], "ContactName")) || new string([.. (Text(rows[0], "ContactPhone") ?? string.Empty).Where(char.IsAsciiDigit)]).Length < 10)
+        {
+            throw new InvalidOperationException("The T4 XML file needs the employer's contact name and phone number (with its area code), set on the employer.");
+        }
+
+        if (string.IsNullOrWhiteSpace(Text(rows[0], "ContactEmail")))
+        {
+            throw new InvalidOperationException("The T4 XML file needs the employer's contact email, set on the employer.");
+        }
+
+        var crowded = rows.Where(row => CanadaT4Xml.OtherInformation.Count(line => Money(row, "Box" + line.Box) != 0) > CanadaT4Xml.MaximumOtherInformation).ToList();
+
+        if (crowded.Count > 0)
+        {
+            throw new InvalidOperationException($"A T4 slip holds six amounts of other information, and {crowded.Count} rows have more (staff members {string.Join(", ", crowded.Select(row => Text(row, "StaffMemberId")).Distinct(StringComparer.Ordinal))}): file a second slip for the rest with the CRA's Web Forms.");
+        }
+
+        if (string.IsNullOrWhiteSpace(Text(rows[0], "PensionPlanNumber")) && rows.Any(row => Money(row, "Box52") != 0))
+        {
+            throw new InvalidOperationException("The T4 XML file needs the pension plan's registration number (T4 box 50) for a slip with a pension adjustment, set under Canada on the employer.");
+        }
     }
 
     private static async Task<List<Dictionary<string, object>>> ReadRowsAsync(IAsyncEnumerable<DataBatch> batches, CancellationToken cancellationToken)
