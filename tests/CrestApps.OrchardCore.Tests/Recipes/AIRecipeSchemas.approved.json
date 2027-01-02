@@ -1094,6 +1094,20 @@
                   },
                   "additionalProperties": true
                 },
+                "LaterAgentsMetadata": {
+                  "type": "object",
+                  "description": "On-demand agents the profile gets as soon as the feature of each is turned on.",
+                  "properties": {
+                    "Names": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Agent profile names that join this profile later."
+                    }
+                  },
+                  "additionalProperties": true
+                },
                 "PromptTemplateMetadata": {
                   "type": "object",
                   "description": "Known prompt template selections applied before or alongside the system message.",
@@ -2228,6 +2242,20 @@
                         "type": "string"
                       },
                       "description": "Agent profile names that can be invoked by this profile."
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "LaterAgentsMetadata": {
+                  "type": "object",
+                  "description": "On-demand agents the profile gets as soon as the feature of each is turned on.",
+                  "properties": {
+                    "Names": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Agent profile names that join this profile later."
                     }
                   },
                   "additionalProperties": true
@@ -4179,6 +4207,20 @@
                         "type": "string"
                       },
                       "description": "Agent profile names that can be invoked by this profile."
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "LaterAgentsMetadata": {
+                  "type": "object",
+                  "description": "On-demand agents the profile gets as soon as the feature of each is turned on.",
+                  "properties": {
+                    "Names": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Agent profile names that join this profile later."
                     }
                   },
                   "additionalProperties": true

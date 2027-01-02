@@ -1,0 +1,38 @@
+/* Hearth: cream paper, arches and printed menus */
+:root[data-bs-theme] { --sd-radius: 0.25rem; }
+body { font-size: 1.125rem; }
+h1, h2, h3, h4 { font-weight: 600; letter-spacing: -0.01em; }
+.sd-header { border-block-end: 1px solid var(--sd-line); }
+.sd-header .navbar-brand { font-size: 1.75rem; font-weight: 600; }
+.sd-hero { padding-block: clamp(2rem, 5vw, 4.5rem); }
+.sd-hero > .container { display: grid; gap: 2.5rem clamp(2rem, 6vw, 6rem); align-items: center; }
+.sd-hero-image { aspect-ratio: 5 / 6; max-width: 25rem; margin-inline: auto; border-radius: 50rem 50rem var(--sd-radius) var(--sd-radius); }
+.sd-eyebrow { font-style: italic; font-weight: 400; font-size: 1.25rem; color: var(--sd-accent); }
+@media (min-width: 992px) { .sd-hero > .container { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+@media (max-width: 991.98px) { .sd-hero-image { max-width: 16rem; } }
+.art-sky { fill: color-mix(in srgb, var(--sd-accent) 24%, var(--sd-page)); }
+.art-sun { fill: var(--sd-accent); }
+.art-far { fill: color-mix(in srgb, var(--sd-band) 45%, var(--sd-page)); }
+.art-near { fill: var(--sd-band); }
+.art-cup { fill: var(--sd-page); }
+.art-steam, .art-handle { fill: none; stroke: var(--sd-page); stroke-width: 9; stroke-linecap: round; }
+.sd-strip { padding-block: 1.75rem; }
+.sd-strip .sd-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.sd-strip dt, .sd-footer dt, .sd-aside dt { font-style: italic; font-weight: 400; font-size: 1rem; }
+.sd-section + .sd-section { padding-block-start: 0; }
+.sd-section-head { border-block-end: 3px double var(--sd-line); padding-block-end: 1rem; }
+.sd-page-head { padding-block-end: 0; }
+.sd-page-head > .container::after { content: ""; display: block; border-block-end: 3px double var(--sd-line); margin-block-start: clamp(1.5rem, 3vw, 2.5rem); }
+.sd-closing { text-align: center; }
+.sd-closing p { margin-inline: auto; }
+
+/* A list with prices reads like a printed menu: two columns, and dots from the name to the price */
+.sd-cards { gap: 2.25rem clamp(2rem, 6vw, 5rem); }
+.sd-cards:has(.has-price:not(.has-image)) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.sd-card h2 { font-size: 1.4rem; }
+.has-price .sd-card-top { flex-wrap: nowrap; gap: 0.6rem; }
+.sd-dots { flex: 1 1 1.5rem; min-width: 1.5rem; border-block-end: 2px dotted color-mix(in srgb, var(--sd-text) 45%, transparent); transform: translateY(-0.25em); }
+.sd-card-price { color: var(--sd-accent); font-size: 1.15rem; }
+.sd-card-meta { font-style: italic; font-size: 1.05rem; }
+.sd-card p + p.sd-card-meta { margin-block-start: 0; }
+.sd-card-image { border-radius: var(--sd-radius); margin-block-end: 1.1rem; }

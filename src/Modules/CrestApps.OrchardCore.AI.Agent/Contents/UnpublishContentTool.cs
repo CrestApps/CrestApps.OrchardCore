@@ -82,6 +82,9 @@ public sealed class UnpublishContentTool : AIFunction
 
         await contentManager.UnpublishAsync(contentItem);
 
+        // The site shows the change right away, to the next tool call as well as to a visitor.
+        await AgentToolSession.CommitAsync(arguments, cancellationToken);
+
         if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug("AI tool '{ToolName}' completed.", TheName);

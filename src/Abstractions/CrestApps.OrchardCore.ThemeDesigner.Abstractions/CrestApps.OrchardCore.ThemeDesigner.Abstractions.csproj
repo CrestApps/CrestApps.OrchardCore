@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.ThemeDesigner</RootNamespace>
+    <Title>CrestApps OrchardCore Theme Designer Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for appearance profiles: the templates, stylesheets, scripts and other items that make up a look
+      of the site, the source of each kind of item, publishing and versions, and the shapes a theme renders.
+    </Description>
+    <PackageTags>$(PackageTags) Theming Templates Liquid Design Profiles Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+    <PackageReference Include="OrchardCore.ResourceManagement.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.SiteResources.Abstractions\CrestApps.OrchardCore.SiteResources.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

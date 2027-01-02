@@ -529,7 +529,7 @@ public sealed class QueriesElasticsearchRecipeStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the TemplatesRecipe feature.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Templates)]
+[RequireFeatures(OrchardCoreFeatureIds.TemplatesCore)]
 public sealed class TemplatesRecipeStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -1945,9 +1945,9 @@ public sealed class CustomSettingsRecipeStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the recipe schemas of the Admin Templates feature.
+/// Registers the recipe schemas of Orchard Core's core admin template feature.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.AdminTemplates)]
+[RequireFeatures(OrchardCoreFeatureIds.AdminTemplatesCore)]
 public sealed class AdminTemplatesRecipeStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)

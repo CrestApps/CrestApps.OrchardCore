@@ -91,6 +91,8 @@ public sealed class RemoveContentPartDefinitionsTool : AIFunction
 
         if (errors.Count == 0)
         {
+            await AgentToolSession.CommitAsync(arguments, cancellationToken);
+
             if (logger.IsEnabled(LogLevel.Debug))
             {
                 logger.LogDebug("AI tool '{ToolName}' completed.", TheName);

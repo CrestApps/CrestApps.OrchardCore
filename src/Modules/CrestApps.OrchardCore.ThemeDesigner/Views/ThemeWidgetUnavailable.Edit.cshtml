@@ -1,0 +1,20 @@
+@model ThemeWidgetEditViewModel
+
+<div class="alert alert-warning" role="alert">
+    @if (Model.IsForbidden)
+    {
+        @T["You may not edit content of the type '{0}', so you can't see or change this widget here.", Model.TypeName]
+    }
+    else if (Model.IsNew)
+    {
+        @T["Choose the type of widget to add first, in the 'Add' dialog of the profile."]
+    }
+    else if (string.IsNullOrEmpty(Model.WidgetType))
+    {
+        @T["This widget can't be read, so no page shows it. Roll it back to an earlier version in its history, or take it out of the profile."]
+    }
+    else
+    {
+        @T["There is no widget type named '{0}' any more, so no page shows this widget. It shows again when the type is back. You can also take it out of the profile.", Model.WidgetType]
+    }
+</div>

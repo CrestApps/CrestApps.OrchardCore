@@ -1,0 +1,42 @@
+@model ShapeViewModel<ThemeWidgetRowViewModel>
+
+@{
+    var widget = Model.Value;
+}
+
+@if (!widget.IsReadable)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The widget can't be read, so no page shows it. Its history has earlier versions."]">
+        <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Not used: can't be read"]
+    </span>
+
+    return;
+}
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Type of widget"]">
+    <i class="fa-solid fa-shapes text-secondary me-1" aria-hidden="true"></i>@widget.WidgetType
+</span>
+@if (widget.HasLayer)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Layer"]">
+        <i class="fa-solid fa-layer-group text-secondary me-1" aria-hidden="true"></i>@widget.Layer
+    </span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The site no longer has the layer the widget is in, so no page shows it. Edit it to choose another one."]">
+        <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Not used: layer deleted"]
+    </span>
+}
+@if (!widget.HasType)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The site no longer has this type of widget, so no page shows it. It shows again when the type is back."]">
+        <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Not used: type deleted"]
+    </span>
+}
+@if (!widget.IsZoneShown)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The layout of this profile doesn't show the zone '{0}', so no page shows the widget. Edit it to choose another zone.", widget.Zone]">
+        <i class="fa-solid fa-triangle-exclamation text-warning me-1" aria-hidden="true"></i>@T["Not shown: no such zone in the layout"]
+    </span>
+}

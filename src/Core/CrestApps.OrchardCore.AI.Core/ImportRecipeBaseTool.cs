@@ -33,8 +33,7 @@ public abstract class ImportRecipeBaseTool : AIFunction
       "type": "object",
       "properties": {
         "recipe": {
-          "type": "string",
-          "description": "A JSON string representing an Orchard Core recipe to import. {{RecipeSchemaInstruction}}"
+          "description": "The Orchard Core recipe to import, as a JSON object with a steps array. Send the object itself, not text that holds JSON. {{RecipeSchemaInstruction}}"
         }
       },
       "required": [
@@ -64,7 +63,7 @@ public abstract class ImportRecipeBaseTool : AIFunction
             logger.LogDebug("AI tool '{ToolName}' invoked.", Name);
         }
 
-        if (!arguments.TryGetFirstString("recipe", out var recipe))
+        if (!TryGetRecipe(arguments, out var recipe))
         {
             logger.LogWarning("AI tool '{ToolName}' missing required argument 'recipe'.", Name);
             RecordImport(AIModuleTelemetry.ModeInline, AIModuleTelemetry.OutcomeInvalid);
@@ -73,6 +72,34 @@ public abstract class ImportRecipeBaseTool : AIFunction
         }
 
         return ProcessRecipeAsync(arguments.Services, recipe, logger, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the <c>recipe</c> argument, which a model sends as a JSON object or as text that holds one. A policy that looks
+    /// at the recipe reads it here too, so it never sees less than the tool does.
+    /// </summary>
+    /// <param name="arguments">The arguments of the tool invocation.</param>
+    /// <param name="recipe">The JSON of the recipe.</param>
+    /// <returns><see langword="true"/> when a recipe is given.</returns>
+    public static bool TryGetRecipe(AIFunctionArguments arguments, out string recipe)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        if (arguments.TryGetFirstString("recipe", out recipe))
+        {
+            return true;
+        }
+
+        recipe = arguments.TryGetFirst("recipe", out var value)
+            ? value switch
+            {
+                JsonElement { ValueKind: JsonValueKind.Object } element => element.GetRawText(),
+                JsonObject node => node.ToJsonString(),
+                _ => null,
+            }
+            : null;
+
+        return recipe is not null;
     }
 
     protected static string MissingArgument(string name = "recipe")
@@ -153,7 +180,9 @@ public abstract class ImportRecipeBaseTool : AIFunction
 
             return
             $"""
-            Invalid recipe format. The recipe must match the expected schema shown below.
+            Invalid recipe format. Nothing was imported.
+            {DescribeErrors(result)}
+            The recipe must match the expected schema shown below.
             {RecipeSchemaInstruction}
             Please generate a valid recipe and try again:
             {schemaStructure}
@@ -182,6 +211,28 @@ public abstract class ImportRecipeBaseTool : AIFunction
         logger.LogInformation("AI tool recipe import scheduled for deferred execution.");
 
         return GetQueuedMessage(data, recipeSchemaService);
+    }
+
+    // The most errors named, so a recipe that is wrong everywhere doesn't fill the model's context.
+    private const int MaxErrors = 10;
+
+    private static string DescribeErrors(EvaluationResults result)
+    {
+        // The schema tells steps apart with an 'if' for each one, and those of the other steps fail as they should.
+        var failed = (result.Details ?? [])
+            .Where(detail => detail.Errors?.Count > 0 && !$"{detail.EvaluationPath}/".Contains("/if/", StringComparison.Ordinal))
+            .Select(detail => (Location: detail.InstanceLocation.ToString(), Messages: detail.Errors.Values))
+            .ToArray();
+
+        // What holds a wrong value is wrong too, and says less.
+        var errors = failed
+            .Where(detail => !failed.Any(other => other.Location.StartsWith(detail.Location + "/", StringComparison.Ordinal)))
+            .SelectMany(detail => detail.Messages.Select(message => $"- {(detail.Location.Length > 0 ? detail.Location : "/")}: {message}"))
+            .Distinct(StringComparer.Ordinal)
+            .Take(MaxErrors)
+            .ToArray();
+
+        return errors.Length == 0 ? string.Empty : $"What is wrong:{Environment.NewLine}{string.Join(Environment.NewLine, errors)}";
     }
 
     private static bool TryParseRecipe(string json, out JsonObject recipe, out string error)

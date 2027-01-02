@@ -307,6 +307,10 @@ internal static class NestedContentItemTree
         {
             return (null, $"The content item was not published: {ContentItemChange.NotPublishedMessage}.");
         }
+        else
+        {
+            await AgentToolSession.CommitAsync(services, CancellationToken.None);
+        }
 
         return (contentItem, null);
     }

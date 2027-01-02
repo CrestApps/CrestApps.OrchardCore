@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.Menus;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -477,6 +478,190 @@ public sealed class MenuToolsTests
     }
 
     [Fact]
+    public async Task SaveMenuItem_WhenOtherChangesWait_DoesNotPublishThemSilently()
+    {
+        // Arrange: the draft has another title for an item, a new item and one less.
+        var harness = new Harness();
+        harness.AddDraft(items: """
+            [
+              { "ContentItemId": "home-1", "ContentType": "LinkMenuItem", "DisplayText": "Start", "LinkMenuItemPart": { "Url": "~/" } },
+              { "ContentItemId": "events-1", "ContentType": "LinkMenuItem", "DisplayText": "Events", "LinkMenuItemPart": { "Url": "/events" } },
+              { "ContentItemId": "blog-1", "ContentType": "HtmlMenuItem", "DisplayText": "Blog", "HtmlMenuItemPart": { "Url": "/blog", "Html": "<b>Blog</b>" }, "MenuItemPermissionPart": { "PermissionNames": [ "ViewContent" ] } }
+            ]
+            """);
+
+        // Act
+        var result = await AddLinkAsync(harness, "/search");
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+        var note = json.GetProperty("note").GetString();
+
+        Assert.True(json.GetProperty("saved").GetBoolean());
+        Assert.False(json.GetProperty("published").GetBoolean());
+        Assert.Contains("NOT published", note, StringComparison.Ordinal);
+        Assert.Contains("changed 'Start', added 'Events', removed 'About', removed 'Team'", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("'Blog'", note, StringComparison.Ordinal);
+        harness.ContentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SaveMenuItem_ForALinkToAnUnpublishedContentItem_SaysSoAndKeepsTheDraft(bool publish)
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveMenuItemTool(), harness.Services, new()
+        {
+            ["menuContentItemId"] = "menu-1",
+            ["contentType"] = "ContentMenuItem",
+            ["title"] = "Events",
+            ["linkedContentItemId"] = "page-draft",
+            ["publish"] = publish,
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.True(json.GetProperty("saved").GetBoolean());
+        Assert.Equal("'Events' (content item page-draft)", Assert.Single(json.GetProperty("linksToUnpublishedPages").EnumerateArray()).GetString());
+        Assert.Equal(publish, json.GetProperty("note").GetString().Contains("404", StringComparison.Ordinal));
+        harness.ContentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SaveMenuItem_ForTheSameLinkAgain_SavesNothing()
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveMenuItemTool(), harness.Services, new()
+        {
+            ["menuContentItemId"] = "menu-1",
+            ["contentType"] = "LinkMenuItem",
+            ["title"] = "Home",
+            ["url"] = "~/",
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal);
+        Assert.Contains("home-1", result, StringComparison.Ordinal);
+        harness.VerifyNothingSaved();
+    }
+
+    [Fact]
+    public async Task SaveMenuItem_ForOtherHtmlUnderTheSameTitle_AddsIt()
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveMenuItemTool(), harness.Services, new()
+        {
+            ["menuContentItemId"] = "menu-1",
+            ["contentType"] = "HtmlMenuItem",
+            ["title"] = "Blog",
+            ["url"] = "/blog",
+            ["html"] = "<b>News</b>",
+        });
+
+        // Assert
+        Assert.Equal("added", AgentToolTestContext.ReadJson(result).GetProperty("action").GetString());
+    }
+
+    [Fact]
+    public async Task DeleteMenuItem_WhenOtherChangesWait_DoesNotPublishThemSilently()
+    {
+        // Arrange
+        var harness = new Harness();
+        harness.AddDraft(items: """[{ "ContentItemId": "home-1", "ContentType": "LinkMenuItem", "DisplayText": "Home", "LinkMenuItemPart": { "Url": "~/" } }, { "ContentItemId": "events-1", "ContentType": "LinkMenuItem", "DisplayText": "Events", "LinkMenuItemPart": { "Url": "/events" } }]""");
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new DeleteMenuItemTool(), harness.Services, new()
+        {
+            ["menuContentItemId"] = "menu-1",
+            ["menuItemId"] = "home-1",
+            ["publish"] = true,
+        });
+
+        // Assert
+        Assert.Contains("added 'Events'", AgentToolTestContext.ReadJson(result).GetProperty("note").GetString(), StringComparison.Ordinal);
+        harness.ContentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task PublishContentItem_ForAMenu_SaysWhatWentLiveAndWhichLinksAreDead()
+    {
+        // Arrange
+        var harness = new Harness();
+        harness.AddDraft(items: """[{ "ContentItemId": "events-1", "ContentType": "ContentMenuItem", "DisplayText": "Events", "ContentMenuItemPart": { "SelectedContentItem": { "ContentItemIds": [ "page-draft" ] } } }]""");
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new PublishContentTool(), harness.Services, new() { ["contentItemId"] = "menu-1" });
+
+        // Assert
+        Assert.StartsWith("Content item was successfully published", result, StringComparison.Ordinal);
+        Assert.Contains("added 'Events'", result, StringComparison.Ordinal);
+        Assert.Contains("404 to visitors until their pages are published: 'Events' (content item page-draft)", result, StringComparison.Ordinal);
+        harness.ContentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SaveMenuItem_ForATitleTheMenuHas_NamesTheItemToChangeInsteadOfAddingASecondOne()
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act: the new home page gets a link next to the one the site came with.
+        var result = await AgentToolTestContext.InvokeAsync(new SaveMenuItemTool(), harness.Services, new()
+        {
+            ["menuContentItemId"] = "menu-1",
+            ["contentType"] = "LinkMenuItem",
+            ["title"] = "home ",
+            ["url"] = "/welcome",
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal);
+        Assert.Contains("menuItemId 'home-1'", result, StringComparison.Ordinal);
+        Assert.Equal(3, harness.MenuItems.Count);
+        harness.VerifyNothingSaved();
+    }
+
+    [Fact]
+    public async Task SaveMenuItem_ListsTheItemsNextToIt_SoTheOldOnesAreSeen()
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveMenuItemTool(), harness.Services, new()
+        {
+            ["menuContentItemId"] = "menu-1",
+            ["contentType"] = "LinkMenuItem",
+            ["title"] = "Events",
+            ["url"] = "/events",
+        });
+
+        // Assert
+        Assert.Equal(["Home (home-1)", "About (about-1)", "Blog (blog-1)", "Events (new-1)"], AgentToolTestContext.ReadJson(result).GetProperty("itemsHere").EnumerateArray().Select(item => item.GetString()));
+    }
+
+    private static Task<string> AddLinkAsync(Harness harness, string url)
+        => AgentToolTestContext.InvokeAsync(new SaveMenuItemTool(), harness.Services, new()
+        {
+            ["menuContentItemId"] = "menu-1",
+            ["contentType"] = "LinkMenuItem",
+            ["title"] = "Search",
+            ["url"] = url,
+            ["publish"] = true,
+        });
+
+    [Fact]
     public async Task DeleteMenuItem_WhenNobodyIsSignedIn_RemovesTheItem()
     {
         // Arrange
@@ -652,6 +837,7 @@ public sealed class MenuToolsTests
 
             ContentManager.Setup(manager => manager.GetAsync("menu-1", It.IsAny<VersionOptions>())).ReturnsAsync(Menu);
             ContentManager.Setup(manager => manager.GetAsync("page-9", It.IsAny<VersionOptions>())).ReturnsAsync(page);
+            ContentManager.Setup(manager => manager.GetAsync("page-draft", VersionOptions.Latest)).ReturnsAsync(new ContentItem { ContentItemId = "page-draft", ContentType = "Page", DisplayText = "Events", Latest = true });
             ContentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).ReturnsAsync(new ContentValidateResult());
             ContentManager.Setup(manager => manager.PublishAsync(It.IsAny<ContentItem>())).ReturnsAsync(true);
             ContentManager
@@ -677,6 +863,7 @@ public sealed class MenuToolsTests
 
             var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
+            services.AddLogging();
             services.AddSingleton(ContentManager.Object);
             services.AddSingleton(contentDefinitionManager.Object);
             services.AddSingleton(handleManager.Object);
@@ -703,7 +890,8 @@ public sealed class MenuToolsTests
         /// Gives the menu a draft, which is then its latest version.
         /// </summary>
         /// <param name="published">Whether the menu has a published version too.</param>
-        public void AddDraft(bool published = true)
+        /// <param name="items">The JSON of the draft's items.</param>
+        public void AddDraft(bool published = true, string items = null)
         {
             var draft = new ContentItem
             {
@@ -713,6 +901,13 @@ public sealed class MenuToolsTests
                 DisplayText = DraftTitle,
                 Latest = true,
             };
+
+            if (items is not null)
+            {
+                ContentManager.Setup(manager => manager.GetAsync("menu-1", VersionOptions.Draft)).ReturnsAsync(draft);
+                ((JsonObject)draft.Content)["MenuItemsListPart"] = new JsonObject { [nameof(MenuItems)] = JsonNode.Parse(items) };
+                ContentManager.Setup(manager => manager.GetAsync("menu-1", VersionOptions.DraftRequired)).ReturnsAsync(draft);
+            }
 
             Menu.Latest = false;
             _listed[0] = draft;

@@ -28,6 +28,7 @@ public sealed partial class AIProfileSavePathsTests
     {
         ["src/Core/CrestApps.OrchardCore.AI.Core/Conversations/AIProfileVersionCopies.cs"] = "a hidden copy of an old version for its chats, which takes the current rule and role and is never exposed",
         ["src/Core/CrestApps.OrchardCore.AI.Core/Services/AIProfileTemplateProfileFactory.cs"] = "its callers (the wizard and saveAIProfile's policy) check the profile before they create it",
+        ["src/Core/CrestApps.OrchardCore.AI.Core/Services/LaterAgentsFeatureHandler.cs"] = "adds only the agents its template announced, to a profile that runs as the person in the chat, whom the agent's own rule still checks",
         ["src/Modules/CrestApps.OrchardCore.AI.Documents/Endpoints/AIProfileDocumentsApiEndpoints.cs"] = "changes only the profile's documents",
         ["src/Modules/CrestApps.OrchardCore.AI/Controllers/ProfilesController.cs"] = "the editor's display drivers check each capability they save",
         ["src/Modules/CrestApps.OrchardCore.AI/Migrations/AIProfileDocumentMigrations.cs"] = "an upgrade of stored data, with no caller",

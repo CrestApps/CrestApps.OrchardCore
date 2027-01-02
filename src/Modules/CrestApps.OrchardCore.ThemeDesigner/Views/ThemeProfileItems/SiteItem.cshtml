@@ -1,0 +1,42 @@
+@model ThemeSiteItemViewModel
+
+@{
+    var profile = Model.Profile;
+    var item = Model.Item;
+}
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceAndStylingSiteItem" title="@T["{0}, the site's own", item.Name]">
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerFeatures.ThemeDesigner">@T["Appearance and styling"]</breadcrumb-item>
+        <breadcrumb-item id="AppearanceAndStylingProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerFeatures.ThemeDesigner" route-profileId="@profile.ProfileId">@profile.Name</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p class="text-body-secondary">
+    @(Model.ProfileItem switch
+    {
+        null => T["The site has this of its own, made outside the profiles, for example by a recipe. It shows with every profile that has nothing by this name."],
+        { Hidden: true } => T["The site has this of its own, made outside the profiles. This profile leaves it out."],
+        _ => T["The site has this of its own, made outside the profiles. This profile has another one that takes its place."],
+    })
+</p>
+
+<partial name="_ItemCard" model="@((Model.Source.DisplayName.Value, item, string.Empty))" />
+
+<form asp-action="Copy" asp-route-profileId="@profile.ProfileId" asp-route-kind="@item.Kind" asp-route-name="@item.Name" method="post" class="no-multisubmit">
+    <div class="action-bar-bottom">
+        @if (Model.ProfileItem is { Hidden: false } own)
+        {
+            <a class="btn btn-primary" asp-action="Edit" asp-route-profileId="@profile.ProfileId" asp-route-itemId="@own.ItemId">@T["Edit the profile's"]</a>
+        }
+        else
+        {
+            <button type="submit" class="btn btn-primary">@T["Copy into the profile"]</button>
+        }
+        @if (Model.ProfileItem is null)
+        {
+            <button type="submit" class="btn btn-secondary action-bar-secondary" formaction="@Url.Action("Hide", new { profileId = profile.ProfileId, kind = item.Kind, name = item.Name })">@T["Leave out of the profile"]</button>
+        }
+        <a class="btn btn-secondary" asp-action="Index" asp-route-profileId="@profile.ProfileId">@T["Back"]</a>
+    </div>
+</form>

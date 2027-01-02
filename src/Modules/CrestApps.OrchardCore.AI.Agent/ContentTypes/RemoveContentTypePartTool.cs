@@ -95,6 +95,8 @@ public sealed class RemoveContentTypePartTool : AIFunction
             return $"Nothing was removed: the part '{typePart.Name}' is defined by the system and cannot be removed from the content type '{typeDefinition.Name}'.";
         }
 
+        await AgentToolSession.CommitAsync(arguments, cancellationToken);
+
         return AgentToolResults.Json(new
         {
             removed = true,

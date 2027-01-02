@@ -27,6 +27,8 @@ public sealed partial class ProcessWideStateRatchetTests
 
         // Per-node by design: tenant-qualified keys, or a durable job stands behind it.
         ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxRecordingIngestService.cs"] = 1,
+        // Two running copies of a site in one process count document IDs together, on SQLite only; servers don't share that.
+        ["src/Modules/CrestApps.OrchardCore.AI.Agent/Features/SharedDocumentIds.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskAriApplicationOwnershipRegistry.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskPendingCallerTerminationRegistry.cs"] = 2,
 

@@ -79,16 +79,8 @@ internal static class ContentItemChange
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public static async Task SaveEarlierWorkAsync(IServiceProvider services, CancellationToken cancellationToken)
-    {
-        if (services.GetService<YSession>() is { } session)
-        {
-            await session.SaveChangesAsync(cancellationToken);
-        }
-
-        // The content manager keeps the items it loaded before that, which the session no longer tracks.
-        services.GetService<IContentManagerSession>()?.Clear();
-    }
+    public static Task SaveEarlierWorkAsync(IServiceProvider services, CancellationToken cancellationToken)
+        => AgentToolSession.CommitAsync(services, cancellationToken);
 
     /// <summary>
     /// Undoes what was changed since <see cref="SaveEarlierWorkAsync(IServiceProvider, CancellationToken)"/>.

@@ -1,0 +1,16 @@
+{% comment %}An item in a list, whatever its type: the filter finds its price, date, place, picture and text.{% endcomment %}
+{% assign card = Model.ContentItem | content_card %}
+<article class="sd-card{% if card.Image %} has-image{% endif %}{% if card.Price %} has-price{% endif %}">
+    {% if card.Image %}<img class="sd-card-image" src="{{ card.Image | asset_url }}" alt="{{ card.ImageText }}" loading="lazy">{% endif %}
+    <div class="sd-card-text">
+        <div class="sd-card-top"><h2>{% if card.HasPage %}<a href="{{ Model.ContentItem | display_url }}">{{ card.Title }}</a>{% else %}{{ card.Title }}{% endif %}</h2>{% if card.Price %}<span class="sd-dots" aria-hidden="true"></span>{% endif %}{% if card.Price %}<span class="sd-card-price">{% if card.IsPriceNumber %}[[priceSign]]{% endif %}{{ card.Price }}</span>{% endif %}</div>
+        {% if card.DateText %}<p class="sd-card-meta"><time datetime="{{ card.When }}">{{ card.DateText }}{% if card.TimeText %}, {{ card.TimeText }}{% endif %}</time></p>{% endif %}
+        {% if card.Place %}<p class="sd-card-meta">{{ card.Place }}</p>{% endif %}
+        {% if card.PublishedText %}<p class="sd-card-meta">{{ card.PublishedText }}</p>{% endif %}
+        {% if card.Summary %}<p>{{ card.Summary }}</p>{% endif %}
+        {% if card.Details.size > 0 %}
+        <dl class="sd-details">{% for detail in card.Details %}<div><dt>{{ detail.Label }}</dt><dd>{{ detail.Text }}</dd></div>{% endfor %}</dl>
+        {% endif %}
+        {% if card.LinkUrl %}<a class="sd-card-link" href="{{ card.LinkUrl | href }}">{% if card.LinkText %}{{ card.LinkText }}{% else %}{{ "Find out more" | t }}<span class="visually-hidden">: {{ card.Title }}</span>{% endif %}</a>{% endif %}
+    </div>
+</article>

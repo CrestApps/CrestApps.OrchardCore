@@ -109,7 +109,9 @@ public sealed class ListSiteSettingsGroupsTool : AIFunction
             truncated = groups.Count > page * pageSize
                 ? true
                 : (bool?)null,
-            note = "Call getSiteSettings with a group id to read its fields. A page marked customSettings holds a custom settings content type: these tools cannot read or change it; a person edits it on its page.",
+            note = groups.Count == 0 && string.IsNullOrEmpty(search)
+                ? "The admin menu of this user has no settings page, so these tools can't change a setting. Tell the user that nothing was changed."
+                : "Call getSiteSettings with a group id to read its fields. A page marked customSettings holds a custom settings content type: these tools cannot read or change it; a person edits it on its page.",
         });
     }
 

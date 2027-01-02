@@ -388,6 +388,7 @@ public sealed class SaveAIProfileTool : AIFunction
             toolNames = capabilities.ToolNames.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
             agentNames = capabilities.AgentNames.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
             leftOut = AIProfileTemplateProfileFactory.GetLeftOut(profile, template),
+            agentsThatJoinWhenTheirFeatureIsOn = profile.TryGet<LaterAgentsMetadata>(out var later) ? later.Names : [],
             editPath = AIProfileToolSupport.GetProfileEditPath(services, profile.ItemId),
         });
     }

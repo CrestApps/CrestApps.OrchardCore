@@ -1,0 +1,46 @@
+@model ThemeLayersViewModel
+
+<zone Name="Title">
+    <breadcrumb name="ThemeLayers" title="@T["Layers"]" />
+</zone>
+
+<form asp-action="Index" method="get" class="no-multisubmit">
+    @if (Context.Request.Query.TryGetValue("pageSize", out var pageSize))
+    {
+        <input type="hidden" name="pageSize" value="@pageSize" />
+    }
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input id="search-box" name="search" value="@Model.Search" class="form-control" placeholder="@T["Search"]" aria-label="@T["Search"]" type="search" autocomplete="off" />
+                        <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <a class="btn btn-secondary create" asp-action="Create">@T["Add layer"]</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<p class="text-body-secondary">
+    @T["A layer says when the widgets in it show: on every page, on some pages, or to some people. Every appearance profile can use the same layers, and so can the site's own widgets. A change applies at once, also to what visitors see now."]
+</p>
+
+@* The form is necessary to generate an antiforgery token for the row actions. *@
+<form asp-action="Index" method="post" class="no-multisubmit">
+    <admin-list name="ThemeLayers" context="Model.List"
+                show-select-all="false"
+                empty-message="@(string.IsNullOrWhiteSpace(Model.Search) ? T["<strong>Nothing here!</strong> Add a layer first, and then put widgets in it."] : T["<strong>Nothing here!</strong> No layer matches."])">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["Name"]" />
+            <admin-list-column name="Conditions" position="30" title="@T["Conditions"]" width="auto" />
+            <admin-list-column name="Uses" position="40" title="@T["Used by"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>

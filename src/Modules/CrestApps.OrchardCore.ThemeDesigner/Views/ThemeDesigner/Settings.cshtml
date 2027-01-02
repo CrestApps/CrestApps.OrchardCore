@@ -1,0 +1,36 @@
+@model ThemeProfileSettingsViewModel
+
+@{
+    var title = Model.Profile is null
+        ? T["Add profile"]
+        : Model.IsDuplicate ? T["Duplicate {0}", Model.Profile.Name] : T["Rename {0}", Model.Profile.Name];
+}
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceAndStylingSettings" title="@title">
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerFeatures.ThemeDesigner">@T["Appearance and styling"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    <div class="ocat-wrapper" asp-validation-class-for="Name">
+        <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+        <div class="ocat-end">
+            <input asp-for="Name" class="form-control" maxlength="100" autocomplete="off" autofocus />
+            <span asp-validation-for="Name" class="text-danger"></span>
+            <span class="hint">@T["What you call this look, such as Standard or Holiday. Visitors don't see it."]</span>
+        </div>
+    </div>
+    <div class="ocat-wrapper" asp-validation-class-for="Description">
+        <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+        <div class="ocat-end">
+            <input asp-for="Description" class="form-control" autocomplete="off" />
+            <span class="hint">@T["What the profile is for, or when to publish it."]</span>
+        </div>
+    </div>
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@(Model.Profile is null ? T["Add"] : Model.IsDuplicate ? T["Duplicate"] : T["Save"])</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

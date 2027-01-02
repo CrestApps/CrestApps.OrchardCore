@@ -96,6 +96,8 @@ public sealed class RemoveContentPartFieldTool : AIFunction
             return $"Nothing was removed: the part '{partDefinition.Name}' is defined by the system, so its fields cannot be removed.";
         }
 
+        await AgentToolSession.CommitAsync(arguments, cancellationToken);
+
         return AgentToolResults.Json(new
         {
             removed = true,

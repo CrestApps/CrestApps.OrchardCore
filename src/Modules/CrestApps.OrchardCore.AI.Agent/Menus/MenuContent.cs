@@ -51,6 +51,16 @@ internal static class MenuContent
         => HasPart(definition, MenuPart) || HasPart(definition, ContentItemListTree.Menu.PartName);
 
     /// <summary>
+    /// Whether visitors tell a menu item from the one next to it by its title. HTML shows itself in place of the title, and
+    /// items with permissions can be the same one for different people.
+    /// </summary>
+    /// <param name="item">The menu item.</param>
+    /// <returns><see langword="true"/> when two of them with the same title look like the same item.</returns>
+    public static bool ShowsTitle(JsonObject item)
+        => item[HtmlPart] is not JsonObject &&
+            (item[PermissionPart] as JsonObject)?["PermissionNames"] is not JsonArray { Count: > 0 };
+
+    /// <summary>
     /// Whether a content type has a part.
     /// </summary>
     /// <param name="definition">The content type.</param>
@@ -101,6 +111,39 @@ internal static class MenuContent
             depth = entry.Container.Depth,
             position = entry.Position,
         };
+    }
+
+    /// <summary>
+    /// Reads where a menu item leads.
+    /// </summary>
+    /// <param name="entry">The menu item and where it is.</param>
+    /// <returns>The link.</returns>
+    public static MenuLink ReadLink(NestedContentItemEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        var item = entry.Item;
+        var url = GetString(item[LinkPart] as JsonObject ?? item[HtmlPart] as JsonObject, "Url");
+        var content = new JsonObject(item
+            .Where(property => property.Key != ContentItemListTree.Menu.PartName && property.Value is JsonObject)
+            .Select(property => KeyValuePair.Create(property.Key, property.Value.DeepClone())));
+
+        return new MenuLink(
+            GetString(item, nameof(ContentItem.DisplayText)),
+            GetSitePath(url),
+            GetStrings(Child(Child(item[ContentPart], SelectedContentItemField), "ContentItemIds")).FirstOrDefault(),
+            entry.Container.OwnerId,
+            GetString(item, nameof(ContentItem.DisplayText)) + content.ToJsonString());
+    }
+
+    // A menu writes an address of the site as ~/about or /about.
+    private static string GetSitePath(string url)
+    {
+        url = url?.Trim().TrimStart('~');
+
+        return url is ['/', ..] and not ['/', '/' or '\\', ..]
+            ? url.Split('?', '#')[0]
+            : null;
     }
 
     private static JsonNode Child(JsonNode node, string name)

@@ -1,0 +1,130 @@
+@model ThemeProfileItemsViewModel
+
+@{
+    var profile = Model.Profile;
+    var summary = new ThemeProfileSummaryCardViewModel(profile, Model.ReturnUrl ?? Url.Action("Index", new { profileId = profile.ProfileId }), Model.AppliedDesignName);
+    var isFiltered = !string.IsNullOrWhiteSpace(Model.Search) || Model.Kind is not null || Model.Show != ThemeProfileItemShow.All;
+}
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceAndStylingProfile" title="@T["{0}", profile.Name]">
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerFeatures.ThemeDesigner">@T["Appearance and styling"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@* The filters render in the list's toolbar, after this form, and name it with their form attribute. *@
+<form asp-action="Index" asp-route-profileId="@profile.ProfileId" method="get" id="appearance-and-styling-filter" class="no-multisubmit">
+    @if (Context.Request.Query.TryGetValue("pageSize", out var pageSize))
+    {
+        <input type="hidden" name="pageSize" value="@pageSize" />
+    }
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input id="search-box" name="search" value="@Model.Search" class="form-control" placeholder="@T["Search"]" aria-label="@T["Search"]" type="search" autocomplete="off" />
+                        <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                @if (Model.Sources.Count > 0)
+                {
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-secondary create" data-bs-toggle="modal" data-bs-target="#modalAddThemeProfileItem">@T["Add"]</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(profile.Description))
+{
+    <p>@profile.Description</p>
+}
+
+<partial name="_ProfileSummary" model="summary" />
+
+@if (Model.SiteWidgetCount > 0)
+{
+    <p class="text-body-secondary" data-appearance-site-widgets>
+        @T.Plural(Model.SiteWidgetCount, "The site also has 1 widget of its own, outside the profiles. It shows with every profile whose layout has its zone.", "The site also has {0} widgets of its own, outside the profiles. They show with every profile whose layout has their zones.")
+        @if (Model.SiteWidgetZonesNotShown.Count > 0)
+        {
+            <span data-appearance-site-widgets-not-shown>@T["With this profile visitors don't see the ones in: {0}.", string.Join(", ", Model.SiteWidgetZonesNotShown)]</span>
+            @if (Model.LeavesOutFooterWidgets && Model.SiteWidgetZonesNotShown.Contains(StarterDesignFooter.Zone, StringComparer.OrdinalIgnoreCase))
+            {
+                <text> @T["To show the ones in the Footer zone, open 'Change design' and turn on 'Show the widgets in the Footer zone'."]</text>
+            }
+        }
+        @if (Model.HasSiteWidgetsPage)
+        {
+            <text> @T["The 'Widgets' page in the 'Design' menu manages those."]</text>
+        }
+    </p>
+}
+
+@* The filters of the toolbar belong to the form above, so this one only runs the bulk actions and the row actions. *@
+<form asp-action="Index" asp-route-profileId="@profile.ProfileId" method="post" class="no-multisubmit" data-list-management data-selected-label="@T["selected"]" data-client-side-search="false" data-filter-submit="false" data-bulk-action-input-name="bulkAction">
+    <input type="hidden" name="bulkAction" value="@ThemeProfileItemsBulkAction.None" />
+    <input type="submit" name="submit.BulkAction" class="visually-hidden" tabindex="-1" aria-hidden="true" />
+    <admin-list name="ThemeProfileItems" context="Model.List"
+                empty-message="@(isFiltered ? T["<strong>Nothing here!</strong> No item matches."] : T["<strong>Nothing here!</strong> With this profile the site shows the theme as it is. Add a template, stylesheet or script to change how it looks."])">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column type="Select" />
+            <admin-list-column name="Name" position="20" title="@T["Name"]" />
+            <admin-list-column name="Type" position="30" title="@T["Type"]" width="auto" />
+            <admin-list-column name="Status" position="40" title="@T["State"]" width="auto" />
+            <admin-list-column name="Modified" position="90" title="@T["Last changed"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<div class="modal fade" id="modalAddThemeProfileItem" tabindex="-1" role="dialog" aria-labelledby="available-theme-profile-item-sources-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="available-theme-profile-item-sources-title">@T["Available sources"]</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row row-cols-1 row-cols-md-2 g-2">
+                    @foreach (var source in Model.Sources)
+                    {
+                        IShape shape = await New.ThemeProfileItemSource_Link(Source: source, ProfileId: profile.ProfileId, ReturnUrl: Model.ReturnUrl);
+                        shape.Metadata.Alternates.Add("ThemeProfileItemSource_Link__" + source.Name);
+
+                        @await DisplayAsync(shape)
+                    }
+                </div>
+                @if (Model.StarterDesigns.Count > 0)
+                {
+                    <h3 class="h5 mt-4">@T["Starter designs"]</h3>
+                    <p class="hint">@T["A finished design with every template and the stylesheet a site needs. You say what it may replace before it is applied."]</p>
+                    <div class="row row-cols-1 row-cols-md-2 g-2">
+                        @foreach (var design in Model.StarterDesigns)
+                        {
+                            <partial name="_StarterDesignCard" model="new ThemeStarterDesignCardViewModel(design, profile.ProfileId, string.Equals(design.Name, Model.AppliedDesignName, StringComparison.OrdinalIgnoreCase))" />
+                        }
+                    </div>
+                }
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T["Cancel"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script asp-name="list-management-ui" at="Foot"></script>
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+<script at="Foot" asp-name="appearance-and-styling-filters">
+    document.querySelectorAll('[data-appearance-filter]').forEach(function (select) {
+        select.addEventListener('change', function () {
+            select.form.requestSubmit();
+        });
+    });
+</script>

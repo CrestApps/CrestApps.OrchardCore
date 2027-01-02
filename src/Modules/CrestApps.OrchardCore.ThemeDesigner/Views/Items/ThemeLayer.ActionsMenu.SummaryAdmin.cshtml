@@ -1,0 +1,9 @@
+@model ShapeViewModel<ThemeLayer>
+
+<a asp-action="Delete"
+   asp-controller="ThemeLayers"
+   asp-route-layer="@Model.Value.Name"
+   class="dropdown-item text-danger"
+   data-title="@T["Delete the layer"]"
+   data-message="@T["The layer is deleted with its conditions, for every profile. This can't be undone. Continue?"]"
+   data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

@@ -161,8 +161,8 @@ public sealed class CompareContentItemVersionsTool : AIFunction
             return "Give two different versions: a version compared with itself has no changes.";
         }
 
-        var before = Flatten(JObject.FromObject(from));
-        var after = Flatten(JObject.FromObject(to));
+        var before = await FlattenAsync(services, from);
+        var after = await FlattenAsync(services, to);
         var changes = new List<object>();
         var count = 0;
 
@@ -224,6 +224,15 @@ public sealed class CompareContentItemVersionsTool : AIFunction
             modified = await AgentToolResults.ToLocalAsync(localClock, version.ModifiedUtc),
             publishedAt = await AgentToolResults.ToLocalAsync(localClock, version.PublishedUtc),
         };
+
+    private static async Task<Dictionary<string, string>> FlattenAsync(IServiceProvider services, ContentItem version)
+    {
+        var item = JObject.FromObject(version);
+
+        await ContentItemDates.ToLocalAsync(services, item, version.ContentType);
+
+        return Flatten(item);
+    }
 
     // Every value of the item by its path, such as "TitlePart.Title" or "BagPart.ContentItems[0].HtmlBodyPart.Html".
     private static Dictionary<string, string> Flatten(JsonObject item)

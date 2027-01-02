@@ -1,0 +1,47 @@
+@model ShapeViewModel<ThemeProfileItemVersionSummary>
+
+@{
+    var version = Model.Value;
+}
+
+@if (version.IsCurrent)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The item is like this in the profile."]">
+        <i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>@T["Now"]
+    </span>
+}
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["How the item came to be like this"]">
+    @switch (version.Source)
+    {
+        case ThemeProfileItemVersionSource.Copied:
+            <i class="fa-solid fa-copy text-secondary me-1" aria-hidden="true"></i>@T["Copied"]
+            break;
+        case ThemeProfileItemVersionSource.RolledBack:
+            <i class="fa-solid fa-rotate-left text-secondary me-1" aria-hidden="true"></i>@T["Rolled back"]
+            break;
+        case ThemeProfileItemVersionSource.Restored:
+            <i class="fa-solid fa-clock-rotate-left text-secondary me-1" aria-hidden="true"></i>@T["Restored from a published version"]
+            break;
+        case ThemeProfileItemVersionSource.Imported:
+            <i class="fa-solid fa-file-import text-secondary me-1" aria-hidden="true"></i>@T["Imported"]
+            break;
+        case ThemeProfileItemVersionSource.StarterDesign:
+            <i class="fa-solid fa-swatchbook text-secondary me-1" aria-hidden="true"></i>@T["Starter design"]
+            break;
+        default:
+            <i class="fa-solid fa-pen text-secondary me-1" aria-hidden="true"></i>@T["Saved"]
+            break;
+    }
+</span>
+@if (version.Hidden)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["What the item was"]">
+        <i class="fa-solid fa-eye-slash text-secondary me-1" aria-hidden="true"></i>@T["Left out"]
+    </span>
+}
+else if (version.Length > 0)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["What the item was"]">
+        <i class="fa-solid fa-file-lines text-secondary me-1" aria-hidden="true"></i>@T["{0:N0} characters", version.Length]
+    </span>
+}

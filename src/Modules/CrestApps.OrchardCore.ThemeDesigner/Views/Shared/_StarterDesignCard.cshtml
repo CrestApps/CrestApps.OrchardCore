@@ -1,0 +1,28 @@
+@model ThemeStarterDesignCardViewModel
+
+@{
+    var design = Model.Design;
+    var url = Model.ProfileId is null
+        ? Url.Action("Create", "ThemeStarterDesigns", new { designName = design.Name })
+        : Url.Action("Apply", "ThemeStarterDesigns", new { profileId = Model.ProfileId, designName = design.Name });
+}
+
+<div class="col">
+    <div class="card h-100" data-appearance-design="@design.Name">
+        @if (!string.IsNullOrEmpty(design.PreviewImage))
+        {
+            <img src="@Url.Content(design.PreviewImage)" class="card-img-top border-bottom" alt="" width="640" height="400" style="height: auto;" loading="lazy" />
+        }
+        <div class="card-body">
+            <h3 class="h4">@design.DisplayName</h3>
+            <p class="hint">@design.Description</p>
+            @if (!string.IsNullOrEmpty(design.BestFor))
+            {
+                <p class="hint mb-0">@T["Good for: {0}", design.BestFor]</p>
+            }
+        </div>
+        <div class="card-footer text-muted text-sm-end">
+            <a class="btn btn-primary btn-sm" href="@url" aria-label="@(Model.IsApplied ? T["Change design {0}", design.DisplayName] : Model.ProfileId is null ? T["Add {0}", design.DisplayName] : T["Apply {0}", design.DisplayName])">@(Model.IsApplied ? T["Change design"] : Model.ProfileId is null ? T["Add"] : T["Apply"])</a>
+        </div>
+    </div>
+</div>

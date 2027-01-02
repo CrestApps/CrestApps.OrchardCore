@@ -1,0 +1,66 @@
+{% capture menu %}{% shape "menu", alias: "alias:main-menu" %}{% endcapture %}
+{% capture facts %}
+[[#hours]]<div><dt>{{ "Hours" | t }}</dt><dd>[[hours]]</dd></div>[[/hours]]
+[[#address]]<div><dt>{{ "Address" | t }}</dt><dd>[[address]]</dd></div>[[/address]]
+[[#phone]]<div><dt>{{ "Phone" | t }}</dt><dd><a href="tel:[[phone.digits]]">[[phone]]</a></dd></div>[[/phone]]
+[[#email]]<div><dt>{{ "E-mail" | t }}</dt><dd><a href="mailto:[[email]]">[[email]]</a></dd></div>[[/email]]
+{% endcapture %}
+{% assign facts = facts | strip %}
+<!DOCTYPE html>
+<html lang="{{ Culture.Name | default: "en" }}" dir="{{ Culture.Dir }}" data-bs-theme="[[background.scheme]]">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ "PageTitle" | shape_new | shape_stringify }}</title>
+    {% resources type: "Meta" %}
+    {% if Culture.Dir == "rtl" %}{% style name: "bootstrap-rtl" %}{% else %}{% style name: "bootstrap" %}{% endif %}
+    {% style name: "font-awesome", version: "7" %}
+    {% script name: "bootstrap", at: "Foot" %}
+    {% resources type: "HeadLink" %}
+    {% resources type: "Stylesheet" %}
+    {% resources type: "HeadScript" %}
+    {% render_section "HeadMeta", required: false %}
+</head>
+<body>
+    <a class="visually-hidden-focusable sd-skip" href="#content">{{ "Skip to content" | t }}</a>
+    <header class="sd-header">
+        <nav class="navbar navbar-expand-lg" aria-label="{{ "Main" | t }}">
+            <div class="container">
+                <a class="navbar-brand" href="{{ "~/" | href }}">[[#logo]]<img src="{{ "[[logo]]" | asset_url }}" alt="{{ Site.SiteName }}">[[/logo]][[^logo]]{{ Site.SiteName }}[[/logo]]</a>
+                {% if menu contains "<li" %}
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteMenu" aria-controls="siteMenu" aria-expanded="false" aria-label="{{ "Menu" | t }}">
+                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                </button>
+                <div class="collapse navbar-collapse" id="siteMenu">
+                    {{ menu | raw }}
+                    [[#headerLink]]<a class="btn btn-primary sd-header-button" href="{{ "[[headerLink]]" | href }}">[[headerLinkText]][[^headerLinkText]]{{ "Contact us" | t }}[[/headerLinkText]]</a>[[/headerLink]]
+                </div>
+                [[#headerLink]]{% else %}
+                <a class="btn btn-primary sd-header-button" href="{{ "[[headerLink]]" | href }}">[[headerLinkText]][[^headerLinkText]]{{ "Contact us" | t }}[[/headerLinkText]]</a>
+                [[/headerLink]]{% endif %}
+            </div>
+        </nav>
+    </header>
+    <main id="content" tabindex="-1">
+        {% render_section "Header", required: false %}
+        <div class="container sd-main">
+            {% render_section "Messages", required: false %}
+            {% render_body %}
+        </div>
+    </main>
+    <footer class="sd-footer">
+        <div class="container">
+            <div class="sd-footer-top">
+                <div class="sd-footer-about">
+                    <p class="sd-footer-name">{{ Site.SiteName }}</p>
+                    [[#footerText]]<p>[[footerText]]</p>[[/footerText]]
+                </div>
+                {% if facts != blank %}<dl class="sd-facts">{{ facts | raw }}</dl>{% endif %}
+            </div>
+            [[#footerWidgets]]<div class="sd-footer-widgets">{% render_section "Footer", required: false %}</div>[[/footerWidgets]]
+            <p class="sd-footer-end">&copy; {{ "now" | date: "%Y" }} {{ Site.SiteName }}</p>
+        </div>
+    </footer>
+    {% resources type: "FootScript" %}
+</body>
+</html>

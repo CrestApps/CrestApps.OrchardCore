@@ -26,6 +26,7 @@ public sealed class OrchardSearchToolRegistrationTests
         { RebuildIndexProfileTool.TheName, true },
         { DeleteIndexProfileTool.TheName, true },
         { SearchIndexTool.TheName, false },
+        { SetUpSiteSearchTool.TheName, true },
         { ListQueriesTool.TheName, false },
         { RunQueryTool.TheName, false },
     };

@@ -1,0 +1,14 @@
+@model ShapeViewModel<ThemeFileTemplate>
+
+@if (Model.Value.IsLiquid)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["A template can start from its source."]">
+        <i class="fa-solid fa-droplet text-secondary me-1" aria-hidden="true"></i>@T["Liquid"]
+    </span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Its source can be read, but not copied into a template, because templates are written in Liquid."]">
+        <i class="fa-solid fa-code text-secondary me-1" aria-hidden="true"></i>@T["Razor"]
+    </span>
+}

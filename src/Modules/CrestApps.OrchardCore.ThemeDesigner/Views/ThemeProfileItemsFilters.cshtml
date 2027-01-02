@@ -1,0 +1,27 @@
+@*
+    The type and state filters of a profile's items, passed to the admin list as its 'ToolbarActions' so they render at
+    the end of the list's toolbar. The list sits outside the filter form, so the selects name that form.
+*@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var sources = (IReadOnlyList<ThemeProfileItemSource>)Model.Sources;
+    var kind = (string)Model.Kind;
+    var show = (ThemeProfileItemShow)Model.Show;
+    var kinds = new List<SelectListItem> { new(T["All types"].Value, string.Empty, kind is null) };
+
+    kinds.AddRange(sources.Select(source => new SelectListItem((source.PluralName ?? source.DisplayName).Value, source.Name, kind == source.Name)));
+
+    var shows = new List<SelectListItem>
+    {
+        new(T["Everything"].Value, nameof(ThemeProfileItemShow.All), show == ThemeProfileItemShow.All),
+        new(T["In the profile"].Value, nameof(ThemeProfileItemShow.Profile), show == ThemeProfileItemShow.Profile),
+        new(T["Changed since published"].Value, nameof(ThemeProfileItemShow.Changed), show == ThemeProfileItemShow.Changed),
+        new(T["The site's own"].Value, nameof(ThemeProfileItemShow.Site), show == ThemeProfileItemShow.Site),
+        new(T["Taken out"].Value, nameof(ThemeProfileItemShow.TakenOut), show == ThemeProfileItemShow.TakenOut),
+    };
+}
+
+<div class="btn-group filter">
+    <select name="kind" asp-items="kinds" form="appearance-and-styling-filter" class="selectpicker show-tick me-2" data-appearance-filter data-style="btn-sm" data-width="fit" data-header="@T["Filter by type"]" data-dropdown-align-right="auto" aria-label="@T["Type"]"></select>
+    <select name="show" asp-items="shows" form="appearance-and-styling-filter" class="selectpicker show-tick" data-appearance-filter data-style="btn-sm" data-width="fit" data-header="@T["Filter by state"]" data-dropdown-align-right="auto" aria-label="@T["State"]"></select>
+</div>

@@ -111,7 +111,7 @@ public sealed class NestedContentItemToolsTests
 
         Assert.Equal(new[] { "widget-1", "new-1", "section-1" }, widgets.Select(widget => widget["ContentItemId"].GetValue<string>()));
         Assert.Equal("Well done.", widgets[1]["QuotePart"]["Text"].GetValue<string>());
-        Assert.NotNull(widgets[1][nameof(FlowMetadata)]);
+        Assert.Equal(FlowAlignment.Inherit, widgets[1][nameof(FlowMetadata)].ToObject<FlowMetadata>().Alignment);
         Assert.Equal("First paragraph", widgets[0]["ParagraphPart"]["Text"].GetValue<string>());
         Assert.Equal("column-1", widgets[2]["Columns"]["ContentItems"][0]["ContentItemId"].GetValue<string>());
 
@@ -160,6 +160,35 @@ public sealed class NestedContentItemToolsTests
         Assert.Equal("First paragraph", harness.Widgets[0]["ParagraphPart"]["Text"].GetValue<string>());
         harness.ContentManager.Verify(manager => manager.PublishAsync(harness.Page), Times.Once);
         harness.ContentManager.Verify(manager => manager.SaveDraftAsync(It.IsAny<ContentItem>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("Size", null, FlowAlignment.Inherit)]
+    [InlineData("size", "center", FlowAlignment.Center)]
+    public async Task SaveNestedContentItem_WhenAWidgetWithoutALayoutGetsASize_FillsInOnlyWhatTheCallLeavesOut(string sizeName, string alignment, FlowAlignment expected)
+    {
+        // Arrange: a widget of a recipe has no layout of its own. Orchard Core reads names in any case.
+        var harness = new Harness();
+        var layout = new JsonObject { [sizeName] = 50 };
+
+        if (alignment is not null)
+        {
+            layout["alignment"] = alignment;
+        }
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["nestedContentItemId"] = "widget-1",
+            ["contentItem"] = new JsonObject { [nameof(FlowMetadata)] = layout },
+        });
+
+        // Assert
+        var metadata = harness.Widgets[0][nameof(FlowMetadata)].ToObject<FlowMetadata>();
+
+        Assert.Equal(expected, metadata.Alignment);
+        Assert.Equal(50, metadata.Size);
     }
 
     [Fact]

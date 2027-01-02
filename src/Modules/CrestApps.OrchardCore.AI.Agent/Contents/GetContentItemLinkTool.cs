@@ -30,9 +30,10 @@ public sealed class GetContentItemLinkTool : AIFunction
         },
         "type": {
           "type": "string",
-          "description": "Specifies the type of link to generate.",
+          "description": "display gives the page visitors see, or the preview of the draft when the item is not published. preview gives the page of the latest version, its draft included, which only people who may preview content can open. edit gives the editor in the admin.",
           "enum": [
             "display",
+            "preview",
             "edit"
           ],
           "default": "display"
@@ -47,7 +48,7 @@ public sealed class GetContentItemLinkTool : AIFunction
     """);
     public override string Name => TheName;
 
-    public override string Description => "Get a URL for the given content item based on the type.";
+    public override string Description => "Gets the address of a content item: its page, the preview of its draft, or its editor. Give people a preview address only as a preview: visitors cannot open it.";
 
     public override JsonElement JsonSchema => _jsonSchema;
 
@@ -97,7 +98,26 @@ public sealed class GetContentItemLinkTool : AIFunction
 
         var type = arguments.GetFirstValueOrDefault("type", "display");
 
-        var contentItem = await contentManager.GetAsync(contentItemId);
+        var contentItem = type == "preview" ? null : await contentManager.GetAsync(contentItemId);
+
+        // The admin's own Display page is not how the site shows the item, so it is never given as its page or preview.
+        if (type != "edit" && contentItem is null)
+        {
+            var latest = await contentManager.GetAsync(contentItemId, VersionOptions.Latest);
+
+            if (latest is null)
+            {
+                return $"There is no content item with the ID '{contentItemId}'.";
+            }
+
+            var preview = ContentItemPreviewLink.GetUri(httpContext.Request, latest.ContentItemId);
+
+            return latest.Published
+                ? preview
+                : $"The latest version is a draft, so visitors do not see it. Preview it at {preview}";
+        }
+
+        contentItem ??= await contentManager.GetAsync(contentItemId, VersionOptions.Latest);
 
         if (contentItem is not null)
         {
@@ -108,28 +128,23 @@ public sealed class GetContentItemLinkTool : AIFunction
                 return linkGenerator.GetUriByRouteValues(httpContext, null, metadata.AdminRouteValues);
             }
 
-            else if (metadata.DisplayRouteValues is not null)
+            else if (type != "edit" && metadata.DisplayRouteValues is not null)
             {
                 return linkGenerator.GetUriByRouteValues(httpContext, null, metadata.DisplayRouteValues);
             }
         }
 
-        var routeValues = type switch
+        if (type != "edit")
         {
-            "edit" => new RouteValueDictionary()
-            {
-                { "Area", "OrchardCore.Contents" },
-                { "Controller", "Admin" },
-                { "Action", "Edit" },
-                { "contentItemId", contentItemId },
-            },
-            _ => new RouteValueDictionary()
-            {
-                { "Area", "OrchardCore.Contents" },
-                { "Controller", "Admin" },
-                { "Action", "Display" },
-                { "contentItemId", contentItemId },
-            },
+            return ContentItemPreviewLink.GetUri(httpContext.Request, contentItemId);
+        }
+
+        var routeValues = new RouteValueDictionary()
+        {
+            { "Area", "OrchardCore.Contents" },
+            { "Controller", "Admin" },
+            { "Action", "Edit" },
+            { "contentItemId", contentItemId },
         };
 
         var link = linkGenerator.GetUriByRouteValues(httpContext, null, routeValues);

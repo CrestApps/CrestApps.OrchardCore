@@ -6,11 +6,12 @@ Stylesheets and scripts kept in the site, minified and served from versioned add
 
 | Feature | Id | What it adds |
 | --- | --- | --- |
-| Site Resources | `CrestApps.OrchardCore.SiteResources` | CSS and JavaScript resources, minified with NUglify when saved, served from `/site-resources/{name}.css` or `.js` with a content hash, and added to every front-end or admin page (optionally only those of chosen themes), or defined so a template asks for them by name. A `SiteResources` recipe and deployment step. |
+| Site Resources Core | `CrestApps.OrchardCore.SiteResources.Core` | Enabled by dependency only. CSS and JavaScript resources, minified with NUglify when saved, served from `/site-resources/{name}.css` or `.js` with a content hash, and added to every front-end or admin page (optionally only those of chosen themes), or defined so a template asks for them by name. A `SiteResources` recipe and deployment step, the permission and the editor form. No admin page. |
+| Site Resources | `CrestApps.OrchardCore.SiteResources` | The admin pages that change the live resources. |
 
 ## Admin
 
-- **Design > Site Resources**: the resources, with the **Manage site stylesheets and scripts** permission (security critical: a script runs in every visitor's browser).
+- **Design > Site resources** (Site Resources feature): the resources, with the **Manage site stylesheets and scripts** permission (security critical: a script runs in every visitor's browser).
 
 ## Extending
 

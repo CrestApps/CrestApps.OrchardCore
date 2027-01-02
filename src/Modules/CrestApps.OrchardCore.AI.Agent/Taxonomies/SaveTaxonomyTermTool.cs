@@ -185,7 +185,8 @@ public sealed class SaveTaxonomyTermTool : AIFunction
 
         if (content is not null)
         {
-            var error = await GetContentErrorAsync(services, termDefinition, term, content, cancellationToken);
+            var error = await GetContentErrorAsync(services, termDefinition, term, content, cancellationToken)
+                ?? await ContentItemDates.ToUtcAsync(services, content, termDefinition.Name);
 
             if (error is not null)
             {
@@ -198,19 +199,7 @@ public sealed class SaveTaxonomyTermTool : AIFunction
         if (hasTitle)
         {
             title = title.Trim();
-            term[nameof(ContentItem.DisplayText)] = title;
-
-            // The title part editor writes the title to the part and to the display text.
-            if (termDefinition?.Parts.Any(part => string.Equals(part.PartDefinition?.Name, TitlePartName, StringComparison.Ordinal)) == true)
-            {
-                if (term[TitlePartName] is not JsonObject titlePart)
-                {
-                    titlePart = [];
-                    term[TitlePartName] = titlePart;
-                }
-
-                titlePart["Title"] = title;
-            }
+            SetTitle(term, termDefinition, title);
         }
 
         var updates = entry is not null && (hasTitle || content is not null);
@@ -299,6 +288,23 @@ public sealed class SaveTaxonomyTermTool : AIFunction
             published = saved.Published,
             note = tree.GetStateNote(saved),
         });
+    }
+
+    private static void SetTitle(JsonObject term, ContentTypeDefinition termDefinition, string title)
+    {
+        term[nameof(ContentItem.DisplayText)] = title;
+
+        // The title part editor writes the title to the part and to the display text.
+        if (termDefinition?.Parts.Any(part => string.Equals(part.PartDefinition?.Name, TitlePartName, StringComparison.Ordinal)) == true)
+        {
+            if (term[TitlePartName] is not JsonObject titlePart)
+            {
+                titlePart = [];
+                term[TitlePartName] = titlePart;
+            }
+
+            titlePart["Title"] = title;
+        }
     }
 
     /// <summary>

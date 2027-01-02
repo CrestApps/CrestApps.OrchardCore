@@ -1,0 +1,3 @@
+@model ShapeViewModel<ThemeProfileVersionSummary>
+
+<a asp-action="Version" asp-controller="ThemeDesigner" asp-route-profileId="@Model.Value.ProfileId" asp-route-id="@Model.Value.VersionId">@T["Version {0}", Model.Value.Number]</a>

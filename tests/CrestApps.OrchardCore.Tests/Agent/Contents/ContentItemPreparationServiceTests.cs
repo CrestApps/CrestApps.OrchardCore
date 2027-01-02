@@ -10,6 +10,7 @@ using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
+using OrchardCore.Flows.Models;
 using OrchardCore.Json;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Contents;
@@ -795,6 +796,52 @@ public sealed class ContentItemPreparationServiceTests
         // Assert
         Assert.Equal("caller", prepared.Owner);
         Assert.Equal("caller-name", prepared.Author);
+    }
+
+    [Fact]
+    public async Task PrepareAsync_WhenAFlowWidgetSaysNoSize_ShouldKeepTheStoredOne_OrTakeTheWholeWidth()
+    {
+        // Arrange: a theme lays a widget out by its size, so one without any is squeezed next to the others.
+        var page = CreateContentTypeDefinition("Page", ("FlowPart", "FlowPart"), ("BagPart", "BagPart"));
+        var form = CreateContentTypeDefinition("Form", ("FlowPart", "FlowPart"));
+        var quote = CreateContentTypeDefinition("Quote");
+        var stored = Deserialize("""{ "ContentItemId": "page-1", "ContentType": "Page", "FlowPart": { "Widgets": [{ "ContentItemId": "quote-1", "ContentType": "Quote", "FlowMetadata": { "Alignment": 1, "Size": 50 } }] } }""");
+        var contentManager = CreateContentManager(new Dictionary<string, ContentItem>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Page"] = new() { ContentType = "Page" },
+            ["Form"] = new() { ContentType = "Form" },
+            ["Quote"] = new() { ContentType = "Quote" },
+        });
+        var payload = JsonNode.Parse(
+            """
+            {
+              "FlowPart": { "Widgets": [
+                { "ContentItemId": "quote-1", "ContentType": "Quote" },
+                { "ContentType": "Quote", "FlowMetadata": { "Size": 33 } },
+                { "ContentType": "Quote", "FlowMetadata": { "size": 25, "alignment": "right" } },
+                { "ContentType": "Form", "FlowPart": { "Widgets": [{ "ContentType": "Quote" }] } }
+              ] },
+              "BagPart": { "ContentItems": [{ "ContentType": "Quote" }] }
+            }
+            """).AsObject();
+
+        // Act
+        var prepared = await CreateService(contentManager, page, form, quote).PrepareAsync(page, payload, stored, TestContext.Current.CancellationToken);
+
+        // Assert
+        var content = (JsonObject)prepared.Content;
+        var widgets = content["FlowPart"]["Widgets"].AsArray();
+
+        Assert.Equal([50, 33, 25, 100], widgets.Select(widget => widget["FlowMetadata"].ToObject<FlowMetadata>().Size));
+        Assert.Equal(100, widgets[3]["FlowPart"]["Widgets"][0]["FlowMetadata"]["Size"].GetValue<int>());
+        Assert.Null(content["BagPart"]["ContentItems"][0]["FlowMetadata"]);
+
+        // Orchard Core's own default is justified text, which tears the words of a heading apart.
+        Assert.Equal([FlowAlignment.Center, FlowAlignment.Inherit, FlowAlignment.Right, FlowAlignment.Inherit], widgets.Select(GetAlignment));
+        Assert.Equal(FlowAlignment.Inherit, GetAlignment(widgets[3]["FlowPart"]["Widgets"][0]));
+
+        static FlowAlignment GetAlignment(JsonNode widget)
+            => widget["FlowMetadata"].ToObject<FlowMetadata>().Alignment;
     }
 
     private static ContentItemPreparationService CreateService(Mock<IContentManager> contentManager, params ContentTypeDefinition[] definitions)

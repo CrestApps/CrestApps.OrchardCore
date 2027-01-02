@@ -1,6 +1,6 @@
-using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Authorization;
 using OrchardCore.Deployment;
 using OrchardCore.Security.Permissions;
@@ -34,7 +34,7 @@ internal sealed class ImportWorkflowPolicy : AllPermissionsPolicy
     {
         var decision = await base.AuthorizeAsync(context, cancellationToken);
 
-        if (!decision.IsAllowed || !context.Arguments.TryGetFirstString("recipe", out var recipe))
+        if (!decision.IsAllowed || !ImportRecipeBaseTool.TryGetRecipe(context.Arguments, out var recipe))
         {
             return decision;
         }

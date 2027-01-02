@@ -1,0 +1,14 @@
+@model ShapeViewModel<ThemeProfileVersionSummary>
+
+@if (Model.Value.IsLive)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["This is what everyone sees now."]">
+        <i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>@T["Published now"]
+    </span>
+}
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["When it was published"]">
+    <i class="fa-solid fa-calendar text-secondary me-1" aria-hidden="true"></i>@await DisplayAsync(await New.DateTime(Utc: Model.Value.PublishedUtc, Format: "g"))
+</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["What it holds"]">
+    <i class="fa-solid fa-layer-group text-secondary me-1" aria-hidden="true"></i>@T.Plural(Model.Value.ItemCount, "1 item", "{0} items")
+</span>

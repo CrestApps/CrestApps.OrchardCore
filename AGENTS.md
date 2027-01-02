@@ -399,6 +399,7 @@ tests/
 ├── CrestApps.OrchardCore.ContactCenter.DistributedTests/ # Need Redis/PostgreSQL environment variables
 ├── CrestApps.OrchardCore.ContactCenter.FeatureActivationTests/
 ├── CrestApps.OrchardCore.Learning.IntegrationTests/
+├── CrestApps.OrchardCore.SiteResources.IntegrationTests/
 ├── CrestApps.OrchardCore.Surveys.IntegrationTests/
 ├── CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/
 ├── CrestApps.OrchardCore.Telephony.PlaywrightTests/

@@ -250,6 +250,34 @@ internal sealed class ContentItemListTree
     }
 
     /// <summary>
+    /// Says why a change that was to be published is kept in the draft: publishing would do more than the call asked for.
+    /// </summary>
+    /// <param name="saved">The saved content item.</param>
+    /// <param name="pendingChanges">The other changes that would go live.</param>
+    /// <param name="unpublishedLinks">The links that would lead to pages nobody can open.</param>
+    /// <returns>The sentences for the result of a tool.</returns>
+    public string GetHeldNote(ContentItem saved, IReadOnlyList<string> pendingChanges, IReadOnlyList<string> unpublishedLinks)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+        ArgumentNullException.ThrowIfNull(pendingChanges);
+        ArgumentNullException.ThrowIfNull(unpublishedLinks);
+
+        var reasons = new List<string>();
+
+        if (pendingChanges.Count > 0)
+        {
+            reasons.Add($"it would also take these waiting changes live: {string.Join(", ", pendingChanges)}");
+        }
+
+        if (unpublishedLinks.Count > 0)
+        {
+            reasons.Add($"these links lead to pages that are not published, which answer 404 to visitors: {string.Join(", ", unpublishedLinks)}");
+        }
+
+        return $"The change is saved in a draft and the {Kind} was NOT published, because {string.Join("; and ", reasons)}. Publish the pages first, or tell the user what else goes live and ask. Then publish the {Kind} with publishContentItem and the ID '{saved.ContentItemId}'.";
+    }
+
+    /// <summary>
     /// Counts the items under an item, at any depth. They follow it in the outline at a greater depth.
     /// </summary>
     /// <param name="entries">The items of the tree, in outline order.</param>

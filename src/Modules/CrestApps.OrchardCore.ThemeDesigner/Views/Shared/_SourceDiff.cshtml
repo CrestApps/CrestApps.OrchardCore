@@ -1,0 +1,100 @@
+@*
+    What differs between two items that are next to each other, each in an element with data-appearance-compare-side. The source
+    of both shows in one comparison, and a setting that isn't the same is marked. Without the code editor both stay to read.
+*@
+@model (string Before, string After, string Language)
+
+<div class="card mb-3" id="appearance-source-diff" hidden data-before="@Model.Before" data-after="@Model.After" data-language="@Model.Language" data-label="@T["What differs"]">
+    <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+        <span class="text-danger-emphasis text-break"><i class="fa-solid fa-minus" aria-hidden="true"></i> @Model.Before</span>
+        <span class="text-success-emphasis text-break"><i class="fa-solid fa-plus" aria-hidden="true"></i> @Model.After</span>
+    </div>
+    <div class="card-body p-0" data-source-diff-editor style="height: 65vh;"></div>
+    <div class="card-footer hint" data-source-diff-hint>@T["A line with a minus sign is only in '{0}', and one with a plus sign only in '{1}'.", Model.Before, Model.After]</div>
+</div>
+<p class="alert alert-info" id="appearance-source-same" hidden>@T["The source of both is the same."]</p>
+<template id="appearance-setting-differs"><span class="badge text-bg-warning ms-2">@T["Differs"]</span></template>
+
+<style asp-name="monaco"></style>
+<script asp-name="monaco" at="Foot"></script>
+<script at="Foot" asp-name="appearance-source-diff" depends-on="liquid-intellisense monaco">
+    document.addEventListener('DOMContentLoaded', function () {
+        var card = document.getElementById('appearance-source-diff');
+        var sides = Array.from(document.querySelectorAll('[data-appearance-compare-side]'));
+        var sources = sides.map(function (side) { return side.querySelector('pre > code'); });
+
+        if (sides.length !== 2 || !sources[0] || !sources[1]) {
+            return;
+        }
+
+        var badge = document.getElementById('appearance-setting-differs');
+        var before = sides[0].querySelectorAll('dd');
+
+        sides[1].querySelectorAll('dd').forEach(function (setting, index) {
+            if (before[index] && before[index].textContent.trim() !== setting.textContent.trim()) {
+                setting.appendChild(badge.content.cloneNode(true));
+            }
+        });
+
+        function hideSources() {
+            sources.forEach(function (source, index) {
+                source.parentElement.hidden = true;
+                sides[index].hidden = !sides[index].querySelector('dd');
+            });
+        }
+
+        if (sources[0].textContent === sources[1].textContent) {
+            document.getElementById('appearance-source-same').hidden = false;
+            return;
+        }
+
+        if (!window.__orchardCoreMonacoReady) {
+            return;
+        }
+
+        window.__orchardCoreMonacoReady.then(function (monaco) {
+            var html = document.documentElement;
+
+            function setTheme() {
+                monaco.editor.setTheme(html.dataset.bsTheme === 'dark' ? 'vs-dark' : 'vs');
+            }
+
+            if (card.dataset.language === 'liquid' && typeof window.ConfigureLiquidIntellisense === 'function') {
+                window.ConfigureLiquidIntellisense(monaco);
+            }
+
+            new MutationObserver(setTheme).observe(html, { attributes: true });
+            setTheme();
+
+            card.hidden = false;
+            hideSources();
+
+            var editor = monaco.editor.createDiffEditor(card.querySelector('[data-source-diff-editor]'), {
+                readOnly: true,
+                automaticLayout: true,
+                minimap: { enabled: false },
+                hideUnchangedRegions: { enabled: true }
+            });
+
+            // The labels of the comparison itself are lost each time it changes between one column and two.
+            function keepLabel(pane, label) {
+                function setLabel() {
+                    if (pane.getRawOptions().ariaLabel !== label) {
+                        pane.updateOptions({ ariaLabel: label });
+                    }
+                }
+
+                pane.onDidChangeConfiguration(setLabel);
+                setLabel();
+            }
+
+            keepLabel(editor.getOriginalEditor(), card.dataset.before);
+            keepLabel(editor.getModifiedEditor(), card.dataset.after);
+
+            editor.setModel({
+                original: monaco.editor.createModel(sources[0].textContent, card.dataset.language),
+                modified: monaco.editor.createModel(sources[1].textContent, card.dataset.language)
+            });
+        });
+    });
+</script>

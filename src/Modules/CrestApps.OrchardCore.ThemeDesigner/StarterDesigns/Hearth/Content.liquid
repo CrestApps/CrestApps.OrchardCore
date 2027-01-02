@@ -1,0 +1,121 @@
+{% comment %}The page of every kind of content, and the home page. What the top of the page shows is taken out of the rest.{% endcomment %}
+{% assign card = Model.ContentItem | content_card %}
+{% for name in card.Shapes %}{% shape_remove_item Model.Content name %}{% endfor %}
+{% capture rest %}{{ Model.Content | shape_render }}{% endcapture %}
+{% assign rest = rest | strip %}
+{% assign start = rest | slice: 0, 21 %}
+{% assign mixed = "" %}
+{% if rest contains '<ul class="sd-cards">' and start != '<ul class="sd-cards">' %}{% assign mixed = " sd-mixed" %}{% endif %}
+{% capture facts %}
+[[#hours]]<div><dt>{{ "Hours" | t }}</dt><dd>[[hours]]</dd></div>[[/hours]]
+[[#address]]<div><dt>{{ "Address" | t }}</dt><dd>[[address]]</dd></div>[[/address]]
+[[#phone]]<div><dt>{{ "Phone" | t }}</dt><dd><a href="tel:[[phone.digits]]">[[phone]]</a></dd></div>[[/phone]]
+[[#email]]<div><dt>{{ "E-mail" | t }}</dt><dd><a href="mailto:[[email]]">[[email]]</a></dd></div>[[/email]]
+{% endcapture %}
+{% assign facts = facts | strip %}
+
+{% if card.IsHome %}
+{% capture heading %}[[heroHeading]][[^heroHeading]]{% if card.Title == blank or card.Title == "Home" or card.Title == "Homepage" %}{{ Site.SiteName }}{% else %}{{ card.Title }}{% endif %}[[/heroHeading]]{% endcapture %}
+{% capture text %}[[heroText]][[^heroText]]{{ card.Lead }}[[/heroText]]{% endcapture %}
+{% capture link %}[[#heroLink]]{{ "[[heroLink]]" | href }}[[/heroLink]][[^heroLink]]{% if card.LinkUrl %}{{ card.LinkUrl | href }}{% endif %}[[/heroLink]]{% endcapture %}
+{% capture linkText %}[[heroLinkText]][[^heroLinkText]]{% if card.LinkText %}{{ card.LinkText }}{% else %}{{ "Find out more" | t }}{% endif %}[[/heroLinkText]]{% endcapture %}
+{% capture image %}[[#heroImage]]{{ "[[heroImage]]" | asset_url }}[[/heroImage]][[^heroImage]]{% if card.PageImage %}{{ card.PageImage | asset_url }}{% endif %}[[/heroImage]]{% endcapture %}
+{% capture sections %}
+[[#sections]]
+{% assign group = "[[section.type]]" | content_cards: [[section.count]], "[[section.show]]" %}
+{% if group.Cards.size > 0 %}
+<section class="sd-section" aria-labelledby="section-[[section.number]]">
+    <div class="container">
+        <div class="sd-section-head">
+            <div>
+                <h2 id="section-[[section.number]]">[[section.heading]][[^section.heading]]{% if group.List %}{{ group.List.DisplayText }}{% else %}[[section.typeName]]{% endif %}[[/section.heading]]</h2>
+                [[#section.text]]<p>[[section.text]]</p>[[/section.text]]
+            </div>
+            {% if group.List %}<a class="sd-more" href="{{ group.List | display_url }}">{{ "See all" | t }}<span class="visually-hidden">: {{ group.List.DisplayText }}</span></a>{% endif %}
+        </div>
+        <ul class="sd-cards">
+            {% for item in group.Cards %}
+            <li>{{ item.Item | shape_build_display: "Summary" | shape_render }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+{% endif %}
+[[/sections]]
+{% endcapture %}
+
+{% zone "Header" %}
+<section class="sd-hero">
+    <div class="container">
+        <div class="sd-hero-text">
+            [[#heroEyebrow]]<p class="sd-eyebrow">[[heroEyebrow]]</p>[[/heroEyebrow]]
+            <h1>{{ heading | raw }}</h1>
+            {% if text != blank %}<p class="sd-lead">{{ text | raw }}</p>{% endif %}
+            {% if link != blank %}<a class="btn btn-primary btn-lg" href="{{ link | raw }}">{{ linkText | raw }}</a>{% endif %}
+        </div>
+        {% if image != blank %}
+        <img class="sd-hero-image" src="{{ image | raw }}" alt="">
+        {% else %}
+        <svg class="sd-hero-image" viewBox="0 0 400 480" aria-hidden="true" focusable="false">
+            <rect class="art-sky" width="400" height="480" />
+            <circle class="art-sun" cx="262" cy="176" r="66" />
+            <path class="art-far" d="M0 300C70 236 130 240 196 276S330 318 400 262V480H0Z" />
+            <path class="art-near" d="M0 366C90 318 176 330 252 352S352 372 400 348V480H0Z" />
+            <path class="art-steam" d="M152 282c-14-16 14-28 0-46M186 282c-14-16 14-28 0-46" />
+            <path class="art-cup" d="M108 306H232V346A62 62 0 0 1 108 346Z" />
+            <path class="art-handle" d="M232 322h10a22 22 0 0 1 0 44h-14" />
+            <rect class="art-cup" x="86" y="412" width="168" height="10" rx="5" />
+        </svg>
+        {% endif %}
+    </div>
+</section>
+{% if facts != blank %}
+<div class="sd-strip sd-band"><div class="container"><dl class="sd-facts">{{ facts | raw }}</dl></div></div>
+{% endif %}
+{% if rest != blank %}
+<section class="sd-section sd-home-content"><div class="container{{ mixed }}">{{ rest | raw }}</div></section>
+{% endif %}
+{{ sections | raw }}
+[[#closingHeading]]
+<section class="sd-closing">
+    <div class="container">
+        <h2>[[closingHeading]]</h2>
+        [[#closingText]]<p>[[closingText]]</p>[[/closingText]]
+        [[#closingLink]]<a class="btn btn-primary btn-lg" href="{{ "[[closingLink]]" | href }}">[[closingLinkText]][[^closingLinkText]]{{ "Contact us" | t }}[[/closingLinkText]]</a>[[/closingLink]]
+    </div>
+</section>
+[[/closingHeading]]
+{% endzone %}
+
+{% else %}
+{% zone "Header" %}
+<section class="sd-page-head">
+    <div class="container">
+        {% if card.List %}<p class="sd-back"><a href="{{ card.List | display_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> {{ card.List.DisplayText }}</a></p>{% endif %}
+        <h1>{{ card.Title }}</h1>
+        {% if card.Lead %}<p class="sd-lead">{{ card.Lead }}</p>{% endif %}
+        {% if card.DateText %}<p><time datetime="{{ card.When }}">{{ card.DateText }}{% if card.TimeText %}, {{ card.TimeText }}{% endif %}</time></p>{% endif %}
+        {% if card.Place %}<p>{{ card.Place }}</p>{% endif %}
+        {% if card.PublishedText %}<p>{{ card.PublishedText }}</p>{% endif %}
+        {% if card.Price %}<p class="sd-page-price">{% if card.IsPriceNumber %}[[priceSign]]{% endif %}{{ card.Price }}</p>{% endif %}
+        {% if card.LinkUrl %}<a class="btn btn-primary" href="{{ card.LinkUrl | href }}">{% if card.LinkText %}{{ card.LinkText }}{% else %}{{ "Find out more" | t }}{% endif %}</a>{% endif %}
+    </div>
+</section>
+{% endzone %}
+{% capture page %}
+{% if card.PageImage %}<img class="sd-page-image" src="{{ card.PageImage | asset_url }}" alt="{{ card.ImageText }}">{% endif %}
+{{ rest | raw }}
+{% endcapture %}
+{% assign page = page | strip %}
+{% if rest contains "<form" and facts != blank %}
+<div class="sd-page sd-with-aside{{ mixed }}">
+    <div>{{ page | raw }}</div>
+    <aside class="sd-aside">
+        <h2>{{ "Other ways to reach us" | t }}</h2>
+        <dl class="sd-facts">{{ facts | raw }}</dl>
+    </aside>
+</div>
+{% elsif page != blank %}
+<div class="sd-page{{ mixed }}">{{ page | raw }}</div>
+{% endif %}
+{% endif %}

@@ -1,0 +1,47 @@
+@* A widget to read, on the pages that compare versions. *@
+@using System.Text.Encodings.Web
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@using OrchardCore.ContentManagement.Metadata
+@using Microsoft.AspNetCore.Authorization
+@using OrchardCore.Contents
+@inject IContentDefinitionManager ContentDefinitionManager
+@inject IAuthorizationService AuthorizationService
+
+@{
+    var item = (ThemeProfileItem)Model.Item;
+    var contentItem = item.Properties?["ContentItem"] as JsonObject;
+    var contentType = contentItem?["ContentType"]?.ToString();
+    var type = string.IsNullOrEmpty(contentType) ? null : await ContentDefinitionManager.GetTypeDefinitionAsync(contentType);
+
+    // What the widget shows is content like any other, so it takes the same permission to read its source.
+    var canRead = !string.IsNullOrEmpty(contentType) &&
+        await AuthorizationService.AuthorizeContentTypeAsync(User, CommonPermissions.EditContent, contentType, contentItem["Owner"]?.ToString());
+
+    // Razor encodes the text again, so the JSON keeps its tags readable.
+    var written = new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    // Only the parts that hold content: who made it, and when, is in the history.
+    var content = new JsonObject((contentItem ?? []).Where(property => property.Value is JsonObject).Select(property => KeyValuePair.Create(property.Key, property.Value.DeepClone())));
+}
+
+<dl class="row small mb-3">
+    <dt class="col-sm-4">@T["Type of widget"]</dt>
+    <dd class="col-sm-8 mb-1">@(type?.DisplayName ?? contentType)</dd>
+    <dt class="col-sm-4">@T["Layer"]</dt>
+    <dd class="col-sm-8 mb-1">@item.Properties?["Layer"]</dd>
+    <dt class="col-sm-4">@T["Zone"]</dt>
+    <dd class="col-sm-8 mb-1">@item.Properties?["Zone"]</dd>
+    <dt class="col-sm-4">@T["Order"]</dt>
+    <dd class="col-sm-8 mb-1">@item.Properties?["Position"]</dd>
+    <dt class="col-sm-4">@T["Name as a heading"]</dt>
+    <dd class="col-sm-8 mb-1">@(item.Properties?["ShowName"]?.GetValue<bool>() == true ? T["Yes"] : T["No"])</dd>
+</dl>
+@if (canRead)
+{
+    <pre class="mb-0" style="max-height: 70vh; overflow: auto;" tabindex="0"><code>@content.ToJsonString(written)</code></pre>
+}
+else
+{
+    <p class="text-body-secondary mb-0">@T["You may not edit content of this type, so what it shows isn't here."]</p>
+}

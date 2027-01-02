@@ -46,14 +46,14 @@ public sealed class ListFeaturesTool : AIFunction
             logger.LogDebug("AI tool '{ToolName}' invoked.", Name);
         }
 
-        var shellFeaturesManager = arguments.Services.GetRequiredService<IShellFeaturesManager>();
-
-        var features = (await shellFeaturesManager.GetAvailableFeaturesAsync())
-            .Where(feature => !feature.EnabledByDependencyOnly && !feature.IsTheme());
-
-        var enabledFeatureIds = (await shellFeaturesManager.GetEnabledFeaturesAsync())
-            .Select(x => x.Id)
-            .ToHashSet();
+        var (features, enabledFeatureIds) = await SiteFeatures.RunAsync(
+            arguments.Services,
+            async shellFeaturesManager => (
+                (await shellFeaturesManager.GetAvailableFeaturesAsync())
+                    .Where(feature => !feature.EnabledByDependencyOnly && !feature.IsTheme())
+                    .ToArray(),
+                (await shellFeaturesManager.GetEnabledFeaturesAsync()).Select(feature => feature.Id).ToHashSet()),
+            cancellationToken: cancellationToken);
 
         if (logger.IsEnabled(LogLevel.Debug))
         {

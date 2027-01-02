@@ -5,6 +5,7 @@ using OrchardCore.Recipes;
 
 namespace CrestApps.OrchardCore.SiteResources;
 
+[Feature(SiteResourcesConstants.Features.Core)]
 [RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class RecipesStartup : StartupBase
 {

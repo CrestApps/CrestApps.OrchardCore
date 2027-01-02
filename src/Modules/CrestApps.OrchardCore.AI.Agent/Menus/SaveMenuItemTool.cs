@@ -83,7 +83,7 @@ public sealed class SaveMenuItemTool : AIFunction
         },
         "publish": {
           "type": "boolean",
-          "description": "Whether the menu is published after the change, which makes it live. The default is false: the change is saved in a draft of the menu."
+          "description": "Whether the menu is published after the change, which makes it live. The default is false: the change is saved in a draft of the menu. The menu is kept as a draft, and the result says why, when publishing would also take other waiting changes live or link to a page that is not published."
         }
       },
       "required": [
@@ -168,35 +168,12 @@ public sealed class SaveMenuItemTool : AIFunction
         }
         else
         {
-            if (!arguments.TryGetFirstString("contentType", out var contentType))
+            (itemDefinition, item, var newError) = await CreateItemAsync(arguments, contentDefinitionManager, contentManager);
+
+            if (newError is not null)
             {
-                return "Nothing was saved: give contentType (LinkMenuItem, ContentMenuItem or HtmlMenuItem) to add a menu item, or menuItemId to update or move one.";
+                return newError;
             }
-
-            itemDefinition = await contentDefinitionManager.GetTypeDefinitionAsync(contentType.Trim());
-
-            if (itemDefinition is null)
-            {
-                return $"Nothing was saved: there is no content type named '{contentType}'.";
-            }
-
-            if (!itemDefinition.StereotypeEquals(MenuContent.MenuItemStereotype, StringComparison.OrdinalIgnoreCase))
-            {
-                return $"Nothing was saved: the content type '{itemDefinition.Name}' does not have the MenuItem stereotype, so it cannot be a menu item.";
-            }
-
-            if (!arguments.TryGetFirstString("title", out _))
-            {
-                return "Nothing was saved: a new menu item needs a title.";
-            }
-
-            if (MenuContent.HasPart(itemDefinition, MenuContent.ContentPart) && !arguments.TryGetFirstString("linkedContentItemId", out _))
-            {
-                return "Nothing was saved: a new content menu item needs linkedContentItemId, the content item it links to.";
-            }
-
-            // As the menu editor does, a new item starts from the content type so it gets its own ID.
-            item = NestedContentItemTree.ToJson(services, await contentManager.NewAsync(itemDefinition.Name));
         }
 
         var (updates, error) = await ApplyFieldsAsync(services, arguments, itemDefinition, item);
@@ -248,10 +225,25 @@ public sealed class SaveMenuItemTool : AIFunction
                 return "Nothing was saved: a menu item cannot be placed after itself.";
             }
 
+            if (entry is null && FindSame(target, item) is { } sameId)
+            {
+                return $"Nothing was saved: there is already an item with this text and link here, with the ID '{sameId}'. An earlier call may have added it.";
+            }
+
+            // The page the site came with and the new one that takes its place often have the same name.
+            if (entry is null && FindSameTitle(target, item) is { } other)
+            {
+                return $"Nothing was saved: there is already an item named '{NestedContentItemTree.GetString(other, nameof(ContentItem.DisplayText))}' here. To make it lead to the new page, save it with menuItemId '{NestedContentItemTree.GetString(other, nameof(ContentItem.ContentItemId))}'. When both are needed, give the new one another title. A new contentType takes a new item: delete the old one first with {DeleteMenuItemTool.TheName}.";
+            }
+
             newPosition = ContentItemListTree.PlaceAfter(entry, item, target, first, sibling);
         }
 
-        var (saved, saveError) = await tree.SaveAsync(services, menu, menuDefinition, root, publish);
+        var unpublishedLinks = await MenuPublishCheck.GetUnpublishedLinksAsync(services, menu.ContentItemId, root, cancellationToken);
+        var pendingChanges = publish ? await MenuPublishCheck.GetPendingChangesAsync(services, menu) : [];
+        var isHeld = publish && (unpublishedLinks.Count > 0 || pendingChanges.Count > 0);
+
+        var (saved, saveError) = await tree.SaveAsync(services, menu, menuDefinition, root, publish && !isHeld);
 
         if (saveError is not null)
         {
@@ -280,8 +272,73 @@ public sealed class SaveMenuItemTool : AIFunction
             parentMenuItemId = target.OwnerId,
             position = newPosition,
             published = saved.Published,
-            note = tree.GetStateNote(saved),
+            itemsHere = target.Items.OfType<JsonObject>()
+                .Select(other => $"{NestedContentItemTree.GetString(other, nameof(ContentItem.DisplayText))} ({NestedContentItemTree.GetString(other, nameof(ContentItem.ContentItemId))})"),
+            linksToUnpublishedPages = unpublishedLinks.Count > 0
+                ? unpublishedLinks
+                : null,
+            note = isHeld
+                ? tree.GetHeldNote(saved, pendingChanges, unpublishedLinks)
+                : tree.GetStateNote(saved),
         });
+    }
+
+    private static async Task<(ContentTypeDefinition Definition, JsonObject Item, string Error)> CreateItemAsync(
+        AIFunctionArguments arguments,
+        IContentDefinitionManager contentDefinitionManager,
+        IContentManager contentManager)
+    {
+        if (!arguments.TryGetFirstString("contentType", out var contentType))
+        {
+            return (null, null, "Nothing was saved: give contentType (LinkMenuItem, ContentMenuItem or HtmlMenuItem) to add a menu item, or menuItemId to update or move one.");
+        }
+
+        var itemDefinition = await contentDefinitionManager.GetTypeDefinitionAsync(contentType.Trim());
+
+        if (itemDefinition is null)
+        {
+            return (null, null, $"Nothing was saved: there is no content type named '{contentType}'.");
+        }
+
+        if (!itemDefinition.StereotypeEquals(MenuContent.MenuItemStereotype, StringComparison.OrdinalIgnoreCase))
+        {
+            return (null, null, $"Nothing was saved: the content type '{itemDefinition.Name}' does not have the MenuItem stereotype, so it cannot be a menu item.");
+        }
+
+        if (!arguments.TryGetFirstString("title", out _))
+        {
+            return (null, null, "Nothing was saved: a new menu item needs a title.");
+        }
+
+        if (MenuContent.HasPart(itemDefinition, MenuContent.ContentPart) && !arguments.TryGetFirstString("linkedContentItemId", out _))
+        {
+            return (null, null, "Nothing was saved: a new content menu item needs linkedContentItemId, the content item it links to.");
+        }
+
+        // As the menu editor does, a new item starts from the content type so it gets its own ID.
+        return (itemDefinition, NestedContentItemTree.ToJson(arguments.Services, await contentManager.NewAsync(itemDefinition.Name)), null);
+    }
+
+    private static JsonObject FindSameTitle(NestedContentItemContainer target, JsonObject item)
+        => MenuContent.ShowsTitle(item) && NestedContentItemTree.GetString(item, nameof(ContentItem.DisplayText))?.Trim() is { Length: > 0 } title
+            ? target.Items.OfType<JsonObject>().FirstOrDefault(other => MenuContent.ShowsTitle(other) && string.Equals(NestedContentItemTree.GetString(other, nameof(ContentItem.DisplayText))?.Trim(), title, StringComparison.OrdinalIgnoreCase))
+            : null;
+
+    // The item a repeated call would add a second time.
+    private static string FindSame(NestedContentItemContainer target, JsonObject item)
+    {
+        var link = Read(item);
+
+        return target.Items.OfType<JsonObject>().FirstOrDefault(other => Read(other) == link) is { } same
+            ? NestedContentItemTree.GetString(same, nameof(ContentItem.ContentItemId))
+            : null;
+
+        static (string Title, string Link, string HtmlLink, string Html, string Content) Read(JsonObject value)
+            => (NestedContentItemTree.GetString(value, nameof(ContentItem.DisplayText)),
+                (value[MenuContent.LinkPart] as JsonObject)?["Url"]?.ToString(),
+                (value[MenuContent.HtmlPart] as JsonObject)?["Url"]?.ToString(),
+                (value[MenuContent.HtmlPart] as JsonObject)?["Html"]?.ToString(),
+                ((value[MenuContent.ContentPart] as JsonObject)?[MenuContent.SelectedContentItemField] as JsonObject)?["ContentItemIds"]?.ToJsonString());
     }
 
     /// <summary>

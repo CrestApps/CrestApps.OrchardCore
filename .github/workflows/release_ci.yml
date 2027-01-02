@@ -153,6 +153,11 @@ jobs:
     - name: Follow-ups integration tests
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.FollowUps.IntegrationTests/CrestApps.OrchardCore.FollowUps.IntegrationTests.csproj
+    # The Site Resources suite runs real tenants to check that its admin pages are optional: without them the resources are
+    # still imported, served and exported, and the Theme Designer offers every field of their editor.
+    - name: Site Resources integration tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.SiteResources.IntegrationTests/CrestApps.OrchardCore.SiteResources.IntegrationTests.csproj
     - name: Telephony browser tests
       if: matrix.os == 'ubuntu-latest'
       run: |

@@ -57,9 +57,16 @@ public sealed class WorkflowSecretPolicyTests
 
         // Act
         var decision = await policy.AuthorizeAsync(CreateContext<CreateOrUpdateWorkflowTool, ImportWorkflowPolicy>(CreateOrUpdateWorkflowTool.TheName, "recipe", recipe), TestContext.Current.CancellationToken);
+        var asJson = await policy.AuthorizeAsync(
+            CreateContext<CreateOrUpdateWorkflowTool, ImportWorkflowPolicy>(
+                CreateOrUpdateWorkflowTool.TheName,
+                "recipe",
+                JsonNode.Parse("""{ "steps": [ { "name": "WorkflowType", "data": [ { "Activities": [ { "Name": "SendSignedWebhookTask", "Properties": { "SecretName": "Stripe.WebhookSecret" } } ] } ] } ] }""")),
+            TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(canViewSecrets, decision.IsAllowed);
+        Assert.Equal(canViewSecrets, asJson.IsAllowed);
     }
 
     [Fact]

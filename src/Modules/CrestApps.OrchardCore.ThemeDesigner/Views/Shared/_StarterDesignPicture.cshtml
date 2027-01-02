@@ -1,0 +1,53 @@
+@model StarterDesignPictureViewModel
+@using System.Text.Json
+@using Microsoft.AspNetCore.SignalR
+@using Microsoft.Extensions.DependencyInjection
+@using Microsoft.Extensions.Options
+@using OrchardCore.Environment.Shell
+@using OrchardCore.Media
+@using OrchardCore.Media.Hubs
+@using OrchardCore.Media.Settings
+@using OrchardCore.Settings
+@inject IOptions<MediaOptions> MediaOptions
+@{
+    // The field of Orchard Core's Media module, with one picture and nothing else. It gives back a list with the picture's path.
+    var services = Context.RequestServices;
+    var paths = JsonSerializer.Serialize(string.IsNullOrEmpty(Model.Path) ? [] : new[] { new { path = Model.Path } });
+    var extensions = string.Join(',', new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".svg" }.Where(extension => MediaOptions.Value.AllowedFileExtensions.Contains(extension)));
+    // The same checks as the Media module's internal ones.
+    var isTusEnabled = (await services.GetRequiredService<IShellFeaturesManager>().GetEnabledFeaturesAsync()).Any(feature => feature.Id == "OrchardCore.Media.Tus");
+    var isSignalREnabled = services.GetService<IHubContext<MediaHub>>() is not null;
+    var apiAuthScheme = (await services.GetRequiredService<ISiteService>().GetSettingsAsync<MediaApiSettings>()).AuthenticationScheme.ToString();
+}
+
+<style asp-name="media" at="Head"></style>
+<style asp-name="media-picker" at="Head"></style>
+
+<div id="@Model.Id"
+     class="media-field-app"
+     data-media-field-type="basic"
+     data-input-name="@Model.Name"
+     data-paths="@paths"
+     data-multiple="false"
+     data-allow-media-text="false"
+     data-allow-anchors="false"
+     data-allowed-extensions="@extensions"
+     data-max-file-size="@MediaOptions.Value.MaxFileSize"
+     data-media-item-url="@Url.Content("~/api/media/GetMediaItem")"
+     data-media-items-url="@Url.Content("~/api/media/GetMediaFieldItems")"
+     data-media-gallery-translations="@JsonSerializer.Serialize(Orchard.GetJSLocalizations("media-gallery"))"
+     data-base-path="@Url.Content("~/")"
+     data-api-auth-scheme="@apiAuthScheme"
+     data-upload-files-url="@Url.Content("~/api/media/Upload")"
+     data-tus-enabled="@(isTusEnabled ? "true" : "false")"
+     data-tus-endpoint-url="@Url.Content("~/api/media/tus")"
+     data-tus-file-info-url="@Url.Content("~/api/media/TusFileInfo")"
+     data-signalr-enabled="@(isSignalREnabled ? "true" : "false")"
+     data-disable-thumbnails="@(MediaOptions.Value.DisableThumbnails ? "true" : "false")"
+     data-translations="@JsonSerializer.Serialize(Orchard.GetJSLocalizations("media-field"))">
+</div>
+<noscript>
+    <input class="form-control" name="@Model.Name" value="@Model.Path" aria-labelledby="@(Model.Id)_label" />
+</noscript>
+
+<script asp-name="media-picker" at="Foot"></script>

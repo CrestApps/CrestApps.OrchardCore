@@ -40,6 +40,8 @@
     <PackageReference Include="OrchardCore.Email.Core" />
     <PackageReference Include="OrchardCore.Flows.Core" />
     <PackageReference Include="OrchardCore.Indexing.Core" />
+    <PackageReference Include="OrchardCore.Layers" />
+    <PackageReference Include="OrchardCore.Lists" />
     <PackageReference Include="OrchardCore.Lucene.Core" />
     <PackageReference Include="OrchardCore.Localization.Core" />
     <PackageReference Include="OrchardCore.Elasticsearch.Core" />
@@ -66,6 +68,9 @@
     <ProjectReference Include="../../Abstractions/CrestApps.OrchardCore.Abstractions/CrestApps.OrchardCore.Abstractions.csproj" />
     <ProjectReference Include="../../Core/CrestApps.OrchardCore.Users.Core/CrestApps.OrchardCore.Users.Core.csproj" />
     <ProjectReference Include="../../Core/CrestApps.OrchardCore.AI.Core/CrestApps.OrchardCore.AI.Core.csproj" />
+    <ProjectReference Include="../../Abstractions/CrestApps.OrchardCore.Calendars.Abstractions/CrestApps.OrchardCore.Calendars.Abstractions.csproj" />
+    <ProjectReference Include="../../Abstractions/CrestApps.OrchardCore.SiteResources.Abstractions/CrestApps.OrchardCore.SiteResources.Abstractions.csproj" />
+    <ProjectReference Include="../../Abstractions/CrestApps.OrchardCore.ThemeDesigner.Abstractions/CrestApps.OrchardCore.ThemeDesigner.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

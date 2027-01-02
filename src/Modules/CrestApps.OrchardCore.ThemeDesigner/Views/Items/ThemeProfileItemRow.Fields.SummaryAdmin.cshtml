@@ -1,0 +1,26 @@
+@model ShapeViewModel<ThemeProfileItemRow>
+
+@{
+    var row = Model.Value;
+}
+
+@if (!row.CanManage)
+{
+    @row.Item.Name
+}
+else if (row.IsTakenOut)
+{
+    <a asp-action="History" asp-controller="ThemeProfileItems" asp-route-profileId="@row.ProfileId" asp-route-itemId="@row.Item.ItemId">@row.Item.Name</a>
+}
+else if (row.IsInProfile && !row.Item.Hidden)
+{
+    <a asp-action="Edit" asp-controller="ThemeProfileItems" asp-route-profileId="@row.ProfileId" asp-route-itemId="@row.Item.ItemId" asp-route-returnUrl="@row.ReturnUrl">@row.Item.Name</a>
+}
+else if (row.IsOnSite)
+{
+    <a asp-action="SiteItem" asp-controller="ThemeProfileItems" asp-route-profileId="@row.ProfileId" asp-route-kind="@row.Item.Kind" asp-route-name="@row.Item.Name">@row.Item.Name</a>
+}
+else
+{
+    @row.Item.Name
+}

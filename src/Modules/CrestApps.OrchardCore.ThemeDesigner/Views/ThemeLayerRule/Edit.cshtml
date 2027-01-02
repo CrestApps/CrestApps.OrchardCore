@@ -1,0 +1,18 @@
+@model ThemeLayerConditionViewModel
+
+<zone Name="Title">
+    <breadcrumb name="ThemeLayersConditionEdit" title="@T["Edit condition"]">
+        <breadcrumb-item id="ThemeLayers" action="Index" controller="ThemeLayers" area="@ThemeDesignerFeatures.ThemeDesigner">@T["Layers"]</breadcrumb-item>
+        <breadcrumb-item id="ThemeLayersEdit" action="Edit" controller="ThemeLayers" area="@ThemeDesignerFeatures.ThemeDesigner" route-layer="@Model.Layer">@Model.Layer</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Edit" asp-controller="ThemeLayers" asp-route-layer="@Model.Layer" asp-route-returnUrl="@Model.ReturnUrl">@T["Cancel"]</a>
+    </div>
+</form>

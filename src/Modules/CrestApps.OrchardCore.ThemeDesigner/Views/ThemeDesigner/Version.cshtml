@@ -1,0 +1,64 @@
+@model ThemeProfileVersionViewModel
+
+@{
+    var version = Model.Version;
+    Microsoft.AspNetCore.Html.IHtmlContent publishedAt = await DisplayAsync(await New.DateTime(Utc: version.PublishedUtc, Format: "g"));
+    var publishMessage = Model.UnpublishedName is null
+        ? T["Everyone sees the site as it was in this version at once. Continue?"]
+        : T["Everyone sees the site as it was in this version at once. '{0}' is unpublished: visitors stop seeing it. It is kept, so you can publish it again later. Continue?", Model.UnpublishedName];
+}
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceAndStylingVersion" title="@T["Version {0} of {1}", version.Number, Model.Profile.Name]">
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerFeatures.ThemeDesigner">@T["Appearance and styling"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p class="text-body-secondary">
+    @T["Published {0}.", publishedAt]
+    @if (Model.IsLive)
+    {
+        @T["This is what everyone sees now."]
+    }
+</p>
+
+<div class="card mb-3">
+    <div class="card-header">@T["What restoring it does to the profile"]</div>
+    <div class="card-body">
+        @if (Model.Changes.Count > 0)
+        {
+            <partial name="_Changes" model="Model.Changes" />
+        }
+        else
+        {
+            <span class="text-body-secondary">@T["Nothing: the profile is like this now."]</span>
+        }
+    </div>
+</div>
+
+@* The form also gives the row actions their antiforgery token. *@
+<form asp-action="Restore" asp-route-profileId="@version.ProfileId" asp-route-id="@version.VersionId" method="post" class="no-multisubmit">
+    <admin-list name="ThemeProfileVersionItems" context="Model.List"
+                show-select-all="false"
+                empty-message="@T["<strong>Nothing here!</strong> The profile was empty when it was published."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["Name"]" />
+            <admin-list-column name="Type" position="30" title="@T["Type"]" width="auto" />
+            <admin-list-column name="Status" position="40" title="@T["State"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+
+    <div class="action-bar-bottom">
+        @if (Model.Changes.Count > 0)
+        {
+            <button type="submit" class="btn btn-primary" data-title="@T["Restore the profile"]" data-message="@T["The profile becomes what it was in this version. Items added since are taken out, and unpublished changes are replaced: the history of each item keeps them, and the 'Taken out' filter of the profile's items lists the ones that are gone. Visitors see nothing until you publish. Continue?"]" data-url-af="RemoveUrl">@T["Restore the profile"]</button>
+        }
+        @if (!Model.IsLive)
+        {
+            <button type="submit" name="publish" value="true" class="btn btn-secondary action-bar-secondary" data-title="@T["Restore and publish"]" data-message="@publishMessage" data-url-af="RemoveUrl">@T["Restore and publish"]</button>
+        }
+        <a class="btn btn-secondary" asp-action="Versions" asp-route-profileId="@version.ProfileId">@T["Back"]</a>
+    </div>
+</form>

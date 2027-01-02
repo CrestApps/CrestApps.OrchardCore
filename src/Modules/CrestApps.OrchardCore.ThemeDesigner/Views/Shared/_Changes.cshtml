@@ -1,0 +1,25 @@
+@* What a publish or a restore does to each item. *@
+@model IReadOnlyList<ThemeProfileChange>
+
+@inject Microsoft.Extensions.Options.IOptions<ThemeProfileItemOptions> ItemOptions
+
+<ul class="mb-0">
+    @foreach (var change in Model)
+    {
+        <li>
+            <strong>@change.Name</strong>
+            <span class="text-body-secondary">
+                @(ItemOptions.Value.Sources.TryGetValue(change.Kind, out var source) ? source.DisplayName.Value : change.Kind),
+                @(change.Status switch
+                {
+                    ThemeDesignChangeStatus.Removed when change.WasHidden => T["the site's own is no longer left out"],
+                    ThemeDesignChangeStatus.Removed => T["taken out"],
+                    _ when change.Hidden => T["the site's own is left out"],
+                    ThemeDesignChangeStatus.Added when change.ReplacesSite => T["added, in place of the site's own"],
+                    ThemeDesignChangeStatus.Added => T["added"],
+                    _ => T["changed"],
+                })
+            </span>
+        </li>
+    }
+</ul>

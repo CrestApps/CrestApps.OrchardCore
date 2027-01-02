@@ -98,6 +98,33 @@ public sealed class GetContentItemLinkToolTests
         Assert.NotNull(result);
     }
 
+    [Theory]
+    [InlineData("display")]
+    [InlineData("preview")]
+    public async Task InvokeAsync_ForADraft_GivesThePreview_AndNeverAnAdminPage(string type)
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Scheme = "https";
+        httpContext.Request.Host = new HostString("example.com");
+        httpContext.Request.PathBase = "/shop";
+        var httpContextAccessor = new Mock<IHttpContextAccessor>();
+        httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns(httpContext);
+        var contentManager = new Mock<IContentManager>();
+        contentManager
+            .Setup(manager => manager.GetAsync("draft-1", VersionOptions.Latest))
+            .ReturnsAsync(new ContentItem { ContentItemId = "draft-1", ContentType = "Page", Latest = true });
+        using var services = CreateServiceProvider(httpContextAccessor.Object, contentManager.Object);
+
+        // Act
+        var result = await new GetContentItemLinkTool().InvokeAsync(
+            new AIFunctionArguments(new Dictionary<string, object> { ["contentItemId"] = "draft-1", ["type"] = type }) { Services = services },
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("The latest version is a draft, so visitors do not see it. Preview it at https://example.com/shop/Contents/ContentItems/draft-1/Preview", result);
+    }
+
     private static ServiceProvider CreateServiceProvider(
         IHttpContextAccessor httpContextAccessor,
         IContentManager contentManager = null,

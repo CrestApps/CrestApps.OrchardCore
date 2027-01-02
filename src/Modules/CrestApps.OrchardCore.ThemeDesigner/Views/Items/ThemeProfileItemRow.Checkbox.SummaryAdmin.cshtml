@@ -1,0 +1,14 @@
+@model ShapeViewModel<ThemeProfileItemRow>
+
+@{
+    var id = "itemIds-" + Model.Value.Key.Replace(':', '-');
+}
+
+@* The bulk actions have nothing to do with an item the profile has no more. *@
+@if (!Model.Value.IsTakenOut)
+{
+    <div class="form-check">
+        <input type="checkbox" class="form-check-input" value="@Model.Value.Key" name="itemIds" id="@id" aria-label="@T["Select {0}", Model.Value.Item.Name]">
+        <label class="form-check-label" for="@id">&nbsp;</label>
+    </div>
+}

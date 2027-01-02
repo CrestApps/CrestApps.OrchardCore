@@ -5,6 +5,7 @@ using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.SiteResources;
 
+[Feature(SiteResourcesConstants.Features.Core)]
 [RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class DeploymentStartup : StartupBase
 {

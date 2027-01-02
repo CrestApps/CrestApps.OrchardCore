@@ -1,0 +1,71 @@
+@model ThemeFileTemplateViewModel
+
+@{
+    var profile = Model.Profile;
+    var file = Model.File;
+    var kind = ThemeProfileItemKinds.GetTemplateKind(file.Scope);
+    var path = $"{file.ExtensionName}: {file.RelativePath}";
+    var source = new ThemeProfileItem { Kind = kind, Name = file.Name, Content = file.Content };
+}
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceAndStylingViewFile" title="@T["{0}", file.Name]">
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerFeatures.ThemeDesigner">@T["Appearance and styling"]</breadcrumb-item>
+        <breadcrumb-item id="AppearanceAndStylingProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerFeatures.ThemeDesigner" route-profileId="@profile.ProfileId">@profile.Name</breadcrumb-item>
+        <breadcrumb-item id="AppearanceAndStylingFiles" action="Files" controller="ThemeProfileItems" area="@ThemeDesignerFeatures.ThemeDesigner" route-profileId="@profile.ProfileId">@T["Theme and feature templates"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (file.HasChanged)
+{
+    <div class="alert alert-warning" role="status">
+        @T["This file changed since the template was started from it, for example because the theme was updated. Compare them to see whether to bring the change over."]
+    </div>
+}
+@if (file.OverriddenBy is not null)
+{
+    <div class="alert alert-info" role="status">
+        @T["The site renders this shape with a file of {0}, not with this one.", file.OverriddenBy]
+    </div>
+}
+else if (!file.IsInUse)
+{
+    <div class="alert alert-info" role="status">
+        @T["{0} isn't active, so the site doesn't use this file.", file.ExtensionName]
+    </div>
+}
+@if (!file.IsLiquid)
+{
+    <div class="alert alert-info" role="status">
+        @T["This is a Razor file. A template is written in Liquid, so it can't start from this source, but you can write one that takes its place."]
+    </div>
+}
+
+<div class="row g-3">
+    <div class="@(Model.Template is null ? "col-12" : "col-lg-6")">
+        <partial name="_ItemCard" model="@((path, source, string.Empty))" />
+    </div>
+    @if (Model.Template is not null)
+    {
+        <div class="col-lg-6">
+            <partial name="_ItemCard" model="@((file.ProfileItemId is null ? T["The site's own"].Value : T["In the profile"].Value, Model.Template, string.Empty))" />
+        </div>
+    }
+</div>
+
+<div class="action-bar-bottom">
+    @if (file.ProfileItemId is not null)
+    {
+        <a class="btn btn-primary" asp-action="Edit" asp-route-profileId="@profile.ProfileId" asp-route-itemId="@file.ProfileItemId">@T["Edit template"]</a>
+        @if (file.IsLiquid)
+        {
+            <a class="btn btn-secondary action-bar-secondary" asp-action="Edit" asp-route-profileId="@profile.ProfileId" asp-route-itemId="@file.ProfileItemId" asp-route-place="@file.Place" asp-route-file="@file.Name">@T["Start again from this file"]</a>
+            <a class="btn btn-secondary action-bar-secondary" asp-action="Create" asp-route-profileId="@profile.ProfileId" asp-route-kind="@kind" asp-route-place="@file.Place" asp-route-file="@file.Name">@T["Start another template"]</a>
+        }
+    }
+    else
+    {
+        <a class="btn btn-primary" asp-action="Create" asp-route-profileId="@profile.ProfileId" asp-route-kind="@kind" asp-route-place="@file.Place" asp-route-file="@file.Name">@(file.IsLiquid ? T["Customize"] : T["Write a template"])</a>
+    }
+    <a class="btn btn-secondary" asp-action="Files" asp-route-profileId="@profile.ProfileId" asp-route-scope="@file.Scope" asp-route-place="@file.Place">@T["Back"]</a>
+</div>

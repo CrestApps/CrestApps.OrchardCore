@@ -1,0 +1,66 @@
+@{
+    var form = (ThemeStarterDesignViewModel)Model.Form;
+    var isNameWrong = ViewData.ModelState["Name"]?.Errors.Count > 0;
+}
+
+@if (form.Profile is null)
+{
+    <div class="ocat-wrapper">
+        <label for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+        <div class="ocat-end">
+            <input id="Name" name="Name" value="@form.Name" class="form-control @(isNameWrong ? "is-invalid" : null)" maxlength="100" autocomplete="off" required aria-invalid="@(isNameWrong ? "true" : null)" aria-describedby="@(isNameWrong ? "Name_error" : null)" autofocus="@isNameWrong" />
+            <span class="text-danger" id="Name_error">@Html.ValidationMessage("Name")</span>
+            <span class="hint">@T["What you call this look, such as Standard or Holiday. Visitors don't see it."]</span>
+        </div>
+    </div>
+}
+else if (form.InTheWay.Count == 0)
+{
+    <p class="mb-0">@T["The design adds its templates and stylesheet to the profile '{0}'. What an earlier version of it made is replaced, and stays in the history of each item.", form.Profile.Name]</p>
+}
+else
+{
+    <p>@T["The profile has these already, and the design didn't make them or someone changed them since:"] <strong>@string.Join(", ", form.InTheWay)</strong></p>
+    <div class="ocat-wrapper" role="radiogroup" aria-labelledby="starter-design-replace">
+        <span class="ocat-label" id="starter-design-replace">@T["What happens to them"]</span>
+        <div class="ocat-end">
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="ReplaceExisting" id="ReplaceExisting_true" value="true" checked="@(form.ReplaceExisting == true)" required />
+                <label class="form-check-label" for="ReplaceExisting_true">@T["Replace them"]</label>
+                <span class="hint dashed">@T["The page looks as the design intends. What they were stays in the history of each item."]</span>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="ReplaceExisting" id="ReplaceExisting_false" value="false" checked="@(form.ReplaceExisting == false)" required />
+                <label class="form-check-label" for="ReplaceExisting_false">@T["Keep them"]</label>
+                <span class="hint dashed">@T["Those parts keep how they look now, and don't get the values you enter here."]</span>
+            </div>
+        </div>
+    </div>
+}
+
+@if (form.SiteTemplates.Count > 0)
+{
+    <div class="mt-3" data-starter-design-site-templates>
+        <p>@T["The site has templates of its own that show more than the content, which the design would take the place of:"] <strong>@string.Join(", ", form.SiteTemplates)</strong></p>
+        <div class="ocat-wrapper" role="radiogroup" aria-labelledby="starter-design-site-templates">
+            <span class="ocat-label ocat-label-required" id="starter-design-site-templates">@T["Templates of the site"]</span>
+            <div class="ocat-end">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="KeepSiteTemplates" id="KeepSiteTemplates_true" value="true" checked="@(form.KeepSiteTemplates == true)" required />
+                    <label class="form-check-label" for="KeepSiteTemplates_true">@T["Keep them"]</label>
+                    <span class="hint dashed">@T["Those pages keep everything they show now, such as the sections of a home page or a form, between the header and the footer of the design. Some of it may not match the design."]</span>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="KeepSiteTemplates" id="KeepSiteTemplates_false" value="false" checked="@(form.KeepSiteTemplates == false)" required />
+                    <label class="form-check-label" for="KeepSiteTemplates_false">@T["Replace them"]</label>
+                    <span class="hint dashed">@T["Those pages look as the design intends, and show only their content. What else the templates show is gone from them while this profile is used."]</span>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (form.ReplacedSiteTemplates.Count > 0)
+{
+    <p class="hint mt-3 mb-0" data-starter-design-replaced-templates>@T["The design also takes the place of these templates of the site: {0}. The site keeps them, and shows them again without this profile.", string.Join(", ", form.ReplacedSiteTemplates)]</p>
+}

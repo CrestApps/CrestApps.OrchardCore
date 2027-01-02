@@ -6,6 +6,8 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Agent.ContentTypes;
+using CrestApps.OrchardCore.AI.Agent.SiteBuilding;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -20,7 +22,6 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
 using Usr = OrchardCore.Users;
-using YSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents;
 
@@ -29,7 +30,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Contents;
 /// </summary>
 public sealed class CreateOrUpdateContentTool : AIFunction
 {
-    private const string ContentItemArgumentDescription = "The top-level Orchard Core content item to create or update. Can be a JSON object or a JSON-encoded string, but it must match the Orchard Core ContentItem JSON shape for the target content type. Before calling this function, call the 'getContentItemSchema' tool first whenever it is available and request the parent content type plus any nested content types you plan to include so the payload matches the current Orchard Core schema. If the item contains nested or contained content items, include them inside this parent payload instead of calling the function separately for each nested item. To perform an update, include a valid 'ContentItemId'.";
+    private const string ContentItemArgumentDescription = "The top-level Orchard Core content item to create or update. Send the JSON object itself, not text that holds JSON. It must match the Orchard Core ContentItem JSON shape for the target content type. Before calling this function, call the 'getContentItemSchema' tool first whenever it is available and request the parent content type plus any nested content types you plan to include so the payload matches the current Orchard Core schema. If the item contains nested or contained content items, include them inside this parent payload instead of calling the function separately for each nested item. To perform an update, include a valid 'ContentItemId'.";
 
     /// <summary>
     /// The name constant.
@@ -47,6 +48,14 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         "isDraft": {
           "type": "boolean",
           "description": "Indicates whether the content item should be saved as a draft. If set to false, the item will be published immediately."
+        },
+        "listContentItemId": {
+          "type": "string",
+          "description": "Optional. The ID of the content item whose list the item goes in, such as the Events page for an event. That item's content type needs a List part (ListPart) that takes this content type. The list shows its published items."
+        },
+        "createAnother": {
+          "type": "boolean",
+          "description": "Optional. A new item with the content type and title of an existing one is refused, because it is usually the same item sent twice. Set this to true only when the site needs both."
         },
         "ownerUsername": {
           "type": "string",
@@ -177,6 +186,14 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             return $"Invalid content type '{contentType}'. In this is a new content type, first create content type definition then created the content item.";
         }
 
+        if (arguments.TryGetFirstString("listContentItemId", out var listContentItemId) &&
+            await ContentItemListMembership.SetAsync(arguments.Services, inputNode, contentDefinition.Name, existing, listContentItemId, cancellationToken) is { } listError)
+        {
+            logger.LogWarning("AI tool '{ToolName}': The content item cannot be put in the list: {Reason}", TheName, listError.SanitizeLogValue());
+
+            return $"Nothing was saved: {listError}";
+        }
+
         if (await ContentItemPayloadRules.GetErrorAsync(contentDefinitionManager, contentDefinition, inputNode) is { } payloadError)
         {
             logger.LogWarning("AI tool '{ToolName}': The content item JSON for '{ContentType}' was refused: {Reason}", TheName, contentDefinition.Name, payloadError.SanitizeLogValue());
@@ -191,21 +208,23 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         if (!payloadValidationResult.IsValid)
         {
-            logger.LogWarning(
-                "AI tool '{ToolName}': The content item JSON failed validation for '{ContentType}'. Messages: {Messages}. Unmapped paths: {Paths}.",
-                TheName,
-                contentDefinition.Name,
-                string.Join(" | ", payloadValidationResult.Messages),
-                payloadValidationResult.UnmappedPaths.Count == 0
-                    ? "(none)"
-                    : string.Join(", ", payloadValidationResult.UnmappedPaths));
-
             return await CreateIncorrectStructureResponseAsync(
                 payloadAssistanceService,
                 contentDefinition,
                 payloadValidationResult,
+                logger,
                 cancellationToken);
         }
+
+        if (await ContentItemDates.ToUtcAsync(arguments.Services, inputNode, contentDefinition.Name) is { } dateError)
+        {
+            logger.LogWarning("AI tool '{ToolName}': A date of the '{ContentType}' content item cannot be read.", TheName, contentDefinition.Name);
+
+            return dateError;
+        }
+
+        // Read before the item is prepared, which can change the JSON.
+        var htmlNote = await SanitizedHtmlCheck.GetNoteAsync(arguments.Services, inputNode, contentDefinition.Name);
 
         var contentItemPreparationService = arguments.Services.GetRequiredService<ContentItemPreparationService>();
         var nestedItemError = await contentItemPreparationService.GetErrorAsync(contentDefinition, inputNode, cancellationToken);
@@ -237,7 +256,18 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         if (error is not null)
         {
-            return error;
+            var advice = await NumericFieldScale.GetAdviceAsync(contentDefinitionManager, inputNode, contentDefinition.Name);
+
+            return advice is null ? error : $"{advice}{Environment.NewLine}{error}";
+        }
+
+        if (existing is null &&
+            !arguments.GetFirstValueOrDefault("createAnother", false) &&
+            await ContentItemDuplicate.FindAsync(arguments.Services, copy, cancellationToken) is { } duplicate)
+        {
+            logger.LogWarning("AI tool '{ToolName}': A '{ContentType}' content item with the same title exists.", TheName, contentDefinition.Name);
+
+            return duplicate;
         }
 
         ContentItem contentItem;
@@ -306,17 +336,41 @@ public sealed class CreateOrUpdateContentTool : AIFunction
                 : $"The content item with id '{contentItem.ContentItemId}' was saved but not published: {ContentItemChange.NotPublishedMessage}.";
         }
 
-        // Flush the changes to allow other tools to access it in the same function execution, such as a tool that generates a link to the content item after creation.
-        var session = arguments.Services.GetRequiredService<YSession>();
-        await session.FlushAsync(cancellationToken);
+        // The next tool call of the message finds the item, such as one that puts it in a menu, and a published page answers.
+        await AgentToolSession.CommitAsync(arguments, cancellationToken);
 
+        response = await AddLinksAsync(arguments.Services, contentManager, contentItem, response, logger);
+
+        response = AddNotes(response, DescribeVisibility(contentItem, contentDefinition), htmlNote);
+
+        if (logger.IsEnabled(LogLevel.Debug))
+        {
+            logger.LogDebug("AI tool '{ToolName}' completed.", TheName);
+        }
+
+        return response;
+    }
+
+    private static string AddNotes(string response, params IEnumerable<string> notes)
+        => string.Join(Environment.NewLine, notes.Where(note => note is not null).Prepend(response));
+
+    // The model that saved it reports it as part of the site, so it is told when visitors won't see it.
+    private static string DescribeVisibility(ContentItem contentItem, ContentTypeDefinition contentDefinition)
+        => ContentItemVisibility.NeedsAPlace(contentDefinition) && !ContentItemVisibility.IsInList(contentItem)
+            ? $"This item has no page and is in no list. When visitors should see it, put it in the list of a page with listContentItemId. Without one, only a section of a design's home page or a template that names '{contentDefinition.Name}' shows it."
+            : ContentItemVisibility.HasOnlyTitle(contentItem, contentDefinition)
+                ? $"Visitors see only the title on this page so far. {SiteWorkReview.HowToFill}"
+                : null;
+
+    private static async Task<string> AddLinksAsync(IServiceProvider services, IContentManager contentManager, ContentItem contentItem, string response, ILogger logger)
+    {
         // HttpContext may be null when invoked from a background task (e.g., post-session processing).
-        var httpContextAccessor = arguments.Services.GetRequiredService<IHttpContextAccessor>();
+        var httpContextAccessor = services.GetRequiredService<IHttpContextAccessor>();
         var httpContext = httpContextAccessor.HttpContext;
 
         if (httpContext is not null)
         {
-            var linkGenerator = arguments.Services.GetRequiredService<LinkGenerator>();
+            var linkGenerator = services.GetRequiredService<LinkGenerator>();
             var metadata = await contentManager.PopulateAspectAsync<ContentItemMetadata>(contentItem);
 
             if (metadata.AdminRouteValues is not null)
@@ -327,7 +381,14 @@ public sealed class CreateOrUpdateContentTool : AIFunction
                 """;
             }
 
-            if (metadata.DisplayRouteValues is not null)
+            if (!contentItem.Published)
+            {
+                response = $"""
+                {response}
+                The preview URI of the draft, which visitors cannot open, is: {ContentItemPreviewLink.GetUri(httpContext.Request, contentItem.ContentItemId)}
+                """;
+            }
+            else if (metadata.DisplayRouteValues is not null)
             {
                 response = $"""
                 {response}
@@ -338,11 +399,6 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         else if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug("AI tool '{ToolName}': HttpContext is null (likely running in a background task). Skipping URI generation.", TheName);
-        }
-
-        if (logger.IsEnabled(LogLevel.Debug))
-        {
-            logger.LogDebug("AI tool '{ToolName}' completed.", TheName);
         }
 
         return response;
@@ -473,8 +529,18 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         IContentItemPayloadAssistanceService payloadAssistanceService,
         ContentTypeDefinition contentDefinition,
         ContentItemPayloadValidationResult validationResult,
+        ILogger logger,
         CancellationToken cancellationToken)
     {
+        logger.LogWarning(
+            "AI tool '{ToolName}': The content item JSON failed validation for '{ContentType}'. Messages: {Messages}. Unmapped paths: {Paths}.",
+            TheName,
+            contentDefinition.Name,
+            string.Join(" | ", validationResult.Messages),
+            validationResult.UnmappedPaths.Count == 0
+                ? "(none)"
+                : string.Join(", ", validationResult.UnmappedPaths));
+
         var details = new List<string>(validationResult.Messages);
         var guidance = validationResult.Guidance;
 

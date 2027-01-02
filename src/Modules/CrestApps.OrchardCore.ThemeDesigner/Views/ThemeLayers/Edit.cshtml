@@ -1,0 +1,111 @@
+@using OrchardCore.Rules.ViewModels
+
+@model ThemeLayerEditViewModel
+
+@{
+    var layer = Model.Layer;
+}
+
+@* The rule editor's message about having no conditions covers the 'Add' button that floats beside it. *@
+<style at="Head">
+    [data-theme-layer-conditions] .message-warning {
+        clear: both;
+    }
+</style>
+
+<zone Name="Title">
+    <breadcrumb name="ThemeLayersEdit" title="@T["Edit {0}", layer.Name]">
+        <breadcrumb-item id="ThemeLayers" action="Index" controller="ThemeLayers" area="@ThemeDesignerFeatures.ThemeDesigner">@T["Layers"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="alert alert-info" role="status" data-theme-layer-notice>
+    @T["What you save here applies at once to every widget in the layer, also to those visitors see now. A layer isn't part of a profile, so publishing or restoring a profile doesn't change it."]
+</div>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    <div class="card mb-3">
+        <div class="card-header">@T["The layer"]</div>
+        <div class="card-body">
+            <div class="ocat-wrapper">
+                <label for="LayerName" class="ocat-label">@T["Name"]</label>
+                <div class="ocat-end">
+                    <input id="LayerName" class="form-control" value="@layer.Name" readonly />
+                    <span class="hint">@T["Widgets find their layer by its name, so it can't be changed."]</span>
+                </div>
+            </div>
+            <div class="ocat-wrapper" asp-validation-class-for="Description">
+                <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+                <div class="ocat-end">
+                    <input asp-for="Description" class="form-control" autocomplete="off" />
+                    <span class="hint">@T["What the layer is for."]</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header">@T["When its widgets show"]</div>
+        <div class="card-body" data-theme-layer-conditions>
+            @if (layer.Rule is null)
+            {
+                <div class="alert alert-warning mb-0" role="alert">
+                    @T["The conditions of this layer can't be read, because a feature that brings one of them is off. No page shows the widgets of a profile in it. Turn the feature on again, or delete the layer once no widget is in it."]
+                </div>
+            }
+            else
+            {
+                <p class="text-body-secondary">
+                    @(layer.Rule.Conditions.Count == 0
+                        ? T["The layer has no conditions yet, so its widgets never show. For every page, add a 'Boolean condition' that is true. Each condition is saved at once."]
+                        : T["The widgets of the layer show when all of these are met. Each condition is saved at once."])
+                </p>
+                @await DisplayAsync(new RuleEditorViewModel { Rule = layer.Rule, RouteValues = Model.RouteValues })
+            }
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header">@T["Where it is used"]</div>
+        <div class="card-body" data-theme-layer-uses>
+            @if (layer.Profiles.Count == 0 && layer.SiteWidgetCount == 0)
+            {
+                <p class="mb-0">@T["No widget is in this layer."]</p>
+            }
+            else
+            {
+                <ul class="mb-0">
+                    @foreach (var profile in layer.Profiles)
+                    {
+                        <li>
+                            <a asp-action="Index" asp-controller="ThemeProfileItems" asp-route-profileId="@profile.ProfileId" asp-route-kind="@ThemeProfileItemKinds.Widget">@profile.ProfileName</a>
+                            <span class="text-body-secondary">@(!profile.IsSaved
+                                ? T["Visitors see widgets of it in the layer, until you publish the profile again"]
+                                : profile.IsPublished ? T["Visitors see it"] : T["Visitors don't see it"])</span>
+                        </li>
+                    }
+                    @if (layer.SiteWidgetCount > 0)
+                    {
+                        <li>
+                            @T.Plural(layer.SiteWidgetCount, "1 of the site's own widgets, which show with every profile", "{0} of the site's own widgets, which show with every profile")
+                            @if (Model.HasSiteWidgetsPage)
+                            {
+                                <span class="text-body-secondary">@T["The 'Widgets' page in the 'Design' menu manages those."]</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" href="@(Model.ReturnUrl ?? Url.Action("Index"))">@T["Cancel"]</a>
+    </div>
+</form>
+
+@* The dialog has forms of its own. *@
+@if (layer.Rule is not null)
+{
+    @await DisplayAsync(new RuleConditionsModalViewModel { RouteValues = Model.RouteValues })
+}

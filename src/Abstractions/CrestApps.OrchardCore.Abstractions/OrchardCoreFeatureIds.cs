@@ -12,7 +12,7 @@ public static class OrchardCoreFeatureIds
 
     public const string AdminMenu = "OrchardCore.AdminMenu";
 
-    public const string AdminTemplates = "OrchardCore.AdminTemplates";
+    public const string AdminTemplatesCore = "OrchardCore.AdminTemplates.Core";
 
     public const string Alias = "OrchardCore.Alias";
 
@@ -101,6 +101,8 @@ public static class OrchardCoreFeatureIds
     public const string Indexing = "OrchardCore.Indexing";
 
     public const string Layers = "OrchardCore.Layers";
+
+    public const string LayersCore = "OrchardCore.Layers.Core";
 
     public const string Liquid = "OrchardCore.Liquid";
 
@@ -198,7 +200,9 @@ public static class OrchardCoreFeatureIds
 
     public const string TaxonomiesContentsAdminList = "OrchardCore.Taxonomies.ContentsAdminList";
 
-    public const string Templates = "OrchardCore.Templates";
+    public const string TemplatesAssistedCore = "OrchardCore.Templates.Assisted.Core";
+
+    public const string TemplatesCore = "OrchardCore.Templates.Core";
 
     public const string Tenants = "OrchardCore.Tenants";
 

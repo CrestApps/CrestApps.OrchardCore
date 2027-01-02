@@ -1,0 +1,25 @@
+@model ShapeViewModel<ThemeProfileSummary>
+
+@if (!Model.Value.IsPublished || Model.Value.HasUnpublishedChanges)
+{
+    @* Posts the form around the list, for its antiforgery token, and opens the site in a new tab. *@
+    <button type="submit"
+            asp-action="Preview"
+            asp-controller="ThemeDesigner"
+            asp-route-profileId="@Model.Value.ProfileId"
+            formmethod="post"
+            formtarget="_blank"
+            name="returnUrl"
+            value="@Url.Content("~/")"
+            class="btn btn-secondary btn-sm"
+            title="@T["Open the site with this profile in a new tab. Only you see it."]"
+            data-appearance-preview>@T["Preview"]</button>
+    <a asp-action="Publish"
+       asp-controller="ThemeDesigner"
+       asp-route-profileId="@Model.Value.ProfileId"
+       class="btn btn-success btn-sm">@T["Publish"]</a>
+}
+<a asp-action="Index"
+   asp-controller="ThemeProfileItems"
+   asp-route-profileId="@Model.Value.ProfileId"
+   class="btn btn-primary btn-sm">@T["Open"]</a>

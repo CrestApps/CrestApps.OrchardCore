@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -100,12 +101,22 @@ public sealed class SearchForContentsTool : AIFunction
 
         var contentItemsCount = await query.CountAsync(cancellationToken);
 
-        var found = await query.Skip(startingIndex)
+        var listed = await query.Skip(startingIndex)
             .Take(pagerOptions.PageSize)
             .ListAsync(contentManager);
-        var contentItems = await CallerContentsListQuery.WithoutHiddenDraftsAsync(arguments.Services, found, cancellationToken);
+        var contentItems = await CallerContentsListQuery.WithoutHiddenDraftsAsync(arguments.Services, listed, cancellationToken);
         var note = await CallerContentsListQuery.GetNoteAsync(arguments.Services, cancellationToken);
         var noteProperty = note is null ? string.Empty : $",\n\"note\": {JsonSerializer.Serialize(note)}";
+
+        var found = new JsonArray();
+
+        foreach (var contentItem in contentItems)
+        {
+            var json = JsonSerializer.SerializeToNode(contentItem, options.SerializerOptions).AsObject();
+
+            await ContentItemDates.ToLocalAsync(arguments.Services, json, contentItem.ContentType);
+            found.Add((JsonNode)json);
+        }
 
         if (logger.IsEnabled(LogLevel.Debug))
         {
@@ -115,7 +126,7 @@ public sealed class SearchForContentsTool : AIFunction
         return
         $$"""
 {
-"contentItems": {{JsonSerializer.Serialize(contentItems, options.SerializerOptions)}},
+"contentItems": {{found.ToJsonString(options.SerializerOptions)}},
 "contentItemsCount": {{contentItemsCount}},
 "totalPages": {{Math.Ceiling((double)contentItemsCount / pagerOptions.PageSize)}},
 "pageSize": {{pagerOptions.PageSize}}{{noteProperty}}

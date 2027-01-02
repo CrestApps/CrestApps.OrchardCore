@@ -1,0 +1,2 @@
+{% assign link = Model.ContentItem.Content.LinkMenuItemPart %}
+<a class="{% if Model.Level > 0 %}dropdown-item{% else %}nav-link{% endif %}{% if Model.HasItems %} dropdown-toggle{% endif %}" href="{{ link.Url | href }}"{% if link.Target != blank %} target="{{ link.Target }}"{% endif %}{% if Model.HasItems %} data-bs-toggle="dropdown" aria-expanded="false"{% endif %}>{{ Model.ContentItem.DisplayText }}</a>

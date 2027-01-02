@@ -168,11 +168,17 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 | `deleteContentItem` | Deletes a content item from the system. |
 | `cloneContentItem` | Creates a duplicate of an existing content item. |
 | `createOrUpdateContentItem` | Creates a new content item or updates an existing one. Before calling it, call `getContentItemSchema` first whenever available, then call it once for the top-level item and include nested or contained items in the same payload. Asks a person for approval. |
-| `getLinkForContentItem` | Retrieves a link for a content item. |
+| `getLinkForContentItem` | Gives the address of a content item: its page (`display`, the default), the preview of its latest version (`preview`), or its editor (`edit`). An item that is only a draft gets its preview, and never the admin's own Display page. |
 
 `getOrchardCoreRecipeJsonSchema` should be called immediately before `importOrchardCoreRecipe` whenever recipe-backed JSON needs to be generated. Its response always describes the root recipe object with a `steps` array; when you request a specific step, the schema still lists every valid step name in `steps[].name` but only expands the selected step's payload contract. If you ask for an unknown step, the tool returns an error that includes the available step names so the request can be retried with a valid identifier.
 
+The recipe tools take the recipe as a JSON object or as text that holds one. When a recipe doesn't match the schema, the answer starts with what is wrong.
+
 A recipe can enable features, which reloads the site, so `importOrchardCoreRecipe`, `applySiteSettings`, `applyContentTypeDefinitionFromRecipe` and `createOrUpdateWorkflow` check the recipe and queue it: it runs right after the reply. They refuse a recipe that is not valid JSON, has no step or does not match the schema, and name the steps no enabled feature describes, because a step that nothing runs is skipped without an error. Their result says that the recipe was queued, not that it was imported. A recipe that fails is written to the site's log (the *Deferred recipe import failed* event in [Observability](../observability.md)).
+
+The content tools take and show the **Date Time** fields of an item in the site's time zone, as the content editor does, and store them in UTC. A model writes "6 PM" as `18:00`, often with a `Z` after it, so a time that ends in `Z` is read as the local time too. A time with another offset, such as `-08:00`, is taken as that exact time. A text that is no date and time is refused before anything is saved. The recipe tools take these fields in UTC, as every Orchard Core recipe does.
+
+`createOrUpdateContentItem` and `saveNestedContentItem` say what will not show. Orchard Core stores HTML as it is and sanitizes it on display, so their result names the elements and attributes the site takes out, such as a `<form>`. `getContentItemSchema` and `getContentTypeDefinition` say how many decimals a Numeric field accepts, and a content definition recipe that gives a price field no scale gets two decimals. When a number has more decimals than its field accepts, the result says to raise the field's scale and not to change the number. `listContentItemId` puts an item in the list of another item that has a List part, such as an event in an Events page. A new item with the content type and title of an existing one is refused, with the ID of that one, because a model tends to send a whole batch again when one call of it failed. `createAnother` makes it anyway. A draft's result has the address of its preview. A widget of a Flow part that names no alignment and size keeps the ones it had, and a new one takes the whole width.
 
 When `createOrUpdateContentItem` is available alongside recipe-backed content schema support, call `getContentItemSchema` immediately before it and request the parent content type plus any nested content types that will appear in the payload so the model can inspect the current content-item contract.
 
@@ -234,7 +240,7 @@ The part and field names come from Orchard Core's own alternate factories (`Cont
 | --- | --- |
 | `removeContentTypeDefinition` | Removes the content type definition. |
 | `removeContentPartDefinition` | Removes the content part definition. |
-| `applyContentTypeDefinitionFromRecipe` | Creates a new content type definition or updates an existing one. The recipe can hold any step. Asks for approval. |
+| `applyContentTypeDefinitionFromRecipe` | Creates or updates content type definitions from a recipe the user gives. The recipe can hold any step. Asks for approval. To make a type, use `saveContentType`. |
 
 ### Content type part and field tools
 
@@ -244,12 +250,27 @@ The part and field names come from Orchard Core's own alternate factories (`Cont
 
 | Function | Description |
 | --- | --- |
-| `saveContentTypePart` | Attaches a part to a content type or updates how it is attached: display name and description (named parts), editor, display mode and the part's settings for this type, without resending the whole type definition. Asks for approval. |
+| `saveContentType` | Creates a content type with its parts and fields in one call, or adds to and changes an existing one. Everything that can be checked is checked before anything is saved, and a part or field that fails is named while the rest is kept. `ListPart` is refused on `Page` and on a type that has more than one item, because every item of the type would get a list; `onEveryItem` allows it. A new text field named like a date or a price is refused before anything is saved, because the site can't sort by it and its type can't change later; `keepAsText` allows one whose values aren't always a date or a number. Asks for approval. |
+| `saveContentTypePart` | Attaches a part to a content type or updates how it is attached: display name and description (named parts), editor, display mode and the part's settings for this type, without resending the whole type definition. `ListPart` has the same rule as in `saveContentType`. Asks for approval. |
 | `removeContentTypePart` | Removes a part from a content type. Existing items keep the stored data but it is no longer edited or displayed. Asks for approval. |
-| `saveContentPartField` | Adds a field to a content part (or to a content type's own part) or updates an existing field: display name, field type on creation, editor, display mode and the field's settings. The field type cannot be changed after creation. Asks for approval. |
+| `saveContentPartField` | Adds a field to a content part (or to a content type's own part) or updates an existing field: display name, field type on creation, editor, display mode and the field's settings. The field type cannot be changed after creation, so it has the same rule for dates and prices as `saveContentType`. Asks for approval. |
 | `removeContentPartField` | Removes a field from a content part or content type. Existing items keep the stored values but they are no longer edited or displayed. Asks for approval. |
 
+A new Numeric field accepts two decimals unless the call sets a scale: Orchard Core's own default accepts none and refuses a price such as 4.50. A type, part or field made with these tools can be used by the next tool call of the same message; one from a recipe can't, because a recipe runs after the reply.
+
 These tools call the content definition service the content type editor calls, so the events of that editor run and a part or field the system defines cannot be removed. Only the arguments given are changed. The `settings` argument is a JSON object keyed by settings class name, the shape a content definition recipe uses (for example `{"AutoroutePartSettings": {"AllowCustomPath": true}}`); it is merged into the stored settings and is not checked by the settings editor of the part or field.
+
+### Form tool
+
+**Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.ContentTypes` + `OrchardCore.Forms` + `OrchardCore.Workflows.Http`
+
+| Function | Description |
+| --- | --- |
+| `addFormToContentItem` | Adds a form that works, such as a contact form, to a content item with a Flow part: the form's widgets, the workflow it posts to and, unless told not to, a content type that keeps each message. Asks for approval. |
+
+The workflow checks the required fields and gives visitors back what they typed when something is missing. Each message is kept as a **draft**, because a published item can be read by anyone who may view content. The form can also send the message by e-mail, which needs an e-mail provider, and can end on a page of thanks. Nothing stops spam: add a reCAPTCHA of your own.
+
+The caller needs **Edit content** on the item (and **Publish content** when the call publishes it), **Manage workflows** and **Edit content types**.
 
 ### Content localization tools
 
@@ -308,7 +329,16 @@ To find the content item behind a URL, a path, an alias or a handle, call `getCo
 
 `getMenuTree` returns the latest version, which can be a draft, to people who may edit the menu: they hold **Edit content** for it or **Manage menus**. People who may only view it get the published version, and a menu that was never published is not shown to them. `getTaxonomyTerms` does the same, with **Manage taxonomies**.
 
-`saveMenuItem` and `deleteMenuItem` save the change in a draft of the menu, so the site keeps showing the published menu until the menu is published; pass `publish: true` to publish it in the same call. A URL is checked the way the menu item editor checks it, so a script URL is refused. `permissionNames` hides an item from users who lack the permissions; it does not protect the page the item links to. An item is placed by its parent and the sibling it goes after, never by a number: `afterId` names an item under the same parent (an empty `afterId` puts the item first); without it a new item goes at the end and a moved item keeps its place.
+`saveMenuItem` and `deleteMenuItem` save the change in a draft of the menu, so the site keeps showing the published menu until the menu is published; pass `publish: true` to publish it in the same call. Someone who previews an [appearance profile](../user-manual/administration/theme-designer.md) sees the menu with the changes of its draft.
+
+The items of a menu are published together. So `publish: true` keeps the menu as a draft when publishing would do more than the call asked for, and the result says why:
+
+- other changes of the menu wait to be published, or
+- a new link leads to a page that is not published, which answers 404 to visitors.
+
+Publish the pages first, then the menu with `publishContentItem`, whose result names the changes that went live and the links that still answer 404. `saveMenuItem` also refuses to add a second item with the same text at the same place, and gives the ID of the one to change. HTML items and items with permissions may share a title. Its result lists the items that are at that place now (`itemsHere`).
+
+A URL is checked the way the menu item editor checks it, so a script URL is refused. `permissionNames` hides an item from users who lack the permissions; it does not protect the page the item links to. An item is placed by its parent and the sibling it goes after, never by a number: `afterId` names an item under the same parent (an empty `afterId` puts the item first); without it a new item goes at the end and a moved item keeps its place.
 
 ### Taxonomy tools
 
@@ -405,15 +435,26 @@ The six tools call the index profile manager and the index manager of the provid
 
 `getIndexProfile` returns the analyzer, the default search fields and the names of the indexed fields for Lucene and Elasticsearch indexes. For an index of another provider it returns the general and the content settings only.
 
-### Site search tool
+### Site search tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Search`
 
 | Function | Description |
 | --- | --- |
 | `searchIndex` | Runs a plain-text search against an index profile, or the default index of the site search settings when none is named, and returns the matching content items with highlights, a page at a time. |
+| `setUpSiteSearch` | Makes the search page of the site at `/search` work for visitors, in one call. Asks for approval. |
 
-It searches the way the search page of the site does: the search service of the provider of the index runs the terms, and the content items are loaded in the order of the results, published or latest as the index stores them. Its caller needs **Query search index**, for every index or for that one. It does not call the handlers the search page calls after a search, so a search by the tool is not recorded as a visitor's search. When the provider cannot run the search, because the physical index is missing or the terms are not valid for the index, the tool says so instead of returning no results.
+`searchIndex` searches the way the search page of the site does: the search service of the provider of the index runs the terms, and the content items are loaded in the order of the results, published or latest as the index stores them. Its caller needs **Query search index**, for every index or for that one. It does not call the handlers the search page calls after a search, so a search by the tool is not recorded as a visitor's search. When the provider cannot run the search, because the physical index is missing or the terms are not valid for the index, the tool says so instead of returning no results.
+
+`setUpSiteSearch` needs a search provider, such as `OrchardCore.Lucene`, to be on. It takes these steps:
+
+1. It makes a **Content** index named `Search`, or adds content types to the index the search page uses already. Without `contentTypes` it takes every type that has an address, and the types in their lists, when visitors may view them. An index that visitors cannot search yet is not opened to them when it holds drafts or other content types: the search page then gets an index of its own, such as `Search 2`.
+2. It adds the text of widgets, nested items and text fields to the full text of those types. Orchard Core indexes only the title and the body, so a page made of widgets would be found by its title only. The words of every text field count, so keep notes that visitors must not find by a word out of those types, or write a template yourself. A full-text template that someone wrote stays as it is.
+3. It names the index in **Settings > Search**, with the page title and the placeholder that are given.
+4. It gives the **Anonymous** role the permission to query that index, unless `allowVisitors` is `false`.
+5. It starts indexing. Search again in a later message to see the results.
+
+Its caller needs **Manage indexes**, **Manage search settings**, **Edit content types** and **Manage roles**. The result says so when a content item has the address `/search`, which hides the search page. Add a link to `~/search` to the menu with `saveMenuItem`.
 
 ### Query tools
 
@@ -1341,6 +1382,37 @@ Its caller needs **Ask the site questions with NLWeb**, which visitors hold by d
 | Function | Description |
 | --- | --- |
 | `ask` | Asks the site a question in natural language (NLWeb) and returns the matching content items as schema.org objects, with a summary or an answer written from them when asked. Selectable on the MCP Server, WebMCP and AI profiles. |
+
+### Theme design tools
+
+**Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.ThemeDesigner`
+
+The tools act as the signed-in user and change the [appearance profile](../modules/theme-designer.md) that user works on. Visitors see nothing of it until the profile is published. Front-end templates need **Manage templates** and admin templates need **Manage admin templates**, both with **Manage Liquid templates**, and site stylesheets and scripts need **Manage site stylesheets and scripts**. `saveShapeTemplate` and `saveSiteResource` ask for approval, because the designer's own pages, the admin included, run the templates and scripts of the profile they preview. `publishThemeDesign` and `discardThemeDesign` ask for approval too. The **Theme designer agent** and the **Theme Designer Agent** profile template carry the twenty that don't publish or discard. The **Site structure agent** carries those two, so the agent that reads pages can't publish what it made. The tools don't edit the widgets of a profile or the site's layers. See [Theme Designer](../modules/theme-designer.md#ai-tools).
+
+| Function | Description |
+| --- | --- |
+| `getThemeDesignOverview` | Returns the active front-end and admin themes, what the user may change, the profiles with the one the tools change and what it holds, the address of its page and the theme design guide (the `theme-design-guide` prompt template, which a site can override). |
+| `listStarterDesigns` | Lists the finished designs of a whole site, the colors, fonts and texts each takes, the fonts to choose from, and the content types the home page can show. |
+| `applyStarterDesign` | Makes the templates and the stylesheet of a profile from a [starter design](../modules/theme-designer.md#starter-designs), in a new profile or the current one, and shows it to the user. Call it again with one value to change only that. The first call for a profile has to say the address, opening hours, phone number and e-mail address, with an empty text for what the user didn't give, so none is forgotten. The tool compares them with what the user wrote in the chat: when one is empty and the user gave it, nothing is changed, and the answer quotes the sentence (`leftOut` keeps it empty anyway). A price field holds only a number, so when the user wrote a price of the site with a currency sign, the design takes that sign; otherwise the tool asks for `priceSign` and never guesses it. It says which colors it corrected and which values are empty, and refuses to replace items the design did not make until `existingItems` says `replace` or `keep`. One call makes everything. Asks for approval. |
+| `createThemeProfile` | Creates a profile, makes it the one the other tools change and shows it to the user, and returns the address of its review page. The profile starts empty; with `copyFrom` it starts with everything another profile has, which the result lists. |
+| `selectThemeProfile` | Makes a profile the one the other tools change, and shows it to the user while they browse. Returns the address of its review page. |
+| `listThemeShapes` | Lists the shape types and alternates the active front-end or admin theme renders, with the file or code that renders each and whether a template replaces it (`scope`, `search`, `take`, `skip`). It says how many are left. |
+| `getThemeShapeSource` | Returns the Liquid or Razor source the theme renders a shape with, so a template can keep its markup. When the theme has none by a name, it returns the one for the shorter name and says so. A very long one comes in parts (`part`). |
+| `listShapeTemplates` | Lists the front-end or admin templates of the profile, with how each changed since it was last published, and those the site has of its own. |
+| `getShapeTemplate` | Returns a template's Liquid as the profile has it, as it was last published, and as the site has it of its own. |
+| `saveShapeTemplate` | Adds or replaces a Liquid template in the profile after checking that it parses. When the site has no profile, one is created. A Layout must keep the resource tags and `render_body`, and must keep loading the stylesheets and scripts the theme's own Layout loads, unless it loads Bootstrap itself (a new theme) or names them in `dropThemeResources`. A template that prints an HTML field without `raw` is refused. In a profile with a starter design, a template that would take the place of one of the design without its parts is not saved, unless `changesDesign` says that the user asked for it. Warns about heavy inline styling. Requires approval. |
+| `removeShapeTemplate` | Takes a template out of the profile, or leaves the site's own out of it. Keeps a template of the starter design unless `changesDesign` says that the user asked for it to go. |
+| `listSiteResources` | Lists the stylesheets and scripts of the profile, with how each changed since it was last published, and those the site has of its own. |
+| `getSiteResource` | Returns a stylesheet or script with its content as the profile has it, as it was last published, and as the site has it of its own. |
+| `saveSiteResource` | Adds or changes a stylesheet or script in the profile, matched by name; only the given arguments change an existing one. It is validated and minified. Names a rule that makes pages scroll sideways, such as `width: 100vw`. In a profile with a starter design, a stylesheet that hides the design's own parts or gives them other colors, borders or shadows is not saved, and the answer names the values to change instead; `changesDesign` allows it when the user asked for something the values can't do. Requires approval. |
+| `removeSiteResource` | Takes a stylesheet or script out of the profile, or leaves the site's own out of it. Keeps the stylesheet of the starter design unless `changesDesign` says that the user asked for it to go. |
+| `previewThemePage` | Renders a page of the site as the user, with the profile they preview, and returns that profile's name, its status, any error, the stylesheets it loads (with their size and whether they are the site's own) and its scripts, every template that rendered it, and its body markup, in which numbered comments show what each template drew. A template comes with the name a replacement must take, its source, the more specific names for that content only, its wrappers and, when code draws it, what its `Model` has. A long page comes in parts (`part`). `contentItemId` renders the latest version of a content item, a draft included, which has no page of its own yet. |
+| `findPageTemplates` | Finds which templates drew a part of a page, by a text or a piece of markup on it (`path`, `text`, `skip`), the innermost first, with the name a replacement must take. |
+| `checkSitePages` | Renders the home page and pages of every content type with an address, drafts included, and lists what is wrong with each: a starter design without the address, hours, phone, e-mail or currency sign that the user wrote or a page has, a page that doesn't answer, parts the old theme still draws under a new Layout, placeholder text and sentences such as "The form will be added here", links and images that lead nowhere, forms that don't work, HTML tags visitors read, text that the banner and the content both have, a stylesheet that makes pages scroll sideways, empty lists and pages, pages with only a title, items made since the chat began that no page shows, a home page of a design that shows other things than those or has no sentence or button at its top, a label that is there twice, such as "Address: Address:", an e-mail address the user gave only for the messages of a form, a home page whose heading is only "Home" or that leads nowhere, a missing menu or heading, a menu that can't open on phones, has empty list items or has the same item twice, pages nothing links to, menus with unpublished changes, and widgets in zones that still have the text or links they came with. It returns the address of the review page of the profile. It reads the markup, so it can't judge colors. Needs `OrchardCore.Contents`. |
+| `revertThemeDesignChange` | Takes one item back to how it was when the profile was last published. |
+| `setThemeDesignPreview` | Turns on or off whether the user sees the profile while browsing. |
+| `publishThemeDesign` | Publishes a profile as a whole, in place of the one that was published. Nothing is published when anything in it would break the site. Requires approval. |
+| `discardThemeDesign` | Takes a profile back to how it was last published, or deletes one that was never published. Requires approval. |
 
 ### Search Engine Optimization tools
 

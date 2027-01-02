@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="OrchardCore" />
     <PackageReference Include="CrestApps.Core.AI.Abstractions" />
     <PackageReference Include="CrestApps.Core.AI.Chat" />
     <ProjectReference Include="..\CrestApps.OrchardCore.AI.Core\CrestApps.OrchardCore.AI.Core.csproj" />

@@ -23,6 +23,27 @@ public sealed class SaveContentItemPolicyTests
 
     private readonly Mock<IContentManager> _contentManager = new();
 
+    [Theory]
+    [InlineData("article-other", false)]
+    [InlineData("article-mine", true)]
+    [InlineData("made-up", true)]
+    public async Task AList_IsOneTheCallerMaySee(string listContentItemId, bool isAllowed)
+    {
+        // Arrange
+        using var services = NestedContentItemTestPage.CreateServices(_contentManager, (_, item) => item.ContentItemId != "article-other");
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(CreateOrUpdateContentTool.TheName, services, new()
+        {
+            ["contentItem"] = """{ "ContentType": "Article" }""",
+            ["listContentItemId"] = listContentItemId,
+            ["isDraft"] = true,
+        });
+
+        // Assert
+        Assert.Equal(isAllowed, decision.IsAllowed);
+    }
+
     /// <summary>
     /// The parts of a payload for the page that nest an item the caller may not edit.
     /// </summary>

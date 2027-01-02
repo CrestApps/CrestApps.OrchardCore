@@ -1,0 +1,66 @@
+@model ThemeProfileItemEditViewModel
+
+@{
+    var profile = Model.Profile;
+}
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceAndStylingEdit" title="@(Model.IsNew ? T["Add {0}", Model.Source.DisplayName.Value.ToLowerInvariant()] : T["Edit {0}", Model.Name])">
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerFeatures.ThemeDesigner">@T["Appearance and styling"]</breadcrumb-item>
+        <breadcrumb-item id="AppearanceAndStylingProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerFeatures.ThemeDesigner" route-profileId="@profile.ProfileId">@profile.Name</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p class="text-body-secondary">
+    @(profile.IsPublished
+        ? T["Visitors keep seeing the profile as it was last published, until you publish it again."]
+        : T["Visitors don't see it until you publish the profile."])
+</p>
+
+@if (Model.HasConflict)
+{
+    <div class="alert alert-warning" role="alert">
+        @if (Model.Revision is null)
+        {
+            @T["Someone took this item out of the profile after you opened it. What you entered isn't saved yet. Save again to add the item back with it."]
+        }
+        else
+        {
+            @T["Someone changed this item after you opened it. What you entered isn't saved yet. Save again to replace their change: it stays in the item's history."]
+            <a class="alert-link" asp-action="History" asp-route-profileId="@profile.ProfileId" asp-route-itemId="@Model.Item.ItemId" target="_blank" rel="noopener">@T["Open the history in a new tab"]</a>
+        }
+    </div>
+}
+
+@if (Model.File is { } file)
+{
+    <div class="alert alert-info" role="status">
+        @if (file.IsLiquid)
+        {
+            @(Model.IsNew
+                ? T["The template starts from the file {0} of {1}. Give it another name to change only an alternate of the shape.", file.RelativePath, file.ExtensionName]
+                : T["The Liquid below is the file {0} of {1} as it is now, not what the template had. Saving replaces the template with it.", file.RelativePath, file.ExtensionName])
+        }
+        else
+        {
+            @T["{0} renders this shape with a Razor file, which can't be copied into a template.", file.ExtensionName]
+            <a href="@Url.Action("ViewFile", new { profileId = profile.ProfileId, scope = file.Scope, place = file.Place, name = file.Name })" target="_blank" rel="noopener">@T["Read it in a new tab"]</a>
+        }
+    </div>
+}
+
+<form method="post" enctype="multipart/form-data" class="no-multisubmit">
+    <input type="hidden" name="revision" value="@Model.Revision" />
+    @if (Model.HasConflict && Model.Revision is null)
+    {
+        <input type="hidden" name="addBack" value="true" />
+    }
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit" name="submit" value="Save">@T["Save"]</button>
+        <button class="btn btn-secondary action-bar-secondary" type="submit" name="submit" value="SaveAndContinue">@T["Save and continue"]</button>
+        <a class="btn btn-secondary cancel" role="button" href="@(Model.ReturnUrl ?? Url.Action("Index", new { profileId = profile.ProfileId }))">@T["Cancel"]</a>
+    </div>
+</form>

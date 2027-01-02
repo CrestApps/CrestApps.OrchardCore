@@ -57,8 +57,6 @@ internal sealed class DisableFeatureTool : AIFunction
             logger.LogDebug("AI tool '{ToolName}' invoked.", Name);
         }
 
-        var shellFeaturesManager = arguments.Services.GetRequiredService<IShellFeaturesManager>();
-
         if (!arguments.TryGetFirst<HashSet<string>>("featureIds", out var featureIds))
         {
             logger.LogWarning("AI tool '{ToolName}' failed: missing 'featureIds' argument.", Name);
@@ -73,17 +71,30 @@ internal sealed class DisableFeatureTool : AIFunction
             return "The featureIds argument is required.";
         }
 
-        var features = (await shellFeaturesManager.GetAvailableFeaturesAsync())
-            .Where(feature => featureIds.Contains(feature.Id) && !feature.EnabledByDependencyOnly && !feature.IsTheme());
+        var features = await SiteFeatures.RunAsync(
+            arguments.Services,
+            async shellFeaturesManager =>
+            {
+                var chosen = (await shellFeaturesManager.GetAvailableFeaturesAsync())
+                    .Where(feature => featureIds.Contains(feature.Id) && !feature.EnabledByDependencyOnly && !feature.IsTheme())
+                    .ToArray();
 
-        if (!features.Any())
+                if (chosen.Length > 0)
+                {
+                    await shellFeaturesManager.DisableFeaturesAsync(chosen, true);
+                }
+
+                return chosen;
+            },
+            writes: true,
+            cancellationToken);
+
+        if (features.Length == 0)
         {
             logger.LogWarning("AI tool '{ToolName}' failed: no valid features found for the provided IDs.", Name);
 
             return "Invalid feature ids provided";
         }
-
-        await shellFeaturesManager.DisableFeaturesAsync(features, true);
 
         if (logger.IsEnabled(LogLevel.Debug))
         {

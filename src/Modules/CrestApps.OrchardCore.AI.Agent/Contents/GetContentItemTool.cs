@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent.Autoroute;
 using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using CrestApps.OrchardCore.AI.Agent.Flows;
+using CrestApps.OrchardCore.Core.Contents;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;

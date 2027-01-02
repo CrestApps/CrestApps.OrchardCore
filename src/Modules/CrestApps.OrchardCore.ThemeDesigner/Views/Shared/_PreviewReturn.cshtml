@@ -1,0 +1,21 @@
+@* A preview starts in a new tab, and stops there too. Coming back to this page shows which profile is previewed now. *@
+<script at="Foot" asp-name="appearance-preview-return">
+    (function () {
+        'use strict';
+
+        let started = false;
+
+        document.addEventListener('submit', function (event) {
+            started = started || !!event.submitter?.matches('[data-appearance-preview]');
+        });
+
+        document.addEventListener('visibilitychange', function () {
+            // Reloading would close an open dialog and untick the chosen rows.
+            if (document.visibilityState === 'visible' &&
+                (started || document.querySelector('[data-appearance-previewed]')) &&
+                !document.querySelector('.modal.show, input[type="checkbox"]:checked')) {
+                window.location.reload();
+            }
+        });
+    })();
+</script>

@@ -1,9 +1,12 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.AI.Agent.Flows;
+using CrestApps.OrchardCore.AI.Agent.Menus;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Metadata;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents;
 
@@ -73,16 +76,41 @@ public sealed class PublishContentTool : AIFunction
             return $"Unable to find a content item that match the ContentItemId: {contentItemId}";
         }
 
+        // The items of a menu go live together, so the answer names them.
+        IReadOnlyList<string> menuChanges = [];
+        IReadOnlyList<string> unpublishedLinks = [];
+
+        if (MenuContent.IsMenu(await arguments.Services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(contentItem.ContentType)))
+        {
+            menuChanges = await MenuPublishCheck.GetPendingChangesAsync(arguments.Services, contentItem);
+            unpublishedLinks = await MenuPublishCheck.GetUnpublishedLinksAsync(arguments.Services, contentItem.ContentItemId, NestedContentItemTree.ToJson(arguments.Services, contentItem), cancellationToken);
+        }
+
         if (!await contentManager.PublishAsync(contentItem))
         {
             return "Nothing was published: a publishing rule of the site stopped it. The content item is still a draft.";
         }
+
+        // The site shows the change right away, to the next tool call as well as to a visitor.
+        await AgentToolSession.CommitAsync(arguments, cancellationToken);
 
         if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug("AI tool '{ToolName}' completed.", TheName);
         }
 
-        return "Content item was successfully published";
+        var result = "Content item was successfully published";
+
+        if (menuChanges.Count > 0)
+        {
+            result += $". These changes of the menu are live now: {string.Join(", ", menuChanges)}";
+        }
+
+        if (unpublishedLinks.Count > 0)
+        {
+            result += $". These links answer 404 to visitors until their pages are published: {string.Join(", ", unpublishedLinks)}. Publish the pages, or take the links out";
+        }
+
+        return result;
     }
 }

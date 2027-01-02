@@ -1,0 +1,33 @@
+/* Meridian: a deep band, even cards, room around everything */
+:root[data-bs-theme] { --sd-radius: 0.75rem; }
+h1, h2, h3, h4 { font-weight: 700; letter-spacing: -0.015em; }
+.sd-header .btn.btn-primary { --bs-btn-padding-y: 0.5rem; --bs-btn-padding-x: 1.25rem; }
+.sd-hero { padding-block: clamp(2.5rem, 6vw, 5.5rem) clamp(3.5rem, 8vw, 7rem); }
+.sd-hero > .container { display: grid; gap: 3rem clamp(2rem, 7vw, 7rem); align-items: center; }
+.sd-hero h1 { font-size: clamp(2.4rem, 5.2vw, 4rem); }
+.sd-eyebrow { color: var(--sd-band-muted); }
+.sd-hero .sd-lead { color: var(--sd-band-muted); }
+.sd-hero-image { max-width: 26rem; border-radius: var(--sd-radius); margin-inline: auto; }
+.sd-hero-facts { background: var(--sd-page); color: var(--sd-text); border-radius: var(--sd-radius); padding: clamp(1.5rem, 3vw, 2.25rem); }
+.sd-hero-facts h2 { font-size: 1.4rem; margin-block-end: 1.25rem; }
+.sd-hero-facts a:not(.btn) { color: var(--sd-accent); }
+.sd-hero-facts dt { color: var(--sd-muted); }
+@media (min-width: 992px) { .sd-hero > .container { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
+@media (max-width: 991.98px) { svg.sd-hero-image { display: none; } }
+.art-1 { fill: color-mix(in srgb, var(--sd-accent) 75%, var(--sd-on-band)); }
+.art-2 { fill: color-mix(in srgb, var(--sd-on-band) 18%, var(--sd-band)); }
+.art-3 { fill: color-mix(in srgb, var(--sd-on-band) 80%, var(--sd-band)); }
+.sd-section:nth-of-type(even) { background: var(--sd-surface); }
+.sd-page-head { padding-block: clamp(2rem, 5vw, 4rem); }
+.sd-back a { text-decoration: none; }
+
+.sd-card { display: flex; flex-direction: column; overflow: hidden; background: var(--sd-page); border: 1px solid var(--sd-line); border-radius: var(--sd-radius); }
+.sd-card:has(h2 a:hover) { border-color: var(--sd-accent); }
+.sd-card-text { flex: 1; display: flex; flex-direction: column; align-items: start; padding: 1.75rem; }
+.sd-card-text > .sd-card-top { width: 100%; }
+.sd-card-link { margin-block-start: auto; padding-block-start: 1rem; }
+.sd-card-price { color: var(--sd-accent); }
+.sd-card-date { width: 3.75rem; padding: 0.5rem 0; margin-block-end: 1.1rem; border-radius: 0.5rem; background: var(--sd-accent); color: var(--sd-on-accent); }
+.sd-card-month { font-size: 0.85rem; }
+.sd-card-day { font-size: 1.5rem; font-weight: 700; }
+.sd-card p.sd-card-meta { margin-block-start: 0.35rem; }

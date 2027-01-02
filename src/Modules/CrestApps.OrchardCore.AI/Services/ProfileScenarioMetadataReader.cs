@@ -67,6 +67,13 @@ internal static class ProfileScenarioMetadataReader
             hasValue = scenario.RequiresFeatures.Length > 0 || hasValue;
         }
 
+        if (properties.TryGetValue(nameof(ProfileScenarioMetadata.LaterAgentNames), out var laterAgentNames) &&
+            !string.IsNullOrWhiteSpace(laterAgentNames))
+        {
+            scenario.LaterAgentNames = laterAgentNames.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            hasValue = scenario.LaterAgentNames.Length > 0 || hasValue;
+        }
+
         if (hasValue)
         {
             template.Put(scenario);

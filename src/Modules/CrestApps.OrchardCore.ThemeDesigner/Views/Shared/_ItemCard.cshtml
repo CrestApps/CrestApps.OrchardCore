@@ -1,0 +1,23 @@
+@* An item in a card, to read, with what to say when there is none. *@
+@model (string Title, ThemeProfileItem Item, string Empty)
+
+<div class="card h-100">
+    <div class="card-header text-break">@Model.Title</div>
+    <div class="card-body">
+        @if (Model.Item is null)
+        {
+            <span class="text-body-secondary">@Model.Empty</span>
+        }
+        else if (Model.Item.Hidden)
+        {
+            <span class="text-body-secondary">@T["The profile leaves out what the site has of its own."]</span>
+        }
+        else
+        {
+            IShape source = await New.ThemeProfileItemSourceView(Item: Model.Item);
+            source.Metadata.Alternates.Add("ThemeProfileItemSourceView__" + Model.Item.Kind);
+
+            @await DisplayAsync(source)
+        }
+    </div>
+</div>

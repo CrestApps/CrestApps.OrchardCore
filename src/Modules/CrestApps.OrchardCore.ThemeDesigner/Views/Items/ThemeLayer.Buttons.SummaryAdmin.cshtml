@@ -1,0 +1,6 @@
+@model ShapeViewModel<ThemeLayer>
+
+<a asp-action="Edit"
+   asp-controller="ThemeLayers"
+   asp-route-layer="@Model.Value.Name"
+   class="btn btn-primary btn-sm">@T["Edit"]</a>

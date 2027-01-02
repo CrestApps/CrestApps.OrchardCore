@@ -89,7 +89,7 @@ internal sealed class RecipeContentItemPayloadAssistanceService : IContentItemPa
         return
         $"""
         Valid content item JSON schema for retry payloads:
-        {JsonSerializer.Serialize(schema)}
+        {ContentItemDates.DescribeAsLocal(JsonSerializer.Serialize(schema))}
         """;
     }
 }

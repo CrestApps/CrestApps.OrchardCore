@@ -1,4 +1,6 @@
-﻿using CrestApps.Core.AI.Extensions;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,7 +22,7 @@ public sealed class CreateOrUpdateContentTypeDefinitionsTool : ImportRecipeBaseT
 
     public override string Name => TheName;
 
-    public override string Description => "Creates or updates a content type or part definition based on the provided JSON recipe.";
+    public override string Description => "Imports content type and part definitions from a JSON recipe. They exist only after this turn, so prefer saveContentType, which creates a content type with its parts and fields at once. Use this only to import a recipe the user gave. A NumericField needs NumericFieldSettings.Scale, 2 for prices, or it accepts whole numbers only.";
 
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
@@ -34,14 +36,33 @@ public sealed class CreateOrUpdateContentTypeDefinitionsTool : ImportRecipeBaseT
             logger.LogDebug("AI tool '{ToolName}' invoked.", TheName);
         }
 
-        if (!arguments.TryGetFirstString("recipe", out var recipe))
+        if (!TryGetRecipe(arguments, out var recipe))
         {
             logger.LogWarning("AI tool '{ToolName}' failed: missing 'recipe' argument.", TheName);
 
             return MissingArgument();
         }
 
+        List<string> prices = [];
+
+        try
+        {
+            if (JsonNode.Parse(recipe) is JsonObject node && (prices = NumericFieldScale.AddToPrices(node)).Count > 0)
+            {
+                recipe = node.ToJsonString();
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException)
+        {
+            // The import says what is wrong with the recipe.
+        }
+
         var result = await ProcessRecipeAsync(arguments.Services, recipe, logger, _allowedSteps, cancellationToken);
+
+        if (prices.Count > 0)
+        {
+            result = $"{result}{Environment.NewLine}These price fields gave no Scale and take up to {NumericFieldScale.Default} decimals: {string.Join(", ", prices)}.";
+        }
 
         if (logger.IsEnabled(LogLevel.Debug))
         {

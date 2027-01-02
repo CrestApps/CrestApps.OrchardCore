@@ -38,7 +38,7 @@ public sealed class OfficeAssistantTemplateTests
         [
             "admin-design-agent", "content-agent", "content-type-agent", "deployment-agent", "media-agent", "parent-tenants-agent",
             "search-agent", "security-agent", "seo-agent", "seo-page-agent", "site-configuration-agent", "site-structure-agent",
-            "surveys-agent", "tenant-agent", "tenant-hierarchy-agent", "user-access-agent", "workflow-agent",
+            "surveys-agent", "tenant-agent", "tenant-hierarchy-agent", "theme-designer-agent", "user-access-agent", "workflow-agent",
         ],
         ["sets up AI"] = ["ai-integrations-agent", "ai-knowledge-agent", "ai-models-agent", "ai-operations-agent", "ai-profiles-agent"],
         ["sets up a feature once, or connects other systems"] =

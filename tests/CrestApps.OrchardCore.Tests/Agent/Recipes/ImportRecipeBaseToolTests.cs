@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Services;
@@ -89,6 +91,76 @@ public sealed class ImportRecipeBaseToolTests
         // Assert
         var text = Assert.IsType<string>(result);
         Assert.Equal("Recipe was successfully imported", text);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InvokeAsync_WithTheRecipeAsAnObject_ReadsItLikeText(bool isElement)
+    {
+        // Arrange
+        const string recipe = """{"steps":[{"name":"feature","enable":["OrchardCore.Title"]}]}""";
+        var featureStep = CreateRecipeStep(
+            "feature",
+            new JsonSchemaBuilder()
+                .Type(SchemaValueType.Object)
+                .Properties(("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const("feature")))
+                .Required("name")
+                .AdditionalProperties(true)
+                .Build());
+        var arguments = new AIFunctionArguments(new Dictionary<string, object>
+        {
+            ["recipe"] = isElement ? JsonElement.Parse(recipe) : JsonNode.Parse(recipe),
+        })
+        {
+            Services = CreateServices([featureStep.Object]),
+        };
+
+        // Act
+        var result = await new TestImportRecipeTool().InvokeAsync(arguments, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("Recipe was successfully imported", result);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WithSchemaInvalidRecipe_SaysWhatIsWrongBeforeTheSchema()
+    {
+        // Arrange
+        var featureStep = CreateRecipeStep(
+            "feature",
+            new JsonSchemaBuilder()
+                .Type(SchemaValueType.Object)
+                .Properties(
+                    ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const("feature")),
+                    ("enable", new JsonSchemaBuilder().Type(SchemaValueType.Array)))
+                .Required("name")
+                .AdditionalProperties(true)
+                .Build());
+        var arguments = new AIFunctionArguments(new Dictionary<string, object>
+        {
+            ["recipe"] = """{"steps":[{"name":"feature","enable":"not-an-array"}]}""",
+        })
+        {
+            Services = CreateServices([
+                featureStep.Object,
+                .. Enumerable.Range(1, 12).Select(i => CreateRecipeStep(
+                    $"other{i}",
+                    new JsonSchemaBuilder()
+                        .Type(SchemaValueType.Object)
+                        .Properties(("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const($"other{i}")))
+                        .Required("name")
+                        .Build()).Object),
+            ]),
+        };
+
+        // Act
+        var text = Assert.IsType<string>(await new TestImportRecipeTool().InvokeAsync(arguments, TestContext.Current.CancellationToken));
+
+        // Assert
+        var reason = text[text.IndexOf("What is wrong:", StringComparison.Ordinal)..text.IndexOf("The recipe must match", StringComparison.Ordinal)];
+
+        Assert.StartsWith("- /steps/0/enable:", Assert.Single(reason.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Skip(1)), StringComparison.Ordinal);
     }
 
     private static ServiceProvider CreateServices(IEnumerable<IRecipeStep> recipeSteps)

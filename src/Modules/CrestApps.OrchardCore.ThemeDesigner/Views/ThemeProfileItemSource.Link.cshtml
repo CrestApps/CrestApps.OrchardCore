@@ -1,0 +1,32 @@
+@* A kind of item in the 'Add' dialog of a profile. The alternate ThemeProfileItemSource_Link__[Kind] replaces it for one kind. *@
+@{
+    var source = (ThemeProfileItemSource)Model.Source;
+    var profileId = (string)Model.ProfileId;
+    var returnUrl = (string)Model.ReturnUrl;
+}
+
+<div class="col">
+    <div class="card h-100" data-appearance-source="@source.Name">
+        <div class="card-body">
+            <h3 class="h4"><i class="@source.Icon text-secondary me-1" aria-hidden="true"></i>@source.DisplayName</h3>
+            <p class="hint">@source.Description</p>
+        </div>
+        <div class="card-footer text-muted text-sm-end">
+            @if (ThemeProfileItemKinds.IsTemplate(source.Name))
+            {
+                <a class="btn btn-secondary btn-sm"
+                   asp-action="Files"
+                   asp-controller="ThemeProfileItems"
+                   asp-route-profileId="@profileId"
+                   asp-route-scope="@ThemeProfileItemKinds.GetScope(source.Name)">@T["From a theme"]</a>
+            }
+            <a class="btn btn-primary btn-sm"
+               asp-action="Create"
+               asp-controller="ThemeProfileItems"
+               asp-route-profileId="@profileId"
+               asp-route-kind="@source.Name"
+               asp-route-returnUrl="@returnUrl"
+               aria-label="@T["Add {0}", source.DisplayName.Value]">@T["Add"]</a>
+        </div>
+    </div>
+</div>

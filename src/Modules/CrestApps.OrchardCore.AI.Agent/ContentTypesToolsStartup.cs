@@ -28,6 +28,14 @@ public sealed class ContentTypesToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddCoreAITool<SaveContentTypeTool>(SaveContentTypeTool.TheName)
+            .WithTitle(S["Save content type"])
+            .WithDescription(S["Creates a content type with all its parts and fields in one call, or adds to and changes an existing one. The type can be used at once."])
+            .WithCategory(S["Content definitions"])
+            .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.EditContentTypes)
+            .Selectable();
+
         services.AddCoreAITool<SaveContentTypePartTool>(SaveContentTypePartTool.TheName)
             .WithTitle(S["Save content type part"])
             .WithDescription(S["Attaches a part to a content type or updates how it is attached: display name and description (named parts), editor, display mode and the part's settings for this type. Use it to add or reconfigure a single part without resending the whole type definition."])

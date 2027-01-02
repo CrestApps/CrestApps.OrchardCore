@@ -1,0 +1,20 @@
+@model ShapeViewModel<ThemeLayer>
+
+@if (Model.Value.Rule?.Conditions.Count is not { } count)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["A feature that brings one of its conditions is off, so no page shows the widgets of a profile in it."]">
+        <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Not used: can't be read"]
+    </span>
+}
+else if (count == 0)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Its widgets never show. Edit the layer to say when they do."]">
+        <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Not used: no conditions"]
+    </span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["When its widgets show"]">
+        <i class="fa-solid fa-filter text-secondary me-1" aria-hidden="true"></i>@T.Plural(count, "1 condition", "{0} conditions")
+    </span>
+}

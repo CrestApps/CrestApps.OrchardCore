@@ -1,0 +1,11 @@
+@model AppearanceProfilesDeploymentStepViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="PublishOnImport" />
+            <label class="form-check-label" asp-for="PublishOnImport">@T["Publish on the site that receives them"]</label>
+            <span class="hint dashed">@T["Visitors of that site then see what visitors see here. The unpublished changes of the published profile stay behind. Otherwise every profile goes along with its unpublished changes, and waits there to be published."]</span>
+        </div>
+    </div>
+</div>

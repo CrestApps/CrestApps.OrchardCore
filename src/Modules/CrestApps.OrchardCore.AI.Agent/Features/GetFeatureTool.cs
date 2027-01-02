@@ -56,8 +56,6 @@ public sealed class GetFeatureTool : AIFunction
             logger.LogDebug("AI tool '{ToolName}' invoked.", Name);
         }
 
-        var shellFeaturesManager = arguments.Services.GetRequiredService<IShellFeaturesManager>();
-
         if (!arguments.TryGetFirstString("featureId", out var featureId))
         {
             logger.LogWarning("AI tool '{ToolName}' failed: missing 'featureId' argument.", Name);
@@ -65,8 +63,16 @@ public sealed class GetFeatureTool : AIFunction
             return "Unable to find a featureId argument in the function arguments.";
         }
 
-        var feature = (await shellFeaturesManager.GetAvailableFeaturesAsync())
-            .FirstOrDefault(feature => !feature.IsTheme() && feature.Id.Equals(featureId, StringComparison.OrdinalIgnoreCase));
+        var (feature, isEnabled) = await SiteFeatures.RunAsync(
+            arguments.Services,
+            async shellFeaturesManager =>
+            {
+                var found = (await shellFeaturesManager.GetAvailableFeaturesAsync())
+                    .FirstOrDefault(feature => !feature.IsTheme() && feature.Id.Equals(featureId, StringComparison.OrdinalIgnoreCase));
+
+                return (found, found is not null && await shellFeaturesManager.IsFeatureEnabledAsync(found.Id));
+            },
+            cancellationToken: cancellationToken);
 
         if (feature is null)
         {
@@ -74,8 +80,6 @@ public sealed class GetFeatureTool : AIFunction
 
             return $"Unable to find a feature with the ID: {featureId}.";
         }
-
-        var isEnabled = await shellFeaturesManager.IsFeatureEnabledAsync(feature.Id);
 
         if (logger.IsEnabled(LogLevel.Debug))
         {

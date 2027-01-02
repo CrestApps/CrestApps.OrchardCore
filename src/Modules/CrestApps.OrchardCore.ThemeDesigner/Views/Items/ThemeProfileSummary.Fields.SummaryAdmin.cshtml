@@ -1,0 +1,3 @@
+@model ShapeViewModel<ThemeProfileSummary>
+
+<a asp-action="Index" asp-controller="ThemeProfileItems" asp-route-profileId="@Model.Value.ProfileId">@Model.Value.Name</a>

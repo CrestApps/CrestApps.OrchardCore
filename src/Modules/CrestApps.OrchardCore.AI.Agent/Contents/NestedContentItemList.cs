@@ -10,15 +10,18 @@ namespace CrestApps.OrchardCore.AI.Agent.Contents;
 /// </summary>
 /// <param name="Items">The nested content items.</param>
 /// <param name="IsStored">Whether the content item keeps its nested items in this list. The JSON of any other list is saved too, but no part reads it.</param>
-internal sealed record NestedContentItemList(JsonArray Items, bool IsStored)
+/// <param name="IsFlow">Whether the list is that of a Flow part, whose widgets have an alignment and a size.</param>
+internal sealed record NestedContentItemList(JsonArray Items, bool IsStored, bool IsFlow = false)
 {
+    private const string FlowPartName = "FlowPart";
+
     private const string WidgetsListPartName = "WidgetsListPart";
 
     // A list part has no list of its own: its items are content items of their own.
     private static readonly string[] _containerPartNames =
     [
         "BagPart",
-        "FlowPart",
+        FlowPartName,
         "ListPart",
         WidgetsListPartName,
     ];
@@ -81,7 +84,7 @@ internal sealed record NestedContentItemList(JsonArray Items, bool IsStored)
 
                 if (listProperty.Value is JsonArray items)
                 {
-                    lists.Add(new NestedContentItemList(items, isStored && partName != WidgetsListPartName));
+                    lists.Add(new NestedContentItemList(items, isStored && partName != WidgetsListPartName, string.Equals(partName, FlowPartName, StringComparison.OrdinalIgnoreCase)));
                 }
                 else if (listProperty.Value is JsonObject zones)
                 {
@@ -103,7 +106,7 @@ internal sealed record NestedContentItemList(JsonArray Items, bool IsStored)
         return partName switch
         {
             "BagPart" => "ContentItems",
-            "FlowPart" or WidgetsListPartName => "Widgets",
+            FlowPartName or WidgetsListPartName => "Widgets",
             _ => null,
         };
     }

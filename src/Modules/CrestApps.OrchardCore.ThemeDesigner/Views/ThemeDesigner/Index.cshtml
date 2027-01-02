@@ -1,0 +1,95 @@
+@model ThemeProfilesViewModel
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceAndStyling" title="@T["Appearance and styling"]" />
+</zone>
+
+<form asp-action="Index" method="get" class="no-multisubmit">
+    @if (Context.Request.Query.TryGetValue("pageSize", out var pageSize))
+    {
+        <input type="hidden" name="pageSize" value="@pageSize" />
+    }
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input id="search-box" name="search" value="@Model.Search" class="form-control" placeholder="@T["Search"]" aria-label="@T["Search"]" type="search" autocomplete="off" />
+                        <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <button type="button" class="btn btn-secondary create" data-bs-toggle="modal" data-bs-target="#modalAddThemeProfile">@T["Add profile"]</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<p class="text-body-secondary">
+    @T["A profile is one way the site can look: what it holds, such as templates, stylesheets and scripts. Keep several, such as one for the holidays, and publish the one visitors should see. Front-end theme: <strong>{0}</strong>. Admin theme: <strong>{1}</strong>.", Model.Themes?.SiteThemeName ?? T["none"].Value, Model.Themes?.AdminThemeName ?? T["none"].Value]
+</p>
+
+@if (Model.Published is null && Model.List.Source.Any())
+{
+    <div class="alert alert-info" role="status">
+        @T["No profile is published, so visitors see the theme as it is."]
+    </div>
+}
+@if (Model.SiteItemCount > 0)
+{
+    <div class="alert alert-info" role="status" data-appearance-site-items>
+        @T.Plural(Model.SiteItemCount, "The site also has 1 template, stylesheet or script of its own, made outside the profiles, for example by a recipe. It shows wherever the published profile has nothing by its name. Open a profile to see it, copy it into the profile or remove it.", "The site also has {0} templates, stylesheets and scripts of its own, made outside the profiles, for example by a recipe. They show wherever the published profile has nothing by their name. Open a profile to see them, copy them into the profile or remove them.")
+    </div>
+}
+
+@* The form is necessary to generate an antiforgery token for the row actions. *@
+<form asp-action="Index" method="post" class="no-multisubmit">
+    <admin-list name="ThemeProfiles" context="Model.List"
+                show-select-all="false"
+                empty-message="@(string.IsNullOrWhiteSpace(Model.Search) ? T["<strong>Nothing here!</strong> The site shows the theme as it is. Add a profile to change how it looks."] : T["<strong>Nothing here!</strong> No profile matches."])">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["Name"]" />
+            <admin-list-column name="Status" position="30" title="@T["State"]" width="auto" />
+            <admin-list-column name="Items" position="40" title="@T["Items"]" width="auto" />
+            <admin-list-column name="Modified" position="90" title="@T["Last changed"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<partial name="_PreviewReturn" />
+
+<div class="modal fade" id="modalAddThemeProfile" tabindex="-1" role="dialog" aria-labelledby="available-theme-profile-starts-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="available-theme-profile-starts-title">@T["Start with"]</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row row-cols-1 row-cols-md-2 g-2">
+                    <div class="col">
+                        <div class="card h-100" data-appearance-design="">
+                            <div class="card-body">
+                                <h3 class="h4"><i class="fa-solid fa-file text-secondary me-1" aria-hidden="true"></i>@T["Empty profile"]</h3>
+                                <p class="hint">@T["The site looks as its theme does until you add templates, stylesheets or scripts."]</p>
+                            </div>
+                            <div class="card-footer text-muted text-sm-end">
+                                <a class="btn btn-primary btn-sm" asp-action="Create" aria-label="@T["Add an empty profile"]">@T["Add"]</a>
+                            </div>
+                        </div>
+                    </div>
+                    @foreach (var design in Model.StarterDesigns)
+                    {
+                        <partial name="_StarterDesignCard" model="new ThemeStarterDesignCardViewModel(design)" />
+                    }
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T["Cancel"]</button>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,5 @@
+@model ShapeViewModel<ThemeProfileSummary>
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["What the profile holds"]">
+    <i class="fa-solid fa-layer-group text-secondary me-1" aria-hidden="true"></i>@T.Plural(Model.Value.ItemCount, "1 item", "{0} items")
+</span>

@@ -91,6 +91,28 @@ The prompts leave two things to the platform. Whether the assistant may hand the
 
 The phone starting points do not change the profile's chat mode or name a deployment. An automated call speaks through the telephony provider's speech-to-text and text-to-speech, or as a live speech-to-speech session when the profile's chat deployment can hold one.
 
+### Site builder
+
+`CrestApps.OrchardCore.AI.Agent/Templates/Profiles/site-builder.md` is a **Chat** starting point in the **Site management** category, for people who may manage the whole site. Its profile builds a website from a description, such as "a site for my coffee shop with a menu, events and a contact form". Its card is greyed out until AI Chat, Orchard Core AI Agent, Theme Designer, Contents, Content types, Menu, Media and Indexing are enabled. The Site builder turns on the other features a site needs by itself. The workflow agent is the only one it may have to wait for: when Workflows is off, the agent joins the profile as soon as Workflows is turned on.
+
+The template is a shortcut: what makes it build a site comes with its agents. **Any chat profile builds a site the same way once you tick these agents on its Capabilities tab**, for example the profile of the admin widget, without a system message or tools of its own. It needs at least the content type agent, the content agent, and the site structure agent or the theme designer agent. The AI Agent module then gives the profile:
+
+- the order of the work and its rules, from the prompt template `site-building-guide`, which a site can override like any prompt template;
+- `checkSitePages`, which checks every kind of page, and the tools that read the design and the features of the site;
+- **what the site really has, under each agent's report.** An agent says what it meant to do. The site adds what visitors can't see of it: items that no page shows, pages with only a title, drafts, and a home page that shows the samples the site came with. It covers what the person in the chat made or changed since the chat began.
+
+The profile plans the work, hands each job to one of its agents (site configuration, content type, content, site structure, media, theme designer, search and workflow), and checks the pages before it reports. It works in a fixed order, because each step needs the one before: features, settings, content types, content, publishing, home page and menu, search, design, check.
+
+What to expect:
+
+- **It goes on by itself after turning features on.** The tools of a new feature are there after the next change it asks you about. It asks you to write "continue" only when an agent still misses a tool, such as when the profile doesn't ask for approval.
+- **It makes drafts unless you ask for a live site.** The home page and the menu need published pages, so it asks before it publishes.
+- **It keeps private what you didn't say is public.** An e-mail address you only give for the messages of a form is not shown to visitors. Say so when it should be, such as "show hello@example.com in the footer". When your sentence leaves it open, such as "a page with a form and our email hello@example.com", the address is shown, and the AI tells you so.
+- **It can't see.** It reads the markup of the pages, not their colors or pictures. Look at the site before you publish the design.
+- Its agents need the permissions of the person in the chat, and most of what they do asks for approval. Give the profile to administrators only.
+
+Choose a chat model that is good at long jobs with many tool calls. The template sets no temperature, because some reasoning models refuse a request that has one.
+
 ### The office assistant
 
 The Orchard Core AI Agent module ships **Office assistant** (`CrestApps.OrchardCore.AI.Agent/Templates/Profiles/office-assistant.md`), a **Chat** profile in the category **Office work** for the staff who run the business. It needs `CrestApps.OrchardCore.AI.Agent` and `CrestApps.OrchardCore.AI.Chat`.
@@ -117,12 +139,12 @@ The Orchard Core AI Agent and Calendars modules ship **Agent** templates that ea
 
 | Template file | Title | Category | `RequiresFeatures` | Tools ticked |
 | --- | --- | --- | --- | --- |
-| `CrestApps.OrchardCore.AI.Agent/Templates/Profiles/content-agent.md` | Content Agent | Site management | `CrestApps.OrchardCore.AI.Agent`, `OrchardCore.Contents`, `OrchardCore.ContentTypes` | The **Content Management** and **Content definitions** tools (17) |
+| `CrestApps.OrchardCore.AI.Agent/Templates/Profiles/content-agent.md` | Content Agent | Site management | `CrestApps.OrchardCore.AI.Agent`, `OrchardCore.Contents`, `OrchardCore.ContentTypes` | The **Content Management** and **Content definitions** tools, with the ones for widgets and forms |
 | `CrestApps.OrchardCore.AI.Agent/Templates/Profiles/workflow-agent.md` | Workflow Agent | Site management | `CrestApps.OrchardCore.AI.Agent`, `OrchardCore.Workflows` | The **Workflow management** tools (4) |
 | `CrestApps.OrchardCore.AI.Agent/Templates/Profiles/ai-operations-agent.md` | AI Operations Agent | Site management | `CrestApps.OrchardCore.AI.Agent` | The **AI profiles**, **AI conversations**, **AI Quality** and **AI analytics** tools (10). The built-in **AI operations agent** has fourteen tools, and changing profiles belongs to the **AI profiles agent**: tick those agents instead on a site that has them |
 | `CrestApps.OrchardCore.Calendars/Templates/Profiles/calendar-agent.md` | Calendar Agent | Calendar | `CrestApps.OrchardCore.Calendars` | The **Calendar** and **Scheduling** tools (10) |
 
-Each sets `ProfileType: Agent`, `AgentAvailability: OnDemand` and `AllowToolInvocation: true`, and lists its tools in `ToolNames`. A tool whose feature is off is skipped when the agent runs, so the Calendar Agent works without Scheduling and simply has no appointment tools. No template ticks the tenant, feature, recipe or settings tools: they check the signed-in user's permission, but they change the whole site, so add them to an agent on purpose (see [AI Agents](agent.md#agent-tools-and-permissions)).
+Each sets `ProfileType: Agent`, `AgentAvailability: OnDemand` and `AllowToolInvocation: true`, and lists its tools in `ToolNames`. A tool whose feature is off is skipped when the agent runs, so the Calendar Agent works without Scheduling and simply has no appointment tools. None of these templates ticks the tenant, feature, recipe or settings tools: they check the signed-in user's permission, but they change the whole site, so add them to an agent on purpose (see [AI Agents](agent.md#agent-tools-and-permissions)).
 
 Agent templates also accept these keys:
 
@@ -148,6 +170,7 @@ A profile template stored as a file becomes a featured scenario through four fro
 | `Icon` | `string` | Font Awesome class for the card, for example `fa-solid fa-comments`. |
 | `Order` | `int` | Position within the category. Lower numbers come first, and a category's first scenario decides where the category appears. |
 | `RequiresFeatures` | `string` | Comma-separated feature IDs that must be enabled before the scenario can be used. |
+| `LaterAgentNames` | `string` | Comma-separated names of agents whose feature may still be off. One that exists is added to the profile when it is created. The others are added once their feature is turned on, unless the profile runs as a role. A name in `AgentNames` that doesn't exist is left out for good. |
 
 The card shows the template's `Title` and `Description`, and its `Category` becomes a filter in the picker. An agent's own description, which other agents read, is set with `ProfileDescription` so that it can differ from the card text.
 

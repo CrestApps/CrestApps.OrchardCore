@@ -126,6 +126,9 @@ public sealed class SaveNestedContentItemTool : AIFunction
         var hasParent = arguments.TryGetFirstString("parentNestedContentItemId", out var parentNestedContentItemId);
 
         var contentDefinitionManager = services.GetRequiredService<IContentDefinitionManager>();
+        var htmlNote = payload is null
+            ? null
+            : await SanitizedHtmlCheck.GetNoteAsync(services, payload, ContentItemEditAuthorization.GetString(payload, nameof(ContentItem.ContentType)));
         var root = NestedContentItemTree.ToJson(services, contentItem);
         var entries = await NestedContentItemTree.GetEntriesAsync(contentDefinitionManager, root);
         var changedParts = new List<string>();
@@ -146,6 +149,11 @@ public sealed class SaveNestedContentItemTool : AIFunction
             }
 
             nestedNode = entry.Item;
+
+            // An update may leave out the content type, which says where the HTML is.
+            htmlNote ??= payload is null
+                ? null
+                : await SanitizedHtmlCheck.GetNoteAsync(services, payload, NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.ContentType)));
 
             var nestedType = NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.ContentType));
             var nestedDefinition = string.IsNullOrEmpty(nestedType)
@@ -174,7 +182,7 @@ public sealed class SaveNestedContentItemTool : AIFunction
                 TakeString(payload, nameof(ContentItem.Owner));
                 payload[nameof(ContentItem.ContentType)] = nestedDefinition.Name;
 
-                error = await ValidatePayloadAsync(services, nestedDefinition, payload, cancellationToken);
+                error = await ReadPayloadAsync(services, nestedDefinition, payload, cancellationToken);
 
                 if (error is not null)
                 {
@@ -234,27 +242,10 @@ public sealed class SaveNestedContentItemTool : AIFunction
             // a call that is refused changes nothing.
             if (updates)
             {
-                var title = ContentItemPreparationService.SettleTitle(
-                    nestedDefinition,
-                    payload,
-                    ContentItemPreparationService.GetTitle(nestedNode),
-                    NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.DisplayText)));
-
-                await services.GetRequiredService<ContentItemPreparationService>().PrepareNestedItemsAsync(nestedDefinition, payload, nestedNode, cancellationToken);
-
-                nestedNode.Merge(payload, _replaceArrays);
-
-                // The content editor shows the display text as the title of a nested item.
-                if (title is not null)
-                {
-                    nestedNode[nameof(ContentItem.DisplayText)] = title;
-                }
-                else if (string.IsNullOrEmpty(NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.DisplayText))) &&
-                    ContentItemPreparationService.GetTitle(nestedNode) is { } storedTitle)
-                {
-                    nestedNode[nameof(ContentItem.DisplayText)] = storedTitle;
-                }
+                await ApplyPayloadAsync(services, nestedDefinition, nestedNode, payload, cancellationToken);
             }
+
+            AddMetadata(target, nestedNode);
 
             if (moves)
             {
@@ -308,7 +299,7 @@ public sealed class SaveNestedContentItemTool : AIFunction
             TakeString(payload, nameof(ContentItem.ContentItemId));
             payload[nameof(ContentItem.ContentType)] = nestedDefinition.Name;
 
-            error = await ValidatePayloadAsync(services, nestedDefinition, payload, cancellationToken);
+            error = await ReadPayloadAsync(services, nestedDefinition, payload, cancellationToken);
 
             if (error is not null)
             {
@@ -357,10 +348,36 @@ public sealed class SaveNestedContentItemTool : AIFunction
             position = newPosition,
             parentNestedContentItemId = target.OwnerId,
             published = saved.Published,
+            htmlNote,
+            previewPath = isDraft ? ContentItemPreviewLink.GetPath(saved.ContentItemId) : null,
             note = isDraft
                 ? "The change is in a draft of the parent content item. Publish the parent to make it live."
                 : null,
         });
+    }
+
+    private static async Task ApplyPayloadAsync(IServiceProvider services, ContentTypeDefinition nestedDefinition, JsonObject nestedNode, JsonObject payload, CancellationToken cancellationToken)
+    {
+        var title = ContentItemPreparationService.SettleTitle(
+            nestedDefinition,
+            payload,
+            ContentItemPreparationService.GetTitle(nestedNode),
+            NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.DisplayText)));
+
+        await services.GetRequiredService<ContentItemPreparationService>().PrepareNestedItemsAsync(nestedDefinition, payload, nestedNode, cancellationToken);
+
+        nestedNode.Merge(payload, _replaceArrays);
+
+        // The content editor shows the display text as the title of a nested item.
+        if (title is not null)
+        {
+            nestedNode[nameof(ContentItem.DisplayText)] = title;
+        }
+        else if (string.IsNullOrEmpty(NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.DisplayText))) &&
+            ContentItemPreparationService.GetTitle(nestedNode) is { } storedTitle)
+        {
+            nestedNode[nameof(ContentItem.DisplayText)] = storedTitle;
+        }
     }
 
     /// <summary>
@@ -453,7 +470,8 @@ public sealed class SaveNestedContentItemTool : AIFunction
             : $"part '{container.PartName}' zone '{container.Zone}'";
     }
 
-    private static async Task<string> ValidatePayloadAsync(
+    // Checks the payload, and then reads its local times.
+    private static async Task<string> ReadPayloadAsync(
         IServiceProvider services,
         ContentTypeDefinition definition,
         JsonObject payload,
@@ -474,18 +492,20 @@ public sealed class SaveNestedContentItemTool : AIFunction
 
         error = await services.GetRequiredService<ContentItemPreparationService>().GetErrorAsync(definition, payload, cancellationToken);
 
-        return error is null ? null : $"Nothing was saved: {error}";
+        return error is null
+            ? await ContentItemDates.ToUtcAsync(services, payload, definition.Name)
+            : $"Nothing was saved: {error}";
     }
 
     /// <summary>
-    /// Gives a new nested item the part the editor welds to it: the alignment and size of a Flow widget, or the title
+    /// Gives a nested item that has none the part the editor welds to it: the alignment and size of a Flow widget, or the title
     /// and position settings of a zone widget.
     /// </summary>
     private static void AddMetadata(NestedContentItemContainer container, JsonObject nestedNode)
     {
-        if (container.Kind == NestedContentItemTree.FlowKind && nestedNode[FlowMetadataName] is null)
+        if (container.Kind == NestedContentItemTree.FlowKind)
         {
-            nestedNode[FlowMetadataName] = JObject.FromObject(new FlowMetadata());
+            FlowWidgetLayout.Complete(nestedNode);
         }
 
         if (container.Kind == NestedContentItemTree.WidgetZoneKind && nestedNode[WidgetMetadataName] is null)

@@ -7,6 +7,11 @@ namespace CrestApps.OrchardCore.Recipes.Core.Schemas.Fields;
 /// </summary>
 public sealed class DateTimeFieldSchema : FieldSchemaDefinitionBase
 {
+    /// <summary>
+    /// What the schema says about the value.
+    /// </summary>
+    public const string ValueDescription = "An ISO-8601 UTC date/time value.";
+
     public override string Name { get; } = "DateTimeField";
 
     protected override JsonSchemaBuilder BuildSettingsCore()
@@ -28,7 +33,7 @@ public sealed class DateTimeFieldSchema : FieldSchemaDefinitionBase
                 ("Value", new JsonSchemaBuilder().AnyOf(
                     new JsonSchemaBuilder()
                         .Type(SchemaValueType.String)
-                        .Description("An ISO-8601 UTC date/time value."),
+                        .Description(ValueDescription),
                     new JsonSchemaBuilder().Type(SchemaValueType.Null))))
             .AdditionalProperties(true);
 }

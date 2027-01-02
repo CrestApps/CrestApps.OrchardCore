@@ -203,6 +203,10 @@ public sealed class ScheduleContentItemTool : AIFunction
         {
             return $"The {(cancel ? "scheduled archiving was not removed" : "archiving was not scheduled")}: {ContentItemChange.NotPublishedMessage}.";
         }
+        else
+        {
+            await AgentToolSession.CommitAsync(arguments, cancellationToken);
+        }
 
         return AgentToolResults.Json(new
         {

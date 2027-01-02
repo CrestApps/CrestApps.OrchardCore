@@ -7,12 +7,22 @@ user_manual: user-manual/administration/site-resources
 
 | | |
 | --- | --- |
-| **Feature Name** | Site Resources |
-| **Feature ID** | `CrestApps.OrchardCore.SiteResources` |
+| **Features** | Site Resources (`CrestApps.OrchardCore.SiteResources`), Site Resources Core (`CrestApps.OrchardCore.SiteResources.Core`, dependency only) |
 | **Permission** | Manage site stylesheets and scripts (`ManageSiteResources`, security critical) |
-| **Admin menu** | Design > Site Resources |
+| **Admin menu** | Design > Site resources (with Site Resources on) |
 
 Site Resources keeps CSS and JavaScript in the site itself, so a theme can be restyled, or a template can get the script it needs, without deploying files. Each resource is minified when it is saved (with [NUglify](https://github.com/trullock/NUglify)), served from its own address with a content hash, and registered with Orchard Core's resource manager.
+
+## Features
+
+| Feature | What it has |
+| --- | --- |
+| **Site Resources Core** (`SiteResourcesConstants.Features.Core`) | Everything the resources need to work: storage, validation, their addresses, adding them to pages, the permission, the editor form, and the recipe and deployment steps. It has no menu or page. |
+| **Site Resources** (`SiteResourcesConstants.Features.SiteResources`) | The admin pages under **Design > Site resources**, which change the live resources at once. Depends on Site Resources Core and CrestApps Resources. |
+
+A module that needs the resources but not those pages depends on Site Resources Core. The [Theme Designer](theme-designer.md) does: it edits the resources in its own pages, with the same editor form. A site that had Site Resources on before the split gets Site Resources Core turned on when it starts.
+
+Site Resources Core goes off with the last feature that needs it. Pages then stop getting the resources and their addresses stop answering, but the resources stay stored and come back when one of the features is turned on again.
 
 ## What a resource is
 
@@ -45,11 +55,17 @@ The resources are a document-backed named catalog (`INamedCatalog<SiteResource>`
 <script asp-name="image-slider" at="Foot"></script>
 ```
 
+### Stylesheet order
+
+Site stylesheets are positioned last (`ResourcePosition.Last`), so they come after the theme's and the modules' stylesheets and their rules win at the same specificity. This holds for global and on-demand ones. Among site stylesheets, `Position` and `Dependencies` still decide the order. Styles a template writes itself in a `<style>` block still follow all of them, and a plain `<link>` a layout writes after its stylesheet tag does too. Scripts keep the order they are asked for in, so a script that needs a library lists it in `Dependencies`.
+
 ## Addresses and caching
 
 A published resource is served at `/site-resources/{name}.css` or `/site-resources/{name}.js` (under the tenant's prefix), with `?v=` and the first 12 hex characters of the SHA-256 of what is served. An address with the current version is cached for a year (`immutable`); any other address is revalidated with an ETag. Front-end resources are public. A resource offered only to the admin is served to users with **Access admin panel**.
 
 ## Extending it
+
+A page that edits a resource builds the form with `IDisplayManager<SiteResource>`, so it has every field of the Site Resources editor, and those other modules add to it with a display driver.
 
 | Contract | Use |
 | --- | --- |
@@ -60,7 +76,7 @@ A published resource is served at `/site-resources/{name}.css` or `/site-resourc
 
 ## Recipes and deployment
 
-The `SiteResources` recipe step creates or updates resources, matched by `ItemId`. A deployment plan's **Site resources** step exports them all; what is served is worked out again on the receiving site. With CrestApps Recipes on, the step describes its JSON schema.
+Both steps are part of Site Resources Core, so they work without the admin pages. The `SiteResources` recipe step creates or updates resources, matched by `ItemId`. A deployment plan's **Site resources** step exports them all; what is served is worked out again on the receiving site. With CrestApps Recipes on, the step describes its JSON schema.
 
 ```json
 {

@@ -1,0 +1,75 @@
+@model ThemeTemplateEditViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" maxlength="255" autocomplete="off" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["The shape the template renders, such as <code>Layout</code>, <code>Content__BlogPost</code> or <code>Content_Summary__Article</code>. It replaces the theme's own template for that shape."]</span>
+        @if (!Model.IsNew)
+        {
+            <span class="hint">@T["Another name renames the template."]</span>
+        }
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Description">
+    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <div class="ocat-end">
+        <input asp-for="Description" class="form-control" autocomplete="off" />
+        <span class="hint">@T["What the template is for."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Content">
+    <label asp-for="Content" class="ocat-label ocat-label-required">@T["Liquid"]</label>
+    <div class="ocat-end">
+        <div id="@Html.IdFor(m => m.Content)_editor" data-label="@T["Liquid"]. @T["To leave the editor with the keyboard, press Esc and then Tab."]" hidden style="min-height: 480px; border: 1px solid var(--bs-border-color);"></div>
+        <textarea asp-for="Content" class="form-control font-monospace" rows="20" spellcheck="false"></textarea>
+        <span asp-validation-for="Content" class="text-danger"></span>
+        <span class="hint" data-code-editor-hint hidden>@T["Tab adds an indent. To leave the editor with the keyboard, press Esc and then Tab."]</span>
+        <span class="hint">@T["Stylesheets and scripts asked for by name, such as <code>{{% style name: \"site-colors\" %}}</code>, must be defined by a module, a theme or a site resource, or every page that uses the template would fail. This is checked when you save."]</span>
+    </div>
+</div>
+
+<style asp-name="monaco"></style>
+<script asp-name="monaco" at="Foot"></script>
+<script at="Foot" asp-name="theme-template-editor" depends-on="liquid-intellisense code-editor-keyboard monaco">
+    document.addEventListener('DOMContentLoaded', function () {
+        var textArea = document.getElementById('@Html.IdFor(m => m.Content)');
+        var editorElement = document.getElementById('@Html.IdFor(m => m.Content)_editor');
+
+        if (!window.__orchardCoreMonacoReady) {
+            return;
+        }
+
+        window.__orchardCoreMonacoReady.then(function (monaco) {
+            var html = document.documentElement;
+
+            function setTheme() {
+                monaco.editor.setTheme(html.dataset.bsTheme === 'dark' ? 'vs-dark' : 'vs');
+            }
+
+            if (typeof window.ConfigureLiquidIntellisense === 'function') {
+                window.ConfigureLiquidIntellisense(monaco);
+            }
+
+            new MutationObserver(setTheme).observe(html, { attributes: true });
+            setTheme();
+
+            textArea.hidden = true;
+            editorElement.hidden = false;
+
+            var editor = monaco.editor.create(editorElement, {
+                value: textArea.value,
+                language: 'liquid',
+                automaticLayout: true,
+                minimap: { enabled: false },
+                ariaLabel: editorElement.dataset.label,
+                tabSize: 4
+            });
+
+            editor.getModel().onDidChangeContent(function () {
+                textArea.value = editor.getValue();
+            });
+        });
+    });
+</script>

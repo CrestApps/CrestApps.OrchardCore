@@ -1,0 +1,35 @@
+@*
+    What an item consists of, to read: a template's Liquid, or a stylesheet or script with its settings. The alternate
+    ThemeProfileItemSourceView__[Kind] shows the items of a kind another module adds.
+*@
+@{
+    var item = (ThemeProfileItem)Model.Item;
+}
+
+@if (item.Resource is { } resource)
+{
+    <dl class="row small mb-3">
+        <dt class="col-sm-4">@T["Enabled"]</dt>
+        <dd class="col-sm-8 mb-1">@(resource.Enabled ? T["Yes"] : T["No"])</dd>
+        <dt class="col-sm-4">@T["Pages"]</dt>
+        <dd class="col-sm-8 mb-1">@(resource.Target switch
+        {
+            SiteResourceTarget.Admin => T["The admin"],
+            SiteResourceTarget.Everywhere => T["Both"],
+            _ => T["The front end"],
+        })</dd>
+        <dt class="col-sm-4">@T["Themes"]</dt>
+        <dd class="col-sm-8 mb-1">@(resource.Themes is { Count: > 0 } ? string.Join(", ", resource.Themes) : T["Every theme"].Value)</dd>
+        <dt class="col-sm-4">@T["Added to"]</dt>
+        <dd class="col-sm-8 mb-1">@(resource.Placement == SiteResourcePlacement.OnDemand ? T["Only pages whose templates ask for it by name"] : T["Every page"])</dd>
+        <dt class="col-sm-4">@T["Location"]</dt>
+        <dd class="col-sm-8 mb-1">@(resource.Location == SiteResourceLocation.Head || resource.Type == SiteResourceType.Stylesheet ? T["In the head"] : T["At the end of the page"])</dd>
+        <dt class="col-sm-4">@T["Depends on"]</dt>
+        <dd class="col-sm-8 mb-1">@(resource.Dependencies is { Count: > 0 } ? string.Join(", ", resource.Dependencies) : T["Nothing"].Value)</dd>
+        <dt class="col-sm-4">@T["Order"]</dt>
+        <dd class="col-sm-8 mb-1">@resource.Position</dd>
+        <dt class="col-sm-4">@T["Minify"]</dt>
+        <dd class="col-sm-8 mb-1">@(resource.Minify ? T["Yes"] : T["No"])</dd>
+    </dl>
+}
+<pre class="mb-0" style="max-height: 70vh; overflow: auto;" tabindex="0"><code>@(item.Resource?.Content ?? item.Content)</code></pre>

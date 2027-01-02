@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Contents;
+using CrestApps.OrchardCore.Core.Contents;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -138,6 +139,8 @@ public sealed class SetHomepageTool : AIFunction
         {
             return $"The home page was not changed: content item '{contentItem.ContentItemId}' was saved, but the site's home route does not point to it. Check that the content item is published and that the Autoroute feature is enabled.";
         }
+
+        await AgentToolSession.CommitAsync(arguments, cancellationToken);
 
         return AgentToolResults.Json(new
         {
