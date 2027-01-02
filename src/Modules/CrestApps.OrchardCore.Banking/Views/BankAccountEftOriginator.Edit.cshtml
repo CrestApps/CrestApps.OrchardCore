@@ -1,0 +1,12 @@
+@model BankAccountEftOriginatorViewModel
+
+@if (string.IsNullOrEmpty(Model.ProfileId))
+{
+    <p>@T["No EFT originator sends files from this account, so it can't pay by EFT bank file."]</p>
+    <a class="btn btn-secondary btn-sm" role="button" asp-action="Create" asp-controller="EftOriginators" asp-area="CrestApps.OrchardCore.Banking" asp-route-bankAccountId="@Model.BankAccountId">@T["Add EFT originator"]</a>
+}
+else
+{
+    <p>@(Model.IsEnabled ? T["The EFT originator {0} sends files from this account.", Model.ProfileName] : T["The EFT originator {0} is off, so no file is sent from this account.", Model.ProfileName])</p>
+    <a class="btn btn-secondary btn-sm" role="button" asp-action="Edit" asp-controller="EftOriginators" asp-area="CrestApps.OrchardCore.Banking" asp-route-id="@Model.ProfileId">@T["Edit EFT originator"]</a>
+}

@@ -13,7 +13,15 @@
     <div class="ocat-end">
         <select asp-for="BankAccountId" asp-items="Model.BankAccountOptions" class="form-select"></select>
         <span asp-validation-for="BankAccountId" class="text-danger"></span>
-        <span class="hint">@T["The business's own Canadian checking or savings account the money leaves from. Its country is CA and its currency CAD."]</span>
+        <span class="hint">@T["The business's own checking or savings account the money leaves from. Only accounts a file format reaches, by their country and currency, are listed."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Format">
+    <label asp-for="Format" class="ocat-label">@T["File format"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Format" asp-items="Model.FormatOptions" class="form-select"></select>
+        <span asp-validation-for="Format" class="text-danger"></span>
+        <span class="hint">@T["The standard of the bank's country. Save after you change it to see its settings."]</span>
     </div>
 </div>
 <div class="ocat-wrapper" asp-validation-class-for="IsEnabled">

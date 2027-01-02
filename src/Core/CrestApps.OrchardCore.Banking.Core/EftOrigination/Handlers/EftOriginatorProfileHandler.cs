@@ -6,9 +6,9 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Banking.Core.Services;
 using CrestApps.OrchardCore.Banking.EftOrigination.Models;
+using CrestApps.OrchardCore.Banking.EftOrigination.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
-using CrestApps.OrchardCore.Eft;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
 
@@ -25,6 +25,7 @@ public sealed class EftOriginatorProfileHandler : CatalogEntryHandlerBase<EftOri
 
     private readonly IBankAccountStore _bankAccounts;
     private readonly INamedCatalog<EftOriginatorProfile> _profiles;
+    private readonly IEftFileService _files;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
@@ -34,36 +35,39 @@ public sealed class EftOriginatorProfileHandler : CatalogEntryHandlerBase<EftOri
     /// </summary>
     /// <param name="bankAccounts">The bank accounts.</param>
     /// <param name="profiles">The originators.</param>
+    /// <param name="files">Finds the file formats.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public EftOriginatorProfileHandler(
         IBankAccountStore bankAccounts,
         INamedCatalog<EftOriginatorProfile> profiles,
+        IEftFileService files,
         IClock clock,
         IStringLocalizer<EftOriginatorProfileHandler> stringLocalizer)
     {
         _bankAccounts = bankAccounts;
         _profiles = profiles;
+        _files = files;
         _clock = clock;
         S = stringLocalizer;
     }
 
     /// <inheritdoc />
-    public override Task InitializingAsync(InitializingContext<EftOriginatorProfile> context, CancellationToken cancellationToken = default)
+    public override async Task InitializingAsync(InitializingContext<EftOriginatorProfile> context, CancellationToken cancellationToken = default)
     {
         context.Model.CreatedUtc = _clock.UtcNow;
         Populate(context.Model, context.Data);
 
-        return Task.CompletedTask;
+        await ChooseFormatAsync(context.Model, cancellationToken);
     }
 
     /// <inheritdoc />
-    public override Task UpdatingAsync(UpdatingContext<EftOriginatorProfile> context, CancellationToken cancellationToken = default)
+    public override async Task UpdatingAsync(UpdatingContext<EftOriginatorProfile> context, CancellationToken cancellationToken = default)
     {
         context.Model.ModifiedUtc = _clock.UtcNow;
         Populate(context.Model, context.Data);
 
-        return Task.CompletedTask;
+        await ChooseFormatAsync(context.Model, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -74,24 +78,6 @@ public sealed class EftOriginatorProfileHandler : CatalogEntryHandlerBase<EftOri
 
         void Fail(string message, string member)
             => context.Result.Fail(new ValidationResult(message, [member]));
-
-        void CheckLength(string value, int maxLength, string member)
-        {
-            if (value?.Length > maxLength)
-            {
-                Fail(S["{0} is longer than the {1} characters a bank file holds.", value, maxLength], member);
-            }
-        }
-
-        void Require(string value, int maxLength, string member, string missing)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                Fail(missing, member);
-            }
-
-            CheckLength(value, maxLength, member);
-        }
 
         if (string.IsNullOrWhiteSpace(profile.Name))
         {
@@ -104,6 +90,13 @@ public sealed class EftOriginatorProfileHandler : CatalogEntryHandlerBase<EftOri
         else if (others.Any(entry => string.Equals(entry.Name, profile.Name, StringComparison.OrdinalIgnoreCase)))
         {
             Fail(S["Another EFT originator is named {0}.", profile.Name], nameof(EftOriginatorProfile.Name));
+        }
+
+        var format = _files.FindFormat(profile.Format);
+
+        if (format is null)
+        {
+            Fail(string.IsNullOrEmpty(profile.Format) ? S["Choose the file format."] : S["The file format {0} is not on this site.", profile.Format], nameof(EftOriginatorProfile.Format));
         }
 
         var account = string.IsNullOrEmpty(profile.BankAccountId) ? null : await _bankAccounts.FindByIdAsync(profile.BankAccountId, cancellationToken);
@@ -120,9 +113,9 @@ public sealed class EftOriginatorProfileHandler : CatalogEntryHandlerBase<EftOri
         {
             Fail(S["Files are sent only from a checking or savings account."], nameof(EftOriginatorProfile.BankAccountId));
         }
-        else if (!EftBankAccounts.IsCanadian(account))
+        else if (format is not null && !format.Reaches(account))
         {
-            Fail(S["EFT files are sent only from an account in Canada: its country must be CA and its currency CAD."], nameof(EftOriginatorProfile.BankAccountId));
+            Fail(S["A file of this format is sent only from an account whose country is {0} and whose currency is {1}.", string.Join(", ", format.Countries), string.Join(", ", format.Currencies)], nameof(EftOriginatorProfile.BankAccountId));
         }
         else if (profile.IsEnabled && others.FirstOrDefault(entry => entry.IsEnabled && entry.BankAccountId == profile.BankAccountId) is { } taken)
         {
@@ -130,29 +123,12 @@ public sealed class EftOriginatorProfileHandler : CatalogEntryHandlerBase<EftOri
             Fail(S["{0} already sends files from this account. Turn it off first.", taken.Name], nameof(EftOriginatorProfile.BankAccountId));
         }
 
-        Require(profile.OriginatorId, EftFormat.OriginatorIdLength, nameof(EftOriginatorProfile.OriginatorId), S["Enter the originator ID the bank gave you."]);
-        Require(profile.ShortName, EftFormat.ShortNameLength, nameof(EftOriginatorProfile.ShortName), S["Enter the short name for bank statements."]);
-        Require(profile.LongName, EftFormat.LongNameLength, nameof(EftOriginatorProfile.LongName), S["Enter the business's full name."]);
-        CheckLength(profile.DirectClearerUserId, EftFormat.DirectClearerUserIdLength, nameof(EftOriginatorProfile.DirectClearerUserId));
-
-        if (profile.OriginatorId?.All(char.IsAsciiLetterOrDigit) == false)
+        if (format is not null)
         {
-            Fail(S["The originator ID has letters and digits only."], nameof(EftOriginatorProfile.OriginatorId));
-        }
-
-        if (profile.DestinationDataCentre?.Length != EftFormat.DataCentreLength || !profile.DestinationDataCentre.All(char.IsAsciiDigit))
-        {
-            Fail(S["Enter the data centre the bank gave you: {0} digits.", EftFormat.DataCentreLength], nameof(EftOriginatorProfile.DestinationDataCentre));
-        }
-
-        if (!EftTransactionCodes.IsValid(profile.TransactionCode))
-        {
-            Fail(S["A transaction code has three digits, 200 or more."], nameof(EftOriginatorProfile.TransactionCode));
-        }
-
-        if (profile.FirstFileCreationNumber is < 1 or > EftFormat.MaxFileCreationNumber)
-        {
-            Fail(S["The first file number must be from 1 to {0}.", EftFormat.MaxFileCreationNumber], nameof(EftOriginatorProfile.FirstFileCreationNumber));
+            foreach (var result in format.ValidateOriginator(profile))
+            {
+                context.Result.Fail(result);
+            }
         }
 
         if (profile.MaxFileCredits is <= 0)
@@ -173,14 +149,52 @@ public sealed class EftOriginatorProfileHandler : CatalogEntryHandlerBase<EftOri
 
         profile.Name = values.Name?.Trim() ?? profile.Name;
         profile.IsEnabled = Has(nameof(EftOriginatorProfile.IsEnabled)) ? values.IsEnabled : profile.IsEnabled;
-        profile.BankAccountId = values.BankAccountId ?? profile.BankAccountId;
-        profile.OriginatorId = values.OriginatorId ?? profile.OriginatorId;
-        profile.DestinationDataCentre = values.DestinationDataCentre ?? profile.DestinationDataCentre;
-        profile.ShortName = values.ShortName ?? profile.ShortName;
-        profile.LongName = values.LongName ?? profile.LongName;
-        profile.DirectClearerUserId = Has(nameof(EftOriginatorProfile.DirectClearerUserId)) ? values.DirectClearerUserId : profile.DirectClearerUserId;
-        profile.TransactionCode = Has(nameof(EftOriginatorProfile.TransactionCode)) ? values.TransactionCode : profile.TransactionCode;
-        profile.FirstFileCreationNumber = Has(nameof(EftOriginatorProfile.FirstFileCreationNumber)) ? values.FirstFileCreationNumber : profile.FirstFileCreationNumber;
+        profile.BankAccountId = values.BankAccountId?.Trim() ?? profile.BankAccountId;
+        profile.Format = values.Format?.Trim() ?? profile.Format;
         profile.MaxFileCredits = Has(nameof(EftOriginatorProfile.MaxFileCredits)) ? values.MaxFileCredits : profile.MaxFileCredits;
+
+        if (json[nameof(EftOriginatorProfile.Properties)] is JsonObject properties)
+        {
+            PopulateProperties(profile, properties);
+        }
+    }
+
+    // A format's settings keep the values the recipe leaves out, and every text is trimmed as the editor does.
+    private static void PopulateProperties(EftOriginatorProfile profile, JsonObject properties)
+    {
+        var merged = JsonSerializer.SerializeToNode(profile.Properties)?.AsObject() ?? [];
+
+        foreach (var (name, value) in properties)
+        {
+            if (value is not JsonObject settings)
+            {
+                merged[name] = value?.DeepClone();
+
+                continue;
+            }
+
+            var current = merged[name] as JsonObject ?? [];
+
+            foreach (var (key, setting) in settings)
+            {
+                current[key] = setting is JsonValue text && text.TryGetValue<string>(out var typed) ? typed.Trim() : setting?.DeepClone();
+            }
+
+            merged[name] = current.DeepClone();
+        }
+
+        profile.Properties = merged.Deserialize<Dictionary<string, object>>();
+    }
+
+    // Nobody has to choose when only one format reaches the account.
+    private async Task ChooseFormatAsync(EftOriginatorProfile profile, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(profile.Format)
+            && !string.IsNullOrEmpty(profile.BankAccountId)
+            && await _bankAccounts.FindByIdAsync(profile.BankAccountId, cancellationToken) is { } account
+            && _files.ListFormats(account) is [var only])
+        {
+            profile.Format = only.Name;
+        }
     }
 }

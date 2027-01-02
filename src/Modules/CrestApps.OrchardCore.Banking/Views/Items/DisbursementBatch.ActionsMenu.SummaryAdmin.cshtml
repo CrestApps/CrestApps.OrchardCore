@@ -1,5 +1,4 @@
 @using CrestApps.OrchardCore.Banking.AchOrigination
-@using CrestApps.OrchardCore.Banking.EftOrigination
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Mvc.Localization
 @inject IAuthorizationService AuthorizationService
@@ -8,13 +7,16 @@
 
 @{
     var batch = Model.Value;
+    var provider = DisbursementService.Providers.FirstOrDefault(provider => provider.Name == batch.Provider);
     var canDownload = batch.HasFile
         && batch.Status != DisbursementBatchStatus.Canceled
         && (batch.Provider != DisbursementsConstants.Providers.Nacha || await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles))
-        && (batch.Provider != DisbursementsConstants.Providers.Cpa005 || await AuthorizationService.AuthorizeAsync(User, EftOriginationPermissions.DownloadEftFiles));
+        && (batch.Provider == DisbursementsConstants.Providers.Nacha || provider is not null)
+        && (provider?.DownloadPermission is not { } permission || await AuthorizationService.AuthorizeAsync(User, permission));
+    var canMarkSent = batch.Status == DisbursementBatchStatus.Released && batch.DeliveredUtc is null && provider?.IsSentByHand == true;
     var canReject = batch.Status is DisbursementBatchStatus.Released or DisbursementBatchStatus.Settled
-        && DisbursementService.Providers.Any(provider => provider.Name == batch.Provider && provider.RecordsReturnsByHand);
-    var wasTaken = batch.DeliveredUtc is not null;
+        && provider?.RecordsReturnsByHand == true;
+    var wasTaken = batch.DeliveredUtc is not null || batch.DownloadedUtc is not null;
 }
 
 <a asp-controller="Disbursements" asp-action="Index" asp-route-BatchId="@batch.ItemId" class="dropdown-item">@T["Show its disbursements"]</a>
@@ -34,6 +36,10 @@
 else if (canDownload)
 {
     <a asp-action="Download" asp-route-id="@batch.ItemId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Download the bank file"]</a>
+}
+@if (canMarkSent)
+{
+    <a asp-action="MarkSent" asp-route-id="@batch.ItemId" class="dropdown-item" data-title="@T["Mark the file sent"]" data-message="@T["Record that you uploaded the batch's bank file to the bank? The batch can be marked paid after that."]" data-url-af="RemoveUrl UnsafeUrl">@T["Mark the file sent"]</a>
 }
 @if (batch.Status == DisbursementBatchStatus.Released)
 {

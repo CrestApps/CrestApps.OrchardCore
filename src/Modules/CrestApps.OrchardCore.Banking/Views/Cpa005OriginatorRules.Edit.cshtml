@@ -1,0 +1,37 @@
+@using CrestApps.OrchardCore.Eft
+@model Cpa005OriginatorViewModel
+
+<p class="hint">@T["Banks add rules to the standard. Fill these in only when your bank's file specification asks for them."]</p>
+<div class="ocat-wrapper" asp-validation-class-for="FirstLine">
+    <label asp-for="FirstLine" class="ocat-label">@T["First line of the file"]</label>
+    <div class="ocat-end">
+        <input asp-for="FirstLine" class="form-control" maxlength="@Cpa005Format.RecordLength" autocomplete="off" />
+        <span asp-validation-for="FirstLine" class="text-danger"></span>
+        <span class="hint">@T["A line before the header, which some banks use to route an upload. It is written as you type it, without spaces at its ends."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="TestFileNumber">
+    <label asp-for="TestFileNumber" class="ocat-label">@T["Number of a test file"]</label>
+    <div class="ocat-limited">
+        <input asp-for="TestFileNumber" class="form-control" maxlength="@Cpa005Format.FileCreationNumberLength" autocomplete="off" />
+        <span asp-validation-for="TestFileNumber" class="text-danger"></span>
+        <span class="hint">@T["What the bank asks for in place of the number, such as TEST. When it is empty, a test file carries the number of the next real file."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaxDaysAhead">
+    <label asp-for="MaxDaysAhead" class="ocat-label">@T["Most days ahead"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaxDaysAhead" class="form-control" type="number" min="1" max="@Cpa005Format.MaxDaysAhead" step="1" />
+        <span asp-validation-for="MaxDaysAhead" class="text-danger"></span>
+        <span class="hint">@T["How far ahead the bank takes a payment. Empty for {0} days.", Cpa005Format.MaxDaysAhead]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="IsOneDirection">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="IsOneDirection" class="form-check-input" />
+            <label asp-for="IsOneDirection" class="form-check-label">@T["Keep money sent and money collected in files of their own"]</label>
+            <span class="hint dashed">@T["A file that holds both is refused before it is made."]</span>
+        </div>
+    </div>
+</div>

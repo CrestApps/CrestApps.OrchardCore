@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Banking.AchOrigination;
 using CrestApps.OrchardCore.Banking.BankDebits;
 using CrestApps.OrchardCore.Banking.Checks;
 using CrestApps.OrchardCore.Banking.Disbursements;
+using CrestApps.OrchardCore.Banking.EftOrigination;
 using CrestApps.OrchardCore.PaymentAuthorizations;
 using CrestApps.OrchardCore.Resources;
 using OrchardCore.Modules.Manifest;
@@ -74,13 +75,13 @@ using OrchardCore.Modules.Manifest;
 )]
 
 [assembly: Feature(
-    Id = DisbursementsConstants.Features.EftDirectDeposit,
-    Name = "Direct Deposit (EFT, Canada)",
-    Description = "Sends disbursements to Canadian dollar bank accounts by EFT (electronic funds transfer): a bank file in the Payments Canada format (CPA Standard 005), originators with the values the bank gave the business, payroll and other transaction codes, and returned payments and refused files recorded by hand.",
+    Id = EftOriginationConstants.Features.EftOrigination,
+    Name = "EFT Origination",
+    Description = "What any module needs to move money by EFT (electronic funds transfer) bank file: originators with the values the bank gave the business, limits, file numbers and test files. With Disbursements on, batches are sent as EFT files. Canada (CPA 005) is the first supported format; other countries' formats come as further providers.",
     Category = "Finance",
     Dependencies =
     [
-        DisbursementsConstants.Features.Disbursements,
+        BankingConstants.Features.Banking,
     ]
 )]
 

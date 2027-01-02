@@ -1,4 +1,4 @@
-using CrestApps.OrchardCore.Eft;
+using CrestApps.OrchardCore.Banking.EftOrigination.Core.Recipes;
 using CrestApps.OrchardCore.Recipes.Core;
 using Json.Schema;
 
@@ -9,7 +9,14 @@ namespace CrestApps.OrchardCore.Banking.EftOrigination.Recipes;
 /// </summary>
 internal sealed class EftOriginatorProfilesRecipeStepSchema : IRecipeStep
 {
+    private readonly IEnumerable<IEftFormatSettingsSchema> _settings;
+
     private JsonSchema _cached;
+
+    public EftOriginatorProfilesRecipeStepSchema(IEnumerable<IEftFormatSettingsSchema> settings)
+    {
+        _settings = settings;
+    }
 
     public string Name => EftOriginationConstants.ProfilesRecipeStepName;
 
@@ -28,14 +35,13 @@ internal sealed class EftOriginatorProfilesRecipeStepSchema : IRecipeStep
                             ("Name", Text("The originator's name.")),
                             ("IsEnabled", Flag("Whether files are sent with it. One originator per bank account can be on.")),
                             ("BankAccountId", Text("The id of the business's own checking or savings account the files are sent from.")),
-                            ("OriginatorId", Text("The originator ID the bank gave, 10 letters and digits at most.")),
-                            ("DestinationDataCentre", Text("The five digits of the data centre that receives the files.")),
-                            ("ShortName", Text("The name on the payee's bank statement, 15 characters at most.")),
-                            ("LongName", Text("The business's full name, 30 characters at most.")),
-                            ("DirectClearerUserId", Text("The user ID at the bank that clears the payments, 10 characters at most; empty when the bank gave none.")),
-                            ("TransactionCode", Text("The three-digit transaction code of payments that are not pay, such as 450. Pay is always 200.")),
-                            ("FirstFileCreationNumber", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Maximum(EftFormat.MaxFileCreationNumber).Description("The number of the first file, for a business that sent files from another system before.")),
-                            ("MaxFileCredits", Limit("The most one file may send; empty for no limit.")))
+                            ("Format", Text("The name of the file format, such as 'Cpa005'; empty to use the only one that reaches the account.")),
+                            ("MaxFileCredits", Limit("The most one file may send; empty for no limit.")),
+                            ("Properties", new JsonSchemaBuilder()
+                                .Type(SchemaValueType.Object)
+                                .Properties([.. _settings.Select(settings => (settings.SettingsName, settings.Build()))])
+                                .Description("The settings of the originator's format, by the name of their type.")
+                                .AdditionalProperties(true)))
                         .Required("Name")
                         .AdditionalProperties(true))
                     .Description("The EFT originators to create, or update by id or name. Import their bank accounts first.")))

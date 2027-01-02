@@ -1,0 +1,18 @@
+@model DisbursementReturnViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Code">
+    <label asp-for="Code" class="ocat-label">@T["Return code"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Code" class="form-control" maxlength="20" autocomplete="off" />
+        <span asp-validation-for="Code" class="text-danger"></span>
+        <span class="hint">@T["As the bank wrote it, such as 905."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Reason">
+    <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Reason" class="form-control" rows="3" maxlength="500"></textarea>
+        <span asp-validation-for="Reason" class="text-danger"></span>
+        <span class="hint">@T["What the bank said, such as a closed account or a wrong number. Enter the code, the reason or both: people need them to correct the account."]</span>
+    </div>
+</div>

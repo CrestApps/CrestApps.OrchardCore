@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Banking.AchOrigination;
 using CrestApps.OrchardCore.Banking.BankDebits;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Navigation;
+using CrestApps.OrchardCore.Banking.EftOrigination;
 using CrestApps.OrchardCore.Banking.EftOrigination.Navigation;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using OrchardCore.Modules.Manifest;
@@ -41,7 +42,7 @@ public sealed class BankingModuleTests
         var banking = typeof(global::CrestApps.OrchardCore.Banking.Startup).Assembly.GetCustomAttributes<FeatureAttribute>().Where(feature => feature.GetType() == typeof(FeatureAttribute)).ToDictionary(feature => feature.Id);
 
         Assert.Equal(
-            [(BankingConstants.Features.Banking, "Bank Accounts"), (ChecksConstants.Features.Checks, "Checks"), (DisbursementsConstants.Features.Disbursements, "Disbursements"), (AchOriginationConstants.Features.AchOrigination, "ACH Origination"), (DisbursementsConstants.Features.DirectDeposit, "Direct Deposit"), (DisbursementsConstants.Features.EftDirectDeposit, "Direct Deposit (EFT, Canada)"), (BankDebitsConstants.Features.BankDebits, "Bank Debits")],
+            [(BankingConstants.Features.Banking, "Bank Accounts"), (ChecksConstants.Features.Checks, "Checks"), (DisbursementsConstants.Features.Disbursements, "Disbursements"), (AchOriginationConstants.Features.AchOrigination, "ACH Origination"), (DisbursementsConstants.Features.DirectDeposit, "Direct Deposit"), (EftOriginationConstants.Features.EftOrigination, "EFT Origination"), (BankDebitsConstants.Features.BankDebits, "Bank Debits")],
             banking.Values.Select(feature => (feature.Id, feature.Name)));
         Assert.All(banking.Values, feature => Assert.Equal("Finance", feature.Category));
         Assert.Equal(["CrestApps.OrchardCore.Banking.Checks", "CrestApps.OrchardCore.Banking.Disbursements", "CrestApps.OrchardCore.Banking.DirectDeposit"], [ChecksConstants.Features.Checks, DisbursementsConstants.Features.Disbursements, DisbursementsConstants.Features.DirectDeposit]);
@@ -74,7 +75,7 @@ public sealed class BankingModuleTests
                     : controller.Namespace.Contains(".BankDebits.", StringComparison.Ordinal)
                     ? BankDebitsConstants.Features.BankDebits
                     : controller.Namespace.Contains(".EftOrigination.", StringComparison.Ordinal)
-                    ? DisbursementsConstants.Features.EftDirectDeposit
+                    ? EftOriginationConstants.Features.EftOrigination
                     : controller.Namespace.Contains(".AchOrigination.", StringComparison.Ordinal) ? AchOriginationConstants.Features.AchOrigination : DisbursementsConstants.Features.Disbursements,
                 feature.FeatureName);
         });

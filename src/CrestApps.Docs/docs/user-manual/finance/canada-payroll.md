@@ -103,7 +103,7 @@ Here is how the slips are prepared:
 
 ## Pay by direct deposit
 
-Turn on **Direct Deposit (EFT, Canada)** and set up the file your bank accepts: see [EFT files (Canada)](./eft-files.md). Deposits of an approved pay run are then listed under **Banking** → **Disbursements**, ready to send.
+Turn on **EFT Origination** and **Disbursements** and set up the file your bank accepts: see [EFT files](./eft-files.md). Deposits of an approved pay run are then listed under **Banking** → **Disbursements**, ready to send.
 
 ## Not covered yet
 

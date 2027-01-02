@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.Eft;
 /// <summary>
 /// The sizes of a Payments Canada Standard 005 file.
 /// </summary>
-public static class EftFormat
+public static class Cpa005Format
 {
     /// <summary>
     /// The characters in every record.
@@ -69,6 +69,26 @@ public static class EftFormat
     /// The highest file creation number. The one after it is 1.
     /// </summary>
     public const int MaxFileCreationNumber = 9999;
+
+    /// <summary>
+    /// The characters of a file creation number.
+    /// </summary>
+    public const int FileCreationNumberLength = 4;
+
+    /// <summary>
+    /// The most days a payment can be dated after its file.
+    /// </summary>
+    public const int MaxDaysAhead = 173;
+
+    /// <summary>
+    /// The most days a credit can be dated before its file.
+    /// </summary>
+    public const int MaxCreditDaysPast = 30;
+
+    /// <summary>
+    /// The most days a debit can be dated before its file.
+    /// </summary>
+    public const int MaxDebitDaysPast = 173;
 
     /// <summary>
     /// The largest amount of one payment: ten digits, in cents.

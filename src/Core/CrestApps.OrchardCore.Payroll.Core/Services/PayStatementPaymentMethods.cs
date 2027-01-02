@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using CrestApps.OrchardCore.Banking;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Banking.Checks.Models;
 using CrestApps.OrchardCore.Banking.Checks.Services;
@@ -22,11 +23,11 @@ namespace CrestApps.OrchardCore.Payroll.Core.Services;
 public static class PayStatementSources
 {
     /// <summary>The source kind: a pay statement, scoped by its employer.</summary>
-    public const string Kind = DisbursementsConstants.PayStatementSourceKind;
+    public const string Kind = "PayStatement";
 }
 
 /// <summary>
-/// Direct Deposit: a deposit row of net pay is paid by an ACH disbursement from the employer's funding account to the
+/// Direct Deposit: a deposit row of net pay is paid by a bank transfer (ACH or EFT, as the account it leaves from) from the employer's funding account to the
 /// person's bank account, once per payment (its idempotency key is the statement and the payment's place).
 /// </summary>
 public sealed class DirectDepositPaymentMethod : IPayStatementPaymentMethod
@@ -83,6 +84,7 @@ public sealed class DirectDepositPaymentMethod : IPayStatementPaymentMethod
             return result;
         }
 
+        var funding = await _accounts.FindByIdAsync(context.Employer.FundingBankAccountId, cancellationToken);
         var created = await _disbursements.CreateAsync(new DisbursementRequest
         {
             Payee = new PartyRef(StaffConstants.PartyKind, context.Statement.StaffMemberId),
@@ -90,7 +92,8 @@ public sealed class DirectDepositPaymentMethod : IPayStatementPaymentMethod
             PayeeAddress = context.Profile?.HomeAddress,
             Amount = context.Payment.Amount,
             Currency = context.Statement.Currency,
-            Method = DisbursementsConstants.Methods.Ach,
+            Method = await _disbursements.FindBankTransferMethodAsync(funding, cancellationToken),
+            Purpose = BankPaymentPurposes.Payroll,
             SourceBankAccountId = context.Employer.FundingBankAccountId,
             DestinationBankAccountId = context.Payment.BankAccountId,
             SourceKind = PayStatementSources.Kind,

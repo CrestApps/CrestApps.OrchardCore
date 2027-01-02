@@ -11,7 +11,7 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.Banking.AchOrigination.Drivers;
 
 /// <summary>
-/// The Bank files (ACH) card on one of the business's own bank accounts: which originator sends files from it.
+/// The Bank files (ACH) card on one of the business's own American bank accounts: which originator sends files from it.
 /// </summary>
 internal sealed class BankAccountOriginatorDisplayDriver : DisplayDriver<BankAccount>
 {
@@ -31,7 +31,7 @@ internal sealed class BankAccountOriginatorDisplayDriver : DisplayDriver<BankAcc
     public override IDisplayResult Edit(BankAccount account, BuildEditorContext context)
     {
         // Only on the business's own saved accounts in the admin editor, never on a person's own account page.
-        if (context.IsNew || !account.Owner.IsEmpty || !BankAccountKinds.IsDeposit(account.Kind) || !string.IsNullOrEmpty(context.GroupId))
+        if (context.IsNew || !account.Owner.IsEmpty || !BankAccountKinds.IsDeposit(account.Kind) || !string.IsNullOrEmpty(context.GroupId) || !IsAmerican(account))
         {
             return null;
         }
@@ -50,4 +50,9 @@ internal sealed class BankAccountOriginatorDisplayDriver : DisplayDriver<BankAcc
         }).Location(l => l.Zone("Content", "20").Card(_bankFilesSource, "50"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AchOriginationPermissions.ManageAchOriginators));
     }
+
+    // ACH moves United States dollars between American banks only.
+    private static bool IsAmerican(BankAccount account)
+        => string.Equals(account.Country, BankingConstants.Countries.UnitedStates, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(account.Currency, "USD", StringComparison.OrdinalIgnoreCase);
 }

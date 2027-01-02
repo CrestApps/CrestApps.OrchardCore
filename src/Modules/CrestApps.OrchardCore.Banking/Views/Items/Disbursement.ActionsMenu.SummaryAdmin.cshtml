@@ -20,7 +20,7 @@ else if (!string.IsNullOrEmpty(disbursement.BatchId))
     <a asp-action="Index" asp-route-BatchId="@disbursement.BatchId" class="dropdown-item">@T["Show its batch"]</a>
     @if (canReturn)
     {
-        <a asp-action="MarkReturned" asp-route-id="@disbursement.ItemId" class="dropdown-item text-danger" data-title="@T["The bank returned it"]" data-message="@T["Record that the bank returned the payment to {0}? It counts as not paid, and has to be made again.", disbursement.PayeeName]" data-url-af="RemoveUrl UnsafeUrl">@T["The bank returned it"]</a>
+        <a asp-action="MarkReturned" asp-route-id="@disbursement.ItemId" class="dropdown-item text-danger">@T["The bank returned it"]</a>
     }
 }
 else

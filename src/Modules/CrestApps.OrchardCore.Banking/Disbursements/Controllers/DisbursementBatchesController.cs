@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.ViewModels;
-using CrestApps.OrchardCore.Banking.EftOrigination;
 using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -147,8 +146,12 @@ public sealed class DisbursementBatchesController : Controller
         }
         else
         {
+            var isSentByHand = _disbursementService.Providers.Any(provider => provider.Name == batch.Provider && provider.IsSentByHand);
+
             await _notifier.SuccessAsync(batch.HasFile
-                ? H["The batch was released. Download its bank file and send it to the bank, or let a data pipeline deliver it."]
+                ? isSentByHand
+                    ? H["The batch was released. Download its bank file, send it to the bank, and mark the file sent."]
+                    : H["The batch was released. Download its bank file and send it to the bank, or let a data pipeline deliver it."]
                 : H["The batch was released."]);
         }
 
@@ -213,11 +216,15 @@ public sealed class DisbursementBatchesController : Controller
                 return RedirectToAction(nameof(Index));
             }
         }
-
-        // The Canadian file holds full account numbers too.
-        if (batch.Provider == DisbursementsConstants.Providers.Cpa005 && !await _authorizationService.AuthorizeAsync(User, EftOriginationPermissions.DownloadEftFiles))
+        else
         {
-            return Forbid();
+            var provider = _disbursementService.Providers.FirstOrDefault(provider => provider.Name == batch.Provider);
+
+            // While the feature that made the file is off, nothing says who may read it.
+            if (provider is null || (provider.DownloadPermission is { } permission && !await _authorizationService.AuthorizeAsync(User, permission)))
+            {
+                return Forbid();
+            }
         }
 
         if (await _files.ReadAsync(batch.ItemId, HttpContext.RequestAborted) is not { } file)
@@ -225,11 +232,46 @@ public sealed class DisbursementBatchesController : Controller
             return NotFound();
         }
 
+        // Recorded before the file is given out, so the next person is warned that the bank may have it.
+        if (!await _disbursementService.RecordDownloadAsync(batch, HttpContext.RequestAborted))
+        {
+            await _notifier.WarningAsync(H["Something else is changing the batch. Try again in a moment."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
         // The file holds every payee's account number: never cached, and each download is recorded.
         Response.Headers.CacheControl = "no-store";
         await _fileRecorder.RecordAsync(batch, "downloaded", User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, User.Identity?.Name);
 
         return File(file, "text/plain", batch.FileName ?? $"batch-{batch.ItemId}.txt");
+    }
+
+    // Only for a provider whose files people send to the bank: the others know when a file went.
+    [HttpPost]
+    [Admin("banking/disbursement-batches/sent/{id}", "DisbursementBatchesSent")]
+    public async Task<IActionResult> MarkSent(string id)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, DisbursementsPermissions.ManageDisbursements))
+        {
+            return Forbid();
+        }
+
+        if (await FindManagedAsync(id) is not { } batch)
+        {
+            return NotFound();
+        }
+
+        if (await _disbursementService.MarkBatchSentAsync(batch, HttpContext.RequestAborted))
+        {
+            await _notifier.SuccessAsync(H["The bank file is recorded as sent. Mark the batch paid once the bank paid it."]);
+        }
+        else
+        {
+            await _notifier.ErrorAsync(H["The bank file of this batch can't be recorded as sent here."]);
+        }
+
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost]

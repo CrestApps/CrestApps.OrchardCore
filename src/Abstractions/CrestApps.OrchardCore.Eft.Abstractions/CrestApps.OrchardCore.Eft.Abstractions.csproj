@@ -6,14 +6,18 @@
     <Description>
       $(CrestAppsDescription)
 
-      The Canadian electronic funds transfer (EFT) file of Payments Canada Standard 005 as a library with no module behind
-      it: what a file holds, transaction codes, institution and transit numbers, and the contract of the file writer.
+      Electronic funds transfer (EFT) files as a library with no module behind it. The first format is Canada's, Payments
+      Canada Standard 005 (CPA 005): what a file holds, transaction codes, institution and transit numbers, and the contract of the file writer.
     </Description>
     <PackageTags>$(PackageTags) EFT CPA005 Canada Banking Abstractions</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Localization.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

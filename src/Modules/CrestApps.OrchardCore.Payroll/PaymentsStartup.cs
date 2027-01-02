@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Banking;
 using CrestApps.OrchardCore.Banking.Checks;
 using CrestApps.OrchardCore.Banking.Disbursements;
+using CrestApps.OrchardCore.Banking.EftOrigination;
 using CrestApps.OrchardCore.Payroll.Core;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Services;
@@ -24,10 +25,10 @@ public sealed class DirectDepositStartup : StartupBase
 }
 
 /// <summary>
-/// With Banking's Canadian direct deposit on, deposit rows of net pay become EFT disbursements.
+/// With Banking's EFT Origination and Disbursements on, deposit rows of net pay become EFT disbursements.
 /// </summary>
 [Feature(PayrollConstants.Features.Payroll)]
-[RequireFeatures(DisbursementsConstants.Features.EftDirectDeposit)]
+[RequireFeatures(EftOriginationConstants.Features.EftOrigination, DisbursementsConstants.Features.Disbursements)]
 public sealed class EftDirectDepositStartup : StartupBase
 {
     /// <inheritdoc />
@@ -56,25 +57,19 @@ public sealed class DirectDepositNotificationsStartup : StartupBase
 {
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddNotificationType(
-            PayrollConstants.DepositReturnedNotificationType,
-            LocalizationSource.Create<DirectDepositNotificationsStartup>("Deposit of pay returned"),
-            type => type.Description = LocalizationSource.Create<DirectDepositNotificationsStartup>("When the bank returns a deposit of your pay."));
-        services.AddDisbursementObserver<DepositReturnedNotificationObserver>();
-    }
+        => services.AddPayrollDirectDepositNotifications();
 }
 
 /// <summary>
-/// Tells a person that the bank returned a Canadian deposit of their pay.
+/// Tells a person that the bank returned an EFT deposit of their pay.
 /// </summary>
 [Feature(PayrollConstants.Features.Payroll)]
-[RequireFeatures(DisbursementsConstants.Features.EftDirectDeposit, OrchardCoreFeatureIds.Notifications)]
+[RequireFeatures(EftOriginationConstants.Features.EftOrigination, DisbursementsConstants.Features.Disbursements, OrchardCoreFeatureIds.Notifications)]
 public sealed class EftDirectDepositNotificationsStartup : StartupBase
 {
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
-        => new DirectDepositNotificationsStartup().ConfigureServices(services);
+        => services.AddPayrollDirectDepositNotifications();
 }
 
 /// <summary>

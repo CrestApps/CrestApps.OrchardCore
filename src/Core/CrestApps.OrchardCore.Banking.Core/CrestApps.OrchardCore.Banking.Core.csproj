@@ -9,7 +9,8 @@
       Core services for bank accounts: the YesSql store and index, the account rules (protected numbers, routing
       checks, status moves), the United States and Canadian routing number checks and the observers' notifications.
       Direct Deposit writes and reads its bank files with the ACH library (CrestApps.OrchardCore.Ach.Core) in the
-      United States and the EFT library (CrestApps.OrchardCore.Eft.Core) in Canada.
+      United States, and EFT Origination its files with the EFT library (CrestApps.OrchardCore.Eft.Core), whose first format
+      is Canada's.
     </Description>
     <PackageTags>$(PackageTags) Banking BankAccounts ACH EFT Core</PackageTags>
   </PropertyGroup>
@@ -24,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="JsonSchema.Net" />
     <PackageReference Include="OrchardCore.Abstractions" />
     <PackageReference Include="OrchardCore.Data.Abstractions" />
     <PackageReference Include="OrchardCore.FileStorage.Abstractions" />

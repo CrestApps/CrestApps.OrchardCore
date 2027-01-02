@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.EftOrigination.Recipes;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -9,7 +8,7 @@ namespace CrestApps.OrchardCore.Banking.EftOrigination;
 /// <summary>
 /// Imports EFT originators with a recipe step.
 /// </summary>
-[Feature(DisbursementsConstants.Features.EftDirectDeposit)]
+[Feature(EftOriginationConstants.Features.EftOrigination)]
 [RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class RecipesStartup : StartupBase
 {

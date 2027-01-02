@@ -70,6 +70,7 @@ internal sealed class DisbursementsRecipeStep : NamedRecipeStepHandler
             disbursement.SourceKind = values.SourceKind;
             disbursement.SourceId = values.SourceId;
             disbursement.AccessScope = values.AccessScope;
+            disbursement.Purpose = values.Purpose;
             disbursement.Memo = values.Memo;
             disbursement.IdempotencyKey = values.IdempotencyKey;
             disbursement.Status = values.Status;

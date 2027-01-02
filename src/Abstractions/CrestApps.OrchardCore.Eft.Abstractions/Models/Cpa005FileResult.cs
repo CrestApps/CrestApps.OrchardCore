@@ -5,7 +5,7 @@ namespace CrestApps.OrchardCore.Eft.Models;
 /// <summary>
 /// A written file, or everything that keeps it from being written.
 /// </summary>
-public sealed class EftFileResult
+public sealed class Cpa005FileResult
 {
     /// <summary>
     /// Gets or sets the file, or <see langword="null"/> when there are errors.

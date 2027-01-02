@@ -268,7 +268,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Banking.Disbursements` | Disbursements | [Banking](modules/banking.md#disbursements-and-direct-deposit) |
 | `CrestApps.OrchardCore.Banking.AchOrigination` | ACH Origination | [ACH Origination](modules/ach-origination.md) |
 | `CrestApps.OrchardCore.Banking.DirectDeposit` | Direct Deposit | [Banking](modules/banking.md#providers) |
-| `CrestApps.OrchardCore.Banking.EftDirectDeposit` | Direct Deposit (EFT, Canada) | [EFT (Canada)](modules/eft.md) |
+| `CrestApps.OrchardCore.Banking.EftOrigination` | EFT Origination | [EFT](modules/eft.md) |
 | `CrestApps.OrchardCore.Banking.BankDebits` | Bank Debits | [Bank Debits](modules/bank-debits.md) |
 | `CrestApps.OrchardCore.Plaid` | Plaid Bank Account Linking | [Plaid](modules/plaid.md) |
 

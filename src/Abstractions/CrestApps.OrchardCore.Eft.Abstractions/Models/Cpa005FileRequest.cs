@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.Eft.Models;
 /// <summary>
 /// What a file holds.
 /// </summary>
-public sealed class EftFileRequest
+public sealed class Cpa005FileRequest
 {
     /// <summary>
     /// Gets or sets the originator's id the bank gave.
@@ -19,6 +19,28 @@ public sealed class EftFileRequest
     /// Gets or sets the number of the file, 1 to 9999. The bank refuses a number it just had.
     /// </summary>
     public int FileCreationNumber { get; set; }
+
+    /// <summary>
+    /// Gets or sets what stands in the place of the number in a test file, such as <c>TEST</c>; empty for a real file, or
+    /// when the bank numbers test files like the others.
+    /// </summary>
+    public string TestFileNumber { get; set; }
+
+    /// <summary>
+    /// Gets or sets a line some banks ask for before the header; empty for none. It is written as it is and is not part of
+    /// the standard.
+    /// </summary>
+    public string FirstLine { get; set; }
+
+    /// <summary>
+    /// Gets or sets the most days a payment can be dated after the file: the standard's, or fewer when the bank says so.
+    /// </summary>
+    public int MaxDaysAhead { get; set; } = Cpa005Format.MaxDaysAhead;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the bank takes credits and debits only in files of their own.
+    /// </summary>
+    public bool IsOneDirection { get; set; }
 
     /// <summary>
     /// Gets or sets the day the file is made.
@@ -58,5 +80,5 @@ public sealed class EftFileRequest
     /// <summary>
     /// Gets or sets the payments.
     /// </summary>
-    public IList<EftPayment> Payments { get; set; } = [];
+    public IList<Cpa005Payment> Payments { get; set; } = [];
 }

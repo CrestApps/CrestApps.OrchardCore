@@ -134,6 +134,23 @@ public interface IDisbursementService
     Task<bool> RejectBatchAsync(DisbursementBatch batch, string reason, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Records that a person takes the file of a batch, before it is given out, so nobody uploads it twice unwarned.
+    /// </summary>
+    /// <param name="batch">The batch.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="false"/> when the batch has no file to give out, or something else is changing it.</returns>
+    Task<bool> RecordDownloadAsync(DisbursementBatch batch, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Records that a person sent the file of a released batch to the bank. Only for a provider whose files people send
+    /// (<see cref="IDisbursementProvider.IsSentByHand"/>); the batch can be settled after it.
+    /// </summary>
+    /// <param name="batch">The batch.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="false"/> when it can't be recorded, such as when it was before.</returns>
+    Task<bool> MarkBatchSentAsync(DisbursementBatch batch, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reopens a batch left <see cref="DisbursementBatchStatus.Releasing"/>, once someone checked with the provider that
     /// nothing was sent. The next release sends it again.
     /// </summary>

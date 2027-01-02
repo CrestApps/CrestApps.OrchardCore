@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements;
@@ -38,6 +39,7 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
     private readonly IBankAccountService _bankAccountService;
     private readonly IEnumerable<IAchOriginatorProfileService> _originators;
     private readonly ISiteService _siteService;
+    private readonly IBankingCalendar _calendar;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
 
@@ -54,6 +56,7 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
     /// <param name="bankAccountService">The bank account rules, which read account numbers.</param>
     /// <param name="originators">Finds the ACH originator of an account; empty when ACH Origination is off.</param>
     /// <param name="siteService">The site settings.</param>
+    /// <param name="calendar">The days banks are open.</param>
     /// <param name="localClock">The site's clock.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
@@ -66,6 +69,7 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
         IBankAccountService bankAccountService,
         IEnumerable<IAchOriginatorProfileService> originators,
         ISiteService siteService,
+        IBankingCalendar calendar,
         ILocalClock localClock,
         IClock clock,
         IStringLocalizer<PlaidTransferDisbursementProvider> stringLocalizer)
@@ -78,6 +82,7 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
         _bankAccountService = bankAccountService;
         _originators = originators;
         _siteService = siteService;
+        _calendar = calendar;
         _localClock = localClock;
         _clock = clock;
         S = stringLocalizer;
@@ -91,6 +96,14 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
 
     /// <inheritdoc />
     public string Method => DisbursementsConstants.Methods.Ach;
+
+    /// <inheritdoc />
+    public Task<bool> CanSendFromAsync(BankAccount account, CancellationToken cancellationToken = default)
+        => Task.FromResult(string.Equals(account?.Currency, "USD", StringComparison.OrdinalIgnoreCase));
+
+    /// <inheritdoc />
+    public Task<DateOnly> GetNextArrivalDateAsync(string bankAccountId, DateOnly day, CancellationToken cancellationToken = default)
+        => Task.FromResult(_calendar.NextBusinessDay(day));
 
     /// <inheritdoc />
     public async Task<DisbursementSubmitResult> SubmitAsync(DisbursementBatch batch, IReadOnlyList<Disbursement> disbursements, CancellationToken cancellationToken = default)

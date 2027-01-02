@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Eft;
 public static class EftCoreServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the EFT file writer, once however many modules call it.
+    /// Registers the Canadian (CPA 005) file writer, once however many modules call it.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>
@@ -18,7 +18,7 @@ public static class EftCoreServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.TryAddSingleton<IEftFileWriter, EftFileWriter>();
+        services.TryAddSingleton<ICpa005FileWriter, Cpa005FileWriter>();
 
         return services;
     }

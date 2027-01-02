@@ -1,5 +1,5 @@
-using CrestApps.OrchardCore.Banking.EftOrigination.Core;
 using CrestApps.OrchardCore.Banking.EftOrigination.Models;
+using CrestApps.OrchardCore.Banking.EftOrigination.Services;
 using CrestApps.OrchardCore.Banking.EftOrigination.ViewModels;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
@@ -19,16 +19,23 @@ namespace CrestApps.OrchardCore.Banking.EftOrigination.Drivers;
 internal sealed class EftOriginatorProfileDisplayDriver : DisplayDriver<EftOriginatorProfile>
 {
     private static readonly LocalizationSource _originatorSource = LocalizationSource.Create<EftOriginatorProfileDisplayDriver>("The originator");
-    private static readonly LocalizationSource _bankSource = LocalizationSource.Create<EftOriginatorProfileDisplayDriver>("What your bank gave you");
     private static readonly LocalizationSource _limitsSource = LocalizationSource.Create<EftOriginatorProfileDisplayDriver>("Limits");
 
     private readonly IBankAccountManager _bankAccounts;
+    private readonly IEftFileService _files;
+    private readonly IStringLocalizerFactory _localizerFactory;
 
     internal readonly IStringLocalizer S;
 
-    public EftOriginatorProfileDisplayDriver(IBankAccountManager bankAccounts, IStringLocalizer<EftOriginatorProfileDisplayDriver> stringLocalizer)
+    public EftOriginatorProfileDisplayDriver(
+        IBankAccountManager bankAccounts,
+        IEftFileService files,
+        IStringLocalizerFactory localizerFactory,
+        IStringLocalizer<EftOriginatorProfileDisplayDriver> stringLocalizer)
     {
         _bankAccounts = bankAccounts;
+        _files = files;
+        _localizerFactory = localizerFactory;
         S = stringLocalizer;
     }
 
@@ -62,9 +69,8 @@ internal sealed class EftOriginatorProfileDisplayDriver : DisplayDriver<EftOrigi
             {
                 Populate(model, profile);
                 model.BankAccountOptions = await BankAccountOptionsAsync(profile);
+                model.FormatOptions = FormatOptions(profile);
             }).Location(l => l.Zone("Content", "1").Card(_originatorSource, "10")),
-            Initialize<EftOriginatorProfileViewModel>("EftOriginatorProfileBank_Edit", model => Populate(model, profile))
-                .Location(l => l.Zone("Content", "2").Card(_bankSource, "20")),
             Initialize<EftOriginatorProfileViewModel>("EftOriginatorProfileLimits_Edit", model => Populate(model, profile))
                 .Location(l => l.Zone("Content", "3").Card(_limitsSource, "30")));
 
@@ -77,13 +83,17 @@ internal sealed class EftOriginatorProfileDisplayDriver : DisplayDriver<EftOrigi
         profile.Name = Clean(model.Name);
         profile.IsEnabled = model.IsEnabled;
         profile.BankAccountId = Clean(model.BankAccountId);
-        profile.OriginatorId = Clean(model.OriginatorId);
-        profile.DestinationDataCentre = Clean(model.DestinationDataCentre);
-        profile.ShortName = Clean(model.ShortName);
-        profile.LongName = Clean(model.LongName);
-        profile.DirectClearerUserId = Clean(model.DirectClearerUserId);
-        profile.TransactionCode = Clean(model.TransactionCode);
-        profile.FirstFileCreationNumber = model.FirstFileCreationNumber;
+        profile.Format = Clean(model.Format);
+
+        // Nobody has to choose when only one format reaches the account.
+        if (profile.Format is null
+            && profile.BankAccountId is not null
+            && await _bankAccounts.FindByIdAsync(profile.BankAccountId) is { } account
+            && _files.ListFormats(account) is [var only])
+        {
+            profile.Format = only.Name;
+        }
+
         profile.MaxFileCredits = model.MaxFileCredits;
 
         return Edit(profile, context);
@@ -94,13 +104,7 @@ internal sealed class EftOriginatorProfileDisplayDriver : DisplayDriver<EftOrigi
         model.Name = profile.Name;
         model.IsEnabled = profile.IsEnabled;
         model.BankAccountId = profile.BankAccountId;
-        model.OriginatorId = profile.OriginatorId;
-        model.DestinationDataCentre = profile.DestinationDataCentre;
-        model.ShortName = profile.ShortName;
-        model.LongName = profile.LongName;
-        model.DirectClearerUserId = profile.DirectClearerUserId;
-        model.TransactionCode = profile.TransactionCode;
-        model.FirstFileCreationNumber = profile.FirstFileCreationNumber;
+        model.Format = profile.Format;
         model.MaxFileCredits = profile.MaxFileCredits;
     }
 
@@ -109,10 +113,21 @@ internal sealed class EftOriginatorProfileDisplayDriver : DisplayDriver<EftOrigi
         [
             new SelectListItem(S["Choose a bank account"], string.Empty),
             .. (await _bankAccounts.ListByOwnersAsync([default]))
-                .Where(account => account.ItemId == profile.BankAccountId || (BankAccountKinds.IsDeposit(account.Kind) && EftBankAccounts.IsCanadian(account) && account.Status != BankAccountStatus.Closed))
+                .Where(account => account.ItemId == profile.BankAccountId || (BankAccountKinds.IsDeposit(account.Kind) && _files.ListFormats(account).Count > 0 && account.Status != BankAccountStatus.Closed))
                 .OrderBy(account => account.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(account => new SelectListItem(account.Name, account.ItemId, account.ItemId == profile.BankAccountId)),
         ];
+
+    private List<SelectListItem> FormatOptions(EftOriginatorProfile profile)
+    {
+        var selected = profile.Format ?? (_files.Formats is [var only] ? only.Name : null);
+
+        return
+        [
+            new SelectListItem(S["Chosen by the bank account"], string.Empty),
+            .. _files.Formats.Select(format => new SelectListItem(_localizerFactory.Localize(format.DisplayName).Value, format.Name, format.Name == selected)),
+        ];
+    }
 
     private static string Clean(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

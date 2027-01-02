@@ -70,6 +70,12 @@ public sealed class DisbursementRequest
     public string AccessScope { get; set; }
 
     /// <summary>
+    /// Gets or sets what the payment is for, from <see cref="BankPaymentPurposes"/> or one a module adds. A bank file
+    /// format maps it to its own code; empty for any other payment.
+    /// </summary>
+    public string Purpose { get; set; }
+
+    /// <summary>
     /// Gets or sets a memo.
     /// </summary>
     public string Memo { get; set; }

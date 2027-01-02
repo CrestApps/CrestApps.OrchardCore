@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.Ach;
+using CrestApps.OrchardCore.Ach.Services;
+using CrestApps.OrchardCore.Banking.AchOrigination;
 using CrestApps.OrchardCore.Banking.AchOrigination.Core.Services;
 using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.AchOrigination.Services;
@@ -10,6 +12,7 @@ using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Banking.DirectDeposit;
 
@@ -20,11 +23,14 @@ namespace CrestApps.OrchardCore.Banking.DirectDeposit;
 /// </summary>
 public sealed class NachaDisbursementProvider : IDisbursementProvider
 {
+    private const string Currency = "USD";
+
     private readonly IBankAccountManager _bankAccounts;
     private readonly IDisbursementBatchManager _batches;
     private readonly IAchOriginatorProfileService _profiles;
     private readonly IAchFileService _files;
     private readonly IAchReturnItemStore _returns;
+    private readonly IBankingCalendar _calendar;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
 
@@ -38,6 +44,7 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
     /// <param name="profiles">The originator profiles.</param>
     /// <param name="files">Makes and records the bank files.</param>
     /// <param name="returns">The returns the bank sent, which hold back the payments a person has to look at.</param>
+    /// <param name="calendar">The days banks are open.</param>
     /// <param name="localClock">The site's local time, which the file is stamped with.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
@@ -47,6 +54,7 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
         IAchOriginatorProfileService profiles,
         IAchFileService files,
         IAchReturnItemStore returns,
+        IBankingCalendar calendar,
         ILocalClock localClock,
         IClock clock,
         IStringLocalizer<NachaDisbursementProvider> stringLocalizer)
@@ -56,6 +64,7 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
         _profiles = profiles;
         _files = files;
         _returns = returns;
+        _calendar = calendar;
         _localClock = localClock;
         _clock = clock;
         S = stringLocalizer;
@@ -71,9 +80,25 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
     public string Method => DisbursementsConstants.Methods.Ach;
 
     /// <inheritdoc />
+    public Permission DownloadPermission => AchOriginationPermissions.DownloadAchFiles;
+
+    /// <inheritdoc />
+    public Task<bool> CanSendFromAsync(BankAccount account, CancellationToken cancellationToken = default)
+        => Task.FromResult(string.Equals(account?.Currency, Currency, StringComparison.OrdinalIgnoreCase));
+
+    /// <inheritdoc />
+    public Task<DateOnly> GetNextArrivalDateAsync(string bankAccountId, DateOnly day, CancellationToken cancellationToken = default)
+        => Task.FromResult(_calendar.NextBusinessDay(day));
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<string>> CheckBatchAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
+
+        if (!string.Equals(batch.Currency, Currency, StringComparison.OrdinalIgnoreCase))
+        {
+            return [S["A bank file (ACH) pays United States dollars only."]];
+        }
 
         // Without an originator the release says what to set up; the day can be checked only with one.
         return await FindSourceAsync(batch, cancellationToken) is { } source
@@ -136,7 +161,7 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
             return DisbursementSubmitResult.Failed(S["Set up bank files for {0} first: add an ACH originator that sends from it under Banking.", source.Name]);
         }
 
-        if (!string.Equals(batch.Currency, "USD", StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(batch.Currency, Currency, StringComparison.OrdinalIgnoreCase))
         {
             return DisbursementSubmitResult.Failed(S["A bank file (ACH) pays United States dollars only."]);
         }

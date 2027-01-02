@@ -40,12 +40,6 @@ public static class DisbursementsConstants
         /// change notices.
         /// </summary>
         public const string DirectDeposit = "CrestApps.OrchardCore.Banking.DirectDeposit";
-
-        /// <summary>
-        /// Direct Deposit (EFT, Canada): the bank file (CPA Standard 005) provider for Canadian accounts, with EFT
-        /// originators and returns recorded by hand.
-        /// </summary>
-        public const string EftDirectDeposit = "CrestApps.OrchardCore.Banking.EftDirectDeposit";
     }
 
     /// <summary>
@@ -54,9 +48,14 @@ public static class DisbursementsConstants
     public static class Methods
     {
         /// <summary>
-        /// A bank transfer through a bank file: an ACH credit in the United States, an EFT credit in Canada.
+        /// An ACH credit, in the United States.
         /// </summary>
         public const string Ach = "Ach";
+
+        /// <summary>
+        /// An EFT credit, through a bank file in the format of the account's country.
+        /// </summary>
+        public const string Eft = "Eft";
 
         /// <summary>
         /// A printed check.
@@ -85,9 +84,9 @@ public static class DisbursementsConstants
         public const string Nacha = "Nacha";
 
         /// <summary>
-        /// The Canadian bank file (CPA Standard 005) provider.
+        /// The EFT bank file provider, whatever the format.
         /// </summary>
-        public const string Cpa005 = "Cpa005";
+        public const string Eft = "Eft";
 
         /// <summary>
         /// The check provider.
@@ -99,12 +98,6 @@ public static class DisbursementsConstants
         /// </summary>
         public const string Manual = "Manual";
     }
-
-    /// <summary>
-    /// The source kind of the disbursements and checks that pay pay statements. A Canadian bank file gives them the
-    /// payroll transaction code.
-    /// </summary>
-    public const string PayStatementSourceKind = "PayStatement";
 
     /// <summary>
     /// The source kind of the zero-amount test entries that verify bank accounts.

@@ -198,7 +198,8 @@ public sealed class DisbursementService : IDisbursementService
 
         var currency = request.Currency;
         var checksAccount = request.IsPrenote || AccountCheckAmounts.AreHidden(request.SourceKind);
-        var needsSource = request.Method is DisbursementsConstants.Methods.Ach or DisbursementsConstants.Methods.Check;
+        var sendsToBankAccount = request.Method == DisbursementsConstants.Methods.Ach || Providers.Any(provider => provider.Method == request.Method && provider.SendsToBankAccounts);
+        var needsSource = sendsToBankAccount || request.Method == DisbursementsConstants.Methods.Check;
         BankAccount source = null;
 
         if (!string.IsNullOrEmpty(request.SourceBankAccountId))
@@ -244,7 +245,7 @@ public sealed class DisbursementService : IDisbursementService
             }
         }
 
-        if (request.Method == DisbursementsConstants.Methods.Ach)
+        if (sendsToBankAccount)
         {
             var destination = string.IsNullOrEmpty(request.DestinationBankAccountId) ? null : await _bankAccounts.FindByIdAsync(request.DestinationBankAccountId, cancellationToken);
 
@@ -293,10 +294,11 @@ public sealed class DisbursementService : IDisbursementService
         disbursement.Currency = currency.ToUpperInvariant();
         disbursement.Method = request.Method;
         disbursement.SourceBankAccountId = source?.ItemId;
-        disbursement.DestinationBankAccountId = request.Method == DisbursementsConstants.Methods.Ach ? request.DestinationBankAccountId : request.DestinationBankAccountId.NullIfEmpty();
+        disbursement.DestinationBankAccountId = sendsToBankAccount ? request.DestinationBankAccountId : request.DestinationBankAccountId.NullIfEmpty();
         disbursement.SourceKind = request.SourceKind.NullIfEmpty();
         disbursement.SourceId = request.SourceId.NullIfEmpty();
         disbursement.AccessScope = disbursement.SourceKind is null ? null : request.AccessScope.NullIfEmpty();
+        disbursement.Purpose = request.Purpose.NullIfEmpty();
         disbursement.Memo = string.IsNullOrWhiteSpace(request.Memo) ? null : request.Memo.Trim();
         disbursement.EffectiveDate = request.EffectiveDate;
         disbursement.IdempotencyKey = key;
@@ -590,6 +592,59 @@ public sealed class DisbursementService : IDisbursementService
             await NotifyBatchAsync(current, DisbursementBatchChangeKind.Reopened, DisbursementBatchStatus.Releasing, reason.NullIfEmpty(), 0, cancellationToken);
             await _committer.CommitAsync(cancellationToken);
             batch.Status = current.Status;
+
+            return true;
+        }
+    }
+
+    /// <inheritdoc />
+    public Task<bool> RecordDownloadAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
+        => ChangeFileAsync(batch, current => current.HasFile && current.Status != DisbursementBatchStatus.Canceled, current =>
+        {
+            current.DownloadedUtc = _clock.UtcNow;
+            current.DownloadedBy = Actor().Name;
+        }, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<bool> MarkBatchSentAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
+        => ChangeFileAsync(batch, current => current.Status == DisbursementBatchStatus.Released
+            && current.DeliveredUtc is null
+            && Providers.Any(provider => provider.Name == current.Provider && provider.IsSentByHand), current =>
+        {
+            current.DeliveredUtc = _clock.UtcNow;
+            current.DeliveredBy = Actor().Name;
+        }, cancellationToken);
+
+    // Records what became of a batch's file under the batch's lock, and saves it before anything else happens.
+    private async Task<bool> ChangeFileAsync(DisbursementBatch batch, Func<DisbursementBatch, bool> isAllowed, Action<DisbursementBatch> change, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+
+        var (locker, locked) = await _locks.TryAcquireLockAsync(BatchLockKey(batch.ItemId), _lockTimeout, _lockExpiration);
+
+        if (!locked)
+        {
+            return false;
+        }
+
+        await using (locker)
+        {
+            // Makes the session forget what it read before the lock, so the check below is of the batch as it is now.
+            await _committer.CommitAsync(cancellationToken);
+
+            if (await _batches.FindByIdAsync(batch.ItemId, cancellationToken) is not { } current || !isAllowed(current))
+            {
+                return false;
+            }
+
+            change(current);
+            await _batches.UpdateAsync(current, cancellationToken: cancellationToken);
+            await _committer.CommitAsync(cancellationToken);
+
+            batch.DownloadedUtc = current.DownloadedUtc;
+            batch.DownloadedBy = current.DownloadedBy;
+            batch.DeliveredUtc = current.DeliveredUtc;
+            batch.DeliveredBy = current.DeliveredBy;
 
             return true;
         }

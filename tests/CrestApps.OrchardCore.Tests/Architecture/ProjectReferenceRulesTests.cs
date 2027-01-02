@@ -95,8 +95,8 @@ public sealed class ProjectReferenceRulesTests
 
     /// <summary>
     /// The ACH and EFT libraries are a bank file's format and rules with no module behind them, so Banking, a bank debit
-    /// bridge or any other originator reuses them. Each references only its own projects: never Banking, Checkout or
-    /// another domain.
+    /// bridge or any other originator reuses them. Each references only its own projects and the solution-wide abstractions
+    /// (shared text helpers): never Banking, Checkout or another domain.
     /// </summary>
     [Theory]
     [InlineData("Ach")]
@@ -116,7 +116,7 @@ public sealed class ProjectReferenceRulesTests
         {
             foreach (var reference in ReadProjectReferenceNames(project))
             {
-                if (!reference.StartsWith(prefix, StringComparison.Ordinal))
+                if (!reference.StartsWith(prefix, StringComparison.Ordinal) && reference != "CrestApps.OrchardCore.Abstractions")
                 {
                     offenders.Add($"{Path.GetFileNameWithoutExtension(project)} -> {reference}");
                 }

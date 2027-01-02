@@ -1,8 +1,10 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Banking;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
+using CrestApps.OrchardCore.Banking.EftOrigination;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Parties.Models;
@@ -16,16 +18,17 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.PlaywrightTests.Banking;
 
 /// <summary>
-/// Canadian direct deposit from end to end, at desktop and phone width: an EFT originator is set up, a batch becomes a
-/// bank file and is downloaded, the bank returns a payment, and it refuses a file.
+/// EFT Origination from end to end, at desktop and phone width: an EFT originator is set up and makes a test file, its next
+/// file number is corrected, a batch becomes a bank file, is downloaded and marked sent, the bank returns a payment, and it
+/// refuses a file.
 /// </summary>
-public sealed class EftDirectDepositJourneyTests
+public sealed class EftOriginationJourneyTests
 {
     private const string RoutingNumber = "12345-001";
 
     private readonly SiteFixture _site;
 
-    public EftDirectDepositJourneyTests(SiteFixture site)
+    public EftOriginationJourneyTests(SiteFixture site)
     {
         _site = site;
     }
@@ -35,7 +38,7 @@ public sealed class EftDirectDepositJourneyTests
 
     [Theory]
     [MemberData(nameof(Viewports))]
-    public async Task ACanadianFile_IsMadeDownloadedReturnedAndRefused(string viewportName)
+    public async Task AnEftFile_IsMadeDownloadedSentReturnedAndRefused(string viewportName)
     {
         // Arrange
         var seeded = await SeedAsync(viewportName);
@@ -61,22 +64,56 @@ public sealed class EftDirectDepositJourneyTests
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Assertions.Expect(page.Page.Locator("input[name$='OriginatorId']")).ToHaveValueAsync("CONTOSO001");
         await CheckAsync(page, "eft-originator-edit");
+        var originatorId = new Uri(page.Page.Url).Segments.Last();
+
+        // A test file takes no number, and the next number can be corrected.
+        await OpenAsync(page, "Admin/banking/eft-originators");
+        var test = (await DownloadAsync(page, $"a[href*='eft-originators/test-file/{originatorId}']", $"eft-originators/test-file/{originatorId}")).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(3, test.Length);
+        await OpenAsync(page, "Admin/banking/eft-originators");
+        await ActAsync(page, $"a[href*='eft-originators/file-number/{originatorId}']", confirm: false);
+        await CheckAsync(page, "eft-file-number");
+        await FillAsync(page, "NextNumber", "0");
+        await page.Page.Locator("input[name='NextNumber']").EvaluateAsync("input => input.removeAttribute('min')");
+        await SubmitAsync(page, isNewPage: false);
+        await Assertions.Expect(page.Page.Locator(".field-validation-error").First).ToBeVisibleAsync();
+        await FillAsync(page, "NextNumber", "1");
+        await SubmitAsync(page);
+
+        // The account it sends from says so, and has no card for American files.
+        await OpenAsync(page, $"Admin/banking/accounts/edit/{seeded.OriginId}");
+        await Assertions.Expect(page.Page.GetByText("Bank files (EFT)")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Page.GetByText("Bank files (ACH)")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Page.GetByText("Institution 001, transit 12345")).ToBeVisibleAsync();
+        await CheckAsync(page, "eft-bank-account");
 
         // Released, the batch has its file, which is the Canadian format and holds both payments.
         await OpenAsync(page, "Admin/banking/disbursement-batches");
         await ActAsync(page, $"a[href*='disbursement-batches/release/{seeded.PaidBatchId}']", confirm: true);
         await CheckAsync(page, "eft-batches");
-        var lines = (await DownloadAsync(page, seeded.PaidBatchId)).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        var lines = (await DownloadAsync(page, $"a[href*='disbursement-batches/download/{seeded.PaidBatchId}']", $"disbursement-batches/download/{seeded.PaidBatchId}")).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(3, lines.Length);
         Assert.All(lines, line => Assert.Equal(1464, line.Length));
         Assert.StartsWith("A000000001CONTOSO001", lines[0], StringComparison.Ordinal);
         Assert.Contains("1234567", lines[1], StringComparison.Ordinal);
         Assert.Contains("7770001", lines[1], StringComparison.Ordinal);
 
-        // The bank returned one of them: it is recorded by hand.
+        // Taken, the file asks before it is given out again. Sent, the batch can be marked paid.
+        await OpenAsync(page, "Admin/banking/disbursement-batches");
+        await Assertions.Expect(page.Page.Locator($"a[href*='disbursement-batches/download/{seeded.PaidBatchId}'][data-message]")).ToHaveCountAsync(1);
+        await ActAsync(page, $"a[href*='disbursement-batches/settle/{seeded.PaidBatchId}']", confirm: true);
+        await Assertions.Expect(page.Page.GetByText("is not recorded as sent")).ToBeVisibleAsync();
+        await ActAsync(page, $"a[href*='disbursement-batches/sent/{seeded.PaidBatchId}']", confirm: true);
+        await Assertions.Expect(page.Page.GetByText("The bank file is recorded as sent.")).ToBeVisibleAsync();
+
+        // The bank returned one of them: what it said is recorded.
         await OpenAsync(page, $"Admin/banking/disbursements?BatchId={seeded.PaidBatchId}");
         await CheckAsync(page, "eft-disbursements");
-        await ActAsync(page, $"a[href*='disbursements/return/{seeded.ReturnedId}']", confirm: true);
+        await ActAsync(page, $"a[href*='disbursements/return/{seeded.ReturnedId}']", confirm: false);
+        await CheckAsync(page, "eft-return");
+        await FillAsync(page, "Code", "905");
+        await page.Page.Locator("textarea[name='Reason']").FillAsync("Account closed");
+        await SubmitAsync(page);
         await Assertions.Expect(page.Page.GetByText("is recorded as returned")).ToBeVisibleAsync();
         Assert.Equal(DisbursementStatus.Returned, await StatusOfAsync(seeded.ReturnedId));
 
@@ -167,14 +204,14 @@ public sealed class EftDirectDepositJourneyTests
         PageAssert.NoFindings(name, page, accessibility, ux, upstream);
     }
 
-    private static async Task<string> DownloadAsync(SitePage page, string batchId)
+    private static async Task<string> DownloadAsync(SitePage page, string selector, string route)
     {
-        var link = await RevealAsync(page, $"a[href*='disbursement-batches/download/{batchId}']");
+        var link = await RevealAsync(page, selector);
         var download = await page.Page.RunAndWaitForDownloadAsync(() => link.ClickAsync());
         var path = await download.PathAsync();
 
         // The browser records the link's request as aborted when it turns into a download; nothing else may go wrong.
-        Assert.All(page.Problems, problem => Assert.Contains($"disbursement-batches/download/{batchId}: net::ERR_ABORTED", problem, StringComparison.Ordinal));
+        Assert.All(page.Problems, problem => Assert.Matches(Regex.Escape(route) + ".*net::ERR_ABORTED", problem));
         page.ClearProblems();
 
         return await File.ReadAllTextAsync(path, Encoding.ASCII);
@@ -195,7 +232,7 @@ public sealed class EftDirectDepositJourneyTests
             ShellSettings.DefaultShellName,
             BankingConstants.Features.Banking,
             DisbursementsConstants.Features.Disbursements,
-            DisbursementsConstants.Features.EftDirectDeposit);
+            EftOriginationConstants.Features.EftOrigination);
 
         return await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
         {
@@ -235,7 +272,7 @@ public sealed class EftDirectDepositJourneyTests
                     PayeeName = name,
                     Amount = amount,
                     Currency = "CAD",
-                    Method = DisbursementsConstants.Methods.Ach,
+                    Method = DisbursementsConstants.Methods.Eft,
                     SourceBankAccountId = origin.ItemId,
                     DestinationBankAccountId = payee.ItemId,
                     IdempotencyKey = $"eft-journey-{key}-{staffId}",
@@ -245,8 +282,8 @@ public sealed class EftDirectDepositJourneyTests
                 ids.Add(result.Disbursement.ItemId);
             }
 
-            var (paid, problems) = await disbursements.CreateBatchAsync(DisbursementsConstants.Providers.Cpa005, [ids[0], ids[1]], today.AddDays(3));
-            var (refused, others) = await disbursements.CreateBatchAsync(DisbursementsConstants.Providers.Cpa005, [ids[2]], today.AddDays(3));
+            var (paid, problems) = await disbursements.CreateBatchAsync(DisbursementsConstants.Providers.Eft, [ids[0], ids[1]], today.AddDays(3));
+            var (refused, others) = await disbursements.CreateBatchAsync(DisbursementsConstants.Providers.Eft, [ids[2]], today.AddDays(3));
 
             Assert.Empty(problems);
             Assert.Empty(others);

@@ -4,7 +4,7 @@ namespace CrestApps.OrchardCore.Eft;
 /// The transaction codes of Payments Canada Standard 007 a business most often sends. They say what a payment is for. Codes
 /// for governments and between banks are left out.
 /// </summary>
-public static class EftTransactionCodes
+public static class Cpa005TransactionCodes
 {
     /// <summary>
     /// A payroll deposit.

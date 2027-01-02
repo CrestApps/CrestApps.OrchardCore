@@ -6,8 +6,8 @@
     <Description>
       $(CrestAppsDescription)
 
-      Writes Canadian electronic funds transfer (EFT) files in the 1464-character format of Payments Canada Standard 005:
-      credits and debits, six to a record, with the header and the totals. It references no module, so any module that
+      Writes electronic funds transfer (EFT) files. The first format is Canada's, the 1464-character
+      file of Payments Canada Standard 005: credits and debits, six to a record, with the header and the totals. It references no module, so any module that
       sends or collects money by EFT reuses it.
     </Description>
     <PackageTags>$(PackageTags) EFT CPA005 Canada Banking Core</PackageTags>

@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.Eft.Models;
 /// <summary>
 /// One payment of a file.
 /// </summary>
-public sealed class EftPayment
+public sealed class Cpa005Payment
 {
     /// <summary>
     /// Gets or sets which way the money goes.
@@ -11,7 +11,7 @@ public sealed class EftPayment
     public EftDirection Direction { get; set; }
 
     /// <summary>
-    /// Gets or sets what the payment is for (<see cref="EftTransactionCodes"/>).
+    /// Gets or sets what the payment is for (<see cref="Cpa005TransactionCodes"/>).
     /// </summary>
     public string TransactionCode { get; set; }
 
