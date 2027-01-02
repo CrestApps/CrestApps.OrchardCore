@@ -17,7 +17,8 @@ internal static class InventoryCommand
         inventory --from <commit> --to <commit> [--markdown <file>] [--json <file>] [--title <text>] [--only-changed]
             Compares two commits of this repository and writes one row for each module, feature and migration class.
         inventory --to <commit> --check <file>
-            Fails when the page has no row for a module, a feature or a migration class of the commit.
+            Fails when the page has no row for a module, a library of no module, a feature or a migration class of the
+            commit. It takes no other option.
 
         Exit codes: 0 done, 1 a row is missing, 2 the command could not run.
         """;
@@ -44,7 +45,8 @@ internal static class InventoryCommand
 
         if (!TryParse(arguments, out var options) ||
             !options.TryGetValue("to", out var to) ||
-            (!options.ContainsKey("check") && !options.ContainsKey("from")))
+            options.ContainsKey("check") == options.ContainsKey("from") ||
+            (options.ContainsKey("check") && options.Count > 2))
         {
             output.WriteLine(Usage);
 
@@ -55,7 +57,7 @@ internal static class InventoryCommand
         {
             return Run(options, to, directory, output);
         }
-        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or Win32Exception)
+        catch (Exception exception) when (exception is AggregateException or InvalidOperationException or ArgumentException or OverflowException or IOException or UnauthorizedAccessException or Win32Exception)
         {
             output.WriteLine(exception.Message);
 

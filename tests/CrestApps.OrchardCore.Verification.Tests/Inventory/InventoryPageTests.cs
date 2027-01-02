@@ -93,6 +93,51 @@ public sealed class InventoryPageTests
     }
 
     [Fact]
+    public void Write_ALibraryOfNoModule_IsOnThePageAndIsChecked()
+    {
+        // Arrange
+        var side = SideInventoryReader.Read(new SourceTreeStub()
+            .WithModule("Shop")
+            .With("src/Core/CrestApps.OrchardCore.Core/OutboxMigrations.cs", "class OutboxMigrations : DataMigration { int Create() => 2; }"));
+        var modules = InventoryComparer.Compare(side, side, []);
+
+        // Act
+        var page = InventoryPage.Write("Change", "`a`", "`b`", modules, InventoryComparer.CompareLibraries(side, side, []), InventoryComparer.FindGone(side, side));
+        var without = InventoryPage.Write("Change", "`a`", "`b`", modules, [], InventoryComparer.FindGone(side, side));
+
+        // Assert
+        Assert.Contains("| Core | Same | 0 | 1 | 0 | 0 | 0 | 0 | None | Not changed |\n", page, StringComparison.Ordinal);
+        Assert.Contains("| `OutboxMigrations` | Core | Same | 2 | - |\n", page, StringComparison.Ordinal);
+        Assert.Empty(InventoryPage.FindMissing(page, side));
+        Assert.Equal(["library CrestApps.OrchardCore.Core", "migration class OutboxMigrations"], InventoryPage.FindMissing(without, side));
+    }
+
+    [Fact]
+    public void Write_Totals_LeaveOutWhatIsGoneAndCountANameOnce()
+    {
+        // Arrange
+        const string permission = "class P { static readonly Permission A = new(\"ManageShop\", \"\"); }";
+        var before = SideInventoryReader.Read(new SourceTreeStub().WithModule("Shop").WithModule("Dialer"));
+        var after = SideInventoryReader.Read(new SourceTreeStub()
+            .WithModule("Shop")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/P.cs", permission)
+            .With("src/Core/CrestApps.OrchardCore.Core/P.cs", permission));
+
+        // Act
+        var page = InventoryPage.Write(
+            "Change",
+            "`a`",
+            "`b`",
+            InventoryComparer.Compare(before, after, []),
+            InventoryComparer.CompareLibraries(before, after, []),
+            InventoryComparer.FindGone(before, after));
+
+        // Assert
+        Assert.Contains("| Features | 1 |\n", page, StringComparison.Ordinal);
+        Assert.Contains("| Permissions, by name | 1 |\n", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Write_OnlyChanged_LeavesOutModulesThatAreTheSame()
     {
         // Arrange

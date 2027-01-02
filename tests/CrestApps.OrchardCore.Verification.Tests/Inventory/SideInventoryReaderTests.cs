@@ -243,6 +243,8 @@ public sealed class SideInventoryReaderTests
 
     [Theory]
     [InlineData("int Create() => 3;", 3)]
+    [InlineData("int Create() => 1; int UpdateFrom4() => Next();", 5)]
+    [InlineData("int Create() { int Other() { return 9; } return 3; }", 3)]
     [InlineData("async Task<int> CreateAsync() { await Task.Yield(); return await IsNewAsync() ? 1 : 0; }", 1)]
     [InlineData("int Create() { return _kind switch { 1 => 2, _ => (4) }; }", 4)]
     [InlineData("Task<int> CreateAsync() => Task.FromResult(_isNew ? 5 : 2);", 5)]
@@ -260,5 +262,51 @@ public sealed class SideInventoryReaderTests
 
         // Assert
         Assert.Equal(expected, migration.LastVersion);
+    }
+
+    [Fact]
+    public void Read_AMigrationThatInheritsItsSteps_HasThem()
+    {
+        // Arrange
+        var tree = new SourceTreeStub()
+            .WithModule("Shop")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/OrderMigrations.cs", "sealed class OrderMigrations : StepsMigration;")
+            .With("src/Core/CrestApps.OrchardCore.Core/StepsMigration.cs", "abstract class StepsMigration : DataMigration { int Create() => 2; int UpdateFrom1() => 2; }");
+
+        // Act
+        var migration = Assert.Single(SideInventoryReader.Read(tree).Modules[Shop].Migrations);
+
+        // Assert
+        Assert.Equal(2, migration.LastVersion);
+        Assert.Equal([1], migration.UpdateSteps);
+    }
+
+    [Fact]
+    public void Read_ARecipeStepWithAPrimaryConstructor_HasItsName()
+    {
+        // Arrange
+        var tree = new SourceTreeStub()
+            .WithModule("Shop")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/OrdersStep.cs", "sealed class OrdersStep(IStore store) : NamedRecipeStepHandler(\"Orders\");");
+
+        // Act and assert
+        Assert.Equal(["Orders"], SideInventoryReader.Read(tree).Modules[Shop].RecipeSteps);
+    }
+
+    [Fact]
+    public void Read_ATheme_IsAModule()
+    {
+        // Arrange
+        var tree = new SourceTreeStub()
+            .With("src/Themes/CrestApps.OrchardCore.ShopTheme/Manifest.cs", "[assembly: Theme(Name = \"Shop\")]")
+            .With("tests/CrestApps.OrchardCore.PlaywrightTests/A.cs", "using CrestApps.OrchardCore.ShopTheme;")
+            .With("tests/CrestApps.OrchardCore.PlaywrightTests/B.cs", "using CrestApps.OrchardCore.ShopTheme;");
+
+        // Act
+        var side = SideInventoryReader.Read(tree);
+
+        // Assert
+        Assert.Empty(side.Libraries);
+        Assert.Equal([TestKind.Browser], Assert.Single(side.Modules).Value.NamedBy);
     }
 }

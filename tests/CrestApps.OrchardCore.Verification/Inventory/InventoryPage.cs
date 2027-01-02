@@ -57,7 +57,7 @@ internal static partial class InventoryPage
     }
 
     /// <summary>
-    /// Lists the modules, features and migration classes of a side that a page has no row for. A row that says something
+    /// Lists the modules, libraries of no module, features and migration classes of a side that a page has no row for. A row that says something
     /// is gone doesn't count.
     /// </summary>
     /// <param name="page">The page.</param>
@@ -76,6 +76,7 @@ internal static partial class InventoryPage
         return
         [
             .. Missing("module", side.Modules.Keys.Where(name => !projects.Contains(Short(name)))),
+            .. Missing("library", side.Libraries.Keys.Where(name => !projects.Contains(Short(name)))),
             .. Missing("feature", all.SelectMany(project => project.Features).Select(feature => feature.Id).Where(id => !members.Contains(id))),
             .. Missing("migration class", all.SelectMany(project => project.Migrations).Select(migration => migration.ClassName).Where(name => !members.Contains(name))),
         ];

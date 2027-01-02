@@ -50,7 +50,7 @@ internal sealed class GitSourceTree : ISourceTree
                 throw new InvalidOperationException($"git can't read '{path}' of '{_commit}': {header}");
             }
 
-            yield return new SourceFile(path, Encoding.UTF8.GetString(output, endOfHeader + 1, size).TrimStart('\uFEFF'));
+            yield return new SourceFile(path, Encoding.UTF8.GetString(output, endOfHeader + 1, size));
 
             position = endOfHeader + size + 2;
         }

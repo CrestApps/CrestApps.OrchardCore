@@ -168,8 +168,15 @@ jobs:
     - name: Inventory has a row for everything
       if: matrix.suite == 'unit' && matrix.shard == 1 && runner.os == 'Linux'
       run: |
-        dotnet run -c Release --no-build --project ./tests/CrestApps.OrchardCore.Verification -- inventory --to HEAD --check docs/engineering/verification/main-since-2.1.5.md > inventory-check.txt ||
-          echo "::warning title=Inventory::docs/engineering/verification/main-since-2.1.5.md is behind: $(wc -l < inventory-check.txt) line(s), the first is '$(head -n 1 inventory-check.txt)'"
+        code=0
+        dotnet run -c Release --no-build --project ./tests/CrestApps.OrchardCore.Verification -- inventory --to HEAD --check docs/engineering/verification/main-since-2.1.5.md > inventory-check.txt || code=$?
+        cat inventory-check.txt
+        if [ "$code" = 1 ]; then
+          echo "::warning title=Inventory::docs/engineering/verification/main-since-2.1.5.md is behind. The log of this step lists the $(wc -l < inventory-check.txt) missing row(s)."
+        elif [ "$code" != 0 ]; then
+          echo "::error title=Inventory::The inventory check could not run (exit code $code)."
+          exit "$code"
+        fi
     - name: Upload the unit test results
       if: failure() && matrix.suite == 'unit'
       uses: actions/upload-artifact@v7

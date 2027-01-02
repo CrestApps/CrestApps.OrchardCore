@@ -15,6 +15,7 @@ public sealed class InventoryCommandTests : IDisposable
     {
         Git("init", "--quiet");
         Commit("first", ("src/Modules/CrestApps.OrchardCore.Shop/Manifest.cs", "\uFEFF[assembly: Module(Name = \"Shop\")]\r\n"));
+        Commit("changed", ("src/Modules/CrestApps.OrchardCore.Shop/Order.cs", "public class Order;"), ("src/Modules/CrestApps.OrchardCore.Tags/Manifest.cs", "[assembly: Module(Name = \"Tags\")]"));
         Commit("second", ("src/Modules/CrestApps.OrchardCore.Blog/Manifest.cs", "[assembly: Module(Name = \"Caf\u00e9\")]"), ("docs/readme.md", "Docs"));
     }
 
@@ -29,8 +30,39 @@ public sealed class InventoryCommandTests : IDisposable
 
         var page = File.ReadAllText(Path.Combine(_directory.FullName, "page.md"));
         Assert.Contains("| Blog | New |", page, StringComparison.Ordinal);
-        Assert.Contains("| Shop | Same |", page, StringComparison.Ordinal);
+        Assert.Contains("| Shop | Changed | 1 | 0 | 0 | 0 | 0 | 1 (+1, -0) |", page, StringComparison.Ordinal);
+        Assert.Contains("Generated from the source of `first` (`", page, StringComparison.Ordinal);
         Assert.Contains("\"Name\": \"CrestApps.OrchardCore.Blog\"", File.ReadAllText(Path.Combine(_directory.FullName, "rows.json")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_OnlyChanged_LeavesOutWhatIsTheSame()
+    {
+        // Act
+        Run("--from", "changed", "--to", "second");
+        var all = _output.ToString();
+        _output.GetStringBuilder().Clear();
+        Run("--from", "changed", "--to", "second", "--only-changed");
+
+        // Assert
+        Assert.Contains("| Shop | Same |", all, StringComparison.Ordinal);
+        Assert.DoesNotContain("| Shop |", _output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("| Blog | New |", _output.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_AFileThatMovedToAnotherModule_ChangesBothModules()
+    {
+        // Arrange
+        Directory.Move(Path.Combine(_directory.FullName, "src/Modules/CrestApps.OrchardCore.Shop/Order.cs"), Path.Combine(_directory.FullName, "src/Modules/CrestApps.OrchardCore.Tags/Order.cs"));
+        Commit("moved");
+
+        // Act
+        Run("--from", "second", "--to", "moved");
+
+        // Assert
+        Assert.Contains("| Shop | Changed |", _output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("| Tags | Changed |", _output.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -67,6 +99,19 @@ public sealed class InventoryCommandTests : IDisposable
     }
 
     [Fact]
+    public void Run_AStepNumberNoSiteCanReach_IsSaidWithoutAnException()
+    {
+        // Arrange
+        Commit("odd", ("src/Modules/CrestApps.OrchardCore.Shop/OddMigrations.cs", "class OddMigrations : DataMigration { int UpdateFrom99999999999() => 1; }"));
+
+        // Act
+        var exitCode = Run("--from", "first", "--to", "odd");
+
+        // Assert
+        Assert.Equal(2, exitCode);
+    }
+
+    [Fact]
     public void Run_ACommitWithoutModules_Fails()
     {
         // Arrange
@@ -87,10 +132,16 @@ public sealed class InventoryCommandTests : IDisposable
     [InlineData("--to", "second", "--check", "nofile.md")]
     [InlineData("--to", "second")]
     [InlineData("--from", "first")]
-    [InlineData("--from", "--output=x", "--to", "second")]
+    [InlineData("--from", "first", "--to", "second", "--title", "--other")]
+    [InlineData("--from", "first", "--to", "first", "--check", "page.md")]
+    [InlineData("--to", "first", "--check", "page.md", "--only-changed")]
     [InlineData("--unknown", "--from", "first", "--to", "second")]
     public void Run_WhatItCannotDo_IsSaidWithoutAnException(params string[] arguments)
     {
+        // Arrange
+        Run("--from", "first", "--to", "first", "--markdown", "page.md");
+        _output.GetStringBuilder().Clear();
+
         // Act
         var exitCode = Run(arguments);
 
