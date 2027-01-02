@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.OutboundRules.Core.Services;
 /// </summary>
 public sealed class OutboundLegs
 {
-    private readonly IOutboundRulesGate _gate;
+    private readonly Lazy<IOutboundRulesGate> _gate;
     private readonly IOutboundLegGuard _guard;
     private readonly IOutboundAttemptReporter _reporter;
     private readonly ILogger _logger;
@@ -24,7 +24,7 @@ public sealed class OutboundLegs
     /// <param name="reporter">Keeps what came of each attempt.</param>
     /// <param name="logger">The logger.</param>
     public OutboundLegs(
-        IOutboundRulesGate gate,
+        Lazy<IOutboundRulesGate> gate,
         IOutboundLegGuard guard,
         IOutboundAttemptReporter reporter,
         ILogger<OutboundLegs> logger)
@@ -105,7 +105,7 @@ public sealed class OutboundLegs
         ArgumentException.ThrowIfNullOrEmpty(role);
 
         // Without a key there is no such attempt, which the gate refuses like any other it doesn't know.
-        var confirmation = await _gate.ConfirmAsync(string.IsNullOrEmpty(attemptKey) ? "none" : attemptKey, new OutboundConfirmOptions
+        var confirmation = await _gate.Value.ConfirmAsync(string.IsNullOrEmpty(attemptKey) ? "none" : attemptKey, new OutboundConfirmOptions
         {
             CallerId = ToNumber(callerId),
             LegRole = role,

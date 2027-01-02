@@ -46,6 +46,10 @@ public static class OutboundRulesCoreServiceCollectionExtensions
         services.TryAddScoped<OutboundNumberCheck>();
         services.TryAddScoped<IOutboundDecisionStore, OutboundDecisionStore>();
         services.TryAddScoped<IOutboundRulesGate, DefaultOutboundRulesGate>();
+
+        // A carrier's client needs the gate for a leg it rings again, and the gate may ask that same client for a fact, such as
+        // which numbers the account owns. Resolved when it is used, neither waits for the other to be built.
+        services.TryAddScoped(provider => new Lazy<IOutboundRulesGate>(provider.GetRequiredService<IOutboundRulesGate>));
         services.TryAddScoped<IOutboundLegGuard, OutboundLegGuard>();
         services.TryAddScoped<OutboundAttemptReporter>();
         services.TryAddScoped<IOutboundAttemptReporter>(provider => provider.GetRequiredService<OutboundAttemptReporter>());

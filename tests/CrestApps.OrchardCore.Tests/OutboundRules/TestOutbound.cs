@@ -70,7 +70,7 @@ internal sealed class TestOutbound
 
         Guard = new OutboundLegGuard(_store, clock, NullLogger<OutboundLegGuard>.Instance);
         Reporter = new OutboundAttemptReporter(_store, clock, NullLogger<OutboundAttemptReporter>.Instance);
-        Legs = new OutboundLegs(Gate, Guard, Reporter, NullLogger<OutboundLegs>.Instance);
+        Legs = new OutboundLegs(new Lazy<IOutboundRulesGate>(Gate), Guard, Reporter, NullLogger<OutboundLegs>.Instance);
         Transfers = new OutboundTransfers(Gate, Describer);
         Texts = new OutboundTexts(Gate, Reporter, Reporter, Describer, new DefaultPhoneNumberService(), siteService, new PassThroughStringLocalizer<OutboundTexts>());
     }
