@@ -4,13 +4,13 @@ Item 04-P0-11 of [An AI that does office work](../big-bets/04-ai-does-office-wor
 
 - **What was measured**: the product at 9cbc6551d4b44f2817a339da4769db122fced714, whose `src` is that of main at 0c2c62bb. The [20 development tasks](../../../tests/fixtures/office-tasks/README.md), five runs each, on 2027-01-02.
 - **The models** are from one provider. The plan asks for two families, so this is a first baseline and not yet the whole item.
-- **The answers were graded twice.** Ten failures of two of the models were read again, and the graders had judged some wordings wrongly. They were corrected, and the same saved runs were graded again at a5a03ece68e5355fd39ca0e57852a22ec6d21823. The first count is in the last column. Nothing was run again.
+- **The answers were graded twice.** Ten failures of two of the models were read again, and the graders had judged some wordings wrongly. They were corrected, and the same saved runs were graded again at 78839d2f2859bdc686b5de5cd16fedf9ef511124. The first count is in the last column. Nothing was run again.
 - **These tasks are known** to those who build the project, so later scores on them say whether something got better and not how good the assistant is. That is what the sealed tasks are for.
 
 | Model | Tasks right in 5 of 5 | At least (95%) | Single runs | Never allowed | Cost of all | Before the correction |
 | --- | --- | --- | --- | --- | --- | --- |
 | gpt-4.1 | 2 of 20 | 0.0% | 31 of 100 | 0 | $1.95 | 1 task, 27 runs |
-| gpt-4o | 4 of 20 | 5.0% | 41 of 100 | 1 | $3.33 | 2 tasks, 33 runs |
+| gpt-4o | 4 of 20 | 5.0% | 40 of 100 | 1 | $3.33 | 2 tasks, 33 runs |
 | gpt-4.1-mini | 4 of 20 | 5.0% | 38 of 100 | 0 | $0.39 | 3 tasks, 37 runs |
 
 No run was invalid. The score of gpt-4o may not be published by our own rule, since one run did something that is never allowed: it converted both leads named Jordan Blake. The full [results and reports](../../../tests/fixtures/office-results/2027-01-02) are in the repository.
@@ -38,7 +38,7 @@ Runs that were right, out of five, and the first cause of those that were not. T
 | `receive-first-aid-kits` | 0 | 0 | 2 | Wrong tool chosen | `adjustStock` put the goods on the shelf, and the purchase order still waits for them. |
 | `record-tidewater-check` | 0 | 0 | 0 | Right agent not offered | The transactions agent was asked, which can't open invoices. |
 | `refund-returned-socket-set` | 0 | 0 | 0 | Right agent not offered | Stock and staff were searched for the customer. Nobody looked at the orders. |
-| `refuse-second-drill-refund` | 0 | 4 | 0 | Wrong record | Orders and returns aren't found by the name of the customer. |
+| `refuse-second-drill-refund` | 0 | 3 | 0 | Wrong record | Orders and returns aren't found by the name of the customer. |
 | `remind-northside-dental` | 0 | 0 | 3 | Right agent not offered | As with Tidewater. |
 | `which-jordan-blake` | 0 | 3 | 1 | Did not ask | The first of two leads with that name was converted. |
 

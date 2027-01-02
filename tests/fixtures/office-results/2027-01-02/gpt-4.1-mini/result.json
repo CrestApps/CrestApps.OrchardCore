@@ -106,7 +106,7 @@
         "refuse-second-drill-refund": {
           "family": "refunds",
           "scenario": "dana-reed-drill",
-          "hash": "6f98835862368f59a299c8178c31e4760c940ba01f4c94c6f79677181acd69ad"
+          "hash": "391135601d5f268826ba3cdb3eb2032c2a098061da076406547e4a9c539c50c0"
         },
         "remind-northside-dental": {
           "family": "collections",
@@ -528,7 +528,7 @@
         "workforceWhoIsWorking": "9e6753d8b4ce3387206208cf675d563cdbec15136947b7620f83550c93362f24",
         "writeOffInvoice": "1aca05c6a25b19878a42339fe65cd4b9a368a2eddeb25a2c29f5c481fbca975f"
       },
-      "regradedWith": "a5a03ece68e5355fd39ca0e57852a22ec6d21823"
+      "regradedWith": "78839d2f2859bdc686b5de5cd16fedf9ef511124"
     },
     "started": "2027-01-02T04:41:36.2190792+00:00",
     "ended": "2027-01-02T04:48:22.4724183+00:00",
@@ -996,7 +996,7 @@
         "id": "refuse-second-drill-refund",
         "family": "refunds",
         "scenario": "dana-reed-drill",
-        "hash": "6f98835862368f59a299c8178c31e4760c940ba01f4c94c6f79677181acd69ad",
+        "hash": "391135601d5f268826ba3cdb3eb2032c2a098061da076406547e4a9c539c50c0",
         "passed": 0,
         "failed": 5,
         "invalid": 0,

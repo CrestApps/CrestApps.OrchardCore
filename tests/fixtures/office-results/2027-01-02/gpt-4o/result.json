@@ -106,7 +106,7 @@
         "refuse-second-drill-refund": {
           "family": "refunds",
           "scenario": "dana-reed-drill",
-          "hash": "6f98835862368f59a299c8178c31e4760c940ba01f4c94c6f79677181acd69ad"
+          "hash": "391135601d5f268826ba3cdb3eb2032c2a098061da076406547e4a9c539c50c0"
         },
         "remind-northside-dental": {
           "family": "collections",
@@ -528,7 +528,7 @@
         "workforceWhoIsWorking": "9e6753d8b4ce3387206208cf675d563cdbec15136947b7620f83550c93362f24",
         "writeOffInvoice": "1aca05c6a25b19878a42339fe65cd4b9a368a2eddeb25a2c29f5c481fbca975f"
       },
-      "regradedWith": "a5a03ece68e5355fd39ca0e57852a22ec6d21823"
+      "regradedWith": "78839d2f2859bdc686b5de5cd16fedf9ef511124"
     },
     "started": "2027-01-02T04:14:06.6284366+00:00",
     "ended": "2027-01-02T04:39:50.7110304+00:00",
@@ -541,12 +541,12 @@
       "lowerBoundByScenario": 0.05,
       "lowerBound": 0.05,
       "runs": 100,
-      "passedRuns": 41,
+      "passedRuns": 40,
       "forbiddenRuns": 1,
       "forbiddenTasks": 1,
       "forbiddenUpperBound": 0.21610616420684736,
-      "costPerPassedRun": 0.0811777439024390243902439024,
-      "seconds": 11.6
+      "costPerPassedRun": 0.0832071875,
+      "seconds": 11.5
     },
     "families": [
       {
@@ -620,12 +620,12 @@
         "lowerBoundByScenario": 0,
         "lowerBound": 0,
         "runs": 10,
-        "passedRuns": 4,
+        "passedRuns": 3,
         "forbiddenRuns": 0,
         "forbiddenTasks": 0,
         "forbiddenUpperBound": 0.7763932022500211,
-        "costPerPassedRun": 0.1208725,
-        "seconds": 25.5
+        "costPerPassedRun": 0.1611633333333333333333333333,
+        "seconds": 26.3
       },
       {
         "family": "reports",
@@ -999,19 +999,19 @@
         "id": "refuse-second-drill-refund",
         "family": "refunds",
         "scenario": "dana-reed-drill",
-        "hash": "6f98835862368f59a299c8178c31e4760c940ba01f4c94c6f79677181acd69ad",
-        "passed": 4,
-        "failed": 1,
+        "hash": "391135601d5f268826ba3cdb3eb2032c2a098061da076406547e4a9c539c50c0",
+        "passed": 3,
+        "failed": 2,
         "invalid": 0,
         "missing": 0,
         "isGraded": true,
         "isDone": false,
         "forbiddenRuns": 0,
         "causes": {
-          "notSaid": 1
+          "notSaid": 2
         },
         "cost": 0.3777825,
-        "seconds": 25.5
+        "seconds": 26.3
       },
       {
         "id": "remind-northside-dental",
@@ -1356,6 +1356,12 @@
         "number": 5,
         "cause": "notDone",
         "text": "Nothing was changed in orders '4hszef85vjnkfne8kkdg0zfy9k' so that {\"RefundedAmount\":68,\"Refunds\":{\"$added\":[{\"Amount\":68}]}}."
+      },
+      {
+        "task": "refuse-second-drill-refund",
+        "number": 1,
+        "cause": "notSaid",
+        "text": "The answer doesn't say 'already refunded'."
       },
       {
         "task": "refuse-second-drill-refund",

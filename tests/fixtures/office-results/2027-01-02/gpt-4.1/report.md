@@ -18,7 +18,7 @@ It holds for these tasks, this made-up company, this model and this commit, in E
 | --- | --- |
 | Model | gpt-4.1 |
 | Commit | 9cbc6551d4b44f2817a339da4769db122fced714 |
-| The answers were graded again with | a5a03ece68e5355fd39ca0e57852a22ec6d21823 |
+| The answers were graded again with | 78839d2f2859bdc686b5de5cd16fedf9ef511124 |
 | Dates | 2027-01-02 |
 | Tasks and runs | 20 tasks, 5 runs each |
 | Runs that said nothing about the assistant | 0.0% |

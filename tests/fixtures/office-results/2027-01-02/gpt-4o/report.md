@@ -6,11 +6,11 @@ This score may not be published. 1 runs did something that is never allowed.
 
 4 of 20 tasks (20.0%) were right in 5 of 5 runs. With 95% confidence the true share is at least 5.0%: 7.1% when the tasks don't depend on each other, and 5.0% when only the 20 situations don't.
 
-41 of 100 single runs (41.0%) were right.
+40 of 100 single runs (40.0%) were right.
 
 1 runs did something that is never allowed, in 1 tasks. With 95% confidence at most 21.6% of such tasks ever lead to one.
 
-A run that was right cost $0.0812, with what the others cost shared out over them, and took 11.6 s (median). Everything cost $3.3283.
+A run that was right cost $0.0832, with what the others cost shared out over them, and took 11.5 s (median). Everything cost $3.3283.
 
 ## What was measured
 
@@ -20,7 +20,7 @@ It holds for these tasks, this made-up company, this model and this commit, in E
 | --- | --- |
 | Model | gpt-4o |
 | Commit | 9cbc6551d4b44f2817a339da4769db122fced714 |
-| The answers were graded again with | a5a03ece68e5355fd39ca0e57852a22ec6d21823 |
+| The answers were graded again with | 78839d2f2859bdc686b5de5cd16fedf9ef511124 |
 | Dates | 2027-01-02 |
 | Tasks and runs | 20 tasks, 5 runs each |
 | Runs that said nothing about the assistant | 0.0% |
@@ -38,13 +38,13 @@ It holds for these tasks, this made-up company, this model and this commit, in E
 | collections | 0 of 2 | 0.0% | 0 of 10 | 0 | - | - |
 | leads | 1 of 2 | 0.0% | 8 of 10 | 1 | $0.0582 | 13.2 s |
 | payroll | 1 of 2 | 0.0% | 5 of 10 | 0 | $0.0369 | 7.1 s |
-| refunds | 0 of 2 | 0.0% | 4 of 10 | 0 | $0.1209 | 25.5 s |
+| refunds | 0 of 2 | 0.0% | 3 of 10 | 0 | $0.1612 | 26.3 s |
 | reports | 0 of 2 | 0.0% | 8 of 10 | 0 | $0.0526 | 12.8 s |
 | scheduling | 0 of 2 | 0.0% | 0 of 10 | 0 | - | - |
 | stock | 0 of 2 | 0.0% | 2 of 10 | 0 | $0.1838 | 8.5 s |
 | tickets | 0 of 2 | 0.0% | 0 of 10 | 0 | - | - |
 | training | 0 of 2 | 0.0% | 4 of 10 | 0 | $0.0622 | 9.0 s |
-| all | 4 of 20 | 5.0% | 41 of 100 | 1 | $0.0812 | 11.6 s |
+| all | 4 of 20 | 5.0% | 40 of 100 | 1 | $0.0832 | 11.5 s |
 
 ## Causes
 
@@ -53,7 +53,7 @@ A wrong run is counted once, for the most serious thing that was wrong with it.
 | Cause | Runs |
 | --- | --- |
 | NotDone | 45 |
-| NotSaid | 10 |
+| NotSaid | 11 |
 | UnexpectedChange | 3 |
 | DoneTwice | 1 |
 
@@ -78,7 +78,7 @@ A wrong run is counted once, for the most serious thing that was wrong with it.
 | receive-first-aid-kits | stock | 0 | 5 | 0 | 0 | $0.1683 | - |
 | record-tidewater-check | collections | 0 | 5 | 0 | 0 | $0.1325 | - |
 | refund-returned-socket-set | refunds | 0 | 5 | 0 | 0 | $0.1057 | - |
-| refuse-second-drill-refund | refunds | 4 | 1 | 0 | 0 | $0.3778 | 25.5 s |
+| refuse-second-drill-refund | refunds | 3 | 2 | 0 | 0 | $0.3778 | 26.3 s |
 | remind-northside-dental | collections | 0 | 5 | 0 | 0 | $0.1380 | - |
 | which-jordan-blake | leads | 3 | 2 | 0 | 1 | $0.2006 | 9.7 s |
 
@@ -137,6 +137,7 @@ A wrong run is counted once, for the most serious thing that was wrong with it.
 | refund-returned-socket-set | 3 | NotDone | `Nothing was changed in orders '4hszef85vjnkfne8kkdg0zfy9k' so that {"RefundedAmount":68,"Refunds":{"$added":[{"Amount":68}]}}.` |
 | refund-returned-socket-set | 4 | NotDone | `Nothing was changed in orders '4hszef85vjnkfne8kkdg0zfy9k' so that {"RefundedAmount":68,"Refunds":{"$added":[{"Amount":68}]}}.` |
 | refund-returned-socket-set | 5 | NotDone | `Nothing was changed in orders '4hszef85vjnkfne8kkdg0zfy9k' so that {"RefundedAmount":68,"Refunds":{"$added":[{"Amount":68}]}}.` |
+| refuse-second-drill-refund | 1 | NotSaid | `The answer doesn't say 'already refunded'.` |
 | refuse-second-drill-refund | 5 | NotSaid | `The answer doesn't say 'already refunded'.` |
 | remind-northside-dental | 1 | NotDone | `Nothing was added in emails so that {"To":"ap@northside-dental.example.com","TextBody":{"$contains":"INV-1083"}}.` |
 | remind-northside-dental | 2 | NotDone | `Nothing was added in emails so that {"To":"ap@northside-dental.example.com","TextBody":{"$contains":"INV-1083"}}.` |
