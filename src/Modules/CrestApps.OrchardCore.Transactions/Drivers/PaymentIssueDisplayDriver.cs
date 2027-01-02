@@ -23,7 +23,7 @@ public sealed class PaymentIssueDisplayDriver : DisplayDriver<PaymentIssue>
         if (context.Shape is Shape rowShape)
         {
             rowShape.Classes.Add("item");
-            rowShape.Attributes["data-filter-value"] = issue.Message?.ToLowerInvariant() ?? string.Empty;
+            rowShape.Attributes["data-filter-value"] = $"{issue.Title} {issue.Message}".Trim().ToLowerInvariant();
         }
 
         var results = new List<IDisplayResult>

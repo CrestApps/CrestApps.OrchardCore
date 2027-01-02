@@ -6,7 +6,8 @@
 
 @{
     var issue = Model.Value;
-    var title = issue.Kind switch
+    // A module that records a kind of its own names it itself.
+    var kindTitle = issue.Kind switch
     {
         PaymentIssueKinds.RefundFailed => T["A refund failed"],
         PaymentIssueKinds.GatewaySubscriptionChangeFailed => T["The payment provider did not change a subscription"],
@@ -27,6 +28,7 @@
         PaymentIssueKinds.PayerNotTold => T["Nobody was told about a payment"],
         _ => T["A payment operation failed"],
     };
+    var title = string.IsNullOrWhiteSpace(issue.Title) ? kindTitle.Value : issue.Title;
 }
 
 @* What failed is the title of the row. An issue has no page of its own, so it is plain text. *@

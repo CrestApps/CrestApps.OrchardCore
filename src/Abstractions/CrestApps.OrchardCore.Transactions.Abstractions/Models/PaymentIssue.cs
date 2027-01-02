@@ -20,6 +20,13 @@ public sealed class PaymentIssue : CatalogItem
     public string Kind { get; set; }
 
     /// <summary>
+    /// Gets or sets the title of the issue's row under <b>Commerce › Payment Issues</b>, in sentence case, such as
+    /// <c>Money arrived that matches no order</c>. A module that records a kind of its own sets it; when it is empty,
+    /// the title is the one of the <see cref="Kind"/>, or a general one for a kind that has none.
+    /// </summary>
+    public string Title { get; set; }
+
+    /// <summary>
     /// Gets or sets what the operator has to do, in plain words.
     /// </summary>
     public string Message { get; set; }
