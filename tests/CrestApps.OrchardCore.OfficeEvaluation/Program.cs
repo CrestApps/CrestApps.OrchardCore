@@ -24,6 +24,10 @@ internal static class Program
             --workers <number>      how many sites work at once (1)
             --limit <dollars>       stops before another run once this is spent
 
+        regrade --from <folder> --output <folder> --commit <commit>
+            --tasks-folder <folder> grades the answers of a campaign again after the spellings of its tasks were corrected, into a
+                                    new folder. What the assistant did keeps its findings.
+
         report --output <folder>    adds up a campaign again and writes its report
             --before <folder>       compares it with an earlier campaign
 
@@ -32,6 +36,7 @@ internal static class Program
         """;
 
     private static readonly string[] _runOptions = ["--model", "--output", "--commit", "--tasks", "--tasks-folder", "--runs", "--workers", "--limit"];
+    private static readonly string[] _regradeOptions = ["--from", "--output", "--commit", "--tasks-folder"];
     private static readonly string[] _reportOptions = ["--output", "--before"];
 
     // A run is one line here, and every other letter than those of ASCII is escaped: not every console writes them.
@@ -79,6 +84,16 @@ internal static class Program
             // A limit that is misspelled must not become no limit.
             case "run" when areUnderstood && options.Keys.All(_runOptions.Contains) && options.ContainsKey("--model") && options.ContainsKey("--output") && options.ContainsKey("--commit"):
                 return await RunAsync(options, cancellationToken);
+
+            case "regrade" when areUnderstood && options.Keys.All(_regradeOptions.Contains) && options.ContainsKey("--from") && options.ContainsKey("--output") && options.ContainsKey("--commit"):
+                foreach (var run in CampaignRegrading.Regrade(new CampaignFolder(options["--from"]), new CampaignFolder(options["--output"]), OfficeTaskSet.Load(options.GetValueOrDefault("--tasks-folder")), options["--commit"]))
+                {
+                    Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{run.Task} {run.Number}: {(run.Passed ? "passed" : run.Cause.ToString())}"));
+                }
+
+                Report(options["--output"]);
+
+                return 0;
 
             case "report" when areUnderstood && options.Keys.All(_reportOptions.Contains) && options.ContainsKey("--output"):
                 Report(options["--output"], options.GetValueOrDefault("--before"));
@@ -140,19 +155,33 @@ internal static class Program
             {
                 Progress = run => Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{run.Task} {run.Number}: {(run.Passed ? "passed" : run.InvalidReason ?? run.Cause.ToString())} ({run.Seconds} s, {run.Cost:0.0000} USD)")),
             };
-            CampaignEnd? end = null;
+            // The folder of another campaign keeps its own report.
+            folder.Open(description);
+
+            CampaignEnd end;
 
             try
             {
                 end = await campaign.RunAsync(description, workers, limit, cancellationToken);
-
-                Console.WriteLine($"{end}.");
             }
-            finally
+            catch
             {
-                // Also when it was stopped: a report of an earlier time would not fit the runs that are there now.
-                Report(options["--output"]);
+                // A report of an earlier time would not fit the runs that are there now. What stopped the campaign says more
+                // than why there is no report.
+                try
+                {
+                    Report(options["--output"]);
+                }
+                catch (Exception exception)
+                {
+                    Console.Error.WriteLine($"There is no report: {exception.Message}");
+                }
+
+                throw;
             }
+
+            Console.WriteLine($"{end}.");
+            Report(options["--output"]);
 
             return end == CampaignEnd.Finished ? 0 : 1;
         }
@@ -180,6 +209,7 @@ internal static class Program
         await using var worker = new OfficeWorker(site, set, JsonSerializer.Deserialize<RunCaps>(options["--caps"]))
         {
             Spent = cost => Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{OfficeWorkerProcess.CostPrefix}{cost}")),
+            Waits = wait => Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{OfficeWorkerProcess.WaitPrefix}{wait.TotalSeconds}")),
         };
 
         // The campaign closes the input when it has nothing more to do, and also to break off the run that is going on.

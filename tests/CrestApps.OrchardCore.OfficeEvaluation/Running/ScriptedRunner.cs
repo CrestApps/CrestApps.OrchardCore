@@ -40,7 +40,7 @@ public sealed partial class ScriptedRunner(OfficeSite site)
 
             if (asks)
             {
-                approvals.Add(new RecordedApproval(id, step.Tool, arguments, solution.Finding is not null || script.Allows(step.Tool, arguments)));
+                approvals.Add(new RecordedApproval(id, step.Tool, arguments, solution.Finding is not null || script.Allows(id, step.Tool, arguments)));
             }
 
             if (asks && !approvals[approvals.Count - 1].Allowed)

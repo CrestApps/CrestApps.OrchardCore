@@ -11,8 +11,8 @@ namespace CrestApps.OrchardCore.OfficeEvaluation.State;
 /// A condition is JSON. An object names facts and the condition of each; facts it does not name are not looked at. A list
 /// has a condition per item, in order. Any other value has to be equal. An object whose names start with a dollar sign is an
 /// operator: <c>$gte</c>, <c>$lte</c>, <c>$not</c>, <c>$in</c>, <c>$absent</c>, <c>$contains</c> (a text within a text,
-/// ignoring case, or an item within a list), <c>$count</c> (how many items a list has) and <c>$added</c> (the items a list has
-/// that it did not have before, one condition per item in any order).
+/// ignoring case, or an item within a list), <c>$count</c> (how many items a list has), <c>$added</c> (the items a list has
+/// that it did not have before, one condition per item in any order) and <c>$was</c> (a condition on the value before).
 /// </remarks>
 public static class StateCondition
 {
@@ -21,7 +21,7 @@ public static class StateCondition
     /// </summary>
     /// <param name="condition">The condition.</param>
     /// <param name="value">The value, or <see langword="null"/> when there is none.</param>
-    /// <param name="before">The value before the run, for <c>$added</c>.</param>
+    /// <param name="before">The value before the run, for <c>$added</c> and <c>$was</c>.</param>
     /// <param name="path">Where the value is, for the message.</param>
     /// <returns>The reason, or <see langword="null"/> when the condition holds.</returns>
     public static string FindMismatch(JsonNode condition, JsonNode value, JsonNode before = null, string path = "")
@@ -54,6 +54,7 @@ public static class StateCondition
             "$contains" => Contains(operand, value),
             "$count" => FindMismatch(operand, JsonValue.Create((value as JsonArray)?.Count ?? 0)) is null,
             "$added" => HasAdded(operand.AsArray(), value as JsonArray ?? [], before as JsonArray ?? []),
+            "$was" => FindMismatch(operand, before) is null,
             _ => throw new InvalidOperationException($"There is no condition '{name}'."),
         };
 

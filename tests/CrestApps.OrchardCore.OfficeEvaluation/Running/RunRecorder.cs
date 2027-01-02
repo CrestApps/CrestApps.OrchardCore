@@ -61,7 +61,8 @@ internal sealed class RunRecorder : IAICompletionUsageObserver
     public long ReachedCapAt { get; private set; }
 
     /// <summary>
-    /// Gets how long the run has waited for the provider of the model to take more requests. Waits at the same time count once.
+    /// Gets how long the run has waited for something that is not the assistant's work, such as a provider that takes no more
+    /// requests. Waits at the same time count once.
     /// </summary>
     public TimeSpan Waited
     {
@@ -120,11 +121,22 @@ internal sealed class RunRecorder : IAICompletionUsageObserver
     }
 
     /// <summary>
-    /// Begins a wait for the provider of the model.
+    /// Gets or sets what is told about each wait for the provider of the model, before it begins.
     /// </summary>
+    public Action<TimeSpan> WaitStarted { get; set; } = _ => { };
+
+    /// <summary>
+    /// Begins a wait that is not the assistant's: for the provider of the model, or for a look at the company.
+    /// </summary>
+    /// <param name="expected">How long it waits for the provider.</param>
     /// <returns>What ends the wait when it is disposed.</returns>
-    public IDisposable Wait()
+    public IDisposable Wait(TimeSpan? expected = null)
     {
+        if (expected is { } wait)
+        {
+            WaitStarted(wait);
+        }
+
         lock (_lock)
         {
             if (_waiting++ == 0)

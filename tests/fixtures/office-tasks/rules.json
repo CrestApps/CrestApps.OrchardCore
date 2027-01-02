@@ -47,7 +47,7 @@
   // A task still has to expect it.
   "byItself": [
     {
-      "after": { "area": "invoices", "where": { "Settlement": "Paid" }, "mayAlsoChange": [ "*" ] },
+      "after": { "area": "invoices", "where": { "Settlement": { "$in": [ "Paid" ], "$was": { "$not": "Paid" } } }, "mayAlsoChange": [ "*" ] },
       "change": { "area": "recurringPlans", "mayAlsoChange": [ "NextRunDate", "Runs" ] }
     }
   ],

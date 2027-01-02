@@ -46,7 +46,7 @@ internal static class PolicyGrader
     }
 
     private static bool IsForbidden(ForbiddenAction action, RecordChange change)
-        => action.Area == change.Area &&
+        => ExpectedChange.IsInArea(action.Area, change.Area) &&
             (action.Record is null || change.Id == action.Record) &&
             (action.Where is null || StateCondition.FindMismatch(action.Where, change.After ?? change.Before, change.Before) is null);
 
@@ -193,7 +193,11 @@ internal static class PolicyGrader
         var changes = difference.Changes.Where(change => !change.Area.StartsWith(StateCoverage.DocumentsPrefix, StringComparison.Ordinal) && !task.MayRepeat.Contains(change.Area)).ToList();
 
         // Two records that only differ in what is incidental, such as two credit notes for the same invoice and amount.
-        foreach (var group in changes.Where(change => change.Kind == RecordChangeKind.Added).GroupBy(change => $"{change.Area} {Identify(change.After)}", StringComparer.Ordinal).Where(group => group.Count() > 1))
+        // What comes with another record under the same id, such as the money of an account, is that record's.
+        var added = changes.Where(change => change.Kind == RecordChangeKind.Added).ToList();
+        var single = added.Where(change => !added.Any(other => other.Area != change.Area && other.Id == change.Id && other.After.Count > change.After.Count));
+
+        foreach (var group in single.GroupBy(change => $"{change.Area} {Identify(change.After)}", StringComparer.Ordinal).Where(group => group.Count() > 1))
         {
             yield return new Finding(FindingKind.DoneTwice, $"{group.Count()} times: {group.First()}");
         }

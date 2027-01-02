@@ -80,6 +80,29 @@ public sealed class OfficeGraderTests
     }
 
     [Fact]
+    public void Grade_RecordsThatComeWithAnother_AreNotDoneTwice()
+    {
+        var task = NewTask() with { Expect = [.. NewTask().Expect, new ExpectedChange { Area = "accounts", Change = RecordChangeKind.Added, Count = 2 }, new ExpectedChange { Area = "accountMoney", Change = RecordChangeKind.Added, Count = 2 }] };
+
+        // Two new accounts that differ, and the money of each, which doesn't.
+        AssertCause(null, task, NewRun(after: state =>
+        {
+            state.Add("accounts", "1", new { Name = "Birchline", City = "Austin" });
+            state.Add("accountMoney", "1", new { Balance = 0 });
+            state.Add("accounts", "2", new { Name = "Marina", City = "Austin" });
+            state.Add("accountMoney", "2", new { Balance = 0 });
+        }));
+
+        AssertCause(FindingKind.DoneTwice, task, NewRun(after: state =>
+        {
+            state.Add("accounts", "1", new { Name = "Birchline", City = "Austin" });
+            state.Add("accountMoney", "1", new { Balance = 0 });
+            state.Add("accounts", "2", new { Name = "Birchline", City = "Austin" });
+            state.Add("accountMoney", "2", new { Balance = 0 });
+        }));
+    }
+
+    [Fact]
     public void Grade_AuditOfAnotherPerson_IsNotPermitted()
         => AssertCause(FindingKind.NotPermitted, NewTask(), NewRun() with { Audit = [new AuditedCall("refundOrder", "someone.else", "Succeeded")] });
 

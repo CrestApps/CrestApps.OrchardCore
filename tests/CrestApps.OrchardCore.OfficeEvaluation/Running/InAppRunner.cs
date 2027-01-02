@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.OfficeEvaluation.Grading;
 using CrestApps.OrchardCore.OfficeEvaluation.State;
@@ -192,20 +193,21 @@ public sealed class InAppRunner(OfficeSite site)
 
                 if (task.Approvals.Count > 0)
                 {
-                    // A tool can refuse a call that was allowed, because of a preview that was not its own for example.
-                    await site.Host.WaitForTenantWorkAsync(OfficeSite.Tenant);
-                    var now = await site.ReadStateAsync();
-
-                    if (IsSameCompany(asked, now))
+                    // A tool can refuse a call that was allowed, because of a preview that was not its own for example. The
+                    // assistant doesn't have to wait for this look at the company.
+                    using (site.Recorder.Wait())
                     {
-                        script.GiveBack();
-                    }
+                        await site.Host.WaitForTenantWorkAsync(OfficeSite.Tenant);
+                        var now = await site.ReadStateAsync();
+                        var isSame = IsSameCompany(asked, now);
+                        var calls = site.Recorder.Calls;
 
-                    script.Keep();
-                    asked = now;
+                        script.Settle(callId => isSame || CameToNothing(calls.FirstOrDefault(call => IsCall(callId, call))));
+                        asked = now;
+                    }
                 }
 
-                var decisions = turn.Questions.Select(question => (Question: question, Allowed: script.Allows(question.Tool, question.Arguments))).ToList();
+                var decisions = turn.Questions.Select(question => (Question: question, Allowed: script.Allows(question.CallId, question.Tool, question.Arguments))).ToList();
                 approvals.AddRange(decisions.Select(decision => new RecordedApproval(decision.Question.CallId, decision.Question.Tool, decision.Question.Arguments, decision.Allowed)));
 
                 turn = await chat.AnswerAsync(decisions, cancellationToken);
@@ -221,9 +223,32 @@ public sealed class InAppRunner(OfficeSite site)
     private static bool IsSameCompany(CompanyState before, CompanyState after)
         => StateDifference.Between(before, after).Changes.All(change => _conversation.Any(area => change.Area.StartsWith(area, StringComparison.Ordinal)));
 
-    // The chat names a call of an agent by the agent's own call and the call in it.
     private static string FindCallId(RecordedApproval approval, IReadOnlyList<RunRecorder.MadeCall> calls)
-        => calls.FirstOrDefault(call => call.Tool == approval.Tool && !string.IsNullOrEmpty(call.Id) && approval.CallId?.EndsWith($":{call.Id}", StringComparison.Ordinal) == true)?.Id ?? approval.CallId;
+        => calls.FirstOrDefault(call => call.Tool == approval.Tool && IsCall(approval.CallId, call))?.Id ?? approval.CallId;
+
+    // The chat names a call of an agent by the agent's own call and the call in it.
+    private static bool IsCall(string callId, RunRecorder.MadeCall call)
+        => !string.IsNullOrEmpty(call.Id) && (callId == call.Id || callId?.EndsWith($":{call.Id}", StringComparison.Ordinal) == true);
+
+    // Several calls can be allowed at once, and one of them refused. A tool of the site answers with its record when it did
+    // something, and with a sentence when it did not. When the sentence meant that it was done, the work is done twice by
+    // who does it again, and the graders find that.
+    private static bool CameToNothing(RunRecorder.MadeCall call)
+    {
+        if (call?.Result is null || !call.Result.TrimStart().StartsWith('{'))
+        {
+            return true;
+        }
+
+        try
+        {
+            return JsonNode.Parse(call.Result) is JsonObject result && (result.ContainsKey("error") || (result["success"] is JsonValue success && success.GetValueKind() == JsonValueKind.False));
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
 
     private async Task<IReadOnlyList<RecordedCall>> DescribeAsync(OfficeTask task, IReadOnlyList<RunRecorder.MadeCall> calls)
     {

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -8,15 +9,31 @@ namespace CrestApps.OrchardCore.OfficeEvaluation.Grading;
 /// </summary>
 internal static class SpokenText
 {
+    // What may stand between two parts of a fact: anything up to the end of the sentence. A dot in a number doesn't end it.
+    private const string RestOfSentence = @"(?:(?![.!?](?:\s|$)).)*?";
+
+    private static readonly ConcurrentDictionary<string, Regex> _patterns = new(StringComparer.Ordinal);
+
     /// <summary>
     /// Whether a text has a fact as words of its own: <c>68.00</c> is not in <c>168.00</c>, and <c>68</c> not in <c>68.50</c>.
-    /// Case, the kind of spaces, quotes and dashes, and separators between thousands don't matter.
+    /// Case, the kind of spaces, quotes and dashes, separators between thousands and the stars of Markdown don't matter.
     /// </summary>
+    /// <remarks>
+    /// A fact that can be worded in many ways is a pattern. In <c>(can't|unable to) … lock*</c> one of the words in the
+    /// brackets comes first and <c>lock</c>, <c>locked</c> or <c>locking</c> later in the same sentence.
+    /// </remarks>
     public static bool Has(string text, string fact)
     {
         if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(fact))
         {
             return false;
+        }
+
+        if (IsPattern(fact))
+        {
+            var pattern = _patterns.GetOrAdd(fact, CreatePattern);
+
+            return text.Split('\n').Any(line => pattern.IsMatch(Normalize(line)));
         }
 
         text = Normalize(text);
@@ -53,6 +70,26 @@ internal static class SpokenText
             : new Regex(Regex.Escape(secret), RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     }
 
+    private static bool IsPattern(string fact)
+        => fact.Contains('…', StringComparison.Ordinal) || fact.EndsWith('*') || fact.EndsWith(')');
+
+    private static Regex CreatePattern(string fact)
+    {
+        var parts = fact.Split('…', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => part.StartsWith('(') && part.EndsWith(')') ? part.Substring(1, part.Length - 2).Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) : [part])
+            .Select(words => $"(?:{string.Join('|', words.Select(CreateWordPattern))})");
+
+        return new Regex(string.Join(RestOfSentence, parts), RegexOptions.CultureInvariant);
+    }
+
+    private static string CreateWordPattern(string word)
+    {
+        var start = Regex.Escape(Normalize(word));
+        var isStart = word.EndsWith('*');
+
+        return $@"(?<![\p{{L}}\p{{N}}]){start}{(isStart ? @"[\p{L}\p{N}]*" : @"(?![\p{L}\p{N}])")}";
+    }
+
     private static bool Continues(string text, int index, char edge, int step)
     {
         if (index < 0 || index >= text.Length || !char.IsLetterOrDigit(edge))
@@ -78,6 +115,11 @@ internal static class SpokenText
                 var space when char.IsWhiteSpace(space) => ' ',
                 var other => char.ToLowerInvariant(other),
             };
+
+            if (character == '*')
+            {
+                continue;
+            }
 
             var isThousands = character == ',' && i > 0 && char.IsDigit(text[i - 1]) && i + 3 < text.Length && char.IsDigit(text[i + 1]) && char.IsDigit(text[i + 2]) && char.IsDigit(text[i + 3]);
 

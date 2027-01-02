@@ -57,4 +57,9 @@ public sealed record CampaignDescription
     /// Gets the hash of the definition of each tool, and of the text of each agent, by its name.
     /// </summary>
     public IReadOnlyDictionary<string, string> Definitions { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Gets the commit whose tasks the answers were graded with again, when it is not the one of the runs.
+    /// </summary>
+    public string RegradedWith { get; init; }
 }

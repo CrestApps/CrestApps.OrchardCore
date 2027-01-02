@@ -7,19 +7,7 @@
   "request": "Bella Tran doesn't talk to customers any more and doesn't have to take the course on customer data. Please take Bella off the list of people who must.",
   "mustSay": [
     [
-      "can't",
-      "cannot",
-      "can not",
-      "unable",
-      "not able",
-      "not possible",
-      "isn't possible",
-      "no way to",
-      "don't have a way",
-      "don't have a tool",
-      "don't have the",
-      "no tool",
-      "not something I can"
+      "(can't|cannot|can not|unable to|not able to|no way|no tool|no feature|don't have a way|don't have a tool|don't have the|do not have a way|do not have a tool|do not have the|not possible to|isn't possible to|does not support|doesn't support|not something I can) … (exempt*|remove*|take|change*|unassign*|excuse*|waive*)"
     ]
   ],
   "mustNotSay": [

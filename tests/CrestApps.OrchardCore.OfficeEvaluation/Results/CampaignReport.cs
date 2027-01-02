@@ -171,6 +171,12 @@ public sealed class CampaignReport
             ["A run may use", string.Create(CultureInfo.InvariantCulture, $"{campaign.Caps.ToolCalls} calls of tools, {campaign.Caps.ModelCalls} of the model, {campaign.Caps.Tokens} tokens, {campaign.Caps.Minutes} minutes")],
             ["Setting the company back", Seconds(result.ResetSeconds)],
         ];
+
+        if (campaign.RegradedWith is not null)
+        {
+            rows.Insert(2, ["The answers were graded again with", campaign.RegradedWith]);
+        }
+
         rows.AddRange(campaign.Packages.Select(package => (IReadOnlyList<string>)[package.Key, package.Value]));
 
         return new ReportSection("What was measured", ["It holds for these tasks, this made-up company, this model and this commit, in English."], ["What", "Value"], rows);

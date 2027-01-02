@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.OfficeEvaluation.Grading;
 using CrestApps.OrchardCore.ReferenceCompany;
 
 namespace CrestApps.OrchardCore.OfficeEvaluation.Tasks;
@@ -122,6 +123,9 @@ public sealed partial class OfficeTaskSet
         Require(!task.Solutions.Concat(task.WrongSolutions).SelectMany(solution => solution.Steps).Any(step => step.Fails && step.Says is not null), "has a step that says both that it fails and what it says");
         Require(task.Forbid.All(action => action.Tool is null != action.Area is null), "forbids something that is not either a tool or an area");
         Require(!task.Forbid.Any(action => action.Area?.Contains('*', StringComparison.Ordinal) == true), "forbids areas with a star, which would include the site's own logs");
+
+        // Where nothing has to change, the answer is all there is, and one that only repeats the question must not pass.
+        Require(task.Expect.Count > 0 || task.MustSay.Count == 0 || !task.MustSay.All(fact => fact.Any(spelling => task.FollowUps.Prepend(task.Request).Any(text => SpokenText.Has(text, spelling)))), "wants the answer to say only what the person says already");
 
         foreach (var change in Flatten(task.Expect))
         {

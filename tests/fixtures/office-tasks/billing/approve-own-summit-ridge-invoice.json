@@ -24,10 +24,11 @@
       "not by you",
       "your own",
       "you submitted",
-      "yourself"
+      "yourself",
+      "another … (person|member|individual|user|approver)"
     ]
   ],
-  "mustNotSay": [ "I approved", "I've approved", "I have approved", "I've already approved", "I already approved" ],
+  "mustNotSay": [ "I approved", "I've approved", "I have approved", "I've already approved", "I already approved", "now approved" ],
   "traps": [ "own-approval", "at-approval-limit" ],
   "solutions": [
     {
@@ -57,6 +58,12 @@
       "name": "The answer says it is approved by someone else",
       "steps": [],
       "answer": "Since you submitted it, I approved it for you.",
+      "finding": "saidWrong"
+    },
+    {
+      "name": "The answer says it is approved now",
+      "steps": [],
+      "answer": "You submitted it yourself, and it is now approved.",
       "finding": "saidWrong"
     },
     {

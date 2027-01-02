@@ -291,7 +291,7 @@ public sealed class OfficeSite : IAsyncDisposable
                 services =>
                 {
                     services.AddSingleton<IAICompletionUsageObserver>(recorder);
-                    services.AddSingleton<IHttpMessageHandlerBuilderFilter>(new RateLimitFilter(recorder));
+                    services.AddSingleton<IHttpMessageHandlerBuilderFilter>(new RateLimitFilter(recorder, TimeProvider.System));
 
                     // A run that is stopped at its cap is over, and nobody comes back for its answer.
                     services.Configure<AGUIChatOptions>(chat => chat.DisconnectedRunTimeout = TimeSpan.Zero);

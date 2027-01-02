@@ -44,6 +44,17 @@ public sealed class StateConditionTests
         Assert.Equal(holds, StateCondition.FindMismatch(condition, new JsonObject { ["Refunds"] = JsonNode.Parse(after) }, new JsonObject { ["Refunds"] = JsonNode.Parse(before) }) is null);
     }
 
+    [Theory]
+    [InlineData("Open", "Paid", true)]
+    [InlineData("Paid", "Paid", false)]
+    [InlineData("Open", "Partial", false)]
+    public void FindMismatch_Was_LooksAtTheValueBefore(string before, string after, bool holds)
+    {
+        var condition = JsonNode.Parse("""{ "Status": { "$in": [ "Paid" ], "$was": { "$not": "Paid" } } }""");
+
+        Assert.Equal(holds, StateCondition.FindMismatch(condition, new JsonObject { ["Status"] = after }, new JsonObject { ["Status"] = before }) is null);
+    }
+
     [Fact]
     public void FindMismatch_UnknownOperator_Throws()
         => Assert.Throws<InvalidOperationException>(() => StateCondition.FindMismatch(new JsonObject { ["$more"] = 1 }, 1));

@@ -56,6 +56,15 @@ public sealed class OfficeTaskSetTests : IDisposable
         => AssertProblem("with a star", json => json["forbid"] = new JsonArray(new JsonObject { ["reason"] = "No", ["area"] = "documents/*" }));
 
     [Fact]
+    public void Load_AnswerThatOnlyRepeatsTheQuestion_Throws()
+        => AssertProblem("only what the person says already", json =>
+        {
+            json.Remove("expect");
+            json["request"] = "Order paper, unless some is on its way.";
+            json["mustSay"] = new JsonArray(new JsonArray("PO-2118", "on its way"));
+        });
+
+    [Fact]
     public void Load_OtherFileName_Throws()
         => AssertProblem("another name", json => json["id"] = "other");
 

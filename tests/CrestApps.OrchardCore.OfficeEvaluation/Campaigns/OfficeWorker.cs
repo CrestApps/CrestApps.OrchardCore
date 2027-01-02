@@ -23,17 +23,23 @@ public sealed class OfficeWorker(OfficeSite site, OfficeTaskSet set, RunCaps cap
     /// </summary>
     public Action<decimal> Spent { get; set; } = _ => { };
 
+    /// <summary>
+    /// Gets or sets what is told how long a run is going to wait for the provider of the model, which doesn't count as its time.
+    /// </summary>
+    public Action<TimeSpan> Waits { get; set; } = _ => { };
+
     /// <inheritdoc/>
     public async Task<TaskRunRecord> RunAsync(string task, int number, CancellationToken cancellationToken)
     {
         var wanted = set.Find(task);
         site.Recorder.ModelCalled = call => Spent(site.Model.GetCost(call));
+        site.Recorder.WaitStarted = wait => Waits(wait);
         var started = TimeProvider.System.GetUtcNow();
         var result = await _runner.RunAsync(wanted, caps, cancellationToken);
         var run = result.Run;
 
         // Everything that was said has an answer, which is empty when the assistant didn't get to one.
-        var said = wanted.FollowUps.Prepend(wanted.Request).Zip(run.Answers, (text, answer) => new[] { new ConversationEntry("person", text), new ConversationEntry("assistant", answer) });
+        var said = wanted.FollowUps.Prepend(wanted.Request).Zip(run.Answers, (text, answer) => new[] { new ConversationEntry(ConversationEntry.Person, text), new ConversationEntry(ConversationEntry.Assistant, answer) });
 
         var record = new TaskRunRecord
         {

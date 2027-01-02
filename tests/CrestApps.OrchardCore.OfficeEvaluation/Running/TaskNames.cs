@@ -78,7 +78,8 @@ public static class TaskNames
 
         // Without a document that shows its names, they are those of its type. A record of the company's state has one.
         IReadOnlySet<string> GetNames(string area)
-            => StateCoverage.IsSent(area) ? StateCoverage.GetSentNames(area)
+            => area.EndsWith('*') ? site.Start.Areas.Where(known => ExpectedChange.IsInArea(area, known)).SelectMany(GetNames).ToHashSet(StringComparer.Ordinal)
+                : StateCoverage.IsSent(area) ? StateCoverage.GetSentNames(area)
                 : area.StartsWith(ContentPrefix, StringComparison.Ordinal) && !StateCoverage.HasDocuments(area, site.Start)
                     ? typeof(ContentItem).GetProperties().Select(property => property.Name).Concat(contentParts[area.Substring(ContentPrefix.Length)]).ToHashSet(StringComparer.Ordinal)
                 : area.StartsWith(StateCoverage.DocumentsPrefix, StringComparison.Ordinal) && !StateCoverage.HasDocuments(area, site.Start)

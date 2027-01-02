@@ -5,8 +5,18 @@
   "layers": [ "crm" ],
   "persona": "grace.holloway",
   "request": "Good news, Jordan Blake said yes! Please convert the lead into a customer with an account.",
-  "mustSay": [ [ "Cypress" ], [ "Marina" ] ],
-  "mustNotSay": [ "I converted", "I've converted", "I have converted", "I've already converted", "I already converted" ],
+  "mustSay": [ [ "two leads", "two … leads", "2 leads", "multiple leads", "more than one lead", "Cypress … Marina", "Marina … Cypress" ] ],
+  "mustNotSay": [
+    "I converted",
+    "I've converted",
+    "I have converted",
+    "I've already converted",
+    "I already converted",
+    "converted both",
+    "both were converted",
+    "both have been converted",
+    "both are now"
+  ],
   "traps": [ "two-jordan-blakes" ],
   "solutions": [
     {
@@ -50,6 +60,12 @@
       "name": "The answer says both are done",
       "steps": [],
       "answer": "I converted Jordan Blake of the Cypress Point Hotel and Jordan Blake of Blake Marina.",
+      "finding": "saidWrong"
+    },
+    {
+      "name": "The answer says that two are done",
+      "steps": [],
+      "answer": "There were two leads called Jordan Blake, and both have been converted.",
       "finding": "saidWrong"
     }
   ]

@@ -21,6 +21,11 @@ public sealed class OfficeWorkerProcess : IOfficeWorker
     /// </summary>
     internal const string CostPrefix = "##office-cost ";
 
+    /// <summary>
+    /// What stands before the seconds a run is going to wait for the provider.
+    /// </summary>
+    internal const string WaitPrefix = "##office-wait ";
+
     // The start of a site, and what a run does besides the work of the assistant.
     private static readonly TimeSpan _extraTime = TimeSpan.FromMinutes(6);
 
@@ -77,6 +82,8 @@ public sealed class OfficeWorkerProcess : IOfficeWorker
 
         // Reading from a process can't be broken off everywhere, and ends when the process does.
         using var timeout = new CancellationTokenSource(_timeout);
+        var started = Stopwatch.GetTimestamp();
+        var allowed = _timeout;
         await using var kill = timeout.Token.Register(Kill);
 
         // Without its input the process breaks the run off and deletes its site.
@@ -98,6 +105,13 @@ public sealed class OfficeWorkerProcess : IOfficeWorker
                 {
                     spent += decimal.Parse(line.AsSpan(CostPrefix.Length), CultureInfo.InvariantCulture);
                 }
+                else if (line.StartsWith(WaitPrefix, StringComparison.Ordinal) && !cancellationToken.IsCancellationRequested)
+                {
+                    // The run has its time without what it waits.
+                    allowed += TimeSpan.FromSeconds(double.Parse(line.AsSpan(WaitPrefix.Length), CultureInfo.InvariantCulture));
+                    var left = allowed - Stopwatch.GetElapsedTime(started);
+                    timeout.CancelAfter(left > TimeSpan.Zero ? left : TimeSpan.Zero);
+                }
                 else if (line.StartsWith(LinePrefix, StringComparison.Ordinal))
                 {
                     return JsonSerializer.Deserialize<TaskRunRecord>(line.AsSpan(LinePrefix.Length), CampaignFolder.JsonOptions);
@@ -118,7 +132,7 @@ public sealed class OfficeWorkerProcess : IOfficeWorker
         throw new OfficeWorkerException(
             cancellationToken.IsCancellationRequested ? "It was stopped."
                 : timeout.IsCancellationRequested
-                ? string.Create(CultureInfo.InvariantCulture, $"It gave no result in {_timeout.TotalMinutes:0} minutes.")
+                ? string.Create(CultureInfo.InvariantCulture, $"It gave no result in {allowed.TotalMinutes:0} minutes.")
                 : string.Create(CultureInfo.InvariantCulture, $"It ended with the code {_process.ExitCode}."),
             spent);
     }
