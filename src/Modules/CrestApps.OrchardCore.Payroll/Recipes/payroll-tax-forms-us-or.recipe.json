@@ -36,14 +36,7 @@
           "RecipientCondition": null,
           "MissingTaxIdNote": null,
           "Enabled": true,
-          "Values": [
-            {
-              "Name": "AssessmentRate",
-              "Year": 2026,
-              "Amount": 0.018,
-              "Yearly": true
-            }
-          ],
+          "Values": [],
           "FilingInstructions": "Due: The last day of the month after the quarter; the next business day. Each program has a liability and deposits of its own: lines 3a, 3b, 8a, 8b, 20a, 20b and 30 are those recorded for each. Type these lines when they apply, because the records can't tell them: 3a, 3b, 20a, 21a, 20b, 21b, 23, 24, 30.",
           "FilingUrl": "https://www.oregon.gov/dor/forms/FormsPubs/form-oq_206-521_2022.pdf",
           "Checks": [
@@ -439,7 +432,7 @@
               "Number": "16b",
               "Label": "16b Paid Leave contribution rate",
               "Level": "Filing",
-              "Formula": "0.01",
+              "Formula": "(COALESCE(RULE('US-OR-PFML-EE', 'Rate'), 0) + COALESCE(RULE('US-OR-PFML-ER', 'Rate'), 0)) / 100",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",
@@ -542,7 +535,7 @@
               "Number": "28",
               "Label": "28 WBF assessment rate",
               "Level": "Filing",
-              "Formula": "VALUE('AssessmentRate')",
+              "Formula": "COALESCE(RULE('US-OR-WBF-EE', 'HourlyAmount'), 0) + COALESCE(RULE('US-OR-WBF-ER', 'HourlyAmount'), 0)",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",

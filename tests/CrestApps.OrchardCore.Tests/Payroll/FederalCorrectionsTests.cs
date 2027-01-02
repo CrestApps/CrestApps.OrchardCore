@@ -48,6 +48,20 @@ public sealed class FederalCorrectionsTests
         Assert.Contains("no Form 941-X", Assert.Single(amended.Notes), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("3", true)]
+    [InlineData("5d", true)]
+    [InlineData("5c", false)]
+    public void TaxWithheldOfAnEarlierYear_CanOnlyBeCorrectedWhereTheReturnIsWrong_AndTheNoteSaysSo(string line, bool note)
+    {
+        var form = PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form941);
+        var amended = new PayrollFiling { Form = UnitedStatesTaxForms.Form941, Year = 2026, Quarter = 1, Boxes = new() { [line] = 1200 } };
+
+        _corrections.CorrectReturn(form, new PayrollFiling { Boxes = new() { [line] = 1000 } }, amended);
+
+        Assert.Equal(note, amended.Notes.Any(text => text.Contains("earlier year", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void TheW2c_HasOnlyTheChangedBoxes_AndTheW3cTheirTotals()
     {

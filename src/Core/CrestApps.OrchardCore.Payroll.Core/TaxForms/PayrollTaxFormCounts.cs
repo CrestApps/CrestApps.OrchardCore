@@ -8,7 +8,7 @@ namespace CrestApps.OrchardCore.Payroll.Core.TaxForms;
 /// </summary>
 internal static partial class PayrollTaxFormCounts
 {
-    private static readonly HashSet<string> _counting = new(["PEOPLE", "WORKERS", "HEADCOUNT", "RECIPIENTS"], StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> _counting = new(["PEOPLE", "PEOPLEWITHHELD", "WORKERS", "HEADCOUNT", "RECIPIENTS"], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Gets the fields of a form that are counts, shown as whole numbers: those that are one, and those that only add such

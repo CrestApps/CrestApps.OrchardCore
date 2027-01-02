@@ -314,6 +314,36 @@ public sealed class UnitedStatesFormsTests
     }
 
     [Fact]
+    public void TheW2sSocialSecurityTips_AreWhatTheQuartersReported()
+    {
+        // Lee reaches the wage base in the third quarter: 300 of its 1,000 of pay is taxed, 200 of them tips, and nothing
+        // of the fourth quarter's is. The W-3's boxes 3 and 7 are the sums of the 941s' lines 5a and 5b (Form W-3, "Reconciling").
+        var third = Statement("lee", "Lee Park", new DateOnly(2026, 9, 18), Earn(800), Earn(200, "tips"), Tax(UnitedStatesTaxCodes.SocialSecurity, "US", 300, 18.60m));
+        var fourth = Statement("lee", "Lee Park", new DateOnly(2026, 11, 20), Earn(700), Earn(500, "tips"), Tax(UnitedStatesTaxCodes.SocialSecurity, "US", 0, 0));
+        var profiles = Profiles(("lee", ["101"]));
+        var quarter = PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form941);
+        var year = PayrollTaxFormRecipes.Prepare(PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.FormW2), [third, fourth], _codes, 2026, profiles: profiles);
+        var quarters = new[] { PayrollTaxFormRecipes.Prepare(quarter, [third], _codes, 2026, 3, profiles: profiles), PayrollTaxFormRecipes.Prepare(quarter, [fourth], _codes, 2026, 4, profiles: profiles) };
+
+        Assert.Equal((100m, 200m), (year.Boxes["3"], year.Boxes["7"]));
+        Assert.Equal((100m, 200m), (quarters.Sum(filing => filing.Boxes["5a"]), quarters.Sum(filing => filing.Boxes["5b"])));
+    }
+
+    [Fact]
+    public void AlabamasA1_CountsOnlyPeopleTaxWasWithheldFrom()
+    {
+        var filing = PayrollTaxFormRecipes.Prepare(
+            PayrollTaxFormRecipes.Form("payroll-tax-forms-us-al.recipe.json", "US-AL-A1"),
+            [
+                Statement("lee", "Lee Park", new DateOnly(2027, 2, 5), Earn(1000), Tax("US-AL-SIT", "US-AL", 1000, 30)),
+                Statement("ana", "Ana Diaz", new DateOnly(2027, 2, 5), Earn(50), Tax("US-AL-SIT", "US-AL", 50, 0)),
+            ],
+            _codes, 2027, 1, profiles: Profiles(("lee", []), ("ana", [])));
+
+        Assert.Equal(1m, filing.Boxes["2"]);
+    }
+
+    [Fact]
     public void OregonsHours_AreThoseWorked_ASalarysIncluded_WithoutLeave()
     {
         var leave = Code("pto", PayCodeClass.Earning, kind: PayCodeKinds.PaidTimeOff);

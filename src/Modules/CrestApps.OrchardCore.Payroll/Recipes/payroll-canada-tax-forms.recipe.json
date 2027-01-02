@@ -31,7 +31,7 @@
         {
           "Name": "CA-T4",
           "DisplayName": "T4 slips and T4 Summary (remuneration paid)",
-          "Description": "The T4 slip of each employee paid Canadian source deductions in a year, one for each province of employment, and the T4 Summary: the slips' totals, the employer's CPP and EI, the total deductions, the remittances to the CRA and the balance.",
+          "Description": "The T4 slip of each employee paid Canadian source deductions in a year, one for each province of employment, and the T4 Summary: the slips' totals, the employer's CPP and EI, the total deductions, the remittances to the CRA and the balance. Pay codes report to the boxes of pension contributions, union dues, donations, pension adjustments and other information.",
           "Source": "Payroll",
           "Jurisdiction": "CA",
           "Period": "Year",
@@ -88,6 +88,30 @@
               "Year": 2027,
               "Amount": 87400,
               "Yearly": true
+            },
+            {
+              "Name": "MaximumParentalInsurableEarnings",
+              "Year": 2024,
+              "Amount": 94000,
+              "Yearly": true
+            },
+            {
+              "Name": "MaximumParentalInsurableEarnings",
+              "Year": 2025,
+              "Amount": 98000,
+              "Yearly": true
+            },
+            {
+              "Name": "MaximumParentalInsurableEarnings",
+              "Year": 2026,
+              "Amount": 103000,
+              "Yearly": true
+            },
+            {
+              "Name": "MaximumParentalInsurableEarnings",
+              "Year": 2027,
+              "Amount": 106000,
+              "Yearly": true
             }
           ],
           "Checks": [
@@ -98,6 +122,10 @@
             {
               "Condition": "IN(DENTALCODE(), 1, 2, 3, 4, 5)",
               "Note": "The employer needs its dental benefits code (T4 box 45) under Canada on the employer: every T4 slip reports it."
+            },
+            {
+              "Condition": "[52] = 0 OR NOT ISNULL(PENSIONPLANNUMBER())",
+              "Note": "A slip has a pension adjustment (box 52): enter the pension plan's registration number (box 50) under Canada on the employer."
             }
           ],
           "Fields": [
@@ -105,7 +133,7 @@
               "Number": "14",
               "Label": "14 Employment income",
               "Level": "Recipient",
-              "Formula": "WAGES('IncomeTax')",
+              "Formula": "PAYBEFOREDEDUCTIONS('IncomeTax')",
               "AddToFiling": true,
               "AcceptsReportedAmounts": false,
               "Print": "Always"
@@ -165,6 +193,15 @@
               "Print": "Always"
             },
             {
+              "Number": "20",
+              "Label": "20 RPP contributions",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": true,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
               "Number": "24",
               "Label": "24 EI insurable earnings",
               "Level": "Recipient",
@@ -177,10 +214,37 @@
               "Number": "26",
               "Label": "26 CPP/QPP pensionable earnings",
               "Level": "Recipient",
-              "Formula": "IF(HASTAX('CA-CPP', 'CA-QC-QPP'), LEAST(VALUE('MaximumPensionableEarnings'), GREATEST(WAGES('SocialInsurance'), IF(HASTAX('CA-QC-QPP'), TAXABLE('CA-QC-QPP'), TAXABLE('CA-CPP')))), 0)",
+              "Formula": "IF(HASTAX('CA-CPP', 'CA-QC-QPP'), LEAST(VALUE('MaximumPensionableEarnings'), IF(TAX('CA-CPP', 'CA-QC-QPP') >= COALESCE(IF(HASTAX('CA-QC-QPP'), RULE('CA-QC-QPP', 'YearlyMaximum'), RULE('CA-CPP', 'YearlyMaximum')), 0), GREATEST(WAGES('SocialInsurance'), TAXABLE('CA-CPP', 'CA-QC-QPP')), TAXABLE('CA-CPP', 'CA-QC-QPP'))), 0)",
               "AddToFiling": true,
               "AcceptsReportedAmounts": false,
               "Print": "Always"
+            },
+            {
+              "Number": "44",
+              "Label": "44 Union dues",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "46",
+              "Label": "46 Charitable donations",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "52",
+              "Label": "52 Pension adjustment",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": true,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
             },
             {
               "Number": "55",
@@ -195,10 +259,127 @@
               "Number": "56",
               "Label": "56 PPIP insurable earnings",
               "Level": "Recipient",
-              "Formula": "TAXABLE('CA-QC-QPIP')",
+              "Formula": "LEAST(VALUE('MaximumParentalInsurableEarnings'), TAXABLE('CA-QC-QPIP'))",
               "AddToFiling": true,
               "AcceptsReportedAmounts": false,
               "Print": "Always"
+            },
+            {
+              "Number": "30",
+              "Label": "30 Board and lodging",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "31",
+              "Label": "31 Special work site",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "32",
+              "Label": "32 Travel in a prescribed zone",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "33",
+              "Label": "33 Medical travel assistance",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "34",
+              "Label": "34 Personal use of an employer's automobile or motor vehicle",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "36",
+              "Label": "36 Interest-free and low-interest loans",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "40",
+              "Label": "40 Other taxable allowances and benefits",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "42",
+              "Label": "42 Employment commissions",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "66",
+              "Label": "66 Eligible retiring allowances",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "67",
+              "Label": "67 Non-eligible retiring allowances",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "71",
+              "Label": "71 Indian (exempt income): employment",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "77",
+              "Label": "77 Workers' compensation benefits repaid to the employer",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "85",
+              "Label": "85 Employee-paid premiums for private health services plans",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
             },
             {
               "Number": "19",
@@ -304,7 +485,56 @@
           "RecipientCondition": null,
           "MissingTaxIdNote": "{0}: no social insurance number on file.",
           "Enabled": true,
-          "Values": [],
+          "Values": [
+            {
+              "Name": "MaximumPensionableEarnings",
+              "Year": 2024,
+              "Amount": 73200,
+              "Yearly": true
+            },
+            {
+              "Name": "MaximumPensionableEarnings",
+              "Year": 2025,
+              "Amount": 81200,
+              "Yearly": true
+            },
+            {
+              "Name": "MaximumPensionableEarnings",
+              "Year": 2026,
+              "Amount": 85000,
+              "Yearly": true
+            },
+            {
+              "Name": "MaximumPensionableEarnings",
+              "Year": 2027,
+              "Amount": 87400,
+              "Yearly": true
+            },
+            {
+              "Name": "MaximumParentalInsurableEarnings",
+              "Year": 2024,
+              "Amount": 94000,
+              "Yearly": true
+            },
+            {
+              "Name": "MaximumParentalInsurableEarnings",
+              "Year": 2025,
+              "Amount": 98000,
+              "Yearly": true
+            },
+            {
+              "Name": "MaximumParentalInsurableEarnings",
+              "Year": 2026,
+              "Amount": 103000,
+              "Yearly": true
+            },
+            {
+              "Name": "MaximumParentalInsurableEarnings",
+              "Year": 2027,
+              "Amount": 106000,
+              "Yearly": true
+            }
+          ],
           "Checks": [
             {
               "Condition": "ISACCOUNT(ACCOUNT('CA-QC'), '##########TQ####')",
@@ -316,7 +546,7 @@
               "Number": "A",
               "Label": "A Employment income",
               "Level": "Recipient",
-              "Formula": "WAGES('IncomeTax')",
+              "Formula": "PAYBEFOREDEDUCTIONS('IncomeTax@CA-QC')",
               "AddToFiling": true,
               "AcceptsReportedAmounts": false,
               "Print": "Always"
@@ -358,10 +588,28 @@
               "Print": "Always"
             },
             {
+              "Number": "D",
+              "Label": "D RPP contribution",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "F",
+              "Label": "F Union dues",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
               "Number": "G",
               "Label": "G Pensionable salary or wages under the QPP",
               "Level": "Recipient",
-              "Formula": "TAXABLE('CA-QC-QPP')",
+              "Formula": "IF(HASTAX('CA-QC-QPP'), LEAST(VALUE('MaximumPensionableEarnings'), TAXABLE('CA-QC-QPP')), 0)",
               "AddToFiling": true,
               "AcceptsReportedAmounts": false,
               "Print": "Always"
@@ -379,10 +627,100 @@
               "Number": "I",
               "Label": "I Eligible salary or wages under the QPIP",
               "Level": "Recipient",
-              "Formula": "TAXABLE('CA-QC-QPIP')",
+              "Formula": "LEAST(VALUE('MaximumParentalInsurableEarnings'), TAXABLE('CA-QC-QPIP'))",
               "AddToFiling": true,
               "AcceptsReportedAmounts": false,
               "Print": "Always"
+            },
+            {
+              "Number": "J",
+              "Label": "J Private health services plan",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "K",
+              "Label": "K Trips made by a resident of a designated remote area",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "L",
+              "Label": "L Other benefits",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "M",
+              "Label": "M Commissions",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "N",
+              "Label": "N Charitable donations",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "P",
+              "Label": "P Multi-employer insurance plan",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "S",
+              "Label": "S Tips received",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "T",
+              "Label": "T Tips allocated",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "V",
+              "Label": "V Meals and lodging",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "W",
+              "Label": "W Use of a motor vehicle for personal purposes",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
             },
             {
               "Number": "QPP.Employer",

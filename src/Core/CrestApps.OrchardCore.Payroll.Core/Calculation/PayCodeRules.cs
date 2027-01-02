@@ -153,6 +153,20 @@ public static class PayCodeTaxMatrix
     /// <param name="stateRules">The rules of the states in effect on the day, for a category with a jurisdiction.</param>
     /// <returns>The wages, possibly below zero.</returns>
     public static decimal NetWagesFor(string category, IEnumerable<PayCodeAmount> lines, IReadOnlyCollection<PayCodeStateRule> stateRules = null)
+        => Sum(category, lines, stateRules, withDeductions: true);
+
+    /// <summary>
+    /// Gets the pay a tax category taxes before any deduction is taken: what <see cref="WagesFor"/> adds up, without the
+    /// deductions it takes off.
+    /// </summary>
+    /// <param name="category">The tax category.</param>
+    /// <param name="lines">The lines of the pay.</param>
+    /// <param name="stateRules">The rules of the states in effect on the day, for a category with a jurisdiction.</param>
+    /// <returns>The pay.</returns>
+    public static decimal PayBeforeDeductions(string category, IEnumerable<PayCodeAmount> lines, IReadOnlyCollection<PayCodeStateRule> stateRules = null)
+        => Sum(category, lines, stateRules, withDeductions: false);
+
+    private static decimal Sum(string category, IEnumerable<PayCodeAmount> lines, IReadOnlyCollection<PayCodeStateRule> stateRules, bool withDeductions)
     {
         ArgumentException.ThrowIfNullOrEmpty(category);
         ArgumentNullException.ThrowIfNull(lines);
@@ -165,7 +179,7 @@ public static class PayCodeTaxMatrix
 
             if (line.Code.Class == PayCodeClass.Deduction)
             {
-                if (treatment == PayCodeTaxTreatment.Exempt)
+                if (withDeductions && treatment == PayCodeTaxTreatment.Exempt)
                 {
                     wages -= line.Amount;
                 }

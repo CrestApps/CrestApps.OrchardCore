@@ -48,6 +48,7 @@ CHOICE = out("the employer's choice of what to do with an overpayment")
 WITHHELD = "TAX('{0}-SIT')"
 WAGES = "TAXABLE('{0}-SIT')"
 PEOPLE = "PEOPLE('{0}-SIT')"
+PEOPLE_WITHHELD = "PEOPLEWITHHELD('{0}-SIT')"
 PAID = "DEPOSITS('{0}', 'Withholding')"
 UI_PAID = "DEPOSITS('{0}', 'Unemployment')"
 UI_WAGES = "SUBJECT('{0}-SUI')"
@@ -64,6 +65,11 @@ def month(number, codes="'{0}-SIT'"):
 def quarter(number, codes="'{0}-SIT'"):
     """The tax of a quarter of a yearly return."""
     return " + ".join(month(value, codes) for value in range((number * 3) - 2, (number * 3) + 1))
+
+
+def paid_in(*numbers):
+    """The deposits for months of the period: 1 is its first."""
+    return " + ".join(f"MONTHDEPOSITS({value}, '{{0}}', 'Withholding')" for value in numbers)
 
 
 def quarter_wages(number, codes="'{0}-SIT'"):
@@ -98,7 +104,7 @@ RETURNS = {
             **{str(n): PERSON for n in range(10, 15)}, "15": MARK, "16": "[2]"}),
     ],
     "AL": [
-        ("A1", 0, {}, {"1": MARK, "2": PEOPLE, "3": WITHHELD, "4": PAID, "5": TYPED, "6": TYPED, "7": TYPED, "8": "[3] - [4] - [5] + [6] + [7]", "9": out("the amount the employer pays")}),
+        ("A1", 0, {}, {"1": MARK, "2": PEOPLE_WITHHELD, "3": WITHHELD, "4": paid_in(1, 2), "5": TYPED, "6": TYPED, "7": TYPED, "8": "[3] - [4] - [5] + [6] + [7]", "9": out("the amount the employer pays")}),
         ("A3", 2, {}, {"Number": ("as", "Statements", PEOPLE), "January to December": many(*[(f"M{n}", f"{MONTHS[n - 1]}: tax withheld", month(n)) for n in range(1, 13)]), "1": PAID, "2": WITHHELD, "3": "[2] - [1]", "4": MARK}),
     ],
     "AR": [
@@ -213,9 +219,9 @@ RETURNS = {
         ("306", 0, {}, {"1": WITHHELD, "1a": out("amended returns only"), "2": "[1]", "3": TYPED, "4": "[2] + [3]"}),
     ],
     "NE": [
-        ("941N", 0, {"note": "Lines 7 and 8 are the monthly deposits: line 7 holds every deposit of the quarter until it is split."}, {"1": WAGES, "2": WITHHELD, "3": TYPED, "4": "[2] + [3]", "5": TYPED, "6": "[4] - [5]", "7": ("typed", PAID), "8": TYPED, "9": "[6] - [7] - [8]", "10": TYPED, "11": TYPED, "12": TYPED, "13": "[9] + [10] + [11] + [12]"}),
+        ("941N", 0, {}, {"1": WAGES, "2": WITHHELD, "3": TYPED, "4": "[2] + [3]", "5": TYPED, "6": "[4] - [5]", "7": ("typed", paid_in(1)), "8": ("typed", paid_in(2)), "9": "[6] - [7] - [8]", "10": TYPED, "11": TYPED, "12": TYPED, "13": "[9] + [10] + [11] + [12]"}),
         ("UI11T", 1, {"rates": ["US-NE-SUI"]}, {"1": workers_by_month("1"), "2": UI_WAGES, "3": "[2] - [4]", "4": UI_TAXABLE, "5": "COALESCE(RATE('US-NE-SUI'), 0)", "6": "ROUND([4] * [5] / 100, 2)", "7": TYPED, "8": TYPED, "9": "[6] - [7] + [8]", "10": MARK}),
-        ("W3N", 3, {"note": "Lines 9 to 12 are what was paid for each quarter: line 12 holds every deposit of the year until it is split."}, {"1": PEOPLE, "2": WAGES, "3": TYPED, "4": TYPED, "5": TYPED, "6": "[2] + [3] + [4] + [5]", "7": WITHHELD, "8": TYPED, "9": TYPED, "10": TYPED, "11": TYPED, "12": ("typed", PAID), "13": "[8] + [9] + [10] + [11] + [12]", "14": due("[7]", "[13]"), "15": TYPED, "16": TYPED, "17": "[14] + [15] + [16]", "18": due("[13]", "[7]")}),
+        ("W3N", 3, {"note": "An employer who files yearly enters what was paid for the whole year on line 12 and leaves lines 9 to 11 empty."}, {"1": PEOPLE, "2": WAGES, "3": TYPED, "4": TYPED, "5": TYPED, "6": "[2] + [3] + [4] + [5]", "7": WITHHELD, "8": TYPED, "9": ("typed", paid_in(1, 2, 3)), "10": ("typed", paid_in(4, 5, 6)), "11": ("typed", paid_in(7, 8, 9)), "12": ("typed", paid_in(10, 11, 12)), "13": "[8] + [9] + [10] + [11] + [12]", "14": due("[7]", "[13]"), "15": TYPED, "16": TYPED, "17": "[14] + [15] + [16]", "18": due("[13]", "[7]")}),
     ],
     "NJ": [
         ("NJW3M", 1, {}, {"1": PEOPLE, "2": WAGES, "3": WITHHELD}),
@@ -223,11 +229,11 @@ RETURNS = {
     "NM": [
         ("TRD41431", 0, {"note": "Lines 3 and 4 count the people employed on the last working day of the quarter: change them when someone left before it."}, {**{f"Column {n}": PERSON for n in range(1, 6)}, "1": out("totals of a page"),
             "2": many(("2.wages", "Total quarterly gross wages", WAGES), ("2.tax", "Total state income tax withheld", WITHHELD), ("2.fee", "Total workers' compensation fee due", "[6]")),
-            "3": ("typed", "PEOPLE('US-NM-WCFEE-*')"), "4": TYPED, "5": "VALUE('WorkersCompensationFee')", "6": "[3] * [5]", "7": "DEPOSITS('US-NM-WCFEE')", "8": due("[6]", "[7]"), "9": TYPED, "10": TYPED, "11": "[8] + [9] + [10]", "12": due("[7]", "[6]")}),
+            "3": ("typed", "PEOPLE('US-NM-WCFEE-*')"), "4": TYPED, "5": "COALESCE(RULE('US-NM-WCFEE-EE', 'QuarterlyAmount'), 0) + COALESCE(RULE('US-NM-WCFEE-ER', 'QuarterlyAmount'), 0)", "6": "[3] * [5]", "7": "DEPOSITS('US-NM-WCFEE')", "8": due("[6]", "[7]"), "9": TYPED, "10": TYPED, "11": "[8] + [9] + [10]", "12": due("[7]", "[6]")}),
     ],
     "NY": [
         ("NYS45", 0, {"rates": ["US-NY-SUI"], "note": "The employer's rate on file is the normal rate plus the subsidiary rate, without the re-employment service fund, which line 5 adds."}, {
-            "a, b, c": many(*[(letter, f"Number of employees, month {n}", workers(n)) for n, letter in enumerate("abc", 1)]), "1": UI_WAGES, "2": "[1] - [3]", "3": UI_TAXABLE, "4": tax_at("3", "US-NY-SUI"), "5": "ROUND([3] * 0.00075, 2)", "6": "[4] + [5]", "7": TYPED, "8": "[6] + [7]", "9": TYPED, "10": due("[8]", "[9]"), "11": due("[9]", "[8]"), "12": MARK, "1a-6a, 1b-3b": out("amended returns only"),
+            "a, b, c": many(*[(letter, f"Number of employees, month {n}", workers(n)) for n, letter in enumerate("abc", 1)]), "1": UI_WAGES, "2": "[1] - [3]", "3": UI_TAXABLE, "4": tax_at("3", "US-NY-SUI"), "5": "ROUND([3] * COALESCE(RULE('US-NY-RSF', 'Rate'), 0) / 100, 2)", "6": "[4] + [5]", "7": TYPED, "8": "[6] + [7]", "9": TYPED, "10": due("[8]", "[9]"), "11": due("[9]", "[8]"), "12": MARK, "1a-6a, 1b-3b": out("amended returns only"),
             "13": "[24]", "14": TYPED, "15": PAID, "16": out("amended returns only"), "17": "[14] + [15]", "18": out("amended returns only"), "19": "[17]", "20": due("[13]", "[19]"), "21": due("[19]", "[13]"), "22": "[10] + [20]",
             "C a-d": PERSON, "C e": PERSON, "C f": PERSON, "C g": PERSON, "C h": PERSON, "C i": PERSON, "C j": PERSON,
             "23": many(("23f", "Total UI remuneration paid this quarter", "[1]"), ("23g", "Gross federal wages or distribution", "WAGES('IncomeTax')"), ("23h", "Total NYS tax withheld", WITHHELD), ("23i", "Total NYC tax withheld", "TAX('US-NY-NYC-*')"), ("23j", "Total Yonkers tax withheld", "TAX('US-NY-YON-*')")), "24": "[23h] + [23i] + [23j]"}),
@@ -249,8 +255,8 @@ RETURNS = {
             "11a-11c": many(("11a", "State tax withheld in the first month", month(1)), ("11b", "State tax withheld in the second month", month(2)), ("11c", "State tax withheld in the third month", month(3))), "11d": "[11a] + [11b] + [11c]",
             "12a-12c": many(*[(f"12{letter}", f"Workers covered for unemployment insurance, month {n}", workers(n)) for n, letter in enumerate("abc", 1)]), "12d": "[12a] + [12b] + [12c]",
             "13a": UI_WAGES, "14a": "[13a] - [15a]", "15a": UI_TAXABLE, "16a": "COALESCE(RATE('US-OR-SUI'), 0) / 100", "19a": "ROUND([15a] * [16a], 2)", "20a": ("typed", UI_PAID), "21a": TYPED, "22a": "GREATEST(0, [19a] - [20a] + [21a])",
-            "13b": "SUBJECT('US-OR-PFML-EE')", "14b": "[13b] - [15b]", "15b": "TAXABLE('US-OR-PFML-EE')", "16b": "0.01", "17": "TAX('US-OR-PFML-ER')", "18": "ROUND([15b] * [16b] * 0.6, 2)", "19b": "[17] + [18]", "20b": ("typed", "DEPOSITS('US-OR-PFML')"), "21b": TYPED, "22b": "GREATEST(0, [19b] - [20b] + [21b])",
-            "23": TYPED, "24": TYPED, "25": out("the state works it out: it is never added to the tax"), "26": out("the state works it out with line 25"), "27": "FLOOR(HOURSWORKED('US-OR-WBF-*'))", "28": "VALUE('AssessmentRate')", "29": "FLOOR([27] * [28] * 100) / 100", "30": ("typed", "DEPOSITS('US-OR-WBF')"), "31": due("[29]", "[30]"), "32": "[10] + [22a] + [22b] + [31]"}),
+            "13b": "SUBJECT('US-OR-PFML-EE')", "14b": "[13b] - [15b]", "15b": "TAXABLE('US-OR-PFML-EE')", "16b": "(COALESCE(RULE('US-OR-PFML-EE', 'Rate'), 0) + COALESCE(RULE('US-OR-PFML-ER', 'Rate'), 0)) / 100", "17": "TAX('US-OR-PFML-ER')", "18": "ROUND([15b] * [16b] * 0.6, 2)", "19b": "[17] + [18]", "20b": ("typed", "DEPOSITS('US-OR-PFML')"), "21b": TYPED, "22b": "GREATEST(0, [19b] - [20b] + [21b])",
+            "23": TYPED, "24": TYPED, "25": out("the state works it out: it is never added to the tax"), "26": out("the state works it out with line 25"), "27": "FLOOR(HOURSWORKED('US-OR-WBF-*'))", "28": "COALESCE(RULE('US-OR-WBF-EE', 'HourlyAmount'), 0) + COALESCE(RULE('US-OR-WBF-ER', 'HourlyAmount'), 0)", "29": "FLOOR([27] * [28] * 100) / 100", "30": ("typed", "DEPOSITS('US-OR-WBF')"), "31": due("[29]", "[30]"), "32": "[10] + [22a] + [22b] + [31]"}),
     ],
     "PA": [
         ("W3", 0, {}, {"Period Withholding 1 to 27": out("the tax of each pay period: the employer's tax liabilities have it"), "Compensation": WAGES, "Withholding Tax": ("as", "WithholdingTax", WITHHELD), "Deposits": PAID, "Payment": due("[WithholdingTax]", "[Deposits]")}),
@@ -265,7 +271,7 @@ RETURNS = {
     ],
     "SC": [
         ("WH1605", 0, {"note": "For the first three quarters only: the fourth quarter goes on Form WH-1606.", "checks": [("FILINGQUARTER() < 4", "Form WH-1605 is never used for the fourth quarter: file Form WH-1606.")]}, {"1": WITHHELD, "2": PAID, "3": due("[2]", "[1]"), "4": due("[1]", "[2]"), "5": TYPED, "6": "[4] + [5]"}),
-        ("WH1606", 1, {}, {"1": quarter(4), "2": "GREATEST(0, " + PAID + " - [7.1] - [7.2] - [7.3])", "3": due("[2]", "[1]"), "4": due("[1]", "[2]"), "5": TYPED, "6": "[4] + [5]", "7": many(*[(f"7.{n}", f"South Carolina tax withheld in quarter {n}", quarter(n)) for n in range(1, 5)], ("7", "South Carolina tax withheld by quarter, total", "[7.1] + [7.2] + [7.3] + [7.4]")), "8": WITHHELD, "9": WAGES, "10": PEOPLE}),
+        ("WH1606", 1, {}, {"1": quarter(4), "2": paid_in(10, 11, 12), "3": due("[2]", "[1]"), "4": due("[1]", "[2]"), "5": TYPED, "6": "[4] + [5]", "7": many(*[(f"7.{n}", f"South Carolina tax withheld in quarter {n}", quarter(n)) for n in range(1, 5)], ("7", "South Carolina tax withheld by quarter, total", "[7.1] + [7.2] + [7.3] + [7.4]")), "8": WITHHELD, "9": WAGES, "10": PEOPLE}),
     ],
     "SD": [
         ("21", 0, {"rates": ["US-SD-SUI"]}, {"1": workers_by_month("1"), "2": MARK, "3": UI_WAGES, "4": "[3] - [5]", "5": UI_TAXABLE, "6": tax_at("5", "US-SD-SUI"), "7": tax_at("5", "US-SD-ADMFEE"), "8": tax_at("5", "US-SD-INVFEE"), "9": "[6] + [7] + [8]", "10": TYPED, "11": TYPED, "12": TYPED, "13": TYPED, "14": "[9] + [10] + [11] + [12] + [13]", "15": MARK, **{str(n): PERSON for n in range(16, 24)}}),
@@ -280,7 +286,7 @@ RETURNS = {
     ],
     "VT": [
         ("WHT434", 0, {}, {"A": MARK, "B": TYPED, "C": TYPED, "1": PEOPLE, "2": WAGES, "3": WITHHELD, "4": TYPED, "5": TYPED, "6": TYPED, "7": "[3] + [6]"}),
-        ("WHT436", 1, {"note": "Line A counts the people paid in the quarter: the form asks for those employed on its last day. Work out line 12 on Form HC-1 and type it."}, {"A": ("typed", "RECIPIENTS()"), "1": WAGES, "2": WITHHELD, "3": TYPED, "4": TYPED, "5": "[2] + [4]", "6": MARK, "7": "TAXABLE('US-VT-CCC-ER')", "8": "ROUND([7] * 0.0044, 2)", "9": "TAX('US-VT-CCC-EE')", "10": MARK, "11": TYPED, "12": TYPED, "13": "[5] + [8] + [12]", "14": PAID, "15": due("[14]", "[13]"), "16": due("[13]", "[14]")}),
+        ("WHT436", 1, {"note": "Line A counts the people paid in the quarter: the form asks for those employed on its last day. Work out line 12 on Form HC-1 and type it."}, {"A": ("typed", "RECIPIENTS()"), "1": WAGES, "2": WITHHELD, "3": TYPED, "4": TYPED, "5": "[2] + [4]", "6": MARK, "7": "TAXABLE('US-VT-CCC-ER')", "8": "ROUND([7] * (COALESCE(RULE('US-VT-CCC-EE', 'Rate'), 0) + COALESCE(RULE('US-VT-CCC-ER', 'Rate'), 0)) / 100, 2)", "9": "TAX('US-VT-CCC-EE')", "10": MARK, "11": TYPED, "12": TYPED, "13": "[5] + [8] + [12]", "14": PAID, "15": due("[14]", "[13]"), "16": due("[13]", "[14]")}),
         ("C101", 3, {"rates": ["US-VT-SUI"]}, {**{str(n): PERSON for n in range(1, 8)}, "8": workers_by_month("8", "Workers"), "9": MARK, "10": UI_WAGES, "11": "[10] - [12]", "12": UI_TAXABLE, "13": tax_at("12", "US-VT-SUI"), "14": TYPED, "15": due("[13]", "[14]")}),
     ],
     "WV": [
@@ -290,7 +296,11 @@ RETURNS = {
 }
 
 # Figures the lines read that no tax rule holds, from the document the return's fixture names.
-VALUES = {("NM", "TRD41431"): [{"Name": "WorkersCompensationFee", "Year": 2026, "Amount": 4.80}], ("OR", "OQ"): [{"Name": "AssessmentRate", "Year": 2026, "Amount": 0.018, "Yearly": True}], ("PA", "UC2"): [{"Name": "CreditWeekWages", "Year": 2026, "Amount": 116}]}
+VALUES = {("PA", "UC2"): [{"Name": "CreditWeekWages", "Year": 2026, "Amount": 116}]}
+
+
+# Lines whose text in the document holds a figure of one year only.
+LABELS = {("IL", "UI340", "3"): "Less wages in excess of the year's wage base per covered worker"}
 
 
 # Lines that count something and that the formula doesn't show as a count, because a person types them or it rounds hours.
@@ -307,7 +317,7 @@ def field(number, label, what, state, whole):
     formula = formula.replace("{0}", f"US-{state}")
 
     # The amounts are rounded to whole dollars where the form asks for it: those read from the records, so the sums agree.
-    if whole and "'" in formula and not formula.startswith("PEOPLE("):
+    if whole and "'" in formula and not formula.startswith("PEOPLE"):
         formula = f"ROUND({formula}, 0)"
 
     return {"Number": number, "Label": f"{number} {label}", "Level": "Filing", "Formula": formula, "AddToFiling": False, "AcceptsReportedAmounts": False, "Print": "Never", "CanBeCorrected": typed}
@@ -322,7 +332,7 @@ def fields(state, name, lines, spec, whole):
     if unknown or missing:
         raise SystemExit(f"{state} {name}: not in the document {sorted(unknown)}; not mapped {missing}")
 
-    labels = {line["number"]: line["label"] for line in lines}
+    labels = {line["number"]: LABELS.get((state, name, line["number"]), line["label"]) for line in lines}
     result = []
 
     for number in numbers:

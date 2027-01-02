@@ -53,6 +53,45 @@ public static class PayrollFilingSums
     }
 
     /// <summary>
+    /// Gets the pay of a tax category before any deduction, which the Canadian slips report as employment income.
+    /// </summary>
+    /// <param name="statements">The statements.</param>
+    /// <param name="codes">The pay codes.</param>
+    /// <param name="category">The tax category, such as IncomeTax.</param>
+    /// <param name="stateRules">The pay that states count differently, for a category with a jurisdiction.</param>
+    /// <returns>The pay.</returns>
+    public static decimal PayBeforeDeductions(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes, string category, IReadOnlyCollection<PayCodeStateRule> stateRules = null)
+    {
+        ArgumentNullException.ThrowIfNull(statements);
+        ArgumentNullException.ThrowIfNull(codes);
+
+        return statements.Sum(statement => PayCodeTaxMatrix.PayBeforeDeductions(category, statement.Lines
+            .Where(line => line.Type != PayLineType.Tax && line.PayCodeId is not null && codes.ContainsKey(line.PayCodeId))
+            .Select(line => new PayCodeAmount(codes[line.PayCodeId], line.Amount)), [.. (stateRules ?? []).Where(rule => rule.AppliesOn(statement.PayDate))]));
+    }
+
+    /// <summary>
+    /// Gets all that was paid to or for people, taxed or not: gross pay, imputed income and employer contributions, with
+    /// the reimbursements and memo lines that are wages of a tax category. A voided statement is taken off.
+    /// </summary>
+    /// <param name="statements">The statements.</param>
+    /// <param name="codes">The pay codes.</param>
+    /// <param name="category">The tax category, such as Unemployment.</param>
+    /// <returns>The payments.</returns>
+    public static decimal Payments(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes, string category)
+    {
+        ArgumentNullException.ThrowIfNull(statements);
+        ArgumentNullException.ThrowIfNull(codes);
+
+        return statements.Sum(statement => statement.Gross + statement.Lines.Sum(line => line.Type switch
+        {
+            PayLineType.ImputedIncome or PayLineType.EmployerContribution => line.Amount,
+            PayLineType.Reimbursement or PayLineType.Memo when codes.GetValueOrDefault(line.PayCodeId ?? string.Empty)?.TreatmentFor(category) == PayCodeTaxTreatment.Taxed => line.Amount,
+            _ => 0m,
+        }));
+    }
+
+    /// <summary>
     /// Gets the amount of the taxes whose codes match any of the patterns, such as US-FIT or CA-*-PIT, with what the employer
     /// paid of an employee's tax in their place.
     /// </summary>

@@ -93,7 +93,8 @@ public static class CanadaTaxForms
 /// <param name="Boxes">The amounts, by box.</param>
 /// <param name="DentalBenefitsCode">Box 45, the employer-offered dental benefits code (1 to 5).</param>
 /// <param name="Type">Whether the slip is original, amended or cancelled (<see cref="CanadaSlipTypes"/>).</param>
-public sealed record T4XmlSlip(string Sin, string FirstName, string LastName, string AddressLine, string City, string Province, string Country, string PostalCode, string ProvinceOfEmployment, string EmployeeNumber, IReadOnlyDictionary<string, decimal> Boxes, int? DentalBenefitsCode = null, string Type = CanadaSlipTypes.Original);
+/// <param name="PensionPlanNumber">Box 50, the pension plan's registration number, written with a pension adjustment.</param>
+public sealed record T4XmlSlip(string Sin, string FirstName, string LastName, string AddressLine, string City, string Province, string Country, string PostalCode, string ProvinceOfEmployment, string EmployeeNumber, IReadOnlyDictionary<string, decimal> Boxes, int? DentalBenefitsCode = null, string Type = CanadaSlipTypes.Original, string PensionPlanNumber = null);
 
 /// <summary>The employer of a T4 XML file.</summary>
 /// <param name="BusinessNumber">The business number with its payroll program account (123456789RP0001).</param>
@@ -110,8 +111,8 @@ public sealed record T4XmlEmployer(string BusinessNumber, string Name, string Ad
 
 /// <summary>
 /// Writes the CRA's T4 XML file (Internet file transfer): a Submission with its T619 transmittal and a Return of T4 slips
-/// and the T4 Summary, with the element names of the CRA's T4 XML specification, which
-/// could not be compared with its schema files here (<see cref="AgencyXmlSchemas"/> does when a site has them). One employer and one tax year a file.
+/// and the T4 Summary, with the element names and their order as the CRA's T4 specification for 2027 lists them. It
+/// could not be compared with the schema files here (<see cref="AgencyXmlSchemas"/> does when a site has them). One employer and one tax year a file.
 /// </summary>
 public static class CanadaT4Xml
 {
@@ -130,11 +131,36 @@ public static class CanadaT4Xml
         ("17", "qpp_cntrb_amt"),
         ("17A", "qppe_cntrb_amt"),
         ("18", "empe_eip_amt"),
+        ("20", "rpp_cntrb_amt"),
         ("22", "itx_ddct_amt"),
         ("24", "ei_insu_ern_amt"),
         ("26", "cpp_qpp_ern_amt"),
+        ("44", "unn_dues_amt"),
+        ("46", "chrty_dons_amt"),
+        ("52", "padj_amt"),
         ("55", "prov_pip_amt"),
         ("56", "prov_insu_ern_amt"),
+    ];
+
+    /// <summary>The most amounts of other information a slip holds.</summary>
+    public const int MaximumOtherInformation = 6;
+
+    /// <summary>The amounts of other information, by code, and their element names.</summary>
+    public static readonly IReadOnlyList<(string Box, string Element)> OtherInformation =
+    [
+        ("30", "hm_brd_lodg_amt"),
+        ("31", "spcl_wrk_site_amt"),
+        ("32", "prscb_zn_trvl_amt"),
+        ("33", "med_trvl_amt"),
+        ("34", "prsnl_vhcl_amt"),
+        ("36", "low_int_loan_amt"),
+        ("40", "oth_tx_ben_amt"),
+        ("42", "empt_cmsn_amt"),
+        ("66", "elg_rtir_amt"),
+        ("67", "nelg_rtir_amt"),
+        ("71", "indn_empe_amt"),
+        ("77", "cmpn_rpay_empr_amt"),
+        ("85", "epaid_hlth_pln_amt"),
     ];
 
     /// <summary>
@@ -199,6 +225,21 @@ public static class CanadaT4Xml
                 }
 
                 writer.WriteElementString("bn", CanadaFilingSums.Normalize(employer.BusinessNumber));
+
+                if (slip.Boxes.GetValueOrDefault("52") != 0)
+                {
+                    Optional(writer, "rpp_dpsp_rgst_nbr", slip.PensionPlanNumber);
+                }
+
+                // Box 28: exempt only when nothing of the whole year was pensionable or insurable.
+                writer.WriteElementString("cpp_qpp_xmpt_cd", Exempt(slip, "26", "16", "17"));
+                writer.WriteElementString("ei_xmpt_cd", Exempt(slip, "24", "18"));
+
+                if (slip.ProvinceOfEmployment == "QC")
+                {
+                    writer.WriteElementString("prov_pip_xmpt_cd", Exempt(slip, "56", "55"));
+                }
+
                 writer.WriteElementString("rpt_tcd", ReportType(slip.Type));
                 writer.WriteElementString("empt_prov_cd", slip.ProvinceOfEmployment);
                 Optional(writer, "empr_dntl_ben_rpt_cd", slip.DentalBenefitsCode?.ToString(CultureInfo.InvariantCulture));
@@ -208,11 +249,26 @@ public static class CanadaT4Xml
                 {
                     if (slip.Boxes.GetValueOrDefault(box) is var amount && (amount != 0 || RequiredAmounts.Contains(box)))
                     {
-                        writer.WriteElementString(element, Money(amount));
+                        writer.WriteElementString(element, Money(box == "52" ? Math.Round(amount, 0, MidpointRounding.AwayFromZero) : amount));
                     }
                 }
 
                 writer.WriteEndElement();
+
+                var other = OtherInformation.Where(line => slip.Boxes.GetValueOrDefault(line.Box) != 0).ToList();
+
+                if (other.Count > 0)
+                {
+                    writer.WriteStartElement("OTH_INFO");
+
+                    foreach (var (box, element) in other)
+                    {
+                        writer.WriteElementString(element, Money(slip.Boxes[box]));
+                    }
+
+                    writer.WriteEndElement();
+                }
+
                 writer.WriteEndElement();
             }
 
@@ -237,7 +293,9 @@ public static class CanadaT4Xml
             writer.WriteElementString("tot_empe_cpp_amt", Money(slips.Sum(slip => slip.Boxes.GetValueOrDefault("16"))));
             writer.WriteElementString("tot_empe_cppe_amt", Money(slips.Sum(slip => slip.Boxes.GetValueOrDefault("16A"))));
             writer.WriteElementString("tot_empe_eip_amt", Money(slips.Sum(slip => slip.Boxes.GetValueOrDefault("18"))));
+            writer.WriteElementString("tot_rpp_cntrb_amt", Money(slips.Sum(slip => slip.Boxes.GetValueOrDefault("20"))));
             writer.WriteElementString("tot_itx_ddct_amt", Money(slips.Sum(slip => slip.Boxes.GetValueOrDefault("22"))));
+            writer.WriteElementString("tot_padj_amt", Money(slips.Sum(slip => Math.Round(slip.Boxes.GetValueOrDefault("52"), 0, MidpointRounding.AwayFromZero))));
             writer.WriteElementString("tot_empr_cpp_amt", Money(summary.GetValueOrDefault("27")));
             writer.WriteElementString("tot_empr_cppe_amt", Money(summary.GetValueOrDefault("27A")));
             writer.WriteElementString("tot_empr_eip_amt", Money(summary.GetValueOrDefault("19")));
@@ -252,6 +310,9 @@ public static class CanadaT4Xml
 
         return Encoding.UTF8.GetString(stream.ToArray());
     }
+
+    private static string Exempt(T4XmlSlip slip, params string[] boxes)
+        => boxes.All(box => slip.Boxes.GetValueOrDefault(box) == 0) ? "1" : "0";
 
     // The report type code: original, amended or cancelled.
     private static string ReportType(string type)

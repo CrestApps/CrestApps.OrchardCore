@@ -91,6 +91,7 @@ public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
         AddField("SlipEmployerCpp2", S["Employer's second CPP for the slip"], DataFieldType.Decimal, row => row.EmployerShare.Cpp2, employerGroup);
         AddField("SlipEmployerEi", S["Employer's EI for the slip"], DataFieldType.Decimal, row => row.EmployerShare.Ei, employerGroup);
         AddField("DentalBenefitsCode", S["Dental benefits code (45)"], DataFieldType.Integer, row => row.Employer.GetCanadaSettings().DentalBenefitsCode, employerGroup);
+        AddField("PensionPlanNumber", S["Pension plan registration number (50)"], DataFieldType.Text, row => row.Employer.GetCanadaSettings().PensionPlanNumber, employerGroup);
         AddField("StaffMemberId", S["Staff member ID"], DataFieldType.Text, row => row.Person.StaffMemberId, person);
         AddField(ProtectedSinField, S["Social insurance number (encrypted for the T4 XML file)"], DataFieldType.Text, row => row.Sin, person);
         AddField("FirstName", S["Given name"], DataFieldType.Text, row => CanadaFilingSums.Names(row.Person.Name).First, person);
@@ -101,7 +102,7 @@ public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
         AddField("PostalCode", S["Postal code"], DataFieldType.Text, row => row.Profile?.HomeAddress?.PostalCode, person);
         AddField("ProvinceOfEmployment", S["Province of employment (10)"], DataFieldType.Text, row => ProvinceOfEmployment(row), person);
 
-        foreach (var (box, _) in CanadaT4Xml.SlipAmounts)
+        foreach (var (box, _) in CanadaT4Xml.SlipAmounts.Concat(CanadaT4Xml.OtherInformation))
         {
             AddField("Box" + box, S["Box {0}", box], DataFieldType.Decimal, row => row.Person.Boxes.GetValueOrDefault(box), boxes);
         }
@@ -313,6 +314,23 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
             throw new InvalidOperationException("The T4 XML file needs the employer's contact name and phone number (with its area code), set on the employer.");
         }
 
+        if (string.IsNullOrWhiteSpace(Text(rows[0], "ContactEmail")))
+        {
+            throw new InvalidOperationException("The T4 XML file needs the employer's contact email, set on the employer.");
+        }
+
+        var crowded = rows.Where(row => CanadaT4Xml.OtherInformation.Count(line => Money(row, "Box" + line.Box) != 0) > CanadaT4Xml.MaximumOtherInformation).ToList();
+
+        if (crowded.Count > 0)
+        {
+            throw new InvalidOperationException($"A T4 slip holds six amounts of other information, and {crowded.Count} rows have more (staff members {string.Join(", ", crowded.Select(row => Text(row, "StaffMemberId")).Distinct(StringComparer.Ordinal))}): file a second slip for the rest with the CRA's Web Forms.");
+        }
+
+        if (string.IsNullOrWhiteSpace(Text(rows[0], "PensionPlanNumber")) && rows.Any(row => Money(row, "Box52") != 0))
+        {
+            throw new InvalidOperationException("The T4 XML file needs the pension plan's registration number (T4 box 50) for a slip with a pension adjustment, set under Canada on the employer.");
+        }
+
         var dental = int.TryParse(Text(rows[0], "DentalBenefitsCode"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var code) ? code : (int?)null;
 
         if (!CanadaEmployerSettings.IsDentalBenefitsCode(dental))
@@ -343,9 +361,10 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
             Text(row, "PostalCode"),
             Text(row, "ProvinceOfEmployment"),
             null,
-            CanadaT4Xml.SlipAmounts.ToDictionary(field => field.Box, field => Money(row, "Box" + field.Box), StringComparer.Ordinal),
+            CanadaT4Xml.SlipAmounts.Concat(CanadaT4Xml.OtherInformation).ToDictionary(field => field.Box, field => Money(row, "Box" + field.Box), StringComparer.Ordinal),
             dental,
-            Text(row, "SlipType") ?? CanadaSlipTypes.Original)).ToList();
+            Text(row, "SlipType") ?? CanadaSlipTypes.Original,
+            Text(row, "PensionPlanNumber"))).ToList();
 
         // The summary is of the slips in the file, which an amended return has only some of. Rows made before the slips had
         // the employer's part have the filing's.

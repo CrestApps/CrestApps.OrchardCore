@@ -122,7 +122,7 @@
               "Number": "5",
               "Label": "5 Re-employment service fund",
               "Level": "Filing",
-              "Formula": "ROUND([3] * 0.00075, 2)",
+              "Formula": "ROUND([3] * COALESCE(RULE('US-NY-RSF', 'Rate'), 0) / 100, 2)",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",
