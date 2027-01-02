@@ -227,6 +227,7 @@ internal sealed class DiagnoseOrderTool : OrdersAIToolBase
                 id = issue.ItemId,
                 at = await LocalTimeAsync(services, issue.CreatedUtc),
                 kind = issue.Kind,
+                title = issue.Title,
                 message = issue.Message,
                 amount = issue.Amount,
                 currency = issue.Currency,
