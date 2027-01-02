@@ -14,6 +14,7 @@ internal sealed class ChildTenantEditDisplayDriver : DisplayDriver<ChildTenantEd
 {
     private static readonly LocalizationSource _setupRecipeSource = LocalizationSource.Create<ChildTenantEditDisplayDriver>("Setup recipe");
     private static readonly LocalizationSource _ownerSource = LocalizationSource.Create<ChildTenantEditDisplayDriver>("Owner");
+    private static readonly LocalizationSource _planSource = LocalizationSource.Create<ChildTenantEditDisplayDriver>("Plan");
     private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<ChildTenantEditDisplayDriver>("Details");
 
     internal readonly IStringLocalizer S;
@@ -45,12 +46,16 @@ internal sealed class ChildTenantEditDisplayDriver : DisplayDriver<ChildTenantEd
                 .Location(l => l.Zone("Content", "3").Card(_detailsSource, "20")));
         }
 
+        results.Add(Initialize<ChildTenantEditViewModel>("ChildTenantPlan_Edit", m => Populate(model, m))
+            .Location(l => l.Zone("Content", "2").Card(_planSource, "25"))
+            .RenderWhen(() => Task.FromResult(model.HasPlanCard)));
+
         return Combine([.. results]);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ChildTenantEditViewModel model, UpdateEditorContext context)
     {
-        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.DisplayName, m => m.Slug, m => m.Description, m => m.RecipeName, m => m.OwnerKind, m => m.OwnerValues);
+        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.DisplayName, m => m.Slug, m => m.Description, m => m.RecipeName, m => m.OwnerKind, m => m.OwnerValues, m => m.PlanName, m => m.FeatureProfile);
 
         return Edit(model, context);
     }
@@ -68,6 +73,10 @@ internal sealed class ChildTenantEditDisplayDriver : DisplayDriver<ChildTenantEd
         model.Slug = source.Slug;
         model.Description = source.Description;
         model.RecipeName = source.RecipeName;
+        model.PlanName = source.PlanName;
+        model.FeatureProfile = source.FeatureProfile;
+        model.FeatureProfiles = source.FeatureProfiles;
+        model.FeaturesOutsidePlan = source.FeaturesOutsidePlan;
         model.OwnerKind = source.OwnerKind;
         model.OwnerValues = source.OwnerValues;
         model.Owner = source.Owner;

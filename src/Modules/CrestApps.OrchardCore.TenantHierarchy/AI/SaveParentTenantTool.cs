@@ -67,6 +67,11 @@ internal sealed class SaveParentTenantTool : TenantHierarchyAIToolBase
           "items": { "type": "string" },
           "description": "The names of the setup recipes child tenants may use; an empty list allows every setup recipe. Replaces the current list."
         },
+        "featureProfiles": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Names of the tenant feature profiles the parent may give a child tenant, such as one per plan. An empty list allows none."
+        },
         "blockedFeatures": {
           "type": "array",
           "items": { "type": "string" },
@@ -280,6 +285,11 @@ internal sealed class SaveParentTenantTool : TenantHierarchyAIToolBase
             }
 
             model.Recipes = resolved.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        if (ReadStringList(arguments, "featureProfiles") is { } featureProfiles)
+        {
+            model.FeatureProfiles = [.. featureProfiles];
         }
 
         if (ReadStringList(arguments, "blockedFeatures") is { } blockedFeatures)

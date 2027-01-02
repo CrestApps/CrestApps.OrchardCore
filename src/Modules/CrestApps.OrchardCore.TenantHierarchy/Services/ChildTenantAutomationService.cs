@@ -54,6 +54,10 @@ public sealed class ChildTenantAutomationService : IChildTenantProvisioner
         => [.. (await _manager.GetAllowedRecipesAsync()).Select(recipe => recipe.Name)];
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<TenantFeatureProfile>> GetFeatureProfilesAsync(CancellationToken cancellationToken = default)
+        => _shellSettings.IsParentTenant() ? await _broker.GetFeatureProfilesAsync(cancellationToken) : [];
+
+    /// <inheritdoc/>
     public async Task<ChildTenantRequestCheck> CheckAsync(CreateChildTenantRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -98,6 +102,17 @@ public sealed class ChildTenantAutomationService : IChildTenantProvisioner
             ? new ChildTenantChanges(null, [], [])
             : await ChangeAsync(target, actor, entryId => _manager.EnsureRemovedAsync(entryId, reason), GetRemoveObstacle, cancellationToken);
     }
+
+    /// <inheritdoc/>
+    public Task<ChildTenantChanges> EnsurePlanAsync(ChildTenantTarget target, ChildTenantPlan plan, HierarchyActor actor, CancellationToken cancellationToken = default)
+        => ChangeAsync(
+            target,
+            actor,
+            entryId => _manager.SetPlanAsync(entryId, plan),
+            info => info.Entry.Status is ChildTenantStatus.Ready or ChildTenantStatus.Provisioning && info.State != ChildTenantRuntimeState.ChangedByPlatform
+                ? default
+                : Obstacle.From(TenantHierarchyResult.Failure(S["The {0} is not ready, so its plan was not changed.", _labelsProvider.GetLabels().ChildLower])),
+            cancellationToken);
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<ChildTenantInfo>> FindByOwnerAsync(RecordRef owner, CancellationToken cancellationToken = default)
@@ -169,9 +184,9 @@ public sealed class ChildTenantAutomationService : IChildTenantProvisioner
             cancellationToken.ThrowIfCancellationRequested();
 
             // The state is read again once the child tenant is locked, so what was selected above decides nothing.
-            var (result, changed, suspension) = await _manager.RunAsAsync(actor, () => change(entry.EntryId));
+            var (result, changed, suspension, featuresOutsidePlan) = await _manager.RunAsAsync(actor, () => change(entry.EntryId));
 
-            items.Add(new ChildTenantChange(entry, result, changed, suspension));
+            items.Add(new ChildTenantChange(entry, result, changed, suspension, featuresOutsidePlan));
         }
 
         return new ChildTenantChanges(null, items, skipped);

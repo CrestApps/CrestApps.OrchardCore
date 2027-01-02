@@ -36,6 +36,11 @@ public static class HierarchyAuditEventNames
     public const string Suspended = "Suspended";
 
     /// <summary>
+    /// The plan of a child tenant was changed.
+    /// </summary>
+    public const string PlanChanged = "PlanChanged";
+
+    /// <summary>
     /// A person decided to keep a child tenant suspended that an automation suspended.
     /// </summary>
     public const string SuspensionHeld = "SuspensionHeld";

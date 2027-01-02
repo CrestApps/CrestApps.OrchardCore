@@ -68,6 +68,23 @@ public interface IChildTenantProvisioner
     Task<ChildTenantChanges> EnsureRemovedAsync(ChildTenantTarget target, HierarchyActor actor, string reason = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns the feature profiles a <see cref="ChildTenantPlan"/> may use here.
+    /// </summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<IReadOnlyList<TenantFeatureProfile>> GetFeatureProfilesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Makes sure child tenants are on a plan. Set <see cref="ChildTenantPlan.ManagedBy"/> so that only the caller changes it
+    /// from then on. Features the plan doesn't include stay on, and <see cref="ChildTenantChange.FeaturesOutsidePlan"/> lists
+    /// them.
+    /// </summary>
+    /// <param name="target">The child tenants.</param>
+    /// <param name="plan">The plan.</param>
+    /// <param name="actor">Who the activity log records the change for.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests. A change that began is finished.</param>
+    Task<ChildTenantChanges> EnsurePlanAsync(ChildTenantTarget target, ChildTenantPlan plan, HierarchyActor actor, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Returns the child tenants that belong to a record, with their live state.
     /// </summary>
     /// <param name="owner">The record.</param>

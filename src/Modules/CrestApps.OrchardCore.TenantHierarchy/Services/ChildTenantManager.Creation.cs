@@ -130,6 +130,7 @@ public sealed partial class ChildTenantManager
             Host = TenantHierarchyNaming.BuildHost(GetHostPattern(), slug),
             Owner = _ownerService.Normalize(request.Owner),
             CreationKey = request.CreationKey,
+            Plan = request.Plan,
             RecipeName = request.RecipeName,
             Status = ChildTenantStatus.Provisioning,
             DatabaseStrategy = policy.DatabaseStrategy,
@@ -259,6 +260,11 @@ public sealed partial class ChildTenantManager
                 return (TenantHierarchyResult.Failure(errors.Values.First()), null);
             }
 
+            if (await _broker.CheckPlanAsync(entry.Plan) is { Succeeded: false } planRefusal)
+            {
+                return (planRefusal, null);
+            }
+
             return await CreateLockedAsync(
                 new CreateChildTenantRequest
                 {
@@ -268,6 +274,7 @@ public sealed partial class ChildTenantManager
                     RecipeName = entry.RecipeName,
                     Owner = entry.Owner,
                     CreationKey = entry.CreationKey,
+                    Plan = entry.Plan,
                 },
                 entry);
         }

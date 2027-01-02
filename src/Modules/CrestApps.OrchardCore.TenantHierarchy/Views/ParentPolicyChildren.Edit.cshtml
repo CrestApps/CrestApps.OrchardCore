@@ -66,6 +66,29 @@
 </div>
 
 <div class="ocat-wrapper">
+    <span class="ocat-label">@T["Feature profiles"]</span>
+    <div class="ocat-end">
+        @foreach (var profile in Model.AvailableFeatureProfiles)
+        {
+            var id = $"profile-{Model.AvailableFeatureProfiles.IndexOf(profile)}";
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="FeatureProfiles" value="@profile.Value" id="@id" @(profile.Selected ? "checked" : null) />
+                <label class="form-check-label" for="@id">@profile.Text @if (profile.Disabled) { <span class="text-danger small">@T["(no longer exists)"]</span> }</label>
+            </div>
+        }
+        <span asp-validation-for="FeatureProfiles" class="text-danger"></span>
+        @if (Model.AvailableFeatureProfiles.Count == 0)
+        {
+            <span class="hint">@T["This site has no feature profiles. Create them with the 'Tenant feature profiles' feature to sell plans with different features."]</span>
+        }
+        else
+        {
+            <span class="hint">@T["The profiles the parent can give a child tenant, for example one per plan. A child tenant without a profile may use every feature that isn't blocked. Blocked features stay blocked in every profile."]</span>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper">
     <label asp-for="DeniedLocalPermissions" class="ocat-label">@T["Denied to local users"]</label>
     <div class="ocat-end">
         <textarea asp-for="DeniedLocalPermissions" class="form-control font-monospace" rows="3" spellcheck="false"></textarea>

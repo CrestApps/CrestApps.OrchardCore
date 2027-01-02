@@ -97,6 +97,11 @@ internal sealed class ParentToolHarness : IAsyncDisposable
     public List<ChildFeatureInfo> Features { get; } = [];
 
     /// <summary>
+    /// Gets the feature profiles the parent may use.
+    /// </summary>
+    public List<TenantFeatureProfile> FeatureProfiles { get; } = [];
+
+    /// <summary>
     /// Gets the kinds of record child tenants can belong to.
     /// </summary>
     public List<IRecordSource> RecordSources { get; } = [];
@@ -429,8 +434,32 @@ internal sealed class ParentToolHarness : IAsyncDisposable
         broker.Setup(value => value.GetChildRolesAsync(It.IsAny<string>()))
             .ReturnsAsync(["Administrator", "Author", "Editor"]);
 
+        broker.Setup(value => value.GetFeatureProfilesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => FeatureProfiles);
+        broker.Setup(value => value.CheckPlanAsync(It.IsAny<ChildTenantPlan>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ChildTenantPlan plan, CancellationToken _) => CheckPlan(plan));
+        broker.Setup(value => value.SetChildPlanAsync(It.IsAny<string>(), It.IsAny<ChildTenantPlan>(), It.IsAny<CancellationToken>()))
+            .Returns(async (string id, ChildTenantPlan plan, CancellationToken _) =>
+            {
+                if (CheckPlan(plan) is { Succeeded: false } refusal)
+                {
+                    return refusal;
+                }
+
+                var entry = await EntryStore.FindByEntryIdAsync(id);
+                entry.Plan = plan;
+                await EntryStore.SaveAsync(entry);
+
+                return Record($"plan:{id}");
+            });
+
         return broker.Object;
     }
+
+    private TenantHierarchyResult CheckPlan(ChildTenantPlan plan)
+        => string.IsNullOrEmpty(plan?.FeatureProfile) || FeatureProfileNames.Resolve(plan.FeatureProfile, FeatureProfiles) is not null
+            ? TenantHierarchyResult.Success
+            : TenantHierarchyResult.Failure($"The feature profile '{plan.FeatureProfile}' is not allowed.");
 
     private async Task<ChildTenantInfo> GetChildAsync(string id)
         => ToInfo(await EntryStore.FindByEntryIdAsync(id));

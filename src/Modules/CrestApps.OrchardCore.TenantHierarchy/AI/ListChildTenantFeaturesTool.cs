@@ -112,6 +112,7 @@ internal sealed class ListChildTenantFeaturesTool : TenantHierarchyAIToolBase
                 category = feature.Category,
                 description = feature.Description,
                 enabled = feature.IsEnabled,
+                outsidePlan = feature.IsOutsidePlan,
                 alwaysEnabled = feature.IsAlwaysEnabled,
                 dependencies = feature.Dependencies,
             }).ToList(),

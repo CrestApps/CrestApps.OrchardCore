@@ -466,6 +466,15 @@ public sealed class PlatformController : Controller
             .OrderBy(recipe => recipe.DisplayName ?? recipe.Name, StringComparer.OrdinalIgnoreCase)
             .Select(recipe => new SelectListItem(recipe.DisplayName ?? recipe.Name, recipe.Name, model.Recipes.Contains(recipe.Name, StringComparer.OrdinalIgnoreCase)))
             .ToList();
+        var profiles = await _platformService.ListFeatureProfilesAsync();
+        var chosen = model.FeatureProfiles ?? [];
+        model.AvailableFeatureProfiles =
+        [
+            .. profiles.Select(profile => new SelectListItem(profile.Name, profile.Id, chosen.Contains(profile.Id, StringComparer.Ordinal))),
+
+            // One that was deleted is shown, so it can be cleared.
+            .. chosen.Except(profiles.Select(profile => profile.Id), StringComparer.Ordinal).Select(id => new SelectListItem(id, id, selected: true, disabled: true)),
+        ];
         model.DatabasePools = _platformService.GetDatabasePoolNames()
             .Select(pool => new SelectListItem(pool, pool, pool == model.DatabasePool))
             .ToList();

@@ -261,6 +261,11 @@ public sealed partial class ChildTenantManager
             errors[nameof(CreateChildTenantRequest.RecipeName)] = S["Select one of the available setup recipes."];
         }
 
+        if (await _broker.CheckPlanAsync(request.Plan) is { Succeeded: false } planRefusal)
+        {
+            errors[nameof(ChildTenantPlan.FeatureProfile)] = planRefusal.Error;
+        }
+
         return errors;
     }
 

@@ -51,6 +51,28 @@ public class ChildTenantEditViewModel
     public Dictionary<string, string> OwnerValues { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the name of the plan the child tenant is on.
+    /// </summary>
+    public string PlanName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the feature profile of the plan, or an empty text for every feature that isn't blocked.
+    /// </summary>
+    public string FeatureProfile { get; set; }
+
+    /// <summary>
+    /// Gets or sets the feature profiles to choose from.
+    /// </summary>
+    [BindNever]
+    public List<SelectListItem> FeatureProfiles { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the features that are on although the plan does not include them.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<ChildFeatureInfo> FeaturesOutsidePlan { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the record the child tenant belongs to, as the user may see it, or <see langword="null"/>.
     /// </summary>
     [BindNever]
@@ -116,6 +138,44 @@ public class ChildTenantEditViewModel
     [BindNever]
     public bool IsNew
         => Info is null;
+
+    /// <summary>
+    /// Gets the plan the child tenant is on, or <see langword="null"/>.
+    /// </summary>
+    [BindNever]
+    public ChildTenantPlan Plan
+        => Info?.Entry?.Plan;
+
+    /// <summary>
+    /// Gets a value indicating whether a module keeps the plan up to date, so a person can't change it here.
+    /// </summary>
+    [BindNever]
+    public bool IsPlanManaged
+        => !string.IsNullOrEmpty(Plan?.ManagedBy);
+
+    /// <summary>
+    /// Gets a value indicating whether there is a plan to show or to choose.
+    /// </summary>
+    [BindNever]
+    public bool HasPlanCard
+        => Plan is not null || FeatureProfiles.Count > 0;
+
+    /// <summary>
+    /// Returns the plan the form asks for: the current one with the name and feature profile of the form.
+    /// </summary>
+    public ChildTenantPlan ToPlan()
+    {
+        if (IsPlanManaged || !HasPlanCard)
+        {
+            return Plan;
+        }
+
+        var plan = Plan?.Clone() ?? new ChildTenantPlan();
+        plan.Name = PlanName;
+        plan.FeatureProfile = FeatureProfile;
+
+        return plan.IsEmpty ? null : plan;
+    }
 
     /// <summary>
     /// Gets or sets the editor shape, built by the display drivers of the view model: one card per section.

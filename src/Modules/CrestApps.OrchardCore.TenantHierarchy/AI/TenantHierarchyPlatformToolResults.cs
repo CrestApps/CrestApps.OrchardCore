@@ -54,6 +54,7 @@ internal static class TenantHierarchyPlatformToolResults
             databasePool = policy.DatabasePool,
             recipes = policy.Recipes,
             blockedFeatures = policy.BlockedFeatures,
+            featureProfiles = policy.FeatureProfiles,
             deniedLocalPermissions = policy.DeniedLocalPermissions,
             requireMfa = policy.RequireMfa,
             sessionValidationMinutes = Math.Max(1, (int)policy.SessionValidationInterval.TotalMinutes),

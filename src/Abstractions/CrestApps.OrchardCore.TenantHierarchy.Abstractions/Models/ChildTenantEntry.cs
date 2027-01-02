@@ -56,6 +56,12 @@ public sealed class ChildTenantEntry
     public string CreationKey { get; set; }
 
     /// <summary>
+    /// Gets or sets what the child tenant may use, or <see langword="null"/>. Change it through the broker, which also writes it
+    /// to the settings of the child tenant.
+    /// </summary>
+    public ChildTenantPlan Plan { get; set; }
+
+    /// <summary>
     /// Gets or sets the host of the child tenant.
     /// </summary>
     public string Host { get; set; }

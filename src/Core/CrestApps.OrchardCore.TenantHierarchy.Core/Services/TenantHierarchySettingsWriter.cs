@@ -41,6 +41,7 @@ public static class TenantHierarchySettingsWriter
 
         WriteArray(settings, $"{prefix}:{nameof(ParentTenantPolicy.Recipes)}", policy.Recipes);
         WriteArray(settings, $"{prefix}:{nameof(ParentTenantPolicy.BlockedFeatures)}", policy.BlockedFeatures);
+        WriteArray(settings, $"{prefix}:{nameof(ParentTenantPolicy.FeatureProfiles)}", policy.FeatureProfiles);
         WriteArray(settings, $"{prefix}:{nameof(ParentTenantPolicy.DeniedLocalPermissions)}", policy.DeniedLocalPermissions);
     }
 
@@ -56,6 +57,48 @@ public static class TenantHierarchySettingsWriter
 
         WriteArray(child, TenantHierarchyConstants.SettingsKeys.BlockedFeatures, policy.BlockedFeatures);
         WriteArray(child, TenantHierarchyConstants.SettingsKeys.DeniedLocalPermissions, policy.DeniedLocalPermissions);
+    }
+
+    /// <summary>
+    /// Writes the plan of a child tenant. Its feature profile must be the exact name of one that exists.
+    /// </summary>
+    /// <param name="child">The shell settings of the child tenant.</param>
+    /// <param name="plan">The plan, or <see langword="null"/> to take it away.</param>
+    public static void WritePlan(ShellSettings child, ChildTenantPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(child);
+
+        const string prefix = TenantHierarchyConstants.SettingsKeys.Plan;
+
+        ClearSection(child, prefix);
+        child[TenantHierarchyConstants.SettingsKeys.FeatureProfile] = NullIfEmpty(plan?.FeatureProfile);
+
+        if (plan is null)
+        {
+            return;
+        }
+
+        child[$"{prefix}:{nameof(ChildTenantPlan.PlanId)}"] = NullIfEmpty(plan.PlanId);
+        child[$"{prefix}:{nameof(ChildTenantPlan.PlanVersionId)}"] = NullIfEmpty(plan.PlanVersionId);
+        child[$"{prefix}:{nameof(ChildTenantPlan.Name)}"] = NullIfEmpty(plan.Name);
+        child[$"{prefix}:{nameof(ChildTenantPlan.ManagedBy)}"] = NullIfEmpty(plan.ManagedBy);
+
+        foreach (var (kind, limit) in plan.Limits)
+        {
+            child[$"{prefix}:{nameof(ChildTenantPlan.Limits)}:{kind}"] = limit.ToString(CultureInfo.InvariantCulture);
+        }
+
+        for (var i = 0; i < plan.Exceptions.Count; i++)
+        {
+            var exception = plan.Exceptions[i];
+            var key = $"{prefix}:{nameof(ChildTenantPlan.Exceptions)}:{i.ToString(CultureInfo.InvariantCulture)}";
+
+            child[$"{key}:{nameof(ChildTenantLimitException.Kind)}"] = exception.Kind;
+            child[$"{key}:{nameof(ChildTenantLimitException.Limit)}"] = exception.Limit.ToString(CultureInfo.InvariantCulture);
+            child[$"{key}:{nameof(ChildTenantLimitException.EndsOn)}"] = exception.EndsOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            child[$"{key}:{nameof(ChildTenantLimitException.Reason)}"] = exception.Reason;
+            child[$"{key}:{nameof(ChildTenantLimitException.GrantedBy)}"] = NullIfEmpty(exception.GrantedBy);
+        }
     }
 
     /// <summary>

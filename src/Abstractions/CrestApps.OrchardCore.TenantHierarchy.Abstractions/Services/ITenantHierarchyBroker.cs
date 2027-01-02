@@ -150,4 +150,27 @@ public interface ITenantHierarchyBroker
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="reason">Why the session ended.</param>
     Task EndSessionAsync(string sessionId, string reason);
+
+    /// <summary>
+    /// Returns the feature profiles the current parent may give a child tenant: those its policy names and
+    /// that exist on the platform.
+    /// </summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<IReadOnlyList<TenantFeatureProfile>> GetFeatureProfilesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns whether a plan can be given to a child tenant of the current parent, and why not.
+    /// </summary>
+    /// <param name="plan">The plan, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<TenantHierarchyResult> CheckPlanAsync(ChildTenantPlan plan, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sets the plan of a child tenant in the registry and in its shell settings, which restarts it. A plan that is refused
+    /// changes nothing. Features the plan doesn't include stay on until someone turns them off.
+    /// </summary>
+    /// <param name="entryId">The registry entry identifier.</param>
+    /// <param name="plan">The plan, or <see langword="null"/> to take it away.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<TenantHierarchyResult> SetChildPlanAsync(string entryId, ChildTenantPlan plan, CancellationToken cancellationToken = default);
 }

@@ -116,6 +116,10 @@ public sealed class ParentStartup : StartupBase
         services.AddScoped<IRecipeStep, ChildOwnersRecipeStepSchema>();
         services.AddDeployment<ChildOwnersDeploymentSource, ChildOwnersDeploymentStep, SummaryDeploymentStepDisplayDriver<ChildOwnersDeploymentStep>>();
         services.AddDeploymentStepSchema<ChildOwnersDeploymentStepSchema>();
+        services.AddRecipeExecutionStep<ChildPlansStep>();
+        services.AddScoped<IRecipeStep, ChildPlansRecipeStepSchema>();
+        services.AddDeployment<ChildPlansDeploymentSource, ChildPlansDeploymentStep, SummaryDeploymentStepDisplayDriver<ChildPlansDeploymentStep>>();
+        services.AddDeploymentStepSchema<ChildPlansDeploymentStepSchema>();
     }
 
     internal static void AddCommonServices(IServiceCollection services)

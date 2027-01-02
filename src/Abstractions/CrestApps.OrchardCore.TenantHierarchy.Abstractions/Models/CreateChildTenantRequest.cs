@@ -40,6 +40,12 @@ public sealed class CreateChildTenantRequest
     public string CreationKey { get; set; }
 
     /// <summary>
+    /// Gets or sets what the child tenant may use, or <see langword="null"/>. Its feature profile applies to the setup too, so
+    /// the setup recipe can't enable a feature the plan doesn't include.
+    /// </summary>
+    public ChildTenantPlan Plan { get; set; }
+
+    /// <summary>
     /// Gets or sets the parent user who creates the child tenant.
     /// </summary>
     public string ActorUserId { get; set; }

@@ -36,6 +36,12 @@ public sealed class ChildFeatureInfo
     public bool IsAlwaysEnabled { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the feature is on although the plan of the child tenant does not include it, such
+    /// as after a change to a smaller plan. It can be turned off, and not on again.
+    /// </summary>
+    public bool IsOutsidePlan { get; set; }
+
+    /// <summary>
     /// Gets or sets the names of the features this feature depends on.
     /// </summary>
     public string[] Dependencies { get; set; } = [];

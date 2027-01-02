@@ -50,6 +50,11 @@ public static class TenantHierarchyConstants
         /// The recipe step that sets which record of the parent tenant each child tenant belongs to.
         /// </summary>
         public const string ChildOwners = "TenantHierarchyChildOwners";
+
+        /// <summary>
+        /// The step that sets the plans of child tenants.
+        /// </summary>
+        public const string ChildPlans = "TenantHierarchyChildPlans";
     }
 
     /// <summary>
@@ -128,6 +133,16 @@ public static class TenantHierarchyConstants
         /// The database strategy a child tenant was created with.
         /// </summary>
         public const string DatabaseStrategy = "TenantHierarchy:DatabaseStrategy";
+
+        /// <summary>
+        /// The section of a child that holds its plan, without its feature profile.
+        /// </summary>
+        public const string Plan = "TenantHierarchy:Plan";
+
+        /// <summary>
+        /// The feature profile of a tenant, which Orchard Core reads.
+        /// </summary>
+        public const string FeatureProfile = "FeatureProfile";
 
         /// <summary>
         /// The database pool a child tenant was created in.
