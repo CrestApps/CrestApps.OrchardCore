@@ -316,9 +316,19 @@ public static class MoodleReasons
     public const string NotFinished = "NotFinished";
 
     /// <summary>
-    /// The answers are anonymous. The value is how many there are.
+    /// The answers are anonymous.
     /// </summary>
     public const string Anonymous = "Anonymous";
+
+    /// <summary>
+    /// The person already opened the package here.
+    /// </summary>
+    public const string StartedHere = "StartedHere";
+
+    /// <summary>
+    /// The person had not finished the package and begins at its start.
+    /// </summary>
+    public const string BeginsAnew = "BeginsAnew";
 
     /// <summary>
     /// Nothing here takes this kind of record. The value is the kind.

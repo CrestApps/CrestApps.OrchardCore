@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using Microsoft.Extensions.DependencyInjection;
 
+using CrestApps.OrchardCore.Learning.Moodle.Moves.Packages;
+
 namespace CrestApps.OrchardCore.Learning.Moodle.Moves.Attempts;
 
 /// <summary>
@@ -9,7 +11,7 @@ namespace CrestApps.OrchardCore.Learning.Moodle.Moves.Attempts;
 internal static class MoodleAttemptMoveServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the move of quiz attempts and the replies to surveys.
+    /// Adds the move of quiz attempts, the replies to surveys and the attempts on packages.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>
@@ -21,6 +23,8 @@ internal static class MoodleAttemptMoveServiceCollectionExtensions
         services.AddMoodleRecordCarrier<MoodleQuizAttemptCarrier>();
         services.AddMoodleRecordCarrier<MoodleFeedbackReplyCarrier>();
         services.AddMoodleRecordCarrier<MoodleChoiceReplyCarrier>();
+        services.AddScoped<MoodlePackageItems>();
+        services.AddMoodleRecordCarrier<MoodlePackageHistoryCarrier>();
 
         return services;
     }

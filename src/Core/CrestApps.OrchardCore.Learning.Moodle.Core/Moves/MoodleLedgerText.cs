@@ -52,7 +52,7 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleTables.Groupings => S["Groupings of course groups"],
             MoodleTables.QuizAttempts => S["Quiz attempts"],
             MoodleTables.QuizGrades => S["Quiz scores"],
-            MoodleTables.PackageTracks => S["Package records"],
+            MoodleLedgerKinds.PackageHistory => S["Package attempts"],
             MoodleTables.Submissions => S["Submitted work"],
             MoodleTables.SubmissionGrades => S["Feedback on submitted work"],
             MoodleTables.FeedbackCompletions => S["Answered surveys"],
@@ -136,6 +136,8 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleReasons.AnswersAsText => S["The answers are kept as text that can be read. They don't count in the analysis of the questions, because a question was changed since, or is scored in another way here."],
             MoodleReasons.NotFinished => S["The person had not finished it. What they did is kept, and they begin anew here."],
             MoodleReasons.Anonymous => S["It is one of the anonymous answers to this survey. Nothing here says which one it is, or whose."],
+            MoodleReasons.StartedHere => S["The person already opened it here, so what they did here stays."],
+            MoodleReasons.BeginsAnew => S["The person had not finished it. Moodle has nothing to go on from, or the package was changed since, so they begin at the start. Their attempts are kept."],
             MoodleReasons.KindNotMoved => DescribeUnmoved(Value(reason, 0)),
             MoodleReasons.NotImported or MoodleReasons.NeedsAttention => new LocalizedString(reason.Code, Value(reason, 0) ?? string.Empty),
             _ => null,
@@ -195,7 +197,6 @@ public sealed class MoodleLedgerText : IImportLedgerText
         => kind switch
         {
             MoodleTables.Groupings => S["A cohort here stands alone, so there are no groups of groups."],
-            MoodleTables.PackageTracks => S["What the package wrote down for itself stays in Moodle. The score and the completion of the person came over."],
             MoodleTables.Submissions or MoodleTables.SubmissionGrades => S["The submitted work and its feedback stay in Moodle. The score of the person is with the grades."],
             MoodleTables.CertificateIssues => S["The certificate stays in Moodle. Courses here can give one of their own."],
             MoodleTables.Badges => S["The badge stays in Moodle."],

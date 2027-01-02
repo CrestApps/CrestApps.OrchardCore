@@ -36,6 +36,11 @@ public static class MoodleLedgerKinds
     public const string GradingNotes = "course_grading_notes";
 
     /// <summary>
+    /// The attempts of a person on a package, which Moodle keeps as a row for each value.
+    /// </summary>
+    public const string PackageHistory = "scorm_history";
+
+    /// <summary>
     /// Gets a value indicating whether a kind is no table of Moodle, but work a run does here with what it brought.
     /// </summary>
     /// <param name="kind">The kind.</param>

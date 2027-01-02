@@ -84,4 +84,14 @@ public static class MoodleComparedFields
     /// How often each anonymous answer was given.
     /// </summary>
     public const string Totals = nameof(Totals);
+
+    /// <summary>
+    /// The result of each attempt.
+    /// </summary>
+    public const string Attempts = nameof(Attempts);
+
+    /// <summary>
+    /// When the person did something last.
+    /// </summary>
+    public const string LastActive = nameof(LastActive);
 }

@@ -35,6 +35,14 @@ public abstract class MoodleRecordChecker : IMoodleRecordChecker
     public virtual int BatchSize => 0;
 
     /// <inheritdoc />
+    public virtual bool CanRead(IMoodleRecordSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        return source.Tables.Contains(Kind);
+    }
+
+    /// <inheritdoc />
     public virtual IAsyncEnumerable<MoodleRecord> ReadAsync(MoodleCarryContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);

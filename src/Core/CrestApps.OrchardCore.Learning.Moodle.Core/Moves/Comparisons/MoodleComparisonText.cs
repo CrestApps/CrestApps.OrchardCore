@@ -121,6 +121,8 @@ public sealed class MoodleComparisonText : IImportLedgerText
             MoodleComparedFields.Answers => S["Answers"],
             MoodleComparedFields.Count => S["Number of anonymous answers"],
             MoodleComparedFields.Totals => S["Number of each answer"],
+            MoodleComparedFields.Attempts => S["Attempts"],
+            MoodleComparedFields.LastActive => S["Last active"],
             _ => field,
         };
 

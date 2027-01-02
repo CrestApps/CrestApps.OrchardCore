@@ -37,7 +37,7 @@ RECORDS = {
     ("grades.xml", "grade_grade"): "grade_grades",
     ("gradebook.xml", "grade_letter"): "grade_letters",
     ("quiz.xml", "attempt"): "quiz_attempts",
-    ("scorm.xml", "sco_track"): "scorm_scoes_track",
+    ("scorm.xml", "sco_track"): "scorm_history",
     ("assign.xml", "submission"): "assign_submission",
     ("assign.xml", "grade"): "assign_grades",
     ("feedback.xml", "completed"): "feedback_completed",
@@ -137,6 +137,11 @@ def read_backup(path):
                 # An activity whose kind the move has no reader for keeps its people in Moodle, and its course module says so.
                 if parts is not None and element.tag not in parts:
                     unknown[(file, element.tag)] += 1
+            elif table == "scorm_history":
+                # Moodle has a row for each value a package wrote; the report has one for each person and package.
+                history = (table, f"{settings.attrib['id']}-{element.findtext('userid')}")
+                if history not in records:
+                    records.append(history)
             elif table == "feedback_completed" and "1" in (settings.findtext("anonymous"), element.findtext("anonymous_response")):
                 # The report may count an anonymous answer, and never say which one it is.
                 hidden += 1
