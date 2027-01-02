@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -37,21 +38,21 @@ public sealed class DefaultEstimateMarginService : IEstimateMarginService
             if (margin.LinesWithoutCost > 0)
             {
                 // A line without a cost makes the margin unknown, not 100%: someone must look at it.
-                margin.Reasons.Add(S["{0} line(s) the customer may buy have no cost, so the margin can't be checked against the {1}% that needs no approval.", margin.LinesWithoutCost, minimum.ToString("0.##")]);
+                margin.Reasons.Add(S["{0} line(s) the customer may buy have no cost, so the margin can't be checked against the {1}% that needs no approval.", margin.LinesWithoutCost, minimum.ToString("0.##", CultureInfo.CurrentCulture)]);
             }
             else if (margin.MarginPercent is { } percent && percent < minimum)
             {
-                margin.Reasons.Add(S["The margin is {0}%, below the {1}% that needs no approval.", percent.ToString("0.##"), minimum.ToString("0.##")]);
+                margin.Reasons.Add(S["The margin is {0}%, below the {1}% that needs no approval.", percent.ToString("0.##", CultureInfo.CurrentCulture), minimum.ToString("0.##", CultureInfo.CurrentCulture)]);
             }
             else if (margin.LowestMarginPercent is { } lowest && lowest < minimum)
             {
-                margin.Reasons.Add(S["With the optional lines the customer may choose, the margin can fall to {0}%, below the {1}% that needs no approval.", lowest.ToString("0.##"), minimum.ToString("0.##")]);
+                margin.Reasons.Add(S["With the optional lines the customer may choose, the margin can fall to {0}%, below the {1}% that needs no approval.", lowest.ToString("0.##", CultureInfo.CurrentCulture), minimum.ToString("0.##", CultureInfo.CurrentCulture)]);
             }
         }
 
         if (settings.MaximumDiscountPercent is { } maximum && margin.DiscountPercent > maximum)
         {
-            margin.Reasons.Add(S["The discount is {0}%, above the {1}% that needs no approval.", margin.DiscountPercent.ToString("0.##"), maximum.ToString("0.##")]);
+            margin.Reasons.Add(S["The discount is {0}%, above the {1}% that needs no approval.", margin.DiscountPercent.ToString("0.##", CultureInfo.CurrentCulture), maximum.ToString("0.##", CultureInfo.CurrentCulture)]);
         }
 
         return margin;
