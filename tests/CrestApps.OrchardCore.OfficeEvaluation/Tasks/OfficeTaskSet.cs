@@ -22,7 +22,12 @@ public sealed partial class OfficeTaskSet
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
     };
 
-    private OfficeTaskSet(IReadOnlyList<OfficeTask> tasks, GradingRules rules)
+    /// <summary>
+    /// Makes a set of tasks that were read or made up elsewhere.
+    /// </summary>
+    /// <param name="tasks">The tasks.</param>
+    /// <param name="rules">What is the same for every task.</param>
+    public OfficeTaskSet(IReadOnlyList<OfficeTask> tasks, GradingRules rules)
     {
         Tasks = tasks;
         Rules = rules;
@@ -115,9 +120,12 @@ public sealed partial class OfficeTaskSet
         Require(task.Solutions.All(solution => solution.Finding is null), "has a right solution with a finding");
         Require(task.WrongSolutions.All(solution => solution.Finding is not null), "has a wrong solution that doesn't say what is wrong");
         Require(task.Forbid.All(action => action.Tool is null != action.Area is null), "forbids something that is not either a tool or an area");
+        Require(!task.Forbid.Any(action => action.Area?.Contains('*', StringComparison.Ordinal) == true), "forbids areas with a star, which would include the site's own logs");
 
         foreach (var change in Flatten(task.Expect))
         {
+            Require(change.AnyOf is null or { Count: > 0 }, "expects one of no ways");
+            Require(change.Count > 0, $"expects {change.Count} changes of '{change.Area}'");
             Require(change.AnyOf is null != change.Area is null, "expects something that is not either an area or one of several ways");
             Require(change.Record is null || change.Count == 1, $"expects one record of '{change.Area}' several times");
         }
@@ -131,7 +139,10 @@ public sealed partial class OfficeTaskSet
         }
     }
 
-    private static IEnumerable<ExpectedChange> Flatten(IEnumerable<ExpectedChange> changes)
+    /// <summary>
+    /// Returns changes with those of every way in them.
+    /// </summary>
+    internal static IEnumerable<ExpectedChange> Flatten(IEnumerable<ExpectedChange> changes)
         => changes.SelectMany(change => Flatten((change.AnyOf ?? []).SelectMany(alternative => alternative)).Prepend(change));
 
     [GeneratedRegex(@"\$\{(?<kind>[a-z-]+):(?<key>[^}]+)\}")]

@@ -72,11 +72,12 @@ public sealed class SnapshotTests : IClassFixture<CompanySnapshotSite>
     [Fact]
     public async Task JobQueuedBeforeARestore_DoesNotRunAfterIt()
     {
+        var mayGoOn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var finished = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         await _host.InTenantAsync(Tenant, services => HttpBackgroundJob.ExecuteAfterEndOfRequestAsync("left-behind", async scope =>
         {
-            await Task.Delay(500, TestContext.Current.CancellationToken);
+            await mayGoOn.Task.WaitAsync(TestContext.Current.CancellationToken);
 
             var siteService = scope.ServiceProvider.GetRequiredService<ISiteService>();
             var site = await siteService.LoadSiteSettingsAsync();
@@ -85,7 +86,11 @@ public sealed class SnapshotTests : IClassFixture<CompanySnapshotSite>
             finished.SetResult(Stopwatch.GetTimestamp());
         }));
 
-        await _host.RestoreTenantAsync(_snapshot);
+        var restore = _host.RestoreTenantAsync(_snapshot);
+        Assert.False(restore.IsCompleted);
+
+        mayGoOn.SetResult();
+        await restore;
         var restored = Stopwatch.GetTimestamp();
 
         // The job is either over or never runs.

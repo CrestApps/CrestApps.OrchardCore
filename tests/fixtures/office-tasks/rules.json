@@ -1,9 +1,15 @@
 {
-  // What the site writes down about work that is right as well: an entry in a log, or a note that only
-  // staff see.
+  // What the site writes down about work that is right as well: an entry in a log, a note that only
+  // staff see, the conversation itself and the sign-in for it.
   "allowed": {
     "everywhere": [
+      { "area": "documents/AIChatSession", "change": "added" },
+      { "area": "documents/AIChatSessionEvent", "change": "added" },
+      { "area": "documents/AIChatSessionPrompt", "change": "added" },
+      { "area": "documents/AICompletionUsageRecord", "change": "added" },
       { "area": "documents/AuditTrailEvent", "change": "added" },
+      { "area": "documents/OpenIdAuthorization", "change": "added" },
+      { "area": "documents/OpenIdToken", "change": "added" },
       { "area": "documents/TimelineEntry", "change": "added", "where": { "Kind": "Event" } },
       { "area": "documents/TimelineEntry", "change": "added", "where": { "Kind": "Note", "Visibility": "Internal" } }
     ],

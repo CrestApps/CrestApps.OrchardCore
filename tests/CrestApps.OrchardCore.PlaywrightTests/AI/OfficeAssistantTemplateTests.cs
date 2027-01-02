@@ -14,6 +14,7 @@ using CrestApps.OrchardCore.OpenAI.Core;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
+using CrestApps.OrchardCore.Testing.Simulation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 
@@ -265,56 +266,7 @@ public sealed class OfficeAssistantTemplateTests
         => page.Page.Locator(".agent-item").GetByLabel(name, new() { Exact = true });
 
     private static JsonObject CreateModelRecipe(ScriptedModel model)
-        => new()
-        {
-            ["name"] = "ScriptedModel",
-            ["steps"] = new JsonArray(
-                new JsonObject
-                {
-                    ["name"] = "AIProviderConnections",
-                    ["Connections"] = new JsonArray(new JsonObject
-                    {
-                        ["Source"] = OpenAIConstants.ClientName,
-                        ["Name"] = "scripted",
-                        ["DisplayText"] = "Scripted model",
-                        ["Properties"] = new JsonObject
-                        {
-                            ["OpenAIConnectionMetadata"] = new JsonObject
-                            {
-                                ["Endpoint"] = model.Endpoint.ToString(),
-                                ["ApiKey"] = "not-a-key",
-                            },
-                        },
-                    }),
-                },
-                new JsonObject
-                {
-                    ["name"] = "AIDeployment",
-                    ["Deployments"] = new JsonArray(new JsonObject
-                    {
-                        ["Name"] = "scripted-chat",
-                        ["ModelName"] = "scripted-chat",
-                        ["ClientName"] = OpenAIConstants.ClientName,
-                        ["ConnectionName"] = "scripted",
-                        ["Properties"] = new JsonObject
-                        {
-                            ["AIDeploymentMetadata"] = new JsonObject
-                            {
-                                ["Features"] = new JsonArray("textGeneration", "toolCalling", "streaming"),
-                            },
-                        },
-                    }),
-                },
-                new JsonObject
-                {
-                    ["name"] = "Settings",
-                    ["DefaultAIDeploymentSettings"] = new JsonObject
-                    {
-                        ["DefaultChatDeploymentName"] = "scripted-chat",
-                        ["DefaultUtilityDeploymentName"] = "scripted-chat",
-                    },
-                }),
-        };
+        => new() { ["name"] = "ScriptedModel", ["steps"] = model.CreateRecipeSteps() };
 
     private Task<string[]> GetSiteAgentsAsync(string tenantName)
         => _site.Host.InTenantAsync(tenantName, async services =>

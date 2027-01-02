@@ -126,7 +126,7 @@ internal sealed class SalesLayer : ReferenceLayer
                 item.LowStockThreshold,
                 item.Archived,
                 Levels = item.Levels.Where(level => level.OnHand != 0 || level.Reserved != 0).OrderBy(level => level.LocationId, StringComparer.Ordinal).Select(level => new { level.LocationId, level.OnHand, level.Reserved }),
-            });
+            }, item.ItemId);
         }
 
         foreach (var order in await services.ReadDocumentsAsync<PurchaseOrder>(InventoryConstants.CollectionName))
@@ -189,7 +189,7 @@ internal sealed class SalesLayer : ReferenceLayer
                 orderReturn.CreatedUtc,
                 orderReturn.ClosedUtc,
                 Lines = orderReturn.Lines.Select(line => new { line.Sku, line.Quantity, line.UnitPrice, line.Reason, line.Restocked }),
-            });
+            }, orderReturn.ItemId);
         }
 
         foreach (var card in await services.ReadDocumentsAsync<GiftCard>(OrderConstants.CollectionName))
@@ -201,6 +201,7 @@ internal sealed class SalesLayer : ReferenceLayer
         {
             state.Add("coupons", coupon.Code, new
             {
+                coupon.Code,
                 Kind = coupon.Kind.ToString(),
                 coupon.Percentage,
                 coupon.Amount,
@@ -211,7 +212,7 @@ internal sealed class SalesLayer : ReferenceLayer
                 coupon.MinimumAmount,
                 coupon.MaxRedemptions,
                 coupon.RedemptionCount,
-            });
+            }, coupon.ItemId);
         }
     }
 

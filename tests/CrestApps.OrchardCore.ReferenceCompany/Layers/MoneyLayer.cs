@@ -197,7 +197,7 @@ internal sealed class MoneyLayer : ReferenceLayer
                 invoice.Approval?.ApprovedBy,
                 Lines = invoice.Lines.Select(line => new { line.Name, line.Quantity, line.UnitPrice, line.DiscountPercent, line.Net, line.TaxAmount }),
                 Parts = invoice.Schedule.Select(part => new { part.DueDate, part.Amount }),
-            });
+            }, invoice.ItemId);
         }
 
         foreach (var note in await services.ReadDocumentsAsync<CreditNote>(InvoicingConstants.CollectionName))
@@ -219,6 +219,7 @@ internal sealed class MoneyLayer : ReferenceLayer
             state.Add("recurringPlans", string.IsNullOrEmpty(plan.Source) ? plan.ItemId : $"{plan.SourceId}:{plan.Rule}", new
             {
                 plan.Name,
+                BillTo = plan.BillTo.Party.ToString(),
                 plan.Rule,
                 plan.StartDate,
                 plan.EndDate,
@@ -229,7 +230,7 @@ internal sealed class MoneyLayer : ReferenceLayer
                 plan.PriceIncreasePercent,
                 plan.PriceIncreaseEveryRuns,
                 Runs = plan.Runs.Select(run => new { run.Occurrence, Outcome = run.Outcome.ToString(), run.InvoiceNumber }),
-            });
+            }, plan.ItemId);
         }
 
         foreach (var agreement in await services.ReadDocumentsAsync<Agreement>(AgreementsConstants.CollectionName))
@@ -252,6 +253,7 @@ internal sealed class MoneyLayer : ReferenceLayer
         {
             state.Add("transactions", $"{transaction.Title}:{transaction.DueUtc:yyyy-MM-dd}", new
             {
+                transaction.Title,
                 Status = transaction.Status.ToString(),
                 transaction.Currency,
                 transaction.TotalAmount,
@@ -259,7 +261,7 @@ internal sealed class MoneyLayer : ReferenceLayer
                 transaction.OutstandingAmount,
                 transaction.DueUtc,
                 transaction.RemindersPaused,
-            });
+            }, transaction.ItemId);
         }
 
         var parties = services.GetRequiredService<IPartyCollectionSettingsService>();

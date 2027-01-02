@@ -83,6 +83,19 @@ public sealed partial class OrchardTestHost
     }
 
     /// <summary>
+    /// Waits until nothing runs in a tenant any more, such as the jobs that a request left behind.
+    /// </summary>
+    /// <param name="tenantName">The tenant.</param>
+    /// <returns>A task.</returns>
+    /// <exception cref="TimeoutException">Something in the tenant did not end.</exception>
+    public Task WaitForTenantWorkAsync(string tenantName)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(tenantName);
+
+        return WaitAsync(tenantName, Stopwatch.GetTimestamp(), () => !ShellHost.TryGetShellContext(tenantName, out var context) || context.ActiveScopes <= 0);
+    }
+
+    /// <summary>
     /// Writes a snapshot into the content root of a host that has not started yet.
     /// </summary>
     private static void WriteSnapshot(TenantSnapshot snapshot, string contentRootPath)
@@ -151,7 +164,7 @@ public sealed partial class OrchardTestHost
             if (!ShellHost.TryGetShellContext(tenantName, out var context) || context is ShellContext.PlaceHolder)
             {
                 IDisposable hold = null;
-                await WaitAsync(() => (hold = starts.TryHold(tenantName)) is not null || IsRunning());
+                await WaitAsync(tenantName, started, () => (hold = starts.TryHold(tenantName)) is not null || IsRunning());
 
                 if (hold is not null)
                 {
@@ -163,27 +176,22 @@ public sealed partial class OrchardTestHost
 
             // A job that features queue as the tenant starts runs in the tenant's current context. Released under it, the
             // tenant would start again for the job, which queues the next one, and so on.
-            await WaitAsync(() => context.ActiveScopes <= 0);
+            await WaitAsync(tenantName, started, () => context.ActiveScopes <= 0);
             await ShellHost.ReleaseShellContextAsync(context.Settings);
 
             // A context loses its services when the last scope that uses it has ended.
-            await WaitAsync(() => context.ServiceProvider is null);
+            await WaitAsync(tenantName, started, () => context.ServiceProvider is null);
         }
 
         bool IsRunning()
             => ShellHost.TryGetShellContext(tenantName, out var context) && context is not ShellContext.PlaceHolder;
+    }
 
-        async Task WaitAsync(Func<bool> isDone)
+    private static async Task WaitAsync(string tenantName, long started, Func<bool> isDone)
+    {
+        if (!await PollAsync(isDone, _releaseTimeout - Stopwatch.GetElapsedTime(started)))
         {
-            while (!isDone())
-            {
-                if (Stopwatch.GetElapsedTime(started) > _releaseTimeout)
-                {
-                    throw new TimeoutException($"Something in the tenant '{tenantName}' is still running after {_releaseTimeout.TotalSeconds:0} seconds.");
-                }
-
-                await Task.Delay(20);
-            }
+            throw new TimeoutException($"Something in the tenant '{tenantName}' is still running after {_releaseTimeout.TotalSeconds:0} seconds.");
         }
     }
 

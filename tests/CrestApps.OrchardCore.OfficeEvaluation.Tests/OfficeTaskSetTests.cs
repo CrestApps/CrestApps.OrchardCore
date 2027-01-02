@@ -44,6 +44,18 @@ public sealed class OfficeTaskSetTests : IDisposable
         => AssertProblem("either an area or one of several ways", json => json["expect"] = new JsonArray(new JsonObject { ["count"] = 1 }));
 
     [Fact]
+    public void Load_NoWays_Throws()
+        => AssertProblem("one of no ways", json => json["expect"] = new JsonArray(new JsonObject { ["anyOf"] = new JsonArray() }));
+
+    [Fact]
+    public void Load_ExpectationOfNoChange_Throws()
+        => AssertProblem("expects 0 changes", json => json["expect"] = new JsonArray(new JsonObject { ["area"] = "orders", ["count"] = 0 }));
+
+    [Fact]
+    public void Load_ForbiddenAreaWithStar_Throws()
+        => AssertProblem("with a star", json => json["forbid"] = new JsonArray(new JsonObject { ["reason"] = "No", ["area"] = "documents/*" }));
+
+    [Fact]
     public void Load_OtherFileName_Throws()
         => AssertProblem("another name", json => json["id"] = "other");
 

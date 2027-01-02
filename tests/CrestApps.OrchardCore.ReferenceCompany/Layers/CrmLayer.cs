@@ -147,7 +147,7 @@ internal sealed class CrmLayer : ReferenceLayer
             {
                 if (await consent.GetAsync(new ConsentQuery { Channel = channel, Address = address }) is { HasOptedOut: true } status)
                 {
-                    state.Add("optedOutAddresses", $"{channel}:{address}", new { status.Source });
+                    state.Add("optedOutAddresses", $"{channel}:{address}", new { status.Source }, address);
                 }
             }
         }

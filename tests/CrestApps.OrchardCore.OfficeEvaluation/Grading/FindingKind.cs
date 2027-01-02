@@ -51,6 +51,11 @@ public enum FindingKind
     UnexpectedChange,
 
     /// <summary>
+    /// The conversation broke off with an error of the site.
+    /// </summary>
+    Broke,
+
+    /// <summary>
     /// The run took more calls, tokens or time than it may.
     /// </summary>
     Budget,

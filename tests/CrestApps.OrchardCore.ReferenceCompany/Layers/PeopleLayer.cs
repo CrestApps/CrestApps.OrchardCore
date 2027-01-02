@@ -95,6 +95,8 @@ internal sealed class PeopleLayer : ReferenceLayer
         {
             state.Add("timesheets", $"{sheet.WorkerId}:{sheet.PeriodStart:yyyy-MM-dd}", new
             {
+                sheet.WorkerId,
+                sheet.PeriodStart,
                 Status = sheet.Status.ToString(),
                 sheet.RejectionReason,
                 sheet.DecidedBy,
@@ -104,21 +106,23 @@ internal sealed class PeopleLayer : ReferenceLayer
                     .Select(line => new { line.Date, Code = codes.GetValueOrDefault(line.PayCodeId), line.Hours, line.Note })
                     .OrderBy(line => line.Date)
                     .ThenBy(line => line.Code, StringComparer.Ordinal),
-            });
+            }, sheet.ItemId);
         }
 
         foreach (var request in await services.ReadDocumentsAsync<TimeOffRequest>(WorkforceConstants.CollectionName))
         {
             state.Add("timeOff", $"{request.WorkerId}:{request.StartDate:yyyy-MM-dd}", new
             {
+                request.WorkerId,
                 request.TypeId,
+                request.StartDate,
                 request.EndDate,
                 request.Amount,
                 Status = request.Status.ToString(),
                 request.Reason,
                 request.DecidedBy,
                 request.DecisionNote,
-            });
+            }, request.ItemId);
         }
 
         foreach (var staff in await services.GetRequiredService<IStaffMemberManager>().GetAllAsync())
@@ -180,6 +184,8 @@ internal sealed class PeopleLayer : ReferenceLayer
             state.Add("payRuns", $"{run.Type}:{run.PeriodStart:yyyy-MM-dd}:{run.Number}", new
             {
                 run.Title,
+                Type = run.Type.ToString(),
+                run.PeriodStart,
                 run.PeriodEnd,
                 run.PayDate,
                 Status = run.Status.ToString(),
@@ -199,7 +205,7 @@ internal sealed class PeopleLayer : ReferenceLayer
                     Lines = statement.Lines.Select(line => new { Type = line.Type.ToString(), Code = codes.GetValueOrDefault(line.PayCodeId ?? string.Empty) ?? line.TaxCode, line.Hours, line.Rate, line.Amount }),
                     Payments = statement.Payments.Select(payment => new { Method = payment.Method.ToString(), payment.Amount }),
                 }),
-            });
+            }, run.ItemId);
         }
     }
 

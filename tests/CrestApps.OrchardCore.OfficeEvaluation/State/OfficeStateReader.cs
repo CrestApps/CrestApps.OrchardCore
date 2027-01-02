@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.ReferenceCompany;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Simulation;
@@ -14,6 +13,8 @@ namespace CrestApps.OrchardCore.OfficeEvaluation.State;
 /// </summary>
 public static class OfficeStateReader
 {
+    private const string WritesTable = "OfficeEvaluationWrites";
+
     // A content type or an index can have a table whose name ends the same way, so the columns are looked at too.
     private const string DocumentTablesSql = """
         SELECT found.name
@@ -44,55 +45,82 @@ public static class OfficeStateReader
         return state;
     }
 
+    /// <summary>
+    /// Makes the site keep a copy of every document it stores or deletes from now on, in the database it stores it in. What
+    /// is rolled back is not kept.
+    /// </summary>
+    /// <param name="services">The services of the tenant.</param>
+    /// <returns>A task.</returns>
+    internal static async Task KeepWritesAsync(IServiceProvider services)
+    {
+        await using var connection = await OpenAsync(services);
+
+        await ExecuteAsync(connection, $"CREATE TABLE {WritesTable} (Number INTEGER PRIMARY KEY AUTOINCREMENT, Source TEXT, Id INTEGER, Type TEXT, Content TEXT, IsDeleted INTEGER)");
+
+        foreach (var table in await ReadTablesAsync(connection))
+        {
+            foreach (var (operation, row) in new[] { ("INSERT", "NEW"), ("UPDATE", "NEW"), ("DELETE", "OLD") })
+            {
+                await ExecuteAsync(connection, $"""
+                    CREATE TRIGGER "{WritesTable}_{table}_{operation}" AFTER {operation} ON "{table}"
+                    BEGIN
+                        INSERT INTO {WritesTable} (Source, Id, Type, Content, IsDeleted) VALUES ('{table}', {row}.Id, {row}.Type, {row}.Content, {(operation == "DELETE" ? 1 : 0)});
+                    END
+                    """);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Reads every document the site stored or deleted since the run started, in order, also what was changed again later.
+    /// </summary>
+    /// <param name="services">The services of the tenant.</param>
+    /// <returns>The documents, each as it was then.</returns>
+    internal static async Task<IReadOnlyList<StoredDocument>> ReadWritesAsync(IServiceProvider services)
+    {
+        await using var connection = await OpenAsync(services);
+
+        var writes = await ReadAsync(connection, $"SELECT Source, Id, Type, Content, IsDeleted FROM {WritesTable} ORDER BY Number", reader => StoredDocument.Read(reader.GetString(0), reader.GetInt64(1), reader.GetString(2), reader.GetString(3), reader.GetBoolean(4)));
+
+        return [.. writes.Where(document => document is not null)];
+    }
+
     private static async Task ReadDocumentsAsync(IServiceProvider services, CompanyState state)
     {
-        await using var connection = services.GetRequiredService<IDbConnectionAccessor>().CreateConnection();
-        await connection.OpenAsync();
+        await using var connection = await OpenAsync(services);
 
-        var tables = await ReadAsync(connection, DocumentTablesSql, reader => reader.GetString(0));
-
-        if (tables.Count == 0)
+        foreach (var table in await ReadTablesAsync(connection))
         {
-            throw new InvalidOperationException("The site's database has no table with documents.");
-        }
-
-        foreach (var table in tables)
-        {
-            foreach (var (id, type, content) in await ReadAsync(connection, $"SELECT Id, Type, Content FROM \"{table}\" ORDER BY Id", reader => (reader.GetInt64(0), GetTypeName(reader.GetString(1)), reader.GetString(2))))
+            foreach (var document in await ReadAsync(connection, $"SELECT Id, Type, Content FROM \"{table}\" ORDER BY Id", reader => StoredDocument.Read(table, reader.GetInt64(0), reader.GetString(1), reader.GetString(2))))
             {
-                // A key that the site makes for itself when something first needs it, which can be at any time.
-                if (type == "KeyedHashKeyDocument")
+                if (document is not null)
                 {
-                    continue;
-                }
-
-                var facts = JsonNode.Parse(content) as JsonObject ?? new JsonObject { ["Value"] = content };
-
-                // The templates that come with a module get new ids whenever the site starts.
-                if (type == "AIProfileTemplate")
-                {
-                    facts.Remove("ItemId");
-                }
-
-                if (type == "ContentItem")
-                {
-                    AddContentItem(state, facts);
-                }
-                else
-                {
-                    state.Add($"{StateCoverage.DocumentsPrefix}{type}", $"{table}:{id}", facts);
+                    state.Add(document.Area, document.Id, document.Facts);
                 }
             }
         }
     }
 
-    // Every change of a content item is a new document, so the item is read as its latest version is.
-    private static void AddContentItem(CompanyState state, JsonObject facts)
+    private static async Task<DbConnection> OpenAsync(IServiceProvider services)
     {
-        if (facts["Latest"]?.GetValue<bool>() == true)
-        {
-            state.Add($"{StateCoverage.DocumentsPrefix}ContentItem/{facts["ContentType"]?.GetValue<string>()}", facts["ContentItemId"].GetValue<string>(), facts);
-        }
+        var connection = services.GetRequiredService<IDbConnectionAccessor>().CreateConnection();
+        await connection.OpenAsync();
+
+        return connection;
+    }
+
+    private static async Task<List<string>> ReadTablesAsync(DbConnection connection)
+    {
+        var tables = await ReadAsync(connection, DocumentTablesSql, reader => reader.GetString(0));
+
+        return tables.Count > 0 ? tables : throw new InvalidOperationException("The site's database has no table with documents.");
+    }
+
+    private static async Task ExecuteAsync(DbConnection connection, string sql)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync();
     }
 
     private static void ReadMessages(OutboundRecorder outbound, CompanyState state)
@@ -132,13 +160,5 @@ public static class OfficeStateReader
         }
 
         return rows;
-    }
-
-    // "CrestApps.OrchardCore.Orders.Core.Models.Order, CrestApps.OrchardCore.Orders.Core" is an Order.
-    private static string GetTypeName(string type)
-    {
-        var name = type.Split(',')[0];
-
-        return name.Substring(name.LastIndexOfAny(['.', '+']) + 1);
     }
 }

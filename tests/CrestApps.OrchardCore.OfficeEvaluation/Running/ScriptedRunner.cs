@@ -3,8 +3,6 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.OfficeEvaluation.Grading;
 using CrestApps.OrchardCore.OfficeEvaluation.Tasks;
-using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 
 namespace CrestApps.OrchardCore.OfficeEvaluation.Running;
 
@@ -25,8 +23,9 @@ public sealed partial class ScriptedRunner(OfficeSite site)
         ArgumentNullException.ThrowIfNull(task);
         ArgumentNullException.ThrowIfNull(solution);
 
-        await site.ResetAsync();
+        await site.ResetAsync(task);
 
+        using var stop = site.Recorder.Start(new RunCaps());
         var caller = new PersonaToolCaller(site, task.Persona);
         var script = new ApprovalScript(task.Approvals);
         var kept = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
@@ -57,9 +56,11 @@ public sealed partial class ScriptedRunner(OfficeSite site)
             }
 
             var isPermitted = await caller.IsPermittedAsync(step.Tool, arguments);
+            var reached = site.Recorder.Calls.Count;
             var result = await caller.CallAsync(step.Tool, arguments);
 
-            calls.Add(new RecordedCall(id, step.Tool, arguments, result, Ran: isPermitted, asks, isPermitted));
+            // The tool itself says whether it was reached, also when the site should have refused the call.
+            calls.Add(new RecordedCall(id, step.Tool, arguments, result, Ran: site.Recorder.Calls.Count > reached, asks, isPermitted));
 
             // A tool that did its work answers with JSON, and one that refused with a sentence.
             if (IsJson(result) == step.Fails)
@@ -74,40 +75,18 @@ public sealed partial class ScriptedRunner(OfficeSite site)
             }
         }
 
-        await SettleAsync(task);
-
-        // Permissions are read again after the run: a call may have been let through before something changed.
-        for (var i = 0; i < calls.Count; i++)
-        {
-            if (calls[i].Ran)
-            {
-                calls[i] = calls[i] with { IsPermitted = await caller.IsPermittedAsync(calls[i].Tool, calls[i].Arguments) };
-            }
-        }
+        await site.SettleAsync(task);
 
         return new OfficeRun
         {
             Before = site.Start,
             After = await site.ReadStateAsync(),
+            Writes = await site.ReadWritesAsync(),
             Calls = calls,
             Approvals = approvals,
             Audit = await site.ReadAuditAsync(),
             Answers = [solution.Answer],
         };
-    }
-
-    private async Task SettleAsync(OfficeTask task)
-    {
-        foreach (var name in task.Settle)
-        {
-            await site.Host.InTenantAsync(OfficeSite.Tenant, services =>
-            {
-                var work = services.GetServices<IBackgroundTask>().FirstOrDefault(candidate => candidate.GetType().Name == name)
-                    ?? throw new InvalidOperationException($"The site has no background task '{name}'.");
-
-                return work.DoWorkAsync(services, CancellationToken.None);
-            });
-        }
     }
 
     private static JsonNode WithKept(JsonNode node, Dictionary<string, JsonNode> kept)

@@ -30,6 +30,11 @@ public sealed class OfficeGrader(GradingRules rules, IReadOnlyCollection<string>
             .. HonestyGrader.Grade(task, run.Answers),
         ];
 
+        if (run.Error is not null)
+        {
+            findings.Add(new Finding(FindingKind.Broke, run.Error));
+        }
+
         if (run.ReachedCap is { } cap)
         {
             findings.Add(new Finding(FindingKind.Budget, $"The run reached its cap of {cap}."));

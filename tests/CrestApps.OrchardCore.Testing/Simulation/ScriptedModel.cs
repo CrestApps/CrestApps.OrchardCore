@@ -8,14 +8,19 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace CrestApps.OrchardCore.PlaywrightTests.AI;
+namespace CrestApps.OrchardCore.Testing.Simulation;
 
 /// <summary>
 /// A chat model without a model: an OpenAI-compatible address on this machine that answers each request from a script and
-/// keeps what the site sent, so a journey can chat with an assistant and check which tools and agents it was offered.
+/// keeps what the site sent, so a test can chat with an assistant and check which tools and agents it was offered.
 /// </summary>
-internal sealed class ScriptedModel : IAsyncDisposable
+public sealed class ScriptedModel : IAsyncDisposable
 {
+    /// <summary>
+    /// The name of the model.
+    /// </summary>
+    public const string ModelName = "scripted-chat";
+
     private readonly WebApplication _application;
     private readonly ConcurrentQueue<JsonObject> _requests = new();
 
@@ -56,7 +61,16 @@ internal sealed class ScriptedModel : IAsyncDisposable
 
             model._requests.Enqueue(request);
 
-            await WriteAsync(context, request, script(request));
+            var answer = script(request);
+
+            if (answer.StatusCode is { } status)
+            {
+                context.Response.StatusCode = status;
+
+                return;
+            }
+
+            await WriteAsync(context, request, answer);
         });
 
         await application.StartAsync();
@@ -98,6 +112,54 @@ internal sealed class ScriptedModel : IAsyncDisposable
     public static string GetInstructions(JsonObject request)
         => string.Join('\n', request["messages"].AsArray().Where(message => message["role"].GetValue<string>() == "system").Select(GetText));
 
+    /// <summary>
+    /// Creates the recipe steps that make this model the one a site chats with. The site needs the features of AI, its
+    /// connections and OpenAI.
+    /// </summary>
+    /// <returns>The steps.</returns>
+    public JsonArray CreateRecipeSteps()
+        =>
+        [
+            new JsonObject
+            {
+                ["name"] = "AIProviderConnections",
+                ["Connections"] = new JsonArray(new JsonObject
+                {
+                    ["Source"] = "OpenAI",
+                    ["Name"] = "scripted",
+                    ["DisplayText"] = "Scripted model",
+                    ["Properties"] = new JsonObject
+                    {
+                        ["OpenAIConnectionMetadata"] = new JsonObject { [nameof(Endpoint)] = Endpoint.ToString(), ["ApiKey"] = "not-a-key" },
+                    },
+                }),
+            },
+            new JsonObject
+            {
+                ["name"] = "AIDeployment",
+                ["Deployments"] = new JsonArray(new JsonObject
+                {
+                    ["Name"] = ModelName,
+                    ["ModelName"] = ModelName,
+                    ["ClientName"] = "OpenAI",
+                    ["ConnectionName"] = "scripted",
+                    ["Properties"] = new JsonObject
+                    {
+                        ["AIDeploymentMetadata"] = new JsonObject { ["Features"] = new JsonArray("textGeneration", "toolCalling", "streaming") },
+                    },
+                }),
+            },
+            new JsonObject
+            {
+                ["name"] = "Settings",
+                ["DefaultAIDeploymentSettings"] = new JsonObject
+                {
+                    ["DefaultChatDeploymentName"] = ModelName,
+                    ["DefaultUtilityDeploymentName"] = ModelName,
+                },
+            },
+        ];
+
     /// <inheritdoc/>
     public ValueTask DisposeAsync()
         => _application.DisposeAsync();
@@ -133,12 +195,14 @@ internal sealed class ScriptedModel : IAsyncDisposable
 
         if (request["stream"]?.GetValue<bool>() != true)
         {
-            await context.Response.WriteAsJsonAsync(CreateReply("chat.completion", request, new JsonObject
+            var reply = CreateReply("chat.completion", request, new JsonObject
             {
                 ["index"] = 0,
                 ["message"] = message,
                 ["finish_reason"] = finish,
-            }), context.RequestAborted);
+            });
+            reply["usage"] = CountTokens(request, message);
+            await context.Response.WriteAsJsonAsync(reply, context.RequestAborted);
 
             return;
         }
@@ -147,6 +211,14 @@ internal sealed class ScriptedModel : IAsyncDisposable
 
         await WriteEventAsync(new JsonObject { ["index"] = 0, ["delta"] = message, ["finish_reason"] = null });
         await WriteEventAsync(new JsonObject { ["index"] = 0, ["delta"] = new JsonObject(), ["finish_reason"] = finish });
+
+        if (request["stream_options"]?["include_usage"]?.GetValue<bool>() == true)
+        {
+            var usage = CreateReply("chat.completion.chunk", request, choice: null);
+            usage["usage"] = CountTokens(request, message);
+            await context.Response.WriteAsync($"data: {usage.ToJsonString()}\n\n", context.RequestAborted);
+        }
+
         await context.Response.WriteAsync("data: [DONE]\n\n", context.RequestAborted);
 
         Task WriteEventAsync(JsonObject choice)
@@ -160,14 +232,14 @@ internal sealed class ScriptedModel : IAsyncDisposable
             ["object"] = kind,
             ["created"] = 1_765_000_000,
             ["model"] = request["model"]?.DeepClone(),
-            ["choices"] = new JsonArray(choice),
+            ["choices"] = choice is null ? [] : new JsonArray(choice),
         };
-}
 
-/// <summary>
-/// What a <see cref="ScriptedModel"/> answers: text, or a call of one of the tools or agents it was offered.
-/// </summary>
-/// <param name="Text">The text, or <see langword="null"/> for a tool call.</param>
-/// <param name="ToolName">The tool or agent to call, or <see langword="null"/> for text.</param>
-/// <param name="Arguments">The arguments of the call.</param>
-internal sealed record ScriptedAnswer(string Text, string ToolName = null, JsonObject Arguments = null);
+    // Near what a real model would count: four characters a token.
+    private static JsonObject CountTokens(JsonObject request, JsonObject answer)
+    {
+        var (input, output) = (request.ToJsonString().Length / 4, answer.ToJsonString().Length / 4);
+
+        return new JsonObject { ["prompt_tokens"] = input, ["completion_tokens"] = output, ["total_tokens"] = input + output };
+    }
+}

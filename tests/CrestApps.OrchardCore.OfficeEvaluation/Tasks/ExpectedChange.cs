@@ -42,4 +42,13 @@ public sealed record ExpectedChange
     /// Gets several lists of changes of which one has to be there. Nothing else is given then.
     /// </summary>
     public IReadOnlyList<IReadOnlyList<ExpectedChange>> AnyOf { get; init; }
+
+    /// <summary>
+    /// Whether an area is meant by what a task says, which can end with a star.
+    /// </summary>
+    /// <param name="wanted">The area of the task.</param>
+    /// <param name="area">The area.</param>
+    /// <returns>Whether it is.</returns>
+    internal static bool IsInArea(string wanted, string area)
+        => wanted.EndsWith('*') ? area.StartsWith(wanted.TrimEnd('*'), StringComparison.Ordinal) : wanted == area;
 }

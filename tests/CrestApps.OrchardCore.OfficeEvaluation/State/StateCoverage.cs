@@ -1,7 +1,10 @@
+using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.ReferenceCompany;
+
 namespace CrestApps.OrchardCore.OfficeEvaluation.State;
 
 /// <summary>
-/// Which stored documents the areas of the company's state already show.
+/// Which stored documents the areas of the company's state show, and where.
 /// </summary>
 internal static class StateCoverage
 {
@@ -10,41 +13,114 @@ internal static class StateCoverage
     /// </summary>
     public const string DocumentsPrefix = "documents/";
 
-    private static readonly Dictionary<string, string> _areas = new(StringComparer.Ordinal)
+    // What every change of a record leaves behind, and what only says when or how often it was changed.
+    private static readonly HashSet<string> _bookkeeping = new(
+    [
+        "AccessVersion", "BookingVersion", "ContentHash", "ContentItemVersionId", "History", "Id", "LastActivityUtc", "ModifiedBy", "ModifiedUtc", "PublishedUtc", "SecurityStamp", "Sequence", "UpdatedUtc", "Version",
+    ], StringComparer.Ordinal);
+
+    private static readonly Dictionary<string, ShownDocument[]> _documents = new(StringComparer.Ordinal)
     {
-        ["User"] = "users",
-        ["Customer"] = "customers",
-        ["StockItem"] = "stock",
-        ["PurchaseOrder"] = "purchaseOrders",
-        ["Order"] = "orders",
-        ["OrderReturn"] = "orderReturns",
-        ["GiftCard"] = "giftCards",
-        ["Coupon"] = "coupons",
-        ["Invoice"] = "invoices",
-        ["CreditNote"] = "creditNotes",
-        ["RecurringPlan"] = "recurringPlans",
-        ["Agreement"] = "agreements",
-        ["Transaction"] = "transactions",
-        ["Timesheet"] = "timesheets",
-        ["TimeOffRequest"] = "timeOff",
-        ["EmployeePayProfile"] = "payProfiles",
-        ["EmployeePayItem"] = "payItems",
-        ["GarnishmentOrder"] = "garnishments",
-        ["BankAccount"] = "bankAccounts",
-        ["PayRun"] = "payRuns",
-        ["SchedulingResource"] = "technicians",
-        ["Appointment"] = "visits",
-        ["OmnichannelActivity"] = "activities",
-        ["ContentItem/Account"] = "accounts",
-        ["ContentItem/Contact"] = "contacts",
-        ["ContentItem/Lead"] = "leads",
-        ["ContentItem/SalesOpportunity"] = "opportunities",
-        ["ContentItem/Ticket"] = "tickets",
+        ["User"] = [Record("users", "UserId", ("RoleNames", "Roles"), ("NormalizedEmail", "Email"))],
+        ["RolesDocument"] = [new("roles", _ => "RolesDocument", ToNames([("Roles", "Permissions")]))],
+        ["Team"] = [Record("teams")],
+        ["StaffMember"] =
+        [
+            Record("staff", "ItemId", ("TeamMemberships", "Teams"), ("PrimaryTeamId", "Teams")),
+            Record("pay", "ItemId", ("Properties", "Basis Rates Salaries")),
+        ],
+        ["Customer"] = [Record("customers", "ItemId", ("FirstName", "Name"), ("LastName", "Name"), ("CompanyName", "Name"))],
+        ["StockItem"] = [Record("stock")],
+        ["PurchaseOrder"] = [Record("purchaseOrders")],
+        ["Order"] = [Record("orders", "ItemId", ("DiscountTotal", "Discount"), ("Discounts", "Discount"), ("Tenders", "Tendered"), ("RefundStatus", "RefundedAmount"), ("CancelNote", "CancelReason"), ("CanceledUtc", "Status"), ("ItemCount", "Lines"), ("TaxAmount", "Total"), ("IsPaymentCollected", "Tendered"))],
+        ["OrderReturn"] = [Record("orderReturns", "ItemId", ("ApprovedUtc", "Status"), ("ReceivedUtc", "Status"))],
+        ["GiftCard"] = [Record("giftCards", "ItemId", ("Activity", "Balance"))],
+        ["Coupon"] = [Record("coupons")],
+        ["Invoice"] =
+        [
+            Record("invoices", "ItemId", ("Totals", "Subtotal TaxTotal Total"), ("Taxes", "TaxTotal"), ("Schedule", "Parts"), ("BillTo", "BillTo Name Email"), ("Approval", "SubmittedBy ApprovedBy"), ("IssuedUtc", "Status"), ("VoidedUtc", "Status"), ("Number", "Status"), ("ArchiveFile", "Status"), ("PaymentTermId", "PaymentTermName"), ("TransactionId", "Status")),
+        ],
+        ["CreditNote"] = [Record("creditNotes", "ItemId", ("Totals", "Total"), ("IssuedUtc", "Status"))],
+        ["RecurringPlan"] = [Record("recurringPlans", "ItemId", ("Totals", "Total"), ("Taxes", "Total"), ("RunCount", "Runs"))],
+        ["Agreement"] = [Record("agreements", "ItemId", ("Additions", "Lines"))],
+        ["Transaction"] = [Record("transactions", "ItemId", ("AmountRefunded", "AmountPaid"), ("SettledUtc", "Status"), ("SettlementMethod", "Status"), ("SettlementReference", "Status"), ("Amount", "TotalAmount"), ("TaxAmount", "TotalAmount"), ("TaxLines", "TotalAmount"), ("AmountAdjusted", "TotalAmount"), ("Events", "Status AmountPaid TotalAmount DueUtc RemindersPaused"))],
+        ["StoreCreditAccount"] = [Record("accountMoney", "PartyId", ("Balance", "CreditUsd CreditCad"), ("Activity", "CreditUsd CreditCad"))],
+        ["PartyCollectionSettings"] = [new("accountMoney", document => document["Party"]?["Id"]?.GetValue<string>(), ToNames([]))],
+        ["Timesheet"] = [Record("timesheets", "ItemId", ("ExportBatchIds", "IsPaid"), ("TotalHours", "Lines"), ("WorkedMinutes", "Lines"), ("CalculatedUtc", "Lines"), ("Attestation", "Status"), ("SubmittedUtc", "Status"), ("DecidedUtc", "Status"), ("LockedUtc", "Status"), ("IsEditable", "Status"))],
+        ["TimeOffRequest"] = [Record("timeOff", "ItemId", ("IsOpen", "Status"), ("DecidedUtc", "Status"), ("CalendarEventId", "Status"), ("Days", "Amount"))],
+        ["QuantityLedgerEntry"] = [PartOf("timeOffLedger", "AccountId", "Entries")],
+        ["EmployeePayProfile"] = [Record("payProfiles", "ItemId", ("TaxId", "TaxIdHint"), ("TaxIdHash", "TaxIdHint"))],
+        ["EmployeePayItem"] = [Record("payItems", "ItemId", ("PayCodeId", "Code"))],
+        ["GarnishmentOrder"] = [Record("garnishments")],
+        ["BankAccount"] = [Record("bankAccounts", "ItemId", ("StatusChangedUtc", "Status"), ("VerifiedUtc", "Status"))],
+        ["PayRun"] = [Record("payRuns", "ItemId", ("Totals", "Gross Net CashNeeded"), ("IsOpen", "Status"), ("ApprovalRequestId", "Status"), ("ApprovedUtc", "Status"), ("CalculatedUtc", "Status Statements"), ("PreparedById", "PreparedBy"), ("ProcessedById", "ProcessedBy"), ("ProcessedUtc", "Status"))],
+        ["PayRunInput"] = [PartOf("payRuns", "RunId", "Inputs")],
+        ["PayStatement"] = [PartOf("payRuns", "RunId", "Statements")],
+        ["SchedulingResource"] = [Record("technicians")],
+        ["Appointment"] = [Record("visits")],
+        ["TicketDesk"] = [Record("ticketDesks")],
+        ["TimelineEntry"] = [new("tickets", GetTicketId, ToNames([]), As: "Entries")],
+        ["ServiceLevelTimer"] = [new("tickets", GetTicketId, ToNames([]), As: "Targets")],
+        ["OmnichannelActivity"] = [Record("activities", "ItemId", ("UrgencyLevel", "Urgency"), ("DispositionId", "Outcome"), ("DispositionedBy", "Outcome"), ("AssignedToUsername", "AssignedToId"), ("AssignedToUtc", "AssignedToId"), ("AssignmentStatus", "AssignedToId Status"), ("CompletedByUsername", "CompletedById"))],
+        ["ContactAddressOptOut"] = [Record("optedOutAddresses", "Address")],
+        ["LocalDncEntry"] = [Record("optedOutAddresses", "PhoneNumber")],
+        ["Enrollment"] = [Record("enrollments", "ItemId", ("Grants", "Sources"), ("IsOpen", "Status"), ("Completion", "Status CompletedUtc"))],
+        ["LearningRequirement"] = [Record("learningRequirements")],
+        ["RequiredLearningAssignment"] = [Record("requiredLearning", "ItemId", ("IsOpen", "State"))],
+        ["CertificationRecord"] = [Record("certificates")],
+        ["ContentItem/Account"] = [Content("accounts", ("DisplayText", "Name"), ("TitlePart", "Name"), ("AccountTeamPart.OwnerStaffId", "Owner"), ("AccountTeamPart.TeamStaffIds", "Team"), ("AccountMembersPart", "Members"), ("AccountLocationsPart", "Locations"))],
+        ["ContentItem/Contact"] = [Content("contacts", ("DisplayText", "Name"), ("TitlePart", "Name"), ("ContainedPart", "Account"), ("Contact", "Details"), ("OmnichannelContactPart", "Consent"), ("ContactMethods", "Methods"))],
+        ["ContentItem/Lead"] = [Content("leads", ("TitlePart", "DisplayText"), ("Lead", "Details"), ("LeadPart.StatusId", "Status"), ("LeadPart", "Part"), ("OmnichannelContactPart", "Consent"), ("ContactMethods", "Methods"))],
+        ["ContentItem/SalesOpportunity"] = [Content("opportunities", ("TitlePart", "DisplayText"), ("ContainedPart", "Account"), ("OpportunityPart.StageId", "Stage"), ("OpportunityPart.IsClosed", "Stage"), ("OpportunityPart.IsWon", "Stage"), ("OpportunityPart", "Part"))],
+        ["ContentItem/Product"] = [Content("products", ("DisplayText", "Title"), ("TitlePart", "Title"), ("Product", "Details"), ("HtmlBodyPart", "Description"))],
+        ["ContentItem/Course"] = [Content("courses", ("TitlePart", "DisplayText"), ("CoursePart", "Course"), ("CourseOutlinePart", "Outline"))],
+        ["ContentItem/KnowledgeArticle"] = [Content("articles", ("TitlePart", "DisplayText"), ("MarkdownBodyPart", "Body"), ("RolePickerPart", "Readers"), ("KnowledgeArticle", "Categories"))],
+        ["ContentItem/Ticket"] =
+        [
+            Content("tickets", ("TitlePart", "DisplayText"), ("TicketPart.DeskId", "Desk"), ("TicketPart.StatusId", "Status"), ("TicketPart.StatusCategory", "Status"), ("TicketPart.StatusChangedUtc", "Status"), ("TicketPart.SolvedById", "Status"), ("TicketPart.SolvedUtc", "Status"), ("TicketPart.FirstSolvedUtc", "Status"), ("TicketPart.ClosedUtc", "Status"), ("TicketPart.ReopenCount", "Status"), ("TicketPart.PriorityId", "Priority"), ("TicketPart.PriorityRank", "Priority"), ("TicketPart.AssignedUtc", "AssigneeId"), ("TicketPart.ReassignmentCount", "AssigneeId TeamId"), ("TicketPart.RequesterContact", "RequesterName RequesterEmail"), ("TicketPart.MergedIntoId", "MergedInto"), ("TicketPart.NextDueUtc", "Targets"), ("TicketPart.ReplyCount", "Entries"), ("TicketPart.AgentReplyCount", "Entries"), ("TicketPart.FirstResponseUtc", "Entries"), ("TicketPart.LastAgentActivityUtc", "Entries Status AssigneeId"), ("TicketPart.LastCustomerActivityUtc", "Entries")),
+        ],
     };
 
     /// <summary>
-    /// Gets the area that shows the documents of an area of documents, or <see langword="null"/> when none does.
+    /// Gets the areas that show the documents of an area of documents.
     /// </summary>
-    public static string GetArea(string documentsArea)
-        => documentsArea.StartsWith(DocumentsPrefix, StringComparison.Ordinal) ? _areas.GetValueOrDefault(documentsArea.Substring(DocumentsPrefix.Length)) : null;
+    public static IReadOnlyList<ShownDocument> GetShown(string documentsArea)
+        => documentsArea.StartsWith(DocumentsPrefix, StringComparison.Ordinal) ? _documents.GetValueOrDefault(documentsArea.Substring(DocumentsPrefix.Length)) ?? [] : [];
+
+    /// <summary>
+    /// Finds the areas whose documents are not known here, so that a change in them would be reported twice.
+    /// </summary>
+    public static IReadOnlyList<string> FindUnknownAreas(CompanyState state)
+    {
+        var known = _documents.Values.SelectMany(shown => shown).Select(shown => shown.Area).ToHashSet(StringComparer.Ordinal);
+
+        return [.. state.Areas.Where(area => !area.StartsWith(DocumentsPrefix, StringComparison.Ordinal) && !IsSent(area) && !known.Contains(area))];
+    }
+
+    /// <summary>
+    /// Whether a field of a document says something about the record, and not only about the work on it.
+    /// </summary>
+    public static bool IsFact(string field)
+        => !_bookkeeping.Contains(field);
+
+    /// <summary>
+    /// Whether an area has what the site sent, which no document shows.
+    /// </summary>
+    public static bool IsSent(string area)
+        => area is "emails" or "texts" or "notifications" or "requests";
+
+    private static ShownDocument Content(string area, params (string Field, string Facts)[] names)
+        => Record(area, "ContentItemId", names);
+
+    private static ShownDocument Record(string area, string key = "ItemId", params (string Field, string Facts)[] names)
+        => new(area, document => document[key]?.GetValue<string>(), ToNames(names));
+
+    private static ShownDocument PartOf(string area, string key, string fact)
+        => new(area, document => document[key]?.GetValue<string>(), ToNames([]), fact);
+
+    private static Dictionary<string, string[]> ToNames((string Field, string Facts)[] names)
+        => names.ToDictionary(entry => entry.Field, entry => entry.Facts.Split(' '), StringComparer.Ordinal);
+
+    private static string GetTicketId(JsonObject document)
+        => document["Subject"]?.GetValue<string>() is { } subject && subject.StartsWith("Ticket:", StringComparison.Ordinal) ? subject.Substring("Ticket:".Length) : null;
 }

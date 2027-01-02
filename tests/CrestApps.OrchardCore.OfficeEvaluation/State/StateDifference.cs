@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.ReferenceCompany;
 
 namespace CrestApps.OrchardCore.OfficeEvaluation.State;
@@ -11,7 +12,8 @@ public sealed class StateDifference
         => Changes = changes;
 
     /// <summary>
-    /// Gets the changes, by area and record.
+    /// Gets the changes, by area and record. A stored document is among them for what its own record of an area doesn't show:
+    /// the whole document when no area has it, and otherwise the fields that changed besides those the area shows.
     /// </summary>
     public IReadOnlyList<RecordChange> Changes { get; }
 
@@ -30,32 +32,60 @@ public sealed class StateDifference
             .Order(StringComparer.Ordinal)
             .SelectMany(area => Compare(area, before, after))
             .ToList();
-        var counts = changes.CountBy(change => change.Area).ToDictionary(StringComparer.Ordinal);
+        var bySource = changes.ToLookup(change => (change.Area, (change.Kind == RecordChangeKind.Removed ? before : after).GetSourceId(change.Area, change.Id)));
 
-        // A document that an area shows is left out when the area shows its change. When more documents changed than the area
-        // shows, something changed that the area doesn't read, and that is reported as it is stored.
-        return new StateDifference([.. changes.Where(change => StateCoverage.GetArea(change.Area) is not { } area || counts.GetValueOrDefault(area) < counts[change.Area])]);
+        return new StateDifference([.. changes.Select(change => WithoutShown(change, bySource)).Where(change => change is not null)]);
     }
 
-    private static IEnumerable<RecordChange> Compare(string area, CompanyState before, CompanyState after)
-    {
-        foreach (var id in before[area].Keys.Union(after[area].Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal))
+    /// <summary>
+    /// Describes what happened to a record, or returns <see langword="null"/> when nothing did.
+    /// </summary>
+    internal static RecordChange Compare(string area, string id, JsonObject before, JsonObject after)
+        => (before, after) switch
         {
-            var was = before[area].GetValueOrDefault(id);
-            var isNow = after[area].GetValueOrDefault(id);
+            (null, null) => null,
+            (null, _) => new RecordChange(area, id, RecordChangeKind.Added, null, after),
+            (_, null) => new RecordChange(area, id, RecordChangeKind.Removed, before, null),
+            _ => JsonNode.DeepEquals(before, after) ? null : new RecordChange(area, id, RecordChangeKind.Changed, before, after),
+        };
 
-            if (was is null)
-            {
-                yield return new RecordChange(area, id, RecordChangeKind.Added, null, isNow);
-            }
-            else if (isNow is null)
-            {
-                yield return new RecordChange(area, id, RecordChangeKind.Removed, was, null);
-            }
-            else if (!System.Text.Json.Nodes.JsonNode.DeepEquals(was, isNow))
-            {
-                yield return new RecordChange(area, id, RecordChangeKind.Changed, was, isNow);
-            }
+    private static IEnumerable<RecordChange> Compare(string area, CompanyState before, CompanyState after)
+        => before[area].Keys.Union(after[area].Keys, StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .Select(id => Compare(area, id, before[area].GetValueOrDefault(id), after[area].GetValueOrDefault(id)))
+            .Where(change => change is not null);
+
+    private static RecordChange WithoutShown(RecordChange change, ILookup<(string Area, string SourceId), RecordChange> bySource)
+    {
+        if (!change.Area.StartsWith(StateCoverage.DocumentsPrefix, StringComparison.Ordinal))
+        {
+            return change;
         }
+
+        var facts = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var shown in StateCoverage.GetShown(change.Area))
+        {
+            var records = shown.GetKey(change.After ?? change.Before) is { } key ? bySource[(shown.Area, key)].ToList() : [];
+
+            // The area's own record came or went with the document, or one fact of it is the document.
+            if (shown.As is null ? change.Kind != RecordChangeKind.Changed && records.Count > 0 : records.Exists(record => record.Fields.Contains(shown.As)))
+            {
+                return null;
+            }
+
+            var visible = records.SelectMany(record => record.Fields).ToHashSet(StringComparer.Ordinal);
+
+            facts.UnionWith(change.Fields.Where(field => shown.GetNames(field).Any(visible.Contains)));
+        }
+
+        if (change.Kind != RecordChangeKind.Changed)
+        {
+            return change;
+        }
+
+        List<string> hidden = [.. change.Fields.Where(field => StateCoverage.IsFact(field) && !facts.Contains(field))];
+
+        return hidden.Count == 0 ? null : change with { Fields = hidden };
     }
 }

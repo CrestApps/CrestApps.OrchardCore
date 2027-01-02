@@ -19,6 +19,7 @@ public sealed class CompanyState
     };
 
     private readonly SortedDictionary<string, SortedDictionary<string, JsonObject>> _areas = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Area, string Id), string> _sources = [];
 
     /// <summary>
     /// Gets the areas that were read, such as <c>invoices</c>.
@@ -45,13 +46,14 @@ public sealed class CompanyState
     /// <param name="area">The area.</param>
     /// <param name="id">The record's id. A second record with the same id gets a number behind it.</param>
     /// <param name="facts">The record's facts, an object of names and values. Empty values are left out.</param>
-    public void Add(string area, string id, object facts)
+    /// <param name="sourceId">The id the site itself knows the record by, when it is not <paramref name="id"/>. It is no fact of the company, so it is not written.</param>
+    public void Add(string area, string id, object facts, string sourceId = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);
 
         AddArea(area);
 
-        var record = (JsonObject)Canonical(JsonSerializer.SerializeToNode(facts)) ?? [];
+        var record = Normalize(facts);
 
         // Some ids are what people tell records apart by, such as a person and a day. When something was done twice, the second
         // record is one of its own.
@@ -61,7 +63,26 @@ public sealed class CompanyState
         {
             unique = $"{id} ({number})";
         }
+
+        _sources[(area, unique)] = sourceId ?? id;
     }
+
+    /// <summary>
+    /// Writes facts the way a state has them, so that the same facts are equal.
+    /// </summary>
+    /// <param name="facts">An object of names and values.</param>
+    /// <returns>The facts.</returns>
+    public static JsonObject Normalize(object facts)
+        => (JsonObject)Canonical(JsonSerializer.SerializeToNode(facts)) ?? [];
+
+    /// <summary>
+    /// Gets the id the site itself knows a record by.
+    /// </summary>
+    /// <param name="area">The area.</param>
+    /// <param name="id">The record's id in the area.</param>
+    /// <returns>The id, or <see langword="null"/> when the area has no such record.</returns>
+    public string GetSourceId(string area, string id)
+        => _sources.GetValueOrDefault((area, id));
 
     /// <summary>
     /// Writes the state as JSON that is the same text for the same facts.

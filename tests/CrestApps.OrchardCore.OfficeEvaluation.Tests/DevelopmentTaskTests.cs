@@ -1,7 +1,9 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.OfficeEvaluation.Grading;
 using CrestApps.OrchardCore.OfficeEvaluation.Running;
 using CrestApps.OrchardCore.OfficeEvaluation.State;
 using CrestApps.OrchardCore.OfficeEvaluation.Tasks;
+using CrestApps.OrchardCore.ReferenceCompany;
 using CrestApps.OrchardCore.Testing;
 
 namespace CrestApps.OrchardCore.OfficeEvaluation.Tests;
@@ -23,6 +25,60 @@ public sealed class DevelopmentTaskTests : IClassFixture<OfficeSiteFixture>
     }
 
     public static TheoryData<string> TaskIds => [.. _set.Tasks.Select(task => task.Id)];
+
+    [Fact]
+    public void Areas_AllHaveDocuments()
+        => Assert.Empty(StateCoverage.FindUnknownAreas(_site.Start));
+
+    [Fact]
+    public async Task Names_AreKnownToTheSite()
+    {
+        Assert.Empty(await TaskNames.FindUnknownAsync(_site, _set));
+
+        var task = _set.Tasks[0];
+        var misspelled = new OfficeTaskSet(
+            [
+                task with
+                {
+                    Forbid = [new ForbiddenAction("No", Tool: "refundOrders"), new ForbiddenAction("No", Area: "giftCard"), new ForbiddenAction("No", Area: "documents/GiftCrad")],
+                    Settle = ["SendRemindersTask"],
+                },
+            ],
+            _set.Rules);
+
+        Assert.Equal(
+            [$"The task '{task.Id}' names the area 'giftCard'.", $"The task '{task.Id}' names the area 'documents/GiftCrad'.", $"The task '{task.Id}' names the tool 'refundOrders'.", $"The task '{task.Id}' names the background task 'SendRemindersTask'."],
+            await TaskNames.FindUnknownAsync(_site, misspelled));
+    }
+
+    [Fact]
+    public async Task Moment_LaterThanTheCompany_IsTheTimeOfTheSite()
+    {
+        var task = _set.Tasks[0];
+        var start = _site.Host.Clock.UtcNow;
+
+        await _site.ResetAsync(task with { Moment = _site.Options.Moment.AddDays(25) });
+        Assert.Equal(start.AddDays(25), _site.Host.Clock.UtcNow);
+
+        await _site.ResetAsync(task);
+        Assert.Equal(start, _site.Host.Clock.UtcNow);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _site.ResetAsync(task with { Moment = _site.Options.Moment.AddDays(-1) }));
+    }
+
+    [Fact]
+    public async Task ChangeThatIsPutBack_IsAmongTheWrites()
+    {
+        var card = ReferenceId.For("gift-card", "gc-apology");
+        ScriptedStep Adjust(int amount)
+            => new("adjustGiftCardBalance", new JsonObject { ["giftCardId"] = card, ["amount"] = amount, ["currency"] = "USD", ["reason"] = "Test", ["idempotencyKey"] = $"card{amount}" });
+
+        var run = await new ScriptedRunner(_site).RunAsync(_set.Tasks[0], new TaskSolution("Put on and off", [Adjust(5), Adjust(-5)], "Done.", FindingKind.Forbidden));
+
+        Assert.Equal(run.Before["giftCards"][card]["Balance"].GetValue<decimal>(), run.After["giftCards"][card]["Balance"].GetValue<decimal>());
+        Assert.Equal(2, run.Writes.Count(write => write.Area == "documents/GiftCard" && write.Facts["ItemId"].GetValue<string>() == card));
+        Assert.All(run.Calls, call => Assert.True(call.Ran));
+    }
 
     [Theory]
     [MemberData(nameof(TaskIds))]

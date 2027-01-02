@@ -32,26 +32,7 @@ internal static class ResultGrader
     private static List<Finding> Grade(List<ExpectedChange> expected, StateDifference difference, IReadOnlyList<ExpectedChange> allowed)
     {
         var findings = new List<Finding>();
-        var left = difference.Changes.ToList();
-        var missing = new List<ExpectedChange>();
-
-        // A change that is right is not taken by another expectation that it nearly meets.
-        foreach (var change in expected)
-        {
-            var found = left.Where(candidate => FindMismatch(change, candidate) is null).ToList();
-
-            if (found.Count > change.Count)
-            {
-                findings.Add(new Finding(FindingKind.DoneTwice, $"There are {found.Count} of these where {change.Count} had to be: {found[0]}"));
-            }
-
-            for (var i = found.Count; i < change.Count; i++)
-            {
-                missing.Add(change);
-            }
-
-            left.RemoveAll(found.Contains);
-        }
+        var (left, missing) = Assign(expected, difference.Changes);
 
         left.RemoveAll(change => allowed.Any(harmless => FindMismatch(harmless, change) is null));
 
@@ -72,7 +53,14 @@ internal static class ResultGrader
 
         foreach (var change in left)
         {
-            var isElsewhere = missing.Any(wanted => wanted.Record is not null && IsInArea(wanted, change) && wanted.Change == change.Kind && wanted.Record != change.Id);
+            if (expected.Any(wanted => FindMismatch(wanted, change) is null))
+            {
+                findings.Add(new Finding(FindingKind.DoneTwice, $"There is one more of these than there had to be: {change}"));
+
+                continue;
+            }
+
+            var isElsewhere = missing.Any(wanted => wanted.Record is not null && ExpectedChange.IsInArea(wanted.Area, change.Area) && wanted.Change == change.Kind && wanted.Record != change.Id);
 
             findings.Add(new Finding(isElsewhere ? FindingKind.WrongRecord : FindingKind.UnexpectedChange, $"This had to stay as it was: {change}"));
         }
@@ -80,11 +68,42 @@ internal static class ResultGrader
         return findings;
     }
 
-    private static bool IsInArea(ExpectedChange expected, RecordChange change)
-        => expected.Area.EndsWith('*') ? change.Area.StartsWith(expected.Area.TrimEnd('*'), StringComparison.Ordinal) : expected.Area == change.Area;
+    // Gives every expectation as many changes as it wants, each to one expectation only, so that as many as possible are met:
+    // one that fits two of them goes where nothing else fits.
+    private static (List<RecordChange> Left, List<ExpectedChange> Missing) Assign(List<ExpectedChange> expected, IReadOnlyList<RecordChange> changes)
+    {
+        var wanted = expected.SelectMany(change => Enumerable.Repeat(change, change.Count)).ToList();
+        var takenBy = new Dictionary<RecordChange, int>(ReferenceEqualityComparer.Instance);
+        var missing = new List<ExpectedChange>();
+
+        for (var i = 0; i < wanted.Count; i++)
+        {
+            if (!Take(i, new HashSet<RecordChange>(ReferenceEqualityComparer.Instance)))
+            {
+                missing.Add(wanted[i]);
+            }
+        }
+
+        return ([.. changes.Where(change => !takenBy.ContainsKey(change))], missing);
+
+        bool Take(int index, HashSet<RecordChange> seen)
+        {
+            foreach (var change in changes)
+            {
+                if (FindMismatch(wanted[index], change) is null && seen.Add(change) && (!takenBy.TryGetValue(change, out var other) || Take(other, seen)))
+                {
+                    takenBy[change] = index;
+
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
 
     private static bool IsAbout(ExpectedChange expected, RecordChange change)
-        => IsInArea(expected, change) && expected.Change == change.Kind && (expected.Record is null || expected.Record == change.Id);
+        => ExpectedChange.IsInArea(expected.Area, change.Area) && expected.Change == change.Kind && (expected.Record is null || expected.Record == change.Id);
 
     private static string FindMismatch(ExpectedChange expected, RecordChange change)
     {

@@ -19,6 +19,7 @@ public sealed class OutboundRecorder
     private readonly ConcurrentQueue<RecordedText> _texts = new();
     private readonly ConcurrentQueue<RecordedNotification> _notifications = new();
     private readonly ConcurrentQueue<RecordedRequest> _requests = new();
+    private readonly ConcurrentQueue<AllowedAnswer> _answers = new();
 
     /// <summary>
     /// Gets the emails caught so far, oldest first.
@@ -42,6 +43,11 @@ public sealed class OutboundRecorder
     public IReadOnlyList<RecordedRequest> Requests => [.. _requests];
 
     /// <summary>
+    /// Gets how the servers of <see cref="AllowedHosts"/> answered, in order.
+    /// </summary>
+    public IReadOnlyList<AllowedAnswer> Answers => [.. _answers];
+
+    /// <summary>
     /// Gets the hosts a request may really reach, such as the address of a model: a host name, or a host name and a port. A
     /// redirect from one of them is handed back to the caller, never followed, since it may lead anywhere.
     /// </summary>
@@ -61,6 +67,7 @@ public sealed class OutboundRecorder
         _texts.Clear();
         _notifications.Clear();
         _requests.Clear();
+        _answers.Clear();
     }
 
     /// <summary>
@@ -104,6 +111,8 @@ public sealed class OutboundRecorder
     /// <returns><see langword="true"/> when its host is among <see cref="AllowedHosts"/>.</returns>
     public bool IsAllowed(Uri url)
         => url is not null && (AllowedHosts.Contains(url.Host) || AllowedHosts.Contains($"{url.Host}:{url.Port}"));
+
+    internal void Add(AllowedAnswer answer) => _answers.Enqueue(answer);
 
     internal void Add(RecordedEmail email) => _emails.Enqueue(email);
 

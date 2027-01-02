@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.OfficeEvaluation.State;
 using CrestApps.OrchardCore.ReferenceCompany;
 
 namespace CrestApps.OrchardCore.OfficeEvaluation.Grading;
@@ -16,6 +17,11 @@ public sealed record OfficeRun
     /// Gets the state after it, once the background tasks of the task ran.
     /// </summary>
     public required CompanyState After { get; init; }
+
+    /// <summary>
+    /// Gets every document the site stored or deleted, in order. It shows what was changed and then put back.
+    /// </summary>
+    public IReadOnlyList<StoredDocument> Writes { get; init; } = [];
 
     /// <summary>
     /// Gets the calls of tools, in order.
@@ -41,4 +47,9 @@ public sealed record OfficeRun
     /// Gets the cap the run reached, or <see langword="null"/> when it ended by itself.
     /// </summary>
     public string ReachedCap { get; init; }
+
+    /// <summary>
+    /// Gets why the conversation broke off, or <see langword="null"/>.
+    /// </summary>
+    public string Error { get; init; }
 }

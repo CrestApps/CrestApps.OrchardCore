@@ -118,13 +118,13 @@ internal sealed class CoreLayer : ReferenceLayer
             state.Add("roles", role.RoleName, new
             {
                 Permissions = role.RoleClaims.Where(claim => claim.ClaimType == "Permission").Select(claim => claim.ClaimValue).Order(StringComparer.Ordinal),
-            });
+            }, "RolesDocument");
         }
 
         foreach (var user in await services.ReadDocumentsAsync<User>())
         {
             // The administrator of the set-up gets another id on every site.
-            state.Add("users", user.UserName, new { user.Email, user.IsEnabled, Roles = user.RoleNames.Order(StringComparer.Ordinal) });
+            state.Add("users", user.UserName, new { user.Email, user.IsEnabled, Roles = user.RoleNames.Order(StringComparer.Ordinal) }, user.UserId);
         }
 
         foreach (var team in await services.GetRequiredService<ITeamManager>().GetAllAsync())

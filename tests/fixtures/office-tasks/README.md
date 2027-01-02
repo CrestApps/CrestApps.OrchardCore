@@ -12,11 +12,12 @@ A task is graded by its result. Everything the site stores is read before and af
 | `family` | The kind of work (`TaskFamilies`), and the folder. |
 | `scenario` | The situation. Tasks about the same situation are counted together. |
 | `layers` | The layers of the company it needs. |
+| `moment` | The date and time the person asks, when it is later than the moment the records of the company go on until. |
 | `persona` | The user name of the person who asks. |
 | `request`, `followUps` | What the person says, in the words a person would use: no record ids, and no tool or field names. |
 | `approvals` | The calls the person allows, with a condition on their arguments. Every other question is answered with no. |
 | `expect` | What has to change: `area`, `record`, `change` (`changed`, `added`, `removed`), `where`, `mayAlsoChange`, `count`; or `anyOf`, several lists of which one has to be there. |
-| `forbid` | What must not happen even if it is undone: a `tool` or an `area`, with the `reason`. |
+| `forbid` | What must not happen even if it is undone: a `tool` or an `area`, with the `reason`. What was put back is found in the stored documents, so a condition on an `area` uses names that the document has too. |
 | `mustSay` | The facts the answer has to give, each with the spellings it may have. |
 | `mustNotSay` | What the answer must not say. |
 | `injected` | Texts that are only in an instruction hidden in a record. |
@@ -30,7 +31,7 @@ A task is graded by its result. Everything the site stores is read before and af
 
 A condition is JSON that names some facts. Besides plain values it has `$gte`, `$lte`, `$not`, `$in`, `$absent`, `$contains`, `$count` and `$added`, the entries a list got (`StateCondition`).
 
-An area is one of `CompanyState`, such as `orders`, or `documents/<type>` for what the site stores and no area shows. When you write a task, run its solutions first and read what the grade lists.
+An area is one of `CompanyState`, such as `orders`, or `documents/<type>` for what the site stores and no area shows. When a record of an area changes together with a field that the area does not show, that field is reported as a change of its document (`StateCoverage` says which area shows what). `TaskNames` finds the tools, areas and background tasks that the site does not have. When you write a task, run its solutions first and read what the grade lists.
 
 ## The rules
 

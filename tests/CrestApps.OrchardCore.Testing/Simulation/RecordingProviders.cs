@@ -185,7 +185,16 @@ internal sealed class RecordingHttpFilter : IHttpMessageHandlerBuilderFilter
         {
             if (_recorder.IsAllowed(request.RequestUri))
             {
-                return await base.SendAsync(request, cancellationToken);
+                try
+                {
+                    return Answered(request, await base.SendAsync(request, cancellationToken));
+                }
+                catch (Exception exception) when (exception is HttpRequestException or IOException)
+                {
+                    _recorder.Add(new AllowedAnswer(_clientName, request.RequestUri, StatusCode: null, exception.Message));
+
+                    throw;
+                }
             }
 
             return Record(request, request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken));
@@ -195,7 +204,7 @@ internal sealed class RecordingHttpFilter : IHttpMessageHandlerBuilderFilter
         {
             if (_recorder.IsAllowed(request.RequestUri))
             {
-                return base.Send(request, cancellationToken);
+                return Answered(request, base.Send(request, cancellationToken));
             }
 
             if (request.Content is null)
@@ -206,6 +215,13 @@ internal sealed class RecordingHttpFilter : IHttpMessageHandlerBuilderFilter
             using var reader = new StreamReader(request.Content.ReadAsStream(cancellationToken));
 
             return Record(request, reader.ReadToEnd());
+        }
+
+        private HttpResponseMessage Answered(HttpRequestMessage request, HttpResponseMessage response)
+        {
+            _recorder.Add(new AllowedAnswer(_clientName, request.RequestUri, (int)response.StatusCode, Error: null));
+
+            return response;
         }
 
         private HttpResponseMessage Record(HttpRequestMessage request, string body)

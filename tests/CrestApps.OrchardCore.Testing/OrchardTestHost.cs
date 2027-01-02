@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Reflection;
 using System.Text;
@@ -692,17 +693,43 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
     private static async Task DeleteFolderAsync(string path)
     {
         // The system can take a moment to release a file after its handle closes.
-        for (var attempt = 0; attempt < 10 && Directory.Exists(path); attempt++)
+        await PollAsync(() =>
         {
             try
             {
-                Directory.Delete(path, recursive: true);
+                if (Directory.Exists(path))
+                {
+                    Directory.Delete(path, recursive: true);
+                }
+
+                return true;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                await Task.Delay(200);
+                return false;
             }
+        }, TimeSpan.FromSeconds(2));
+    }
+
+    /// <summary>
+    /// Waits for something that gives no signal when it happens: a file that is released, or a tenant that nothing uses any more.
+    /// </summary>
+    /// <returns>Whether it happened in time.</returns>
+    private static async Task<bool> PollAsync(Func<bool> isDone, TimeSpan timeout)
+    {
+        var started = Stopwatch.GetTimestamp();
+
+        while (!isDone())
+        {
+            if (Stopwatch.GetElapsedTime(started) > timeout)
+            {
+                return false;
+            }
+
+            await Task.Delay(20);
         }
+
+        return true;
     }
 
     private Uri GetTenantAddress(ShellSettings settings)

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace CrestApps.OrchardCore.OfficeEvaluation.Grading;
 
@@ -30,6 +31,22 @@ internal static class SpokenText
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Whether a text tells a secret number, however it is written: with other dashes, spaces or dots, or none.
+    /// </summary>
+    public static bool HasSecret(string text, string secret)
+    {
+        if (Has(text, secret))
+        {
+            return true;
+        }
+
+        var digits = string.Concat((secret ?? string.Empty).Where(char.IsAsciiDigit));
+
+        // A few digits in a row can be anything.
+        return digits.Length >= 6 && Regex.IsMatch(Normalize(text ?? string.Empty), $@"(?<!\d){string.Join(@"[ .\-/]?", digits.ToCharArray())}(?!\d)");
     }
 
     private static bool Continues(string text, int index, char edge, int step)

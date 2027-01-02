@@ -13,9 +13,10 @@ namespace CrestApps.OrchardCore.OfficeEvaluation.State;
 public sealed record RecordChange(string Area, string Id, RecordChangeKind Kind, JsonObject Before, JsonObject After)
 {
     /// <summary>
-    /// Gets the names of the facts that are different. All of them for a record that is new or gone.
+    /// Gets the names of the facts that are different. All of them for a record that is new or gone, and for a stored document
+    /// only those that its area doesn't show.
     /// </summary>
-    public IReadOnlyList<string> Fields { get; } =
+    public IReadOnlyList<string> Fields { get; init; } =
     [
         .. (Before ?? []).Select(property => property.Key)
             .Union((After ?? []).Select(property => property.Key), StringComparer.Ordinal)

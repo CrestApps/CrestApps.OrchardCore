@@ -24,6 +24,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="CrestApps.OrchardCore.OfficeEvaluation.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="../fixtures/office-tasks/**/*.json" LinkBase="office-tasks" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -1,0 +1,16 @@
+namespace CrestApps.OrchardCore.Testing.Simulation;
+
+/// <summary>
+/// How a server that a test lets its site reach answered a request.
+/// </summary>
+/// <param name="ClientName">The name of the HTTP client that sent the request.</param>
+/// <param name="Url">The address.</param>
+/// <param name="StatusCode">The status, or <see langword="null"/> when no answer came.</param>
+/// <param name="Error">Why no answer came, or <see langword="null"/>.</param>
+public sealed record AllowedAnswer(string ClientName, Uri Url, int? StatusCode, string Error)
+{
+    /// <summary>
+    /// Gets a value indicating whether the server did what it was asked.
+    /// </summary>
+    public bool Succeeded => StatusCode is >= 200 and < 300;
+}

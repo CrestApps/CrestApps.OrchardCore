@@ -83,7 +83,7 @@ internal sealed class ServiceLayer : ReferenceLayer
 
         foreach (var desk in desks.Values)
         {
-            state.Add("ticketDesks", desk.Name, new { Audience = desk.Audience.ToString(), desk.DefaultTeamId, desk.ReopenWindowDays, desk.NotifyRequester });
+            state.Add("ticketDesks", desk.Name, new { Audience = desk.Audience.ToString(), desk.DefaultTeamId, desk.ReopenWindowDays, desk.NotifyRequester }, desk.ItemId);
         }
 
         foreach (var ticket in await services.ReadLatestContentAsync(TicketsConstants.DefaultContentType))
@@ -139,13 +139,15 @@ internal sealed class ServiceLayer : ReferenceLayer
             state.Add("visits", $"{appointment.ResourceIds.Single()}:{appointment.StartUtc:yyyy-MM-ddTHH:mm}:{appointment.CreatedUtc:yyyy-MM-ddTHH:mm}", new
             {
                 appointment.AppointmentTypeId,
+                appointment.ResourceIds,
+                appointment.StartUtc,
                 appointment.EndUtc,
                 Status = appointment.Status.ToString(),
                 appointment.CustomerName,
                 appointment.CustomerEmail,
                 appointment.Notes,
                 appointment.CancelReason,
-            });
+            }, appointment.ItemId);
         }
     }
 

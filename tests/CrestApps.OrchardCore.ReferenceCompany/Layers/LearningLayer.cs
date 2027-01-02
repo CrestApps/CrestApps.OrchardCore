@@ -87,13 +87,15 @@ internal sealed class LearningLayer : ReferenceLayer
         {
             state.Add("enrollments", $"{enrollment.UserId}:{enrollment.CourseId}:{enrollment.Cycle}", new
             {
+                enrollment.UserId,
+                enrollment.CourseId,
                 Status = enrollment.Status.ToString(),
                 enrollment.StartedUtc,
                 enrollment.DueUtc,
                 enrollment.CompletedUtc,
                 enrollment.ProgressPercent,
                 Sources = enrollment.Grants.Select(grant => grant.Source),
-            });
+            }, enrollment.ItemId);
         }
 
         foreach (var requirement in await services.GetRequiredService<IRequiredLearningService>().ListAsync())
@@ -116,12 +118,14 @@ internal sealed class LearningLayer : ReferenceLayer
         {
             state.Add("requiredLearning", $"{assignment.RequirementId}:{assignment.UserId}", new
             {
+                assignment.UserId,
+                assignment.RequirementId,
                 State = assignment.State.ToString(),
                 assignment.RequiredUtc,
                 assignment.DueUtc,
                 assignment.CompletedUtc,
                 Exemption = assignment.Exemption?.Reason,
-            });
+            }, assignment.ItemId);
         }
 
         foreach (var certificate in await services.ReadDocumentsAsync<CertificationRecord>(SkillsConstants.CollectionName))

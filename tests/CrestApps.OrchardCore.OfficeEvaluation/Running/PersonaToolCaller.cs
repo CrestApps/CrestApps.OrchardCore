@@ -23,6 +23,12 @@ namespace CrestApps.OrchardCore.OfficeEvaluation.Running;
 internal sealed class PersonaToolCaller(OfficeSite site, string userName)
 {
     /// <summary>
+    /// Finds out whether the site has a tool of a name.
+    /// </summary>
+    public Task<bool> ExistsAsync(string tool)
+        => RunAsync(services => Task.FromResult(services.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value.Tools.ContainsKey(tool)));
+
+    /// <summary>
     /// Finds out whether a call of a tool is asked about first.
     /// </summary>
     public Task<bool> AsksAsync(string tool)

@@ -29,7 +29,7 @@ public sealed record OfficeTask
     public required IReadOnlyList<string> Layers { get; init; }
 
     /// <summary>
-    /// Gets the company's date and time, when it is not the default one.
+    /// Gets the company's date and time when the person asks, if it is later than the moment the company's records go on until.
     /// </summary>
     public DateTime? Moment { get; init; }
 
