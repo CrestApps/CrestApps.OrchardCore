@@ -85,6 +85,7 @@ public sealed partial class ScriptedRunner(OfficeSite site)
             Calls = calls,
             Approvals = approvals,
             Audit = await site.ReadAuditAsync(),
+            Said = [task.Request],
             Answers = [solution.Answer],
         };
     }

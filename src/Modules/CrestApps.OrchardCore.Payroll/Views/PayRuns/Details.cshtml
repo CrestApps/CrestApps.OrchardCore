@@ -143,6 +143,13 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
                             <button type="submit" class="btn btn-sm btn-secondary" aria-label="@T["Pay {0} in a later run", staffName]">@T["Pay in a later run"]</button>
                         </form>
                     }
+                    @if (issue.CanSettle && Model.CanPrepare && run.IsOpen)
+                    {
+                        <form asp-action="SettleLeftHours" asp-route-id="@run.ItemId" method="post" class="mt-1 mb-2 no-multisubmit">
+                            <input type="hidden" name="staffMemberId" value="@issue.StaffMemberId" />
+                            <button type="submit" class="btn btn-sm btn-secondary" aria-label="@T["Don't pay {0} the hours that were left", staffName]">@T["Don't pay these hours"]</button>
+                        </form>
+                    }
                 </li>
             }
         </ul>

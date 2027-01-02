@@ -159,6 +159,7 @@ internal abstract class PayRunAIToolBase : PayrollAIToolBase
         {
             person = issue.StaffMemberId is null ? null : staff.GetValueOrDefault(issue.StaffMemberId)?.DisplayName ?? issue.StaffMemberId,
             problem = issue.Message,
+            payLater = issue.CanPayLater ? "addPayRunInput with 0 hours for this person, and a pay code paid by the hour, leaves them for a later run" : null,
         });
 
         return ([.. issues[true]], [.. issues[false]]);

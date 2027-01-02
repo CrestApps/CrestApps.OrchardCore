@@ -91,6 +91,151 @@ public sealed class PayRunLeftHoursTests
     }
 
     [Fact]
+    public async Task ARecordThatSeveralPeriodsHandOut_IsPaidOnce()
+    {
+        // Arrange: two runs over some of the same days left the hours, and a payout of then is entered after they were paid.
+        var payouts = new PayoutSource();
+        var (harness, setup, regular) = await LeaveHoursAsync(services => services.AddSingleton<IPayInputSource>(payouts));
+
+        await using var _ = harness;
+
+        var overlapping = await AddRunAsync(harness, setup.RunId, _periodStart.AddDays(-7));
+
+        await CalculateAsync(harness, overlapping);
+        await OnRunAsync(harness, overlapping, (services, run) => services.GetRequiredService<PayRunInputService>().PayLaterAsync(run, setup.StaffMemberId, _clerk));
+        await PayRunProcessingTests.ApproveAsync(harness, setup with { RunId = overlapping });
+        await ProcessAsync(harness, overlapping);
+        await LockAsync(harness, _periodStart);
+
+        payouts.Input = new PayInput { SourceKind = payouts.SourceKind, SourceId = "payout", StaffMemberId = setup.StaffMemberId, PayCodeId = regular, Date = _periodStart.AddDays(-2), Hours = 5, Rate = 20 };
+
+        var next = await AddRunAsync(harness, setup.RunId, _periodStart.AddDays(14));
+
+        await AddTimesheetAsync(harness, setup.StaffMemberId, _periodStart.AddDays(14), TimesheetStatus.Locked, 10, regular);
+
+        // Act
+        var run = await CalculateAsync(harness, next);
+
+        // Assert: 10 hours of this period, 8 that were left and 5 of the payout.
+        Assert.Equal(460, run.Totals.Gross);
+        Assert.StartsWith("This run also pays the hours of", Assert.Single(run.Issues).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task HoursPaidAnotherWay_AreNotPaidAgain()
+    {
+        // Arrange
+        var (harness, setup, regular) = await LeaveHoursAsync();
+
+        await using var _ = harness;
+
+        await LockAsync(harness, _periodStart);
+
+        var next = await AddRunAsync(harness, setup.RunId, _periodStart.AddDays(14));
+
+        await AddTimesheetAsync(harness, setup.StaffMemberId, _periodStart.AddDays(14), TimesheetStatus.Locked, 10, regular);
+
+        var before = await CalculateAsync(harness, next);
+
+        // Act
+        var settled = await OnRunAsync(harness, next, (services, run) => services.GetRequiredService<PayRunInputService>().SettleLeftHoursAsync(run, setup.StaffMemberId, _clerk));
+        var after = await FindRunAsync(harness, next);
+        var tooLate = await OnRunAsync(harness, setup.RunId, (services, run) => services.GetRequiredService<PayRunInputService>().SettleLeftHoursAsync(run, setup.StaffMemberId, _clerk));
+
+        // Assert
+        Assert.True(Assert.Single(before.Issues).CanSettle);
+        Assert.Equal(360, before.Totals.Gross);
+        Assert.Null(settled.Error);
+        Assert.False(settled.NeedsCalculation);
+        Assert.Equal(200, after.Totals.Gross);
+        Assert.Empty(after.Issues);
+        Assert.Empty((await FindRunAsync(harness, setup.RunId)).LeftForLaterIds);
+        Assert.Equal("The pay run was processed or cancelled.", tooLate.Error);
+    }
+
+    [Fact]
+    public async Task ZeroHoursOnTheNextRun_LeaveAllOfThemForLaterAgain()
+    {
+        // Arrange
+        var (harness, setup, regular) = await LeaveHoursAsync();
+
+        await using var _ = harness;
+
+        await LockAsync(harness, _periodStart);
+
+        var next = await AddRunAsync(harness, setup.RunId, _periodStart.AddDays(14));
+
+        await AddTimesheetAsync(harness, setup.StaffMemberId, _periodStart.AddDays(14), TimesheetStatus.Open, 10, regular);
+        await CalculateAsync(harness, next);
+
+        // Act
+        await OnRunAsync(harness, next, (services, run) => services.GetRequiredService<PayRunInputService>().PayLaterAsync(run, setup.StaffMemberId, _clerk));
+
+        // Assert
+        var run = await FindRunAsync(harness, next);
+
+        Assert.Equal(0, run.Totals.Gross);
+        Assert.Empty(run.Issues);
+    }
+
+    [Fact]
+    public async Task CalculatingSomeoneElse_DoesNotHideAnInputThatIsNotCalculatedYet()
+    {
+        // Arrange: Lee's input is stored, and the calculation that should follow didn't happen.
+        await using var harness = await PayRunTests.CreateHarnessAsync();
+        var setup = await PayRunTests.SetUpAsync(harness);
+
+        await CalculateAsync(harness, setup.RunId);
+        await harness.RunAsync(async services =>
+        {
+            var inputs = services.GetRequiredService<IPayRunInputManager>();
+            var bonus = await inputs.NewAsync();
+
+            bonus.RunId = setup.RunId;
+            bonus.StaffMemberId = setup.StaffMemberId;
+            bonus.PayCodeId = setup.BonusCodeId;
+            bonus.Amount = 100;
+            await inputs.CreateAsync(bonus);
+        });
+
+        // Act
+        await OnRunAsync(harness, setup.RunId, (services, run) => services.GetRequiredService<IPayRunService>().CalculateAsync(run, _clerk, ["someone-else"]));
+
+        var submitted = await OnRunAsync(harness, setup.RunId, (services, run) => services.GetRequiredService<IPayRunService>().SubmitAsync(run, _clerk));
+
+        // Assert
+        Assert.StartsWith("The inputs changed since the pay run was calculated", Assert.Single(submitted.Errors), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RemovingTheLastInputOfAnOffCycleRun_RemovesThePay()
+    {
+        // Arrange
+        await using var harness = await PayRunTests.CreateHarnessAsync();
+        var setup = await PayRunTests.SetUpAsync(harness);
+        var offCycle = await AddRunAsync(harness, setup.RunId, _periodStart, PayRunType.OffCycle);
+
+        await AddBonusAsync(harness, setup with { RunId = offCycle });
+
+        var before = await CalculateAsync(harness, offCycle);
+
+        // Act
+        await OnRunAsync(harness, offCycle, async (services, run) =>
+        {
+            var inputs = services.GetRequiredService<PayRunInputService>();
+
+            return await inputs.RemoveAsync(run, (await inputs.ListByRunAsync(run)).Single(), _clerk);
+        });
+
+        // Assert
+        var after = await FindRunAsync(harness, offCycle);
+
+        Assert.Equal(1, before.Totals.Statements);
+        Assert.Equal(0, after.Totals.Statements);
+        Assert.True(Assert.Single(after.Issues).IsBlocker);
+    }
+
+    [Fact]
     public async Task SomeoneTheRunDoesNotPay_GetsNoInput()
     {
         // Arrange
@@ -143,6 +288,29 @@ public sealed class PayRunLeftHoursTests
         Assert.Equal("clerk", input.EnteredById);
     }
 
+    // Lee's time sheet of the first period is late: the run of the period left its 8 hours for later, and is paid.
+    private static async Task<(CalendarTestHarness Harness, PayRunTests.Setup Setup, string RegularCodeId)> LeaveHoursAsync(Action<IServiceCollection> configure = null)
+    {
+        var context = new DisbursementsTestContext();
+        var origin = await context.Checks.BusinessAccountAsync();
+        var harness = await PayRunTests.CreateHarnessAsync(services =>
+        {
+            services.AddWorkforceTimeClockCore();
+            PayRunProcessingTests.AddPayments(services, context, deposits: false, checks: true);
+            configure?.Invoke(services);
+        });
+        var setup = await PayRunTests.SetUpAsync(harness, employerSetup: employer => employer.FundingBankAccountId = origin.ItemId);
+        var regular = await RemoveTypedHoursAsync(harness, setup.RunId);
+
+        await AddTimesheetAsync(harness, setup.StaffMemberId, _periodStart, TimesheetStatus.Open, 8, regular);
+        await CalculateAsync(harness, setup.RunId);
+        await OnRunAsync(harness, setup.RunId, (services, run) => services.GetRequiredService<PayRunInputService>().PayLaterAsync(run, setup.StaffMemberId, _clerk));
+        await PayRunProcessingTests.ApproveAsync(harness, setup);
+        await ProcessAsync(harness, setup.RunId);
+
+        return (harness, setup, regular);
+    }
+
     private static Task<PayRunInputResult> AddBonusAsync(CalendarTestHarness harness, PayRunTests.Setup setup)
         => OnRunAsync(harness, setup.RunId, async (services, run) =>
         {
@@ -178,12 +346,13 @@ public sealed class PayRunLeftHoursTests
             return typed.PayCodeId;
         });
 
-    private static Task<string> AddRunAsync(CalendarTestHarness harness, string likeRunId, DateOnly periodStart)
+    private static Task<string> AddRunAsync(CalendarTestHarness harness, string likeRunId, DateOnly periodStart, PayRunType type = PayRunType.Regular)
         => OnRunAsync(harness, likeRunId, async (services, like) =>
         {
             var runs = services.GetRequiredService<IPayRunManager>();
             var run = await runs.NewAsync();
 
+            run.Type = type;
             run.EmployerId = like.EmployerId;
             run.PayScheduleId = like.PayScheduleId;
             run.PeriodStart = periodStart;
@@ -237,4 +406,21 @@ public sealed class PayRunLeftHoursTests
 
     private static Task<T> OnRunAsync<T>(CalendarTestHarness harness, string runId, Func<IServiceProvider, PayRun, Task<T>> action)
         => harness.RunAsync(async services => await action(services, await services.GetRequiredService<IPayRunManager>().FindByIdAsync(runId)));
+
+    // Like a payout of time off: it is handed out for every period that ends after its day, until a run took it.
+    private sealed class PayoutSource : IPayInputSource
+    {
+        public PayInput Input { get; set; }
+
+        public string SourceKind => "Payout";
+
+        public Task<IReadOnlyList<PayInput>> GetInputsAsync(PayInputQuery query, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<PayInput>>(Input is not null && Input.Date <= query.PeriodEnd ? [Input] : []);
+
+        public Task MarkConsumedAsync(string consumerId, IReadOnlyCollection<string> sourceIds, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task ReleaseAsync(string consumerId, IReadOnlyCollection<string> sourceIds, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+    }
 }

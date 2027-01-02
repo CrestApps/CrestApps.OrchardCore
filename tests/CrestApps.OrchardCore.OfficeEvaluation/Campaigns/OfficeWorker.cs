@@ -39,7 +39,7 @@ public sealed class OfficeWorker(OfficeSite site, OfficeTaskSet set, RunCaps cap
         var run = result.Run;
 
         // Everything that was said has an answer, which is empty when the assistant didn't get to one.
-        var said = wanted.FollowUps.Prepend(wanted.Request).Zip(run.Answers, (text, answer) => new[] { new ConversationEntry(ConversationEntry.Person, text), new ConversationEntry(ConversationEntry.Assistant, answer) });
+        var said = run.Said.Zip(run.Answers, (text, answer) => new[] { new ConversationEntry(ConversationEntry.Person, text), new ConversationEntry(ConversationEntry.Assistant, answer) });
 
         var record = new TaskRunRecord
         {

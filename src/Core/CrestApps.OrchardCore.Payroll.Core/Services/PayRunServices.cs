@@ -625,16 +625,13 @@ public sealed partial class DefaultPayRunService : IPayRunService
 
             issues.AddRange(IssuesOfUnpaidInputs(entered, profiles, only));
 
-            // A full calculation drops the drafts of people no longer in the run.
-            if (only is null)
-            {
-                var kept = profiles.Select(profile => profile.ItemId).ToHashSet(StringComparer.Ordinal);
+            // The drafts of people no longer in the run, such as one whose last input was removed.
+            var kept = profiles.Select(profile => profile.ItemId).ToHashSet(StringComparer.Ordinal);
 
-                foreach (var stale in drafts.Where(draft => !kept.Contains(draft.ProfileId)).ToList())
-                {
-                    await _statements.DeleteAsync(stale, cancellationToken);
-                    drafts.Remove(stale);
-                }
+            foreach (var stale in drafts.Where(draft => !kept.Contains(draft.ProfileId) && only?.Contains(draft.StaffMemberId) != false).ToList())
+            {
+                await _statements.DeleteAsync(stale, cancellationToken);
+                drafts.Remove(stale);
             }
 
             if (profiles.Count == 0)
@@ -651,8 +648,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
             run.Totals = Totals(drafts);
             run.Issues = issues;
             run.Version = UniqueId.GenerateId();
-            run.InputsVersion = VersionOf(entered);
-            run.LeftForLaterIds = [.. inputs.Where(typed => run.IsRegular && AreLeftForLater(typed)).Select(typed => typed.Key)];
+            StampInputs(run, entered, leftHours, only);
             run.Status = PayRunStatus.Calculated;
             run.CalculatedUtc = _clock.UtcNow;
             run.PreparedById = user?.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -991,7 +987,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
                 PayDate = run.PayDate,
                 Regular = run.IsRegular,
                 IncludeSourceInputs = run.IsRegular,
-                EarlierPeriods = [.. leftHours.Where(earlier => earlier.LeftForLaterIds.Contains(profile.StaffMemberId)).Select(earlier => (earlier.PeriodStart, earlier.PeriodEnd)).Distinct()],
+                EarlierPeriods = EarlierPeriodsOf(profile.StaffMemberId, inputs, leftHours),
                 SupplementalMethod = run.SupplementalMethod,
                 ExtraInputs = [.. extra.Select(input => ToPayInput(run, input))],
             };

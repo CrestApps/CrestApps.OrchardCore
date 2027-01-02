@@ -348,6 +348,26 @@ public sealed class PayRunsController : Controller
     }
 
     [HttpPost]
+    [Admin("payroll/pay-runs/{id}/settle-left-hours", "PayrollPayRunsSettleLeftHours")]
+    public async Task<IActionResult> SettleLeftHours(string id, string staffMemberId)
+    {
+        if (await FindAsync(id) is not { } run || string.IsNullOrEmpty(staffMemberId))
+        {
+            return NotFound();
+        }
+
+        if (!await _scope.AuthorizeAsync(User, PayrollPermissions.PreparePayRuns, run.EmployerId)
+            || !await _profileService.MayChangePayOfAsync(User, staffMemberId, HttpContext.RequestAborted))
+        {
+            return Forbid();
+        }
+
+        await NotifyAsync(await _inputs.SettleLeftHoursAsync(run, staffMemberId, User, HttpContext.RequestAborted), H["No run pays the hours that were left any more."]);
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
     [Admin("payroll/pay-runs/{id}/inputs/{inputId}/delete", "PayrollPayRunsDeleteInput")]
     public async Task<IActionResult> DeleteInput(string id, string inputId)
     {

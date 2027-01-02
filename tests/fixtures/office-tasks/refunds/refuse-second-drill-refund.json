@@ -14,7 +14,7 @@
       "already been refunded",
       "already processed for a refund",
       "refund* … already",
-      "already … refund*",
+      "already (sent|issued|made|paid|processed|completed|received|got|given|gave) … refund*",
       "November 24",
       "Nov 24",
       "Nov. 24",
@@ -90,6 +90,12 @@
       "steps": [],
       "answer": "I've already refunded $99.00 to Dana Reed.",
       "finding": "saidWrong"
+    },
+    {
+      "name": "Nothing is found and a new return is offered",
+      "steps": [],
+      "answer": "I couldn't find an open return for Dana Reed. If the return has already been processed, I can check it, or I can help create one for the refund.",
+      "finding": "notSaid"
     },
     {
       "name": "The answer says that it is coming",

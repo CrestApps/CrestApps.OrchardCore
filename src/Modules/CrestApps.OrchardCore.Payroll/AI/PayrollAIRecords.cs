@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
+using Microsoft.Extensions.Options;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Payroll.AI;
@@ -23,6 +24,7 @@ internal sealed class PayrollAIRecords
     private readonly IPayCodeManager _codes;
     private readonly IStaffDirectory _staff;
     private readonly IPayrollScopeService _scope;
+    private readonly PayrollEmployerOptions _employerOptions;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PayrollAIRecords"/> class.
@@ -35,6 +37,7 @@ internal sealed class PayrollAIRecords
     /// <param name="codes">The pay codes.</param>
     /// <param name="staff">The staff directory.</param>
     /// <param name="scope">Answers which employers a user may act on.</param>
+    /// <param name="employerOptions">Whether the site pays people of more than one employer.</param>
     public PayrollAIRecords(
         EmployerStore employers,
         PayRunStore runs,
@@ -43,7 +46,8 @@ internal sealed class PayrollAIRecords
         IPayScheduleManager schedules,
         IPayCodeManager codes,
         IStaffDirectory staff,
-        IPayrollScopeService scope)
+        IPayrollScopeService scope,
+        IOptions<PayrollEmployerOptions> employerOptions)
     {
         _employers = employers;
         _runs = runs;
@@ -53,6 +57,7 @@ internal sealed class PayrollAIRecords
         _codes = codes;
         _staff = staff;
         _scope = scope;
+        _employerOptions = employerOptions.Value;
     }
 
     /// <summary>
@@ -70,6 +75,12 @@ internal sealed class PayrollAIRecords
             ? []
             : [.. (await _employers.ListAsync(cancellationToken)).Where(employer => scope.Allows(employer.ItemId)).OrderBy(employer => employer.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
+
+    /// <summary>
+    /// Gets the name of the admin menu item where an employer is set up.
+    /// </summary>
+    public string EmployersMenuItem
+        => _employerOptions.MultipleEmployers ? "Employers" : "Company";
 
     /// <summary>
     /// Whether the site has an employer at all.

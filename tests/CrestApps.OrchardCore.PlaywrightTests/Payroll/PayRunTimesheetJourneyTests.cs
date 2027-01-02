@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
+using YesSql;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.PlaywrightTests.Payroll;
@@ -74,6 +75,18 @@ public sealed class PayRunTimesheetJourneyTests
         await Assertions.Expect(page.Page.GetByText("Their hours are left for a later run.")).ToBeVisibleAsync();
         await Assertions.Expect(late).ToHaveCountAsync(0);
         await AssertPageAsync("pay-run-without-late-time-sheet", page);
+
+        // The next run would pay the hours. They were paid another way, so it is told not to.
+        await page.GotoAsync($"Admin/payroll/pay-runs/{await AddNextRunAsync(tenant, run)}");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Calculate", Exact = true }).ClickAsync();
+
+        var left = page.Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Sam Rivera: This run also pays the hours of" });
+
+        await Assertions.Expect(left).ToBeVisibleAsync();
+        await AssertPageAsync("pay-run-with-left-hours", page);
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Don't pay Sam Rivera the hours that were left", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("No run pays the hours that were left any more.")).ToBeVisibleAsync();
+        await Assertions.Expect(left).ToHaveCountAsync(0);
     }
 
     private static async Task AssertPageAsync(string name, SitePage page)
@@ -117,6 +130,35 @@ public sealed class PayRunTimesheetJourneyTests
             await runs.CreateAsync(run);
 
             return run.ItemId;
+        });
+
+    // The run was paid, the late time sheet came in, and the next period is there.
+    private Task<string> AddNextRunAsync(TestTenant tenant, string runId)
+        => _site.Host.InTenantAsync(tenant.Name, async services =>
+        {
+            var runs = services.GetRequiredService<IPayRunManager>();
+            var paid = await runs.FindByIdAsync(runId);
+            var session = services.GetRequiredService<ISession>();
+
+            paid.Status = PayRunStatus.Paid;
+            await runs.UpdateAsync(paid);
+
+            foreach (var timesheet in await session.Query<Timesheet>(collection: WorkforceConstants.CollectionName).ListAsync())
+            {
+                timesheet.Status = TimesheetStatus.Locked;
+                await session.SaveAsync(timesheet, false, WorkforceConstants.CollectionName);
+            }
+
+            var next = await runs.NewAsync();
+
+            next.EmployerId = paid.EmployerId;
+            next.PayScheduleId = paid.PayScheduleId;
+            next.PeriodStart = paid.PeriodStart.AddDays(14);
+            next.PeriodEnd = paid.PeriodEnd.AddDays(14);
+            next.PayDate = paid.PayDate.AddDays(14);
+            await runs.CreateAsync(next);
+
+            return next.ItemId;
         });
 
     private static async Task AddWorkerAsync(IServiceProvider services, string name, string employerId, string scheduleId, TimesheetStatus status)

@@ -90,7 +90,7 @@ internal sealed class TimesheetPayRunIssueSource : IPayRunIssueSource
             {
                 if (Describe(timesheet.Status) is { } problem)
                 {
-                    issues.Add(new PayRunIssue { StaffMemberId = profile.StaffMemberId, Message = S["{0} To pay the others now, enter 0 hours for this person on the run, with a pay code paid by the hour. Their hours are paid in the next run after the time sheet is locked.", problem], IsBlocker = true, CanPayLater = true });
+                    issues.Add(new PayRunIssue { StaffMemberId = profile.StaffMemberId, Message = S["{0} To pay the others now, choose 'Pay in a later run'. Their hours are paid in the next run after the time sheet is locked.", problem], IsBlocker = true, CanPayLater = true });
                 }
             }
 
@@ -120,26 +120,32 @@ internal sealed class TimesheetPayRunIssueSource : IPayRunIssueSource
     // What earlier runs left for later: the hours this run pays now, and those it can't pay yet.
     private async Task AddLeftHoursAsync(PayRunIssueContext context, List<EmployeePayProfile> profiles, List<PayRunIssue> issues, CancellationToken cancellationToken)
     {
+        var told = new HashSet<string>(StringComparer.Ordinal);
+        var typedHours = context.Inputs.Where(input => input.Hours is not null).ToLookup(input => input.StaffMemberId, input => input.Hours.Value, StringComparer.Ordinal);
+
         foreach (var earlier in context.RunsThatLeftHours)
         {
-            var people = profiles.Select(profile => profile.StaffMemberId).Where(earlier.LeftForLaterIds.Contains).ToArray();
+            // Who is left for later again keeps waiting for these hours too.
+            var people = profiles.Select(profile => profile.StaffMemberId)
+                .Where(id => earlier.LeftForLaterIds.Contains(id) && (!typedHours.Contains(id) || typedHours[id].Any(hours => hours != 0)))
+                .ToArray();
 
             if (people.Length == 0)
             {
                 continue;
             }
 
-            foreach (var timesheet in await _timesheets.ListStartingInAsync(earlier.PeriodStart, earlier.PeriodEnd, people, cancellationToken))
+            foreach (var timesheet in (await _timesheets.ListStartingInAsync(earlier.PeriodStart, earlier.PeriodEnd, people, cancellationToken)).Where(timesheet => told.Add(timesheet.ItemId)))
             {
                 var period = S["{0} to {1}", timesheet.PeriodStart.ToString("d", CultureInfo.CurrentCulture), timesheet.PeriodEnd.ToString("d", CultureInfo.CurrentCulture)];
 
                 if (Describe(timesheet.Status) is { } problem)
                 {
-                    issues.Add(new PayRunIssue { StaffMemberId = timesheet.WorkerId, Message = S["The hours of {0} were left for later, and this run doesn't pay them yet. {1}", period, problem] });
+                    issues.Add(new PayRunIssue { StaffMemberId = timesheet.WorkerId, Message = S["The hours of {0} were left for later, and this run doesn't pay them yet. {1}", period, problem], CanSettle = true });
                 }
                 else if (timesheet.ExportBatchIds.Count == 0)
                 {
-                    issues.Add(new PayRunIssue { StaffMemberId = timesheet.WorkerId, Message = S["This run also pays the hours of {0}, which were left for later.", period] });
+                    issues.Add(new PayRunIssue { StaffMemberId = timesheet.WorkerId, Message = S["This run also pays the hours of {0}, which were left for later. If they were paid another way, don't pay them here.", period], CanSettle = true });
                 }
             }
         }

@@ -292,7 +292,7 @@ A display driver that shows private data on a page others can open checks `IsCon
 
 ### Ask from a chat or a connected application
 
-A chat or an application that is connected through MCP or the API can't show a password box, and must never be given the password. `IConnectionPasswordConfirmation` (Users.Abstractions) gives it a link instead: `GetConfirmationUrlAsync(user)` returns a short address of the same page, with a random id that is kept in the distributed cache. The person opens it in their browser, types the password there and goes back, and `ReadAsync(user)` then says it is confirmed for `Window`.
+A chat or an application that is connected through MCP or the API can't show a password box, and must never be given the password. `IConnectionPasswordConfirmation` (Users.Abstractions) gives it a link instead: `GetConfirmationUrlAsync(user)` returns a short address of the same page, with a random id that is kept in the distributed cache. The person opens it in their browser, types the password there and goes back, and `IsConfirmedAsync(user)` is then true for `Window`.
 
 - A confirmation holds for one person and one connection: the sign-in of the browser for the site's own chat, and the authorization or the token for an application. Confirming it for one application opens nothing for another, and nothing on the site's own pages.
 - The link works only for the person it was made for, signed in to the site, until `Window` is over. The page names the application that asks and warns people who did not ask for it.

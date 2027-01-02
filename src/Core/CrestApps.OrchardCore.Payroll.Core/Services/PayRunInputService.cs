@@ -138,6 +138,26 @@ public sealed class PayRunInputService
     }
 
     /// <summary>
+    /// Says that someone's hours of earlier runs were paid another way, so that no run pays them any more.
+    /// </summary>
+    /// <param name="run">The run that would pay them.</param>
+    /// <param name="staffMemberId">The staff member.</param>
+    /// <param name="user">The user.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>What came of it.</returns>
+    public async Task<PayRunInputResult> SettleLeftHoursAsync(PayRun run, string staffMemberId, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentException.ThrowIfNullOrEmpty(staffMemberId);
+
+        var settled = await _runs.SettleLeftHoursAsync(run, staffMemberId, cancellationToken);
+
+        return settled.Succeeded
+            ? await RecalculateAsync(run, staffMemberId, user, cancellationToken)
+            : new PayRunInputResult { Error = string.Join(" ", settled.Errors) };
+    }
+
+    /// <summary>
     /// Removes an input from a run. A run that was calculated is calculated again for the person.
     /// </summary>
     /// <param name="run">The run.</param>

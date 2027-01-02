@@ -442,12 +442,13 @@ A pay run takes the inputs of every `IPayInputSource` for its people and period,
 - A person paid by the hour whose time sheet of the period is open, handed in, sent back or approved but not locked **blocks** the run: its hours would be left out. So does one with no time sheet at all, unless hours are entered for them on the run.
 - To pay the others first, choose **Pay in a later run** beside the blocker. It adds an input of 0 hours for that person, and the run remembers whom it left (`PayRun.LeftForLaterIds`). Typing 0 hours yourself does the same.
 - The next regular or final run that is calculated after the run was paid and the sheet was locked pays those hours too, once, and says so. Until the sheet is locked, each of these runs says that the hours are still left. It looks back at the runs of the last 366 days.
+- When the hours were paid another way, such as typed on an off-cycle run, choose **Don't pay these hours** on that run: no run pays them any more. 0 hours on that run leaves them, and its own hours, for a later one again.
 - A person with a time sheet for the period and no pay profile is a warning: nobody pays them.
 - People with a salary, contractors and people who left before the period need no time sheet.
 
 `PayRunInputService` (Payroll.Core) adds and removes the inputs of a run by the same rules on its page and in the AI tools. It refuses an input for someone the run doesn't pay, and records who entered each one, who then can't approve the run.
 
-A calculation stores which inputs it used (`PayRun.InputsVersion`). When an input was added, changed or removed since, the run can't be submitted or processed until it is calculated again. This matters when a calculation fails, for example because the year of the pay date was closed in the meantime.
+A calculation stores which inputs it used for each person (`PayRun.InputsVersions`). When an input was added, changed or removed since, the run can't be submitted or processed until it is calculated again. This matters when a calculation fails, for example because the year of the pay date was closed in the meantime.
 
 `IPayStatementBalanceSource` gives the balances a statement shows; a calculation stores them on the statement (`PayStatement.Balances`) as of the pay date, shown on the statement page, in My Pay and on the PDF stub. Workforce Time Off gives each paid time-off type the worker may see.
 

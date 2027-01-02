@@ -44,6 +44,11 @@ public sealed record OfficeRun
     public IReadOnlyList<string> Answers { get; init; } = [];
 
     /// <summary>
+    /// Gets what the person said before each of the answers, in the same order.
+    /// </summary>
+    public IReadOnlyList<string> Said { get; init; } = [];
+
+    /// <summary>
     /// Gets the cap the run reached, or <see langword="null"/> when it ended by itself.
     /// </summary>
     public string ReachedCap { get; init; }

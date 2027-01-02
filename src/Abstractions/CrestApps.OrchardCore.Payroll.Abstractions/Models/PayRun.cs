@@ -59,9 +59,10 @@ public sealed class PayRun : CatalogItem, IModifiedUtcAwareModel
     public string Version { get; set; }
 
     /// <summary>
-    /// Gets or sets what the inputs of the run were when it was calculated, so that a change since then is noticed.
+    /// Gets or sets which inputs each person was last calculated with: a text for each staff member who has some or whose
+    /// hours an earlier run left. The run is not submitted or paid when they changed since.
     /// </summary>
-    public string InputsVersion { get; set; }
+    public IDictionary<string, string> InputsVersions { get; set; }
 
     /// <summary>
     /// Gets or sets the staff members whose hours the run leaves for a later one: 0 hours were entered for them. A later
@@ -260,6 +261,11 @@ public sealed class PayRunIssue
 
     /// <summary>Gets or sets a value indicating whether the person's hours can be left for a later run, so that this one goes on.</summary>
     public bool CanPayLater { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether it is about hours that an earlier run left for later, which can be marked as paid another way.
+    /// </summary>
+    public bool CanSettle { get; set; }
 }
 
 /// <summary>

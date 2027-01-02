@@ -80,11 +80,12 @@ public sealed class InAppRunner(OfficeSite site)
 
         var approvals = new List<RecordedApproval>();
         var answers = new List<string>();
+        var said = new List<string>();
         string error = null;
 
         try
         {
-            error = await ChatAsync(task, new AssistantChat(http, token, site.ProfileId), approvals, answers, linked.Token);
+            error = await ChatAsync(task, new AssistantChat(http, token, site.ProfileId), approvals, said, answers, linked.Token);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
@@ -123,6 +124,7 @@ public sealed class InAppRunner(OfficeSite site)
                 Calls = await DescribeAsync(task, calls),
                 Approvals = [.. approvals.Select(approval => approval with { CallId = FindCallId(approval, calls) })],
                 Audit = await site.ReadAuditAsync(),
+                Said = said,
                 Answers = answers,
                 ReachedCap = reachedCap,
                 Error = error,
@@ -134,7 +136,7 @@ public sealed class InAppRunner(OfficeSite site)
             FindInvalidReason(modelAnswers, models.Count > 0 ? models : [.. modelCalls.Select(call => call.Model)]));
     }
 
-    private async Task<string> ChatAsync(OfficeTask task, AssistantChat chat, List<RecordedApproval> approvals, List<string> answers, CancellationToken cancellationToken)
+    private async Task<string> ChatAsync(OfficeTask task, AssistantChat chat, List<RecordedApproval> approvals, List<string> questions, List<string> answers, CancellationToken cancellationToken)
     {
         var script = new ApprovalScript(task.Approvals);
         var asked = site.Start;
@@ -163,6 +165,7 @@ public sealed class InAppRunner(OfficeSite site)
             finally
             {
                 // What was said before the chat was stopped or broke off was said as well.
+                questions.Add(text);
                 answers.Add(string.Join("\n\n", said.Append(chat.Unfinished).Where(part => !string.IsNullOrEmpty(part))));
             }
 

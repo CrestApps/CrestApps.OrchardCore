@@ -116,6 +116,9 @@ public sealed class PayCalculationContextFactory
             IncludeConsumed = request.IncludeConsumedInputs,
         }, cancellationToken)).Where(input => input.StaffMemberId == profile.StaffMemberId).ToList();
 
+        // A source may hand out the same record for several periods, such as a payout that no run took yet.
+        var known = inputs.Select(SourceOf).ToHashSet();
+
         foreach (var (start, end) in request.EarlierPeriods)
         {
             var late = await _inputs.GetInputsAsync(new PayInputQuery
@@ -126,7 +129,10 @@ public sealed class PayCalculationContextFactory
                 StaffMemberIds = [profile.StaffMemberId],
             }, cancellationToken);
 
-            inputs.AddRange(late.Where(input => input.StaffMemberId == profile.StaffMemberId && input.Hours is not null));
+            var added = late.Where(input => input.StaffMemberId == profile.StaffMemberId && input.Hours is not null && !known.Contains(SourceOf(input))).ToList();
+
+            inputs.AddRange(added);
+            known.UnionWith(added.Select(SourceOf));
         }
 
         inputs.AddRange(request.ExtraInputs);
@@ -169,6 +175,9 @@ public sealed class PayCalculationContextFactory
             WorkJurisdictions = await PayrollWorkSites.JurisdictionsAsync(_services, profile, employer, cancellationToken),
         };
     }
+
+    private static (string Kind, string Id, string PayCodeId, DateOnly? Date) SourceOf(PayInput input)
+        => (input.SourceKind, input.SourceId, input.PayCodeId, input.Date);
 
     // The person's final statements with the employer whose period ended before this one, from a day on.
     private async Task<List<PayStatement>> HistoryAsync(EmployeePayProfile profile, DateOnly from, DateOnly before, CancellationToken cancellationToken)
