@@ -57,7 +57,7 @@ public sealed class SubscriptionRecordPaymentEventHandler : PaymentEventBase
             return;
         }
 
-        var subscription = await ResolveAsync(context.Subscription?.SubscriptionId, cancellationToken);
+        var subscription = await ResolveAsync(context, context.Subscription?.SubscriptionId, cancellationToken);
 
         if (subscription is null)
         {
@@ -84,7 +84,7 @@ public sealed class SubscriptionRecordPaymentEventHandler : PaymentEventBase
 
     public override async Task SubscriptionPaymentFailedAsync(SubscriptionPaymentFailedContext context, CancellationToken cancellationToken = default)
     {
-        var subscription = await ResolveAsync(context?.SubscriptionId, cancellationToken);
+        var subscription = await ResolveAsync(context, context?.SubscriptionId, cancellationToken);
 
         if (subscription is null)
         {
@@ -103,7 +103,7 @@ public sealed class SubscriptionRecordPaymentEventHandler : PaymentEventBase
     /// <inheritdoc/>
     public override async Task SubscriptionStatusChangedAsync(SubscriptionStatusChangedContext context, CancellationToken cancellationToken = default)
     {
-        var subscription = await ResolveAsync(context?.SubscriptionId, cancellationToken);
+        var subscription = await ResolveAsync(context, context?.SubscriptionId, cancellationToken);
 
         if (subscription is null)
         {
@@ -121,7 +121,7 @@ public sealed class SubscriptionRecordPaymentEventHandler : PaymentEventBase
                 subscription.ItemId,
                 atPeriodEnd,
                 "The subscription was canceled at the payment provider.",
-                context.GatewayId,
+                GetSource(subscription, context),
                 cancellationToken);
 
             return;
@@ -136,7 +136,7 @@ public sealed class SubscriptionRecordPaymentEventHandler : PaymentEventBase
                 Status = status,
                 CurrentPeriodEndUtc = context.CurrentPeriodEndUtc,
                 CancelAtPeriodEnd = context.CancelAtPeriodEnd,
-                Source = context.GatewayId,
+                Source = GetSource(subscription, context),
             },
             cancellationToken);
     }
@@ -155,7 +155,7 @@ public sealed class SubscriptionRecordPaymentEventHandler : PaymentEventBase
         await Task.CompletedTask;
     }
 
-    private async Task<Subscription> ResolveAsync(string providerSubscriptionId, CancellationToken cancellationToken)
+    private async Task<Subscription> ResolveAsync(PaymentEventContextBase context, string providerSubscriptionId, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(providerSubscriptionId))
         {
@@ -171,8 +171,23 @@ public sealed class SubscriptionRecordPaymentEventHandler : PaymentEventBase
             _logger.LogDebug("No local subscription matches provider subscription '{ProviderSubscriptionId}'.", providerSubscriptionId);
         }
 
+        if (subscription is not null && !context.IsAbout(subscription.ProviderKey, subscription.GatewayMode))
+        {
+            _logger.LogWarning(
+                "An event of provider '{GatewayId}' names subscription '{SubscriptionId}', which is billed by '{ProviderKey}', so it was ignored.",
+                context.GatewayId,
+                subscription.ItemId,
+                subscription.ProviderKey);
+
+            return null;
+        }
+
         return subscription;
     }
+
+    // The provider that bills the subscription reported the change, so it isn't sent back to it.
+    private static string GetSource(Subscription subscription, PaymentEventContextBase context)
+        => string.IsNullOrEmpty(subscription.ProviderKey) ? context.GatewayId : subscription.ProviderKey;
 
     private static SubscriptionStatus? MapStatus(RemoteSubscriptionStatus status)
         => status switch

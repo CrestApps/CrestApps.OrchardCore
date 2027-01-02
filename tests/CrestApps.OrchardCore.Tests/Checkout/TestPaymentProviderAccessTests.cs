@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Http;
 using Moq;
+using OrchardCore.Entities;
 
 namespace CrestApps.OrchardCore.Tests.Checkout;
 
@@ -31,6 +32,33 @@ public sealed class TestPaymentProviderAccessTests
 
         Assert.Equal(expected, available.Select(provider => provider.Key));
     }
+
+    [Fact]
+    public void GetEligible_NeverLetsARestrictedProvider_PayOffARealDebt()
+    {
+        Assert.Equal([_live], CheckoutPaymentMethodSelector.GetEligible([_test, _live], [CheckoutObligations.OneTime], settlesExistingBalance: true));
+        Assert.Equal([_test, _live], CheckoutPaymentMethodSelector.GetEligible([_test, _live], [CheckoutObligations.OneTime]));
+    }
+
+    [Theory]
+    [InlineData("live-test", true)]
+    [InlineData("live", false)]
+    [InlineData("gone", false)]
+    public void ACompletedCheckout_KnowsItWasPaidWithARestrictedProvider(string providerKey, bool expected)
+    {
+        var session = new CheckoutSession();
+        session.Put(new PaymentsMetadata { Payments = new() { ["one-time"] = new() { GatewayId = providerKey } } });
+
+        Assert.Equal(expected, CheckoutTestPayments.IsTestPayment(session, new CheckoutPaymentProviderResolver([_live, _test])));
+    }
+
+    [Theory]
+    [InlineData("Stripe", GatewayMode.Live, false)]
+    [InlineData("Stripe", GatewayMode.Testing, true)]
+    [InlineData("StripeTest", GatewayMode.Testing, true)]
+    [InlineData(null, GatewayMode.Live, true)]
+    public void ATestEvent_IsNeverAboutALiveRecordOfAnotherProvider(string providerKey, GatewayMode gatewayMode, bool expected)
+        => Assert.Equal(expected, new PaymentFailedContext { GatewayId = "StripeTest", GatewayMode = GatewayMode.Testing }.IsAbout(providerKey, gatewayMode));
 
     [Theory]
     [InlineData(null)]

@@ -185,8 +185,10 @@ internal static class CheckoutApiEndpoints
                 provider is ICheckoutPaymentProviderDescription described && !string.IsNullOrEmpty(described.Description) ? described.Description : null,
                 string.Equals(provider.Key, selected, StringComparison.OrdinalIgnoreCase),
                 isGateway ? "gateway" : "offline",
-                client is null ? null : await client.GetAsync(session, httpContext.RequestAborted),
-                provider.Capabilities?.GatewayMode == GatewayMode.Testing));
+                client is null ? null : await client.GetAsync(session, httpContext.RequestAborted))
+            {
+                IsTest = provider.Capabilities?.GatewayMode == GatewayMode.Testing,
+            });
         }
 
         return TypedResults.Ok<IReadOnlyList<ApiPaymentMethod>>(methods);

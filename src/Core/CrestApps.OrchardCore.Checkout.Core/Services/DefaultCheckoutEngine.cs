@@ -1209,7 +1209,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
             return true;
         }
 
-        if (settlesExistingBalance && provider.Capabilities.DefersPayment)
+        if (settlesExistingBalance && (provider.Capabilities.DefersPayment || provider.Capabilities.RequiresTestPaymentAccess))
         {
             error = "This balance must be paid now, so the selected payment method can't be used.";
 

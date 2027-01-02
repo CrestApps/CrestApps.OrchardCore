@@ -95,6 +95,59 @@ public sealed class SubscriptionRecordPaymentEventHandlerRenewalTests
         Assert.Equal(2, Assert.Single(store.Subscriptions).CyclesBilled);
     }
 
+    /// <summary>
+    /// The test webhook secret of a live site signs whatever its holder writes, so an event of the test provider never
+    /// changes an agreement the live one bills.
+    /// </summary>
+    [Fact]
+    public async Task AnEventOfTheTestProvider_NeverChangesALiveSubscription()
+    {
+        var (handler, store) = CreateHandler();
+
+        await handler.PaymentSucceededAsync(new PaymentSucceededContext
+        {
+            Reason = PaymentReason.SubscriptionCycle,
+            TransactionId = "in_2",
+            GatewayId = "StripeTest",
+            GatewayMode = GatewayMode.Testing,
+            Subscription = new SubscriptionPaymentInfo { SubscriptionId = "sub_1", PeriodStartUtc = _now },
+        }, TestContext.Current.CancellationToken);
+        await handler.SubscriptionStatusChangedAsync(new SubscriptionStatusChangedContext
+        {
+            SubscriptionId = "sub_1",
+            Status = RemoteSubscriptionStatus.Canceled,
+            GatewayId = "StripeTest",
+            GatewayMode = GatewayMode.Testing,
+        }, TestContext.Current.CancellationToken);
+
+        var subscription = Assert.Single(store.Subscriptions);
+
+        Assert.Equal(1, subscription.CyclesBilled);
+        Assert.Equal(SubscriptionStatus.Active, subscription.Status);
+    }
+
+    /// <summary>
+    /// An agreement made while the whole site was in test mode is billed by 'Stripe'; once the site is live, its events
+    /// come as the test provider's. They still apply, as if its own provider sent them.
+    /// </summary>
+    [Fact]
+    public async Task AnEventOfTheTestProvider_StillAppliesToASubscriptionMadeInTestMode()
+    {
+        var (handler, store) = CreateHandler();
+        var subscription = Assert.Single(store.Subscriptions);
+        subscription.GatewayMode = GatewayMode.Testing;
+
+        await handler.SubscriptionStatusChangedAsync(new SubscriptionStatusChangedContext
+        {
+            SubscriptionId = "sub_1",
+            Status = RemoteSubscriptionStatus.Canceled,
+            GatewayId = "StripeTest",
+            GatewayMode = GatewayMode.Testing,
+        }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(SubscriptionStatus.Canceled, Assert.Single(store.Subscriptions).Status);
+    }
+
     private static (SubscriptionRecordPaymentEventHandler Handler, InMemorySubscriptionStore Store) CreateHandler()
     {
         var store = new InMemorySubscriptionStore(new Subscription

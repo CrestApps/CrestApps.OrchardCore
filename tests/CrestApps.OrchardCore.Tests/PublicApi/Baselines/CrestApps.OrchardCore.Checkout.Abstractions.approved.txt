@@ -1014,6 +1014,10 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public System.Collections.Generic.IReadOnlyList<string> For(string providerKey) { }
         public bool Remove(string providerKey, string reference) { }
     }
+    public static class CheckoutTestPayments
+    {
+        public static bool IsTestPayment(CrestApps.OrchardCore.Checkout.ICheckoutFlowSession session, CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentProviderResolver providerResolver) { }
+    }
     public sealed class CouponIssueRequest
     {
         public CouponIssueRequest() { }

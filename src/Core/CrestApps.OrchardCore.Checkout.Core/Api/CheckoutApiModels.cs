@@ -106,7 +106,13 @@ public sealed record ApiCheckoutTotals(ApiMoney Subtotal, ApiMoney Shipping, Api
 /// <param name="IsDefault">Whether it's the one chosen when none is.</param>
 /// <param name="Kind"><c>gateway</c>, paid now through the provider; or <c>offline</c>, confirmed now and paid later.</param>
 /// <param name="Client">What a client needs to collect the payment itself, such as Stripe's publishable key.</param>
-public sealed record ApiPaymentMethod(string Key, string Title, string Description, bool IsDefault, string Kind, IReadOnlyDictionary<string, string> Client, bool IsTest = false);
+public sealed record ApiPaymentMethod(string Key, string Title, string Description, bool IsDefault, string Kind, IReadOnlyDictionary<string, string> Client)
+{
+    /// <summary>
+    /// Gets a value indicating whether paying this way takes no real money.
+    /// </summary>
+    public bool IsTest { get; init; }
+}
 
 /// <summary>
 /// A payment begun: for each charge, what the client does next.

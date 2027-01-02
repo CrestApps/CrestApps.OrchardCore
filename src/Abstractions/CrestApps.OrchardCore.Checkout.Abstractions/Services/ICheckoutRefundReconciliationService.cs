@@ -19,6 +19,9 @@ public interface ICheckoutRefundReconciliationService
     /// </summary>
     /// <param name="context">The remote refund notification to reconcile.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The created or updated refund ledger entry.</returns>
+    /// <returns>
+    /// The created or updated refund ledger entry, or <see langword="null"/> for a refund in a gateway's test account of a
+    /// payment this site never took.
+    /// </returns>
     Task<PaymentRefund> ReconcileRemoteRefundAsync(ReconcileRemoteRefundContext context, CancellationToken cancellationToken = default);
 }

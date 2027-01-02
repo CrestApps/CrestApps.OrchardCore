@@ -104,6 +104,9 @@ A test provider that runs beside a live one on a store that takes real orders al
 - `CheckoutPaymentMethodSelector.GetAvailableAsync` leaves it out of the payment step and the API's list for anyone else. It asks `ITestPaymentAccess`, which checks the person, or the API client, of the current request. In a background task nobody has access.
 - `TestPaymentAccessGate`, an `ICheckoutPaymentGate`, refuses to begin a payment with it, whichever way the request came.
 - `ResolveDefault` never preselects it while another method is available.
+- `GetEligible` leaves it out of a checkout that pays off an existing balance (`SettlesExistingBalance`), and the engine refuses it there.
+
+An order paid with one has `Order.IsTestPayment`, from `CheckoutTestPayments.IsTestPayment`. Whatever turns a sale into money must give nothing for such an order: vendor earnings, loyalty points, referral rewards and gift cards already do.
 
 Verifying, canceling and refunding need no permission, so a payment already made can always be finished. Register the test variant under a key of its own, with its own credentials: the attempt's `ProviderKey` then always leads to the credentials it was made with. Stripe does this with [`StripeTest`](payments.md#test-payments-beside-live-ones). A provider whose only mode is testing, such as [Test payments](#test-payments), or a site switched to test mode as a whole, leaves `RequiresTestPaymentAccess` off and is open to every buyer.
 

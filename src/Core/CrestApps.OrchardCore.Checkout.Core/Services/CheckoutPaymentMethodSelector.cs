@@ -20,7 +20,8 @@ public static class CheckoutPaymentMethodSelector
     /// <param name="obligations">The obligations the invoice must settle.</param>
     /// <param name="settlesExistingBalance">
     /// Whether the checkout pays off a balance that already exists. A provider that only records a promise to pay
-    /// later can't do that, so it is left out.
+    /// later can't do that, so it is left out, and so is a test provider beside the live ones: no money would pay off a
+    /// real debt.
     /// </param>
     /// <param name="savesPaymentMethod">
     /// Whether the checkout keeps the payment method for later charges without the customer present
@@ -36,7 +37,7 @@ public static class CheckoutPaymentMethodSelector
         ArgumentNullException.ThrowIfNull(obligations);
 
         return [.. providers.Where(provider =>
-            (!settlesExistingBalance || !provider.Capabilities.DefersPayment) &&
+            (!settlesExistingBalance || !(provider.Capabilities.DefersPayment || provider.Capabilities.RequiresTestPaymentAccess)) &&
             (!savesPaymentMethod || provider.Capabilities.SupportsSavedPaymentMethods) &&
             IsEligible(provider, obligations))];
     }

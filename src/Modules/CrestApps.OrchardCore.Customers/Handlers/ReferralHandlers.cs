@@ -87,7 +87,7 @@ internal sealed class ReferralOrderEventHandler : OrderEventHandlerBase
 
     private static Task RewardLater(Order order)
     {
-        if (!order.IsPaymentCollected)
+        if (!order.IsPaymentCollected || order.IsTestPayment)
         {
             return Task.CompletedTask;
         }

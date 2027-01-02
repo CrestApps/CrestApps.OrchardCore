@@ -8,10 +8,17 @@ using CrestApps.OrchardCore.Stripe.Models;
 using CrestApps.OrchardCore.Stripe.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Tests.DataConnectors;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Modules;
+using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Tests.Stripe;
 
@@ -90,6 +97,41 @@ public sealed class StripeTestProviderTests
 
         Assert.Equal(StripeConstants.ProcessorKey, CreateWebhookEndpoint.GetProcessorKey(stripeEvent, options));
         Assert.Equal(StripeTelemetry.WebhookNotConfigured, Verify(new StripeOptions(), TestSecret, livemode: false).Outcome);
+    }
+
+    [Fact]
+    public async Task ARefund_GoesToTheTestAccount_AndNothingItIsBuiltOnComesFromTheSite()
+    {
+        // Arrange: the tenant offers no Stripe service, so a dependency that isn't built on the test keys fails here.
+        using var handler = new StubHttpHandler((_, _) => new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+        {
+            Content = new StringContent("""{"id":"re_1","object":"refund","status":"succeeded","amount":1000,"currency":"usd"}""", Encoding.UTF8, "application/json"),
+        });
+        var clients = new Mock<IHttpClientFactory>();
+        clients.Setup(factory => factory.CreateClient(StripeConstants.HttpClientName)).Returns(() => new HttpClient(handler, disposeHandler: false));
+        var services = new ServiceCollection()
+            .AddLogging()
+            .AddLocalization()
+            .AddSingleton(clients.Object)
+            .AddSingleton(Mock.Of<IPaymentRefundStore>())
+            .AddSingleton(Mock.Of<IClock>())
+            .AddSingleton(new UserManager<IUser>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null));
+        await using var provider = services.BuildServiceProvider();
+
+        // Act
+        var result = await provider.CreateStripeTestProviders(new StripeOptions { ApiKey = "sk_test_refund" }).Payments.RefundAsync(new RefundPaymentContext
+        {
+            OriginalTransactionId = "pi_1",
+            OriginalProviderReference = "pi_1",
+            Amount = 10m,
+            Currency = "USD",
+            IdempotencyKey = "key-1",
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("re_1", result.ProviderRefundReference);
+        Assert.All(handler.Requests, request => Assert.Equal("Bearer sk_test_refund", request.Authorization));
+        Assert.NotEmpty(handler.Requests);
     }
 
     private static (global::Stripe.Event Event, string Outcome) Verify(StripeOptions options, string secret, bool livemode)

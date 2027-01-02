@@ -169,21 +169,31 @@ A charge that doesn't go through, because the card was declined or the bank aske
 
 Your store can take real cards from customers while your staff go through the same checkout with Stripe test cards.
 
-1. In **Settings** → **Payments** → **Stripe**, clear **Enable production**, then save and connect the **test** keys. Do this before the store opens: until you turn production on, nobody's payment is real.
+If the store isn't open yet:
+
+1. In **Settings** → **Payments** → **Stripe**, clear **Enable production**, then save and connect the **test** keys.
 2. Tick **Enable production**, then save and connect the **production** keys. The test keys stay saved.
-3. Under **Access control** → **Roles**, give **Use test payment providers** to the roles that test the checkout. Administrators already have it.
+
+If the store is already open, never save with **Enable production** cleared: every customer could then order with a test card.
+
+1. In **Settings** → **Payments** → **Stripe**, clear **Enable production** so the test fields show, and fill in the **test** keys.
+2. Tick **Enable production** again, and only then save.
+3. To create the test webhook, clear **Enable production** once more, click **Connect** under **Test**, and leave the page without saving. This step is optional: without it, test payments are still checked when the buyer pays.
+
+Then, under **Access control** → **Roles**, give **Use test payment providers** to the roles that test the checkout. Administrators already have it.
 
 Those people now see **Test card (Stripe test mode)**, marked **Test**, beside the real card payment. The real one stays selected, so nobody pays with the wrong one by accident. Customers see only the real one, and a payment with the test one is refused for anyone without the permission, also through the API. Pay with one of [Stripe's test cards](https://docs.stripe.com/testing), such as 4242 4242 4242 4242.
 
 If your store already has both sets of keys saved, administrators see the test method straight after the update. To take it away, clear **Enable production** so the test fields show, empty **Test publishable key**, tick **Enable production** again, and only then save.
 
-Each payment remembers that it was made in test mode, so a refund or a cancellation goes to your Stripe test account, even if you change the environment later.
+A payment made with the test method is always refunded or canceled in your Stripe test account, even if you change the environment later. A payment made with the ordinary card method isn't: it follows **Enable production**, so finish or refund such payments before you change it.
 
 - The test method doesn't keep cards for later, so it isn't offered where a card must be kept, such as for an installment plan or a booking deposit.
+- It can't pay a balance someone already owes, such as an invoice, because no money would settle it.
 - While **Enable production** is cleared, the whole store is in test mode as before, for everyone.
 
 :::warning[A test order is a real order]
-No money is taken, but your store handles the order like any other: it takes stock, sends emails, counts in reports and can be shipped or paid out to a vendor. Cancel or refund it when you are done, and give the permission only to people you trust: whoever has it can order without paying.
+No money is taken, but your store handles the order like any other: it takes stock, sends emails, counts in reports and can be shipped. It pays no vendor and earns no points or referral reward, and a gift card bought with it stays turned off. A subscription bought with it keeps renewing in test mode until you cancel it. Cancel or refund it when you are done, and give the permission only to people you trust: whoever has it can order without paying.
 :::
 
 ## Try the checkout with test payments

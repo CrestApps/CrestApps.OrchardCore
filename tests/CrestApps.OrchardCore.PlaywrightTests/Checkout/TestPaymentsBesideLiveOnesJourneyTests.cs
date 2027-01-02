@@ -86,6 +86,9 @@ public sealed class TestPaymentsBesideLiveOnesJourneyTests
         await Expect(staff.Page.GetByText("This is a test payment.")).ToBeVisibleAsync();
         await CheckAsync(staff, "checkout-test-payment-staff");
         await staff.Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark });
+
+        // Colors fade from light to dark, and contrast halfway means nothing.
+        await staff.Page.WaitForFunctionAsync("() => matchMedia('(prefers-color-scheme: dark)').matches && document.getAnimations().every(animation => animation.playState !== 'running')");
         await CheckAsync(staff, "checkout-test-payment-staff-dark");
         await staff.Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
         await staff.Page.Locator("#stripetest-checkout-name").FillAsync("Store Staff");

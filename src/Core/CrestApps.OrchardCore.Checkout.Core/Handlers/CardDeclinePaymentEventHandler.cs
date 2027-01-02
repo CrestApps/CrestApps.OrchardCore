@@ -107,6 +107,11 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
             return;
         }
 
+        if (!context.IsAbout(attempt.ProviderKey, attempt.GatewayMode))
+        {
+            return;
+        }
+
         var sessions = await _sessionStore.GetManyAsync([attempt.SessionId], cancellationToken);
         var session = sessions.Count > 0 ? sessions[0] : null;
 

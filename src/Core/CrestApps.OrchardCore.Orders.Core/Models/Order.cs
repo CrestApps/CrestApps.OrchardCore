@@ -226,6 +226,12 @@ public sealed class Order : CatalogItem
         => !PaymentDeferred || PaymentSettledUtc.HasValue;
 
     /// <summary>
+    /// Gets or sets a value indicating whether staff paid the order with a test provider on a store that takes real money.
+    /// It took no money, so it pays no vendor, issues no spendable gift card and earns no rewards.
+    /// </summary>
+    public bool IsTestPayment { get; set; }
+
+    /// <summary>
     /// Gets or sets when the order was last reported sold over capacity, saved with the sale, so staff are told only
     /// about a sale that was saved, and once for it.
     /// </summary>
