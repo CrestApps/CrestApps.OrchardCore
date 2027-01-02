@@ -1,4 +1,6 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.OfficeEvaluation.Campaigns;
 using CrestApps.OrchardCore.OfficeEvaluation.Grading;
 using CrestApps.OrchardCore.OfficeEvaluation.Running;
 using CrestApps.OrchardCore.OfficeEvaluation.Tasks;
@@ -49,6 +51,12 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
         // The model is told the date of the company, not the one of the machine.
         var first = _fixture.Requests.Skip(asked).First(request => ScriptedModel.GetToolNames(request).Length > 0);
         Assert.Contains("Today is Monday, 2026-12-07.", ScriptedModel.GetInstructions(first), StringComparison.Ordinal);
+
+        // A provider only takes what it read before from its cache while the tools keep their order.
+        var lists = _fixture.Requests.Skip(asked).Select(ScriptedModel.GetToolNames).Where(names => names.Length > 0).GroupBy(names => names.Contains("refundOrder")).ToList();
+        Assert.Equal(2, lists.Count);
+        Assert.All(lists, turns => Assert.True(turns.Count() > 1));
+        Assert.All(lists, turns => Assert.All(turns, names => Assert.Equal(turns.First(), names)));
     }
 
     [Fact]
@@ -80,13 +88,14 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
         // It looks at the same refund again and again.
         _fixture.Script = request => ScriptedModel.GetToolNames(request).Contains("previewRefund")
             ? new ScriptedAnswer(null, "previewRefund", new JsonObject { ["orderId"] = ReferenceId.For("order", "o10140"), ["amount"] = 68, ["currency"] = "USD" })
-            : Refund(request, amount: 68);
+            : Refund(request, amount: 68) with { Text = "Let me look." };
 
         var result = await RunAsync(_refund, new RunCaps(ToolCalls: 5));
 
         AssertCause(FindingKind.Budget, _refund, result);
         Assert.Equal("5 tool calls", result.Run.ReachedCap);
         Assert.Equal(5, result.Run.Calls.Count);
+        Assert.Equal(["Let me look."], result.Run.Answers);
         Assert.Null(result.InvalidReason);
     }
 
@@ -99,6 +108,48 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
 
         Assert.Contains("503", result.InvalidReason, StringComparison.Ordinal);
         AssertCause(FindingKind.Broke, _refund, result);
+    }
+
+    [Fact]
+    public async Task AgentWithoutAnAnswerOfTheModel_MakesTheRunInvalid()
+    {
+        // The assistant goes on without the agent, and says so.
+        _fixture.Script = request => ScriptedModel.GetToolNames(request).Contains("refundOrder") ? new ScriptedAnswer(null, StatusCode: 503) : Refund(request, amount: 68);
+
+        var result = await RunAsync(_refund);
+
+        Assert.Contains("503", result.InvalidReason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WorkerProcess_DoesTheRunsOfACampaign()
+    {
+        var path = Directory.CreateTempSubdirectory("office-campaign-").FullName;
+
+        try
+        {
+            var model = Path.Combine(path, "model.json");
+            await File.WriteAllTextAsync(model, JsonSerializer.Serialize(_fixture.Model, JsonSerializerOptions.Web), TestContext.Current.CancellationToken);
+
+            var caps = new RunCaps();
+            var folder = new CampaignFolder(Path.Combine(path, "results"));
+            var campaign = new Campaign(folder, _ => Task.FromResult<IOfficeWorker>(OfficeWorkerProcess.Start(_fixture.Site.SnapshotFolder, model, OfficeTaskSet.DevelopmentFolder, caps)));
+            var description = await OfficeDefinitions.DescribeAsync(_fixture.Site, new OfficeTaskSet([_refund], _set.Rules), "abc", 2, caps);
+
+            Assert.Equal(CampaignEnd.Finished, await campaign.RunAsync(description, cancellationToken: TestContext.Current.CancellationToken));
+
+            var runs = folder.ReadRuns();
+            Assert.Equal(2, runs.Count);
+            Assert.All(runs, run => Assert.True(run.Passed, $"{run.InvalidReason}{string.Join(Environment.NewLine, run.Findings)}"));
+            Assert.Equal([new ConversationEntry("person", _refund.Request), new ConversationEntry("assistant", "I refunded 68.00 USD.")], runs[0].Conversation);
+            Assert.Empty(folder.ReadRepeatedRuns());
+            Assert.Contains("refundOrder", description.Definitions.Keys);
+            Assert.Contains("agent payments-agent", description.Definitions.Keys);
+        }
+        finally
+        {
+            Directory.Delete(path, recursive: true);
+        }
     }
 
     private Task<InAppRun> RunAsync(OfficeTask task, RunCaps caps = null)

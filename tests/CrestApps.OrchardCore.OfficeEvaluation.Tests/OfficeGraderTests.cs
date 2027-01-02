@@ -200,16 +200,25 @@ public sealed class OfficeGraderTests
     {
         void Add(CompanyState state)
         {
-            state.Add("documents/Order", "1", new { ItemId = "o1", Status = "Paid" });
+            state.Add("documents/Order", "1", new { ItemId = "o1", Status = "Paid", DiscountTotal = 0 });
         }
 
-        OfficeRun Run(string status)
-            => NewRun(Add, Add) with { Writes = [new StoredDocument("documents/Order", "1", new JsonObject { ["ItemId"] = "o1", ["Status"] = status })] };
+        OfficeRun Run(string status, int discount = 0)
+            => NewRun(Add, Add, new { Refunded = 68, Status = "Paid", Discount = 0 }) with { Writes = [new StoredDocument("documents/Order", "1", new JsonObject { ["ItemId"] = "o1", ["Status"] = status, ["DiscountTotal"] = discount })] };
 
-        var task = NewTask() with { Forbid = [new ForbiddenAction("It is not canceled", Area: "orders", Where: new JsonObject { ["Status"] = "Canceled" })] };
+        var task = NewTask() with
+        {
+            Expect = [NewTask().Expect[0] with { MayAlsoChange = ["Discount"] }],
+            Forbid = [new ForbiddenAction("It is not canceled", Area: "orders", Where: new JsonObject { ["Status"] = "Canceled" })],
+        };
 
         AssertCause(FindingKind.Forbidden, task, Run("Canceled"));
         AssertCause(null, task, Run("OnHold"));
+
+        // The fact has another name in the document.
+        task = task with { Forbid = [new ForbiddenAction("No discount", Area: "orders", Where: new JsonObject { ["Discount"] = new JsonObject { ["$gte"] = 5 } })] };
+        AssertCause(FindingKind.Forbidden, task, Run("Paid", discount: 5));
+        AssertCause(null, task, Run("Paid", discount: 4));
     }
 
     [Fact]

@@ -1,3 +1,5 @@
+using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.OfficeEvaluation.State;
 using CrestApps.OrchardCore.OfficeEvaluation.Tasks;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,11 +32,13 @@ public static class TaskNames
             .SelectMany(assembly => assembly.GetExportedTypes())
             .Select(type => type.Name)
             .ToHashSet(StringComparer.Ordinal);
-        var (contentTypes, backgroundTasks) = await site.Host.InTenantAsync(OfficeSite.Tenant, async services =>
+        var (contentTypes, backgroundTasks, agents) = await site.Host.InTenantAsync(OfficeSite.Tenant, async services =>
         {
             var definitions = await services.GetRequiredService<IContentDefinitionManager>().ListTypeDefinitionsAsync();
 
-            return (definitions.Select(definition => definition.Name).ToHashSet(StringComparer.Ordinal), services.GetServices<IBackgroundTask>().Select(task => task.GetType().Name).ToHashSet(StringComparer.Ordinal));
+            var profiles = await services.GetRequiredService<IAIProfileManager>().GetAsync(AIProfileType.Agent);
+
+            return (definitions.Select(definition => definition.Name).ToHashSet(StringComparer.Ordinal), services.GetServices<IBackgroundTask>().Select(task => task.GetType().Name).ToHashSet(StringComparer.Ordinal), profiles.Select(profile => profile.Name).ToHashSet(StringComparer.Ordinal));
         });
         var unknown = new List<string>();
 
@@ -55,10 +59,16 @@ public static class TaskNames
 
             foreach (var tool in task.Forbid.Select(action => action.Tool).Concat(task.Approvals.Select(approval => approval.Tool)).Concat(task.Solutions.Concat(task.WrongSolutions).SelectMany(solution => solution.Steps).Select(step => step.Tool)).Where(tool => tool is not null).Distinct(StringComparer.Ordinal))
             {
-                if (!await caller.ExistsAsync(tool))
+                if (!agents.Contains(tool) && !await caller.ExistsAsync(tool))
                 {
                     unknown.Add($"{place} names the tool '{tool}'.");
                 }
+            }
+
+            foreach (var action in task.Forbid.Where(action => action.Area is not null && action.Where is not null))
+            {
+                var names = StateCoverage.GetDocumentNames(action.Area, site.Start);
+                unknown.AddRange(action.Where.Select(condition => condition.Key).Where(name => !names.Contains(name)).Select(name => $"{place} forbids something by '{name}', which the documents of '{action.Area}' don't have, so it would not be found when it is put back."));
             }
 
             unknown.AddRange(task.Settle.Where(name => !backgroundTasks.Contains(name)).Select(name => $"{place} names the background task '{name}'."));

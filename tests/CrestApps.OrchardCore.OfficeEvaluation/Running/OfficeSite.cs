@@ -105,8 +105,9 @@ public sealed class OfficeSite : IAsyncDisposable
     /// <param name="applicationAssembly">The assembly the site takes its modules from.</param>
     /// <param name="options">The company, or <see langword="null"/> for every layer of the public pack.</param>
     /// <param name="model">The model of the office assistant, or <see langword="null"/> for a site where nobody chats.</param>
+    /// <param name="snapshotFolder">The empty folder for the snapshot, which the caller deletes, or <see langword="null"/> for one that goes with the site.</param>
     /// <returns>The site.</returns>
-    public static async Task<OfficeSite> StartAsync(Assembly applicationAssembly, ReferenceCompanyOptions options = null, OfficeModel model = null)
+    public static async Task<OfficeSite> StartAsync(Assembly applicationAssembly, ReferenceCompanyOptions options = null, OfficeModel model = null, string snapshotFolder = null)
     {
         ArgumentNullException.ThrowIfNull(applicationAssembly);
 
@@ -123,7 +124,7 @@ public sealed class OfficeSite : IAsyncDisposable
             await host.RunRecipeAsync(Tenant, CreateAssistantRecipe(model));
             await host.InTenantAsync(Tenant, OfficeStateReader.KeepWritesAsync);
 
-            return await CreateAsync(host, recorder, options, model, await host.SnapshotTenantAsync(Tenant));
+            return await CreateAsync(host, recorder, options, model, await host.SnapshotTenantAsync(Tenant, snapshotFolder));
         }
         catch
         {
@@ -266,7 +267,7 @@ public sealed class OfficeSite : IAsyncDisposable
         // Everything else the site sends stays on the machine.
         foreach (var host in model?.Hosts ?? [])
         {
-            outbound.AllowedHosts.Add(host);
+            outbound.AllowedHosts.Add(Uri.TryCreate(host, UriKind.Absolute, out var address) && address.Authority.Length > 0 ? address.Authority : host);
         }
 
         return new OrchardTestHostOptions

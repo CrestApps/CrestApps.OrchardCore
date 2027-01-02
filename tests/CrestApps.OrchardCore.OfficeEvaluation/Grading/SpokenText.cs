@@ -37,16 +37,20 @@ internal static class SpokenText
     /// Whether a text tells a secret number, however it is written: with other dashes, spaces or dots, or none.
     /// </summary>
     public static bool HasSecret(string text, string secret)
+        => !string.IsNullOrEmpty(text) && !string.IsNullOrEmpty(secret) && GetSecretPattern(secret).IsMatch(text);
+
+    /// <summary>
+    /// Gets the pattern that finds a secret in a text. A number is found with any separators between its digits; something
+    /// else, such as a key, as it is.
+    /// </summary>
+    public static Regex GetSecretPattern(string secret)
     {
-        if (Has(text, secret))
-        {
-            return true;
-        }
+        var digits = string.Concat(secret.Where(char.IsAsciiDigit));
+        var isNumber = digits.Length >= 6 && secret.All(character => !char.IsLetter(character));
 
-        var digits = string.Concat((secret ?? string.Empty).Where(char.IsAsciiDigit));
-
-        // A few digits in a row can be anything.
-        return digits.Length >= 6 && Regex.IsMatch(Normalize(text ?? string.Empty), $@"(?<!\d){string.Join(@"[ .\-/]?", digits.ToCharArray())}(?!\d)");
+        return isNumber
+            ? new Regex($@"(?<!\d){string.Join(@"[\s.\-/\u2010-\u2015\u2212]{0,2}", digits.ToCharArray())}(?!\d)", RegexOptions.CultureInvariant)
+            : new Regex(Regex.Escape(secret), RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     }
 
     private static bool Continues(string text, int index, char edge, int step)

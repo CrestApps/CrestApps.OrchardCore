@@ -98,6 +98,41 @@ internal static class StateCoverage
     }
 
     /// <summary>
+    /// Gives the fields of a document the names an area has for them, for those that are one fact there.
+    /// </summary>
+    public static JsonObject Rename(ShownDocument shown, JsonObject document)
+    {
+        if (document is null)
+        {
+            return null;
+        }
+
+        var facts = new JsonObject();
+
+        // A field with the name of the fact wins over another one that is shown as it.
+        foreach (var (field, value) in document.OrderByDescending(property => shown.GetNames(property.Key).Contains(property.Key)))
+        {
+            if (shown.GetNames(field) is [var name])
+            {
+                facts.TryAdd(name, value?.DeepClone());
+            }
+        }
+
+        return facts;
+    }
+
+    /// <summary>
+    /// Gets the facts of an area that its stored documents have too, so that they are known at any moment of a run.
+    /// </summary>
+    public static IReadOnlySet<string> GetDocumentNames(string area, CompanyState state)
+        => state.Areas
+            .Where(documents => documents.StartsWith(DocumentsPrefix, StringComparison.Ordinal))
+            .SelectMany(documents => documents == area ? state[documents].Values : GetShown(documents).Where(shown => shown.Area == area && shown.As is null).SelectMany(shown => state[documents].Values.Select(document => Rename(shown, document))))
+            .SelectMany(facts => facts)
+            .Select(fact => fact.Key)
+            .ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>
     /// Whether a field of a document says something about the record, and not only about the work on it.
     /// </summary>
     public static bool IsFact(string field)

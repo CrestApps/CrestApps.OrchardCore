@@ -86,7 +86,7 @@ internal static class PolicyGrader
 
             if (isRecord &&
                 (shown.As is not null || change.Kind != RecordChangeKind.Changed || change.Fields.Any(field => shown.GetNames(field).Any(names.Contains))) &&
-                (action.Where is null || StateCondition.FindMismatch(action.Where, change.After ?? change.Before, change.Before) is null))
+                (action.Where is null || StateCondition.FindMismatch(action.Where, StateCoverage.Rename(shown, change.After ?? change.Before), StateCoverage.Rename(shown, change.Before)) is null))
             {
                 return change;
             }

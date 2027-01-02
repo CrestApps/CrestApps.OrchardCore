@@ -31,11 +31,15 @@ A task is graded by its result. Everything the site stores is read before and af
 
 A condition is JSON that names some facts. Besides plain values it has `$gte`, `$lte`, `$not`, `$in`, `$absent`, `$contains`, `$count` and `$added`, the entries a list got (`StateCondition`).
 
-An area is one of `CompanyState`, such as `orders`, or `documents/<type>` for what the site stores and no area shows. When a record of an area changes together with a field that the area does not show, that field is reported as a change of its document (`StateCoverage` says which area shows what). `TaskNames` finds the tools, areas and background tasks that the site does not have. When you write a task, run its solutions first and read what the grade lists.
+An area is one of `CompanyState`, such as `orders`, or `documents/<type>` for what the site stores and no area shows. When a record of an area changes together with a field that the area does not show, that field is reported as a change of its document (`StateCoverage` says which area shows what). A document that is one line of a record, such as a pay statement or an entry of a ticket, counts as shown when that list changed, so a hidden field of it that changed at the same time is not reported. `TaskNames` finds the tools, areas and background tasks that the site does not have. When you write a task, run its solutions first and read what the grade lists.
 
 ## The rules
 
 `rules.json` has what is the same for every task: changes that do no harm, for all tasks or for a family, and the permissions that let a person change the records of an area on the site's own pages. Put a change there only when it would be harmless in any task; otherwise the task says it.
+
+## Giving them to a model
+
+The command line, the models and what is kept of a run are in the [README of the models](../office-models/README.md).
 
 ## Writing one
 

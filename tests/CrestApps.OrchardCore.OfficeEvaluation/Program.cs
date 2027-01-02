@@ -1,0 +1,133 @@
+using System.Globalization;
+using System.Text.Json;
+using CrestApps.OrchardCore.OfficeEvaluation.Campaigns;
+using CrestApps.OrchardCore.OfficeEvaluation.Running;
+using CrestApps.OrchardCore.OfficeEvaluation.Tasks;
+
+namespace CrestApps.OrchardCore.OfficeEvaluation;
+
+/// <summary>
+/// Runs a campaign from the command line.
+/// </summary>
+internal static class Program
+{
+    private const string Usage = """
+        Gives office tasks to the site's assistant and keeps what it did.
+
+        run --model <file> --output <folder> --commit <commit>
+            --tasks <id,id>         only these tasks
+            --tasks-folder <folder> the tasks, when they are not the development tasks
+            --runs <number>         how often every task is run (5)
+            --workers <number>      how many sites work at once (1)
+            --limit <dollars>       stops before another run once this is spent
+
+        With the output folder of a campaign that was stopped, it goes on with what is left.
+        """;
+
+    // A run is one line here.
+    private static readonly JsonSerializerOptions _lineOptions = new(CampaignFolder.JsonOptions) { WriteIndented = false };
+
+    private static async Task<int> Main(string[] args)
+    {
+        var options = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        for (var i = 1; i + 1 < args.Length; i += 2)
+        {
+            options[args[i]] = args[i + 1];
+        }
+
+        using var stop = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, press) =>
+        {
+            press.Cancel = true;
+            stop.Cancel();
+        };
+
+        switch (args.FirstOrDefault())
+        {
+            case "run" when args.Length % 2 == 1 && options.ContainsKey("--model") && options.ContainsKey("--output") && options.ContainsKey("--commit"):
+                return await RunAsync(options, stop.Token);
+
+            case "worker":
+                await WorkAsync(options, stop.Token);
+
+                return 0;
+
+            default:
+                Console.Error.WriteLine(Usage);
+
+                return 2;
+        }
+    }
+
+    private static async Task<int> RunAsync(Dictionary<string, string> options, CancellationToken cancellationToken)
+    {
+        var modelPath = options["--model"];
+        var model = OfficeModel.Load(modelPath);
+        var tasksFolder = options.GetValueOrDefault("--tasks-folder") ?? OfficeTaskSet.DevelopmentFolder;
+        var set = OfficeTaskSet.Load(tasksFolder);
+        var limit = options.TryGetValue("--limit", out var dollars) ? decimal.Parse(dollars, CultureInfo.InvariantCulture) : (decimal?)null;
+        var runs = int.Parse(options.GetValueOrDefault("--runs") ?? "5", CultureInfo.InvariantCulture);
+        var workers = int.Parse(options.GetValueOrDefault("--workers") ?? "1", CultureInfo.InvariantCulture);
+        var caps = new RunCaps();
+
+        if (limit is not null && model.OutputPrice == 0m)
+        {
+            throw new InvalidOperationException($"The model '{model.Name}' has no prices, so a limit in dollars can't be kept.");
+        }
+
+        if (options.TryGetValue("--tasks", out var ids))
+        {
+            set = new OfficeTaskSet([.. ids.Split(',').Select(set.Find)], set.Rules);
+        }
+
+        var snapshotFolder = Directory.CreateTempSubdirectory("office-campaign-").FullName;
+
+        try
+        {
+            CampaignDescription description;
+
+            await using (var site = await OfficeSite.StartAsync(typeof(Program).Assembly, model: model, snapshotFolder: snapshotFolder))
+            {
+                if (await TaskNames.FindUnknownAsync(site, set) is { Count: > 0 } unknown)
+                {
+                    throw new InvalidOperationException(string.Join(Environment.NewLine, unknown));
+                }
+
+                description = await OfficeDefinitions.DescribeAsync(site, set, options["--commit"], runs, caps);
+            }
+
+            var folder = new CampaignFolder(options["--output"]);
+            var campaign = new Campaign(folder, _ => Task.FromResult<IOfficeWorker>(OfficeWorkerProcess.Start(snapshotFolder, modelPath, tasksFolder, caps)))
+            {
+                Progress = run => Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{run.Task} {run.Number}: {(run.Passed ? "passed" : run.InvalidReason ?? run.Cause.ToString())} ({run.Seconds} s, {run.Cost:0.0000} USD)")),
+            };
+            var end = await campaign.RunAsync(description, workers, limit, cancellationToken);
+            var results = folder.ReadRuns();
+
+            Console.WriteLine($"{end}: {results.Count(run => run.Passed)} passed, {results.Count(run => run.Cause is not null)} failed, {results.Count(run => run.Status == RunStatus.Invalid)} invalid.");
+
+            return end == CampaignEnd.Finished ? 0 : 1;
+        }
+        finally
+        {
+            Directory.Delete(snapshotFolder, recursive: true);
+        }
+    }
+
+    private static async Task WorkAsync(Dictionary<string, string> options, CancellationToken cancellationToken)
+    {
+        var set = OfficeTaskSet.Load(options["--tasks-folder"]);
+        var site = await OfficeSite.OpenAsync(typeof(Program).Assembly, options["--snapshot"], model: OfficeModel.Load(options["--model"]));
+
+        await using var worker = new OfficeWorker(site, set, JsonSerializer.Deserialize<RunCaps>(options["--caps"]));
+
+        while (await Console.In.ReadLineAsync(cancellationToken) is { } line)
+        {
+            var request = JsonSerializer.Deserialize<WorkerRequest>(line);
+            var run = await worker.RunAsync(request.Task, request.Number, cancellationToken);
+
+            Console.WriteLine(OfficeWorkerProcess.LinePrefix + JsonSerializer.Serialize(run, _lineOptions));
+        }
+    }
+}

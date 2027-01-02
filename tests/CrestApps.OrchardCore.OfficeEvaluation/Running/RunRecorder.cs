@@ -161,5 +161,6 @@ internal sealed class RunRecorder : IAICompletionUsageObserver
     /// <param name="Arguments">The arguments.</param>
     /// <param name="Result">What it returned.</param>
     /// <param name="IsPermitted">Whether the site's rules allowed the caller to make it, when it was made.</param>
-    public sealed record MadeCall(string Id, string Tool, JsonObject Arguments, string Result, bool IsPermitted);
+    /// <param name="RequiresApproval">Whether what was called asks a person first, when the site has no definition of it.</param>
+    public sealed record MadeCall(string Id, string Tool, JsonObject Arguments, string Result, bool IsPermitted, bool RequiresApproval);
 }

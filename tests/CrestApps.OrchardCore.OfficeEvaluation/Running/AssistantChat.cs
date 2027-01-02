@@ -19,6 +19,11 @@ internal sealed class AssistantChat(HttpClient http, string token, string profil
     private string _threadId;
 
     /// <summary>
+    /// Gets what was said in a turn that is not finished, or <see langword="null"/>.
+    /// </summary>
+    public string Unfinished { get; private set; }
+
+    /// <summary>
     /// Says something to the assistant.
     /// </summary>
     public Task<ChatTurn> SayAsync(string text, CancellationToken cancellationToken)
@@ -95,6 +100,7 @@ internal sealed class AssistantChat(HttpClient http, string token, string profil
 
                     message = data["messageId"]?.GetValue<string>();
                     text.Append(data["delta"]?.GetValue<string>());
+                    Unfinished = text.ToString();
                     break;
 
                 case "CUSTOM" when data["name"]?.GetValue<string>() == "crestapps.message_replaced":
@@ -116,6 +122,8 @@ internal sealed class AssistantChat(HttpClient http, string token, string profil
                     break;
             }
         }
+
+        Unfinished = null;
 
         return new ChatTurn(text.ToString(), questions, error ?? (isFinished ? null : "The answer broke off."));
     }

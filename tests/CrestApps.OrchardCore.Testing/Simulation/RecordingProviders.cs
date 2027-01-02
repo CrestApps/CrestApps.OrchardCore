@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Email;
@@ -185,13 +186,15 @@ internal sealed class RecordingHttpFilter : IHttpMessageHandlerBuilderFilter
         {
             if (_recorder.IsAllowed(request.RequestUri))
             {
+                var key = await GetKeyAsync(request, cancellationToken);
+
                 try
                 {
-                    return Answered(request, await base.SendAsync(request, cancellationToken));
+                    return Answered(request, key, await base.SendAsync(request, cancellationToken));
                 }
-                catch (Exception exception) when (exception is HttpRequestException or IOException)
+                catch (Exception exception) when (exception is HttpRequestException or IOException or OperationCanceledException)
                 {
-                    _recorder.Add(new AllowedAnswer(_clientName, request.RequestUri, StatusCode: null, exception.Message));
+                    _recorder.Add(new AllowedAnswer(_clientName, request.RequestUri, key, StatusCode: null, exception.Message));
 
                     throw;
                 }
@@ -204,7 +207,7 @@ internal sealed class RecordingHttpFilter : IHttpMessageHandlerBuilderFilter
         {
             if (_recorder.IsAllowed(request.RequestUri))
             {
-                return Answered(request, base.Send(request, cancellationToken));
+                return Answered(request, GetKeyAsync(request, cancellationToken).GetAwaiter().GetResult(), base.Send(request, cancellationToken));
             }
 
             if (request.Content is null)
@@ -217,9 +220,24 @@ internal sealed class RecordingHttpFilter : IHttpMessageHandlerBuilderFilter
             return Record(request, reader.ReadToEnd());
         }
 
-        private HttpResponseMessage Answered(HttpRequestMessage request, HttpResponseMessage response)
+        private static async Task<string> GetKeyAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            _recorder.Add(new AllowedAnswer(_clientName, request.RequestUri, (int)response.StatusCode, Error: null));
+            if (request.Content is null)
+            {
+                return request.RequestUri.ToString();
+            }
+
+            await request.Content.LoadIntoBufferAsync(cancellationToken);
+
+            return Convert.ToHexStringLower(SHA256.HashData(await request.Content.ReadAsByteArrayAsync(cancellationToken)));
+        }
+
+        private HttpResponseMessage Answered(HttpRequestMessage request, string key, HttpResponseMessage response)
+        {
+            _recorder.Add(new AllowedAnswer(_clientName, request.RequestUri, key, (int)response.StatusCode, Error: null));
+
+            // An answer that is streamed can still break off.
+            response.Content = new WatchedContent(response.Content, message => _recorder.Add(new AllowedAnswer(_clientName, request.RequestUri, key, StatusCode: null, message)));
 
             return response;
         }

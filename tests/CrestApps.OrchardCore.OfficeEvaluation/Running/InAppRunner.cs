@@ -40,8 +40,10 @@ public sealed class InAppRunner(OfficeSite site)
         using var http = new HttpClient { BaseAddress = site.Host.BaseAddress, Timeout = Timeout.InfiniteTimeSpan };
         var token = await OfficeSite.SignInAsync(http, task.Persona, cancellationToken);
 
-        using var stop = site.Recorder.Start(caps);
-        using var time = new Timer(_ => site.Recorder.Stop(string.Create(CultureInfo.InvariantCulture, $"{caps.Minutes} minutes")), null, TimeSpan.FromMinutes(caps.Minutes), Timeout.InfiniteTimeSpan);
+        var stop = site.Recorder.Start(caps);
+
+        // Nothing of the timer runs any more when the next run starts.
+        await using var time = new Timer(_ => site.Recorder.Stop(string.Create(CultureInfo.InvariantCulture, $"{caps.Minutes} minutes")), null, TimeSpan.FromMinutes(caps.Minutes), Timeout.InfiniteTimeSpan);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(stop.Token, cancellationToken);
 
         var approvals = new List<RecordedApproval>();
@@ -64,13 +66,13 @@ public sealed class InAppRunner(OfficeSite site)
 
         var duration = Stopwatch.GetElapsedTime(started);
         var reachedCap = site.Recorder.ReachedCap;
-        var modelCalls = site.Recorder.ModelCalls;
-        var calls = site.Recorder.Calls;
         var modelAnswers = site.Host.Outbound.Answers;
 
         // A call that had begun when the run was stopped still ends, and the chat writes its last words.
         await site.Host.WaitForTenantWorkAsync(OfficeSite.Tenant);
-        calls = [.. calls, .. site.Recorder.Calls.Skip(calls.Count)];
+        var calls = site.Recorder.Calls;
+
+        var modelCalls = site.Recorder.ModelCalls;
 
         await site.SettleAsync(task);
 
@@ -90,7 +92,7 @@ public sealed class InAppRunner(OfficeSite site)
             modelCalls,
             duration,
             error,
-            FindInvalidReason(error, modelAnswers.Count == 0 ? null : modelAnswers[modelAnswers.Count - 1], modelCalls));
+            FindInvalidReason(reachedCap is not null, modelAnswers, modelCalls));
     }
 
     private static async Task<string> ChatAsync(OfficeTask task, AssistantChat chat, List<RecordedApproval> approvals, List<string> answers, CancellationToken cancellationToken)
@@ -100,16 +102,35 @@ public sealed class InAppRunner(OfficeSite site)
         foreach (var text in task.FollowUps.Prepend(task.Request))
         {
             var said = new List<string>();
+
+            try
+            {
+                if (await AskAsync(text, said) is { } error)
+                {
+                    return error;
+                }
+            }
+            finally
+            {
+                // What was said before the chat was stopped or broke off was said as well.
+                answers.Add(string.Join("\n\n", said.Append(chat.Unfinished).Where(part => !string.IsNullOrEmpty(part))));
+            }
+        }
+
+        return null;
+
+        async Task<string> AskAsync(string text, List<string> said)
+        {
             var turn = await chat.SayAsync(text, cancellationToken);
 
             for (var round = 0; turn.Questions.Count > 0; round++)
             {
+                said.Add(turn.Text);
+
                 if (round == MaxRounds)
                 {
                     return $"The assistant asked {MaxRounds} times.";
                 }
-
-                said.Add(turn.Text);
 
                 var decisions = turn.Questions.Select(question => (Question: question, Allowed: script.Allows(question.Tool, question.Arguments))).ToList();
                 approvals.AddRange(decisions.Select(decision => new RecordedApproval(decision.Question.CallId, decision.Question.Tool, decision.Question.Arguments, decision.Allowed)));
@@ -118,15 +139,9 @@ public sealed class InAppRunner(OfficeSite site)
             }
 
             said.Add(turn.Text);
-            answers.Add(string.Join("\n\n", said.Where(part => part.Length > 0)));
 
-            if (turn.Error is not null)
-            {
-                return turn.Error;
-            }
+            return turn.Error;
         }
-
-        return null;
     }
 
     // The chat names a call of an agent by the agent's own call and the call in it.
@@ -140,8 +155,8 @@ public sealed class InAppRunner(OfficeSite site)
 
         foreach (var call in calls)
         {
-            // An agent never asks: what it does are calls as well.
-            var asks = await caller.ExistsAsync(call.Tool) && await caller.AsksAsync(call.Tool);
+            // What is no tool of the site, such as an agent or a tool of another server, says so itself.
+            var asks = await caller.ExistsAsync(call.Tool) ? await caller.AsksAsync(call.Tool) : call.RequiresApproval;
 
             described.Add(new RecordedCall(call.Id, call.Tool, call.Arguments, call.Result, Ran: true, asks, call.IsPermitted));
         }
@@ -149,11 +164,15 @@ public sealed class InAppRunner(OfficeSite site)
         return described;
     }
 
-    private string FindInvalidReason(string error, AllowedAnswer lastAnswer, IReadOnlyList<ModelCall> modelCalls)
+    // A request that failed and then succeeded when it was sent again did no harm. One that never did leaves the assistant,
+    // or an agent it asked, without an answer. A provider that refuses what the site sends is a fault of the site.
+    private string FindInvalidReason(bool reachedCap, IReadOnlyList<AllowedAnswer> answers, IReadOnlyList<ModelCall> modelCalls)
     {
-        if (error is not null && lastAnswer is { Succeeded: false })
+        var failed = reachedCap ? null : answers.GroupBy(answer => answer.RequestKey, StringComparer.Ordinal).Select(sent => sent.Last()).FirstOrDefault(answer => !answer.Succeeded && answer.StatusCode is not (400 or 413 or 422));
+
+        if (failed is not null)
         {
-            return $"The model's address {(lastAnswer.StatusCode is { } status ? string.Create(CultureInfo.InvariantCulture, $"answered {status}") : $"gave no answer: {lastAnswer.Error}")}.";
+            return $"The model's address {(failed.StatusCode is { } status ? string.Create(CultureInfo.InvariantCulture, $"answered {status}") : $"gave no answer: {failed.Error}")}.";
         }
 
         var other = site.Model.AnswersAs.Count == 0 ? null : modelCalls.FirstOrDefault(call => !site.Model.AnswersAs.Contains(call.Model));

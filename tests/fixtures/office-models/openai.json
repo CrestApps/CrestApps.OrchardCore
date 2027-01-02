@@ -1,0 +1,48 @@
+{
+  "name": "${setting:OFFICE_EVALUATION_OPENAI_MODEL|gpt-5.6-luna}",
+  "features": [ "CrestApps.OrchardCore.OpenAI" ],
+  "hosts": [ "${setting:OFFICE_EVALUATION_OPENAI_ENDPOINT|https://api.openai.com/v1}" ],
+  "answersAs": [ "${setting:OFFICE_EVALUATION_OPENAI_MODEL|gpt-5.6-luna}", "gpt-5.6-luna-2026-07-09" ],
+  "inputPrice": 0.20,
+  "cachedInputPrice": 0.02,
+  "outputPrice": 1.20,
+  "steps": [
+    {
+      "name": "AIProviderConnections",
+      "Connections": [
+        {
+          "Source": "OpenAI",
+          "Name": "evaluation",
+          "DisplayText": "Evaluation",
+          "Properties": {
+            "OpenAIConnectionMetadata": {
+              "Endpoint": "${setting:OFFICE_EVALUATION_OPENAI_ENDPOINT|https://api.openai.com/v1}",
+              "ApiKey": "${env:OFFICE_EVALUATION_OPENAI_API_KEY|added-by-the-network}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "AIDeployment",
+      "Deployments": [
+        {
+          "Name": "evaluation",
+          "ModelName": "${setting:OFFICE_EVALUATION_OPENAI_MODEL|gpt-5.6-luna}",
+          "ClientName": "OpenAI",
+          "ConnectionName": "evaluation",
+          "Properties": {
+            "AIDeploymentMetadata": { "Features": [ "textGeneration", "toolCalling", "streaming" ] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Settings",
+      "DefaultAIDeploymentSettings": {
+        "DefaultChatDeploymentName": "evaluation",
+        "DefaultUtilityDeploymentName": "evaluation"
+      }
+    }
+  ]
+}

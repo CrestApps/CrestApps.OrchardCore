@@ -8,7 +8,9 @@ namespace CrestApps.OrchardCore.OfficeEvaluation.Running;
 /// The model an assistant is measured with: how a site is told about it, and what its tokens cost.
 /// </summary>
 /// <remarks>
-/// It is read from a JSON file. <c>${env:NAME}</c> in it stands for an environment variable, so a file never has a key.
+/// It is read from a JSON file. <c>${env:NAME}</c> in it stands for an environment variable with a secret, so a file never has
+/// a key, and <c>${setting:NAME}</c> for one that may be in results, such as the name of a model. Either can have a default
+/// after a bar: <c>${setting:NAME|default}</c>.
 /// </remarks>
 public sealed partial record OfficeModel
 {
@@ -30,7 +32,7 @@ public sealed partial record OfficeModel
     public IReadOnlyList<string> Features { get; init; } = [];
 
     /// <summary>
-    /// Gets the hosts the site may reach for it, with their port when it isn't the usual one.
+    /// Gets the hosts the site may reach for it, with their port when it isn't the usual one, or their addresses.
     /// </summary>
     public IReadOnlyList<string> Hosts { get; init; } = [];
 
@@ -56,7 +58,7 @@ public sealed partial record OfficeModel
     public decimal OutputPrice { get; init; }
 
     /// <summary>
-    /// Gets the values of the environment variables that the file names. None of them may be in a result.
+    /// Gets the values of the environment variables with secrets that the file names. None of them may be in a result.
     /// </summary>
     internal IReadOnlyList<string> Secrets { get; private init; } = [];
 
@@ -77,10 +79,12 @@ public sealed partial record OfficeModel
 
             if (string.IsNullOrEmpty(value))
             {
-                throw new InvalidOperationException($"The model '{path}' needs the environment variable {name}.");
+                value = match.Groups["default"].Success ? match.Groups["default"].Value : throw new InvalidOperationException($"The model '{path}' needs the environment variable {name}.");
             }
-
-            secrets.Add(value);
+            else if (match.Groups["kind"].Value == "env")
+            {
+                secrets.Add(value);
+            }
 
             // The value goes into a JSON text.
             return JsonEncodedText.Encode(value).ToString();
@@ -88,6 +92,10 @@ public sealed partial record OfficeModel
 
         return JsonSerializer.Deserialize<OfficeModel>(text, _options) with { Secrets = secrets };
     }
+
+    /// <inheritdoc/>
+    public override string ToString()
+        => Name;
 
     /// <summary>
     /// Works out what a call of the model cost.
@@ -101,6 +109,6 @@ public sealed partial record OfficeModel
         return ((Math.Max(0, call.InputTokens - call.CachedInputTokens) * InputPrice) + (call.CachedInputTokens * CachedInputPrice) + (call.OutputTokens * OutputPrice)) / 1_000_000m;
     }
 
-    [GeneratedRegex(@"\$\{env:(?<name>[A-Za-z_][A-Za-z0-9_]*)\}")]
+    [GeneratedRegex(@"\$\{(?<kind>env|setting):(?<name>[A-Za-z_][A-Za-z0-9_]*)(\|(?<default>[^}]*))?\}")]
     private static partial Regex EnvironmentReference();
 }

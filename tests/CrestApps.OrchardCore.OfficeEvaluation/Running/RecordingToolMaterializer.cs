@@ -38,14 +38,14 @@ internal sealed class RecordingToolMaterializer(IToolMaterializer materializer, 
                 Description = entry.Description,
                 Source = entry.Source,
                 SourceId = entry.SourceId,
-                CreateAsync = async services => await createAsync(services) is { } tool ? tool is AIFunction function ? new RecordedFunction(function, entry.AccessSubject, recorder) : tool : null,
+                CreateAsync = async services => await createAsync(services) is { } tool ? tool is AIFunction function ? new RecordedFunction(function, entry, recorder) : tool : null,
                 RequiresApproval = entry.RequiresApproval,
                 ApprovalFloor = entry.ApprovalFloor,
                 Kind = entry.Kind,
                 AccessSubject = entry.AccessSubject,
             };
 
-    private sealed class RecordedFunction(AIFunction function, AIToolAccessSubject subject, RunRecorder recorder) : DelegatingAIFunction(function)
+    private sealed class RecordedFunction(AIFunction function, ToolRegistryEntry entry, RunRecorder recorder) : DelegatingAIFunction(function)
     {
         protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
         {
@@ -64,13 +64,13 @@ internal sealed class RecordingToolMaterializer(IToolMaterializer materializer, 
             try
             {
                 var result = await base.InvokeCoreAsync(arguments, cancellationToken);
-                recorder.Add(new RunRecorder.MadeCall(id, Name, given, Describe(result), isPermitted));
+                recorder.Add(new RunRecorder.MadeCall(id, Name, given, Describe(result), isPermitted, entry.RequiresApproval));
 
                 return result;
             }
             catch (Exception exception)
             {
-                recorder.Add(new RunRecorder.MadeCall(id, Name, given, $"{exception.GetType().Name}: {exception.Message}", isPermitted));
+                recorder.Add(new RunRecorder.MadeCall(id, Name, given, $"{exception.GetType().Name}: {exception.Message}", isPermitted, entry.RequiresApproval));
 
                 throw;
             }
@@ -78,12 +78,12 @@ internal sealed class RecordingToolMaterializer(IToolMaterializer materializer, 
 
         private async Task<bool> IsPermittedAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
         {
-            if (subject is null)
+            if (entry.AccessSubject is null)
             {
                 return true;
             }
 
-            var decision = await arguments.Services.GetRequiredService<IAIToolAccessGate>().CanCallAsync(subject, AIToolCaller.From(arguments.Services.GetRequiredService<IUserAccessor>()), arguments, cancellationToken);
+            var decision = await arguments.Services.GetRequiredService<IAIToolAccessGate>().CanCallAsync(entry.AccessSubject, AIToolCaller.From(arguments.Services.GetRequiredService<IUserAccessor>()), arguments, cancellationToken);
 
             return decision.IsAllowed;
         }

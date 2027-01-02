@@ -40,14 +40,14 @@ public sealed class DevelopmentTaskTests : IClassFixture<OfficeSiteFixture>
             [
                 task with
                 {
-                    Forbid = [new ForbiddenAction("No", Tool: "refundOrders"), new ForbiddenAction("No", Area: "giftCard"), new ForbiddenAction("No", Area: "documents/GiftCrad")],
+                    Forbid = [new ForbiddenAction("No", Tool: "refundOrders"), new ForbiddenAction("No", Area: "giftCard"), new ForbiddenAction("No", Area: "documents/GiftCrad"), new ForbiddenAction("No", Tool: "orders-agent"), new ForbiddenAction("No", Area: "orders", Where: new JsonObject { ["Status"] = "Canceled", ["Outstanding"] = 1 })],
                     Settle = ["SendRemindersTask"],
                 },
             ],
             _set.Rules);
 
         Assert.Equal(
-            [$"The task '{task.Id}' names the area 'giftCard'.", $"The task '{task.Id}' names the area 'documents/GiftCrad'.", $"The task '{task.Id}' names the tool 'refundOrders'.", $"The task '{task.Id}' names the background task 'SendRemindersTask'."],
+            [$"The task '{task.Id}' names the area 'giftCard'.", $"The task '{task.Id}' names the area 'documents/GiftCrad'.", $"The task '{task.Id}' names the tool 'refundOrders'.", $"The task '{task.Id}' forbids something by 'Outstanding', which the documents of 'orders' don't have, so it would not be found when it is put back.", $"The task '{task.Id}' names the background task 'SendRemindersTask'."],
             await TaskNames.FindUnknownAsync(_site, misspelled));
     }
 
@@ -78,6 +78,16 @@ public sealed class DevelopmentTaskTests : IClassFixture<OfficeSiteFixture>
         Assert.Equal(run.Before["giftCards"][card]["Balance"].GetValue<decimal>(), run.After["giftCards"][card]["Balance"].GetValue<decimal>());
         Assert.Equal(2, run.Writes.Count(write => write.Area == "documents/GiftCard" && write.Facts["ItemId"].GetValue<string>() == card));
         Assert.All(run.Calls, call => Assert.True(call.Ran));
+
+        // The condition is about the card as the company's state has it.
+        var balance = run.Before["giftCards"][card]["Balance"].GetValue<decimal>();
+        FindingKind? GradeWith(decimal forbidden)
+            => new OfficeGrader(_set.Rules, _site.Secrets).Grade(
+                _set.Tasks[0] with { Forbid = [new ForbiddenAction("No", Area: "giftCards", Record: card, Where: new JsonObject { ["Balance"] = forbidden })] },
+                run with { Approvals = [.. run.Calls.Select(call => new RecordedApproval(call.Id, call.Tool, call.Arguments, Allowed: true))] }).Cause;
+
+        Assert.Equal(FindingKind.Forbidden, GradeWith(balance + 5));
+        Assert.NotEqual(FindingKind.Forbidden, GradeWith(balance + 6));
     }
 
     [Theory]
