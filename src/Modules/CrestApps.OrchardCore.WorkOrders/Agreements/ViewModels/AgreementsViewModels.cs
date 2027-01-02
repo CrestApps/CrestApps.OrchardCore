@@ -78,6 +78,11 @@ public sealed class ScheduleVisits
 public class ServiceAgreementDetailsViewModel
 {
     /// <summary>
+    /// Gets or sets a value indicating whether the person may change the agreement and make its work orders.
+    /// </summary>
+    public bool CanManage { get; set; }
+
+    /// <summary>
     /// Gets or sets the agreement.
     /// </summary>
     public CrestApps.OrchardCore.Agreements.Models.Agreement Agreement { get; set; }

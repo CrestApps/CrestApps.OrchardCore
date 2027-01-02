@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Agreements;
@@ -6,10 +7,14 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
+using CrestApps.OrchardCore.WorkOrders;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.PlaywrightTests.Agreements;
 
@@ -153,6 +158,98 @@ public sealed class AgreementJourneyTests
         Assert.DoesNotContain("Managed devices", await member.Page.Locator("body").InnerTextAsync(), StringComparison.Ordinal);
         await CheckAsync(member, "account/agreements/{id}", "agreement-portal-show");
     }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task Agreement_KeepsItsPricesAndButtons_FromThoseWhoMayNotUseThem(string viewportName)
+    {
+        // Arrange
+        var viewport = Viewport.Named(viewportName);
+        await using var admin = await _site.OpenAsync(viewport);
+
+        if (_site.Host is null)
+        {
+            Assert.Skip("The journey makes its agreement and people on the hosted site.");
+        }
+
+        await _site.Host.EnableFeaturesAsync(ShellSettings.DefaultShellName, AgreementsConstants.Features.Agreements, WorkOrdersConstants.Features.Agreements);
+
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var managerName = "manager" + suffix;
+        var viewerName = "viewer" + suffix;
+        await CreateUserWithPermissionsAsync(managerName, AgreementsPermissions.ManageAgreements.Name, AgreementsPermissions.ViewAgreements.Name);
+        await CreateUserWithPermissionsAsync(viewerName, AgreementsPermissions.ViewAgreements.Name);
+        var agreementId = await CreatePricedAgreementAsync("Furnace care " + suffix);
+        var editPath = $"Admin/agreements/edit/{agreementId}";
+        var visitsPath = $"Admin/work-orders/agreements/view/{agreementId}";
+
+        // Act: a manager who can't see prices changes the kind of an entitlement with an overage rate.
+        await using var manager = await _site.OpenAsync(viewport, signedIn: false);
+        await manager.SignInAsync(managerName, TestSiteLogin.Password);
+
+        var edited = await manager.GotoAsync(editPath);
+        Assert.True(edited?.Ok, $"{editPath} answered {edited?.Status}.");
+
+        var row = Repeater(manager, "Add entitlement").Locator("[data-repeater-rows] > *").First;
+        await row.GetByRole(AriaRole.Button, new() { Name = "Edit", Exact = true }).ClickAsync();
+        await row.Locator("select[name$='.Kind']").SelectOptionAsync(nameof(EntitlementKind.Incidents));
+        await manager.Page.Locator(".action-bar-bottom button[type='submit']").ClickAsync();
+        await manager.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+
+        // Assert: the change is refused, and the price is kept.
+        await Assertions.Expect(manager.Page.GetByText("You can't see prices, so you can't remove an entitlement that has one", new() { Exact = false }).First).ToBeVisibleAsync();
+        await CheckAsync(manager, "Admin/agreements/edit", "agreement-edit-price-kept");
+
+        var kept = await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, services =>
+            services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, TestContext.Current.CancellationToken).AsTask());
+        Assert.Equal((EntitlementKind.Hours, 150m), (kept.Entitlements[0].Kind, kept.Entitlements[0].OverageRate));
+
+        // The visits page offers changes to the administrator, and none to someone who may only view.
+        var managed = await admin.GotoAsync(visitsPath);
+        Assert.True(managed?.Ok, $"{visitsPath} answered {managed?.Status}.");
+        await Assertions.Expect(admin.Page.GetByRole(AriaRole.Button, new() { Name = "Make due work orders now" })).ToHaveCountAsync(1);
+        await CheckAsync(admin, "Admin/work-orders/agreements/view", "agreement-visits-manager");
+
+        await using var viewer = await _site.OpenAsync(viewport, signedIn: false);
+        await viewer.SignInAsync(viewerName, TestSiteLogin.Password);
+
+        var viewed = await viewer.GotoAsync(visitsPath);
+        Assert.True(viewed?.Ok, $"{visitsPath} answered {viewed?.Status}.");
+        await Assertions.Expect(viewer.Page.GetByRole(AriaRole.Button, new() { Name = "Make due work orders now" })).ToHaveCountAsync(0);
+        await Assertions.Expect(viewer.Page.GetByRole(AriaRole.Link, new() { Name = "Edit", Exact = true })).ToHaveCountAsync(0);
+        await CheckAsync(viewer, "Admin/work-orders/agreements/view", "agreement-visits-viewer");
+    }
+
+    private Task CreateUserWithPermissionsAsync(string userName, params string[] permissions)
+        => _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+        {
+            var roles = services.GetRequiredService<RoleManager<IRole>>();
+            var role = new Role { RoleName = userName + "Role" };
+            await roles.CreateAsync(role);
+
+            foreach (var permission in permissions.Append("AccessAdminPanel"))
+            {
+                await roles.AddClaimAsync(role, new Claim(Permission.ClaimType, permission));
+            }
+
+            await OrchardTestHost.CreateUserAsync(services, userName, role.RoleName);
+        });
+
+    private Task<string> CreatePricedAgreementAsync(string name)
+        => _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+        {
+            var agreements = services.GetRequiredService<IAgreementManager>();
+            var agreement = await agreements.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            agreement.Name = name;
+            agreement.Status = AgreementStatus.Active;
+            agreement.StartDate = DateOnly.FromDateTime(DateTime.Today.AddDays(-1));
+            agreement.Currency = "USD";
+            agreement.Entitlements = [new AgreementEntitlement { Id = "h", Name = "Support hours", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, OverageRate = 150m }];
+            await agreements.CreateAsync(agreement, TestContext.Current.CancellationToken);
+
+            return agreement.ItemId;
+        });
 
     private static ILocator Repeater(SitePage page, string addButton)
         => page.Page.Locator("[data-repeater]").Filter(new() { Has = page.Page.GetByRole(AriaRole.Button, new() { Name = addButton }) });

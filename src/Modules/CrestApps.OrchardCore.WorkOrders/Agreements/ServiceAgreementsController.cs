@@ -102,6 +102,7 @@ public sealed class ServiceAgreementsController : Controller
 
         return View(new ServiceAgreementDetailsViewModel
         {
+            CanManage = await _authorizationService.AuthorizeAsync(User, AgreementsPermissions.ManageAgreements),
             Agreement = agreement,
             Terms = terms,
             Schedules = [.. terms.Schedules.Select(schedule => new ScheduleVisits
