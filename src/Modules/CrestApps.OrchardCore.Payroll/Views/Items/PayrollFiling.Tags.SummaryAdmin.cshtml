@@ -12,5 +12,5 @@
 }
 @if (Model.Value.People.Count > 0)
 {
-    <span class="badge ta-badge fw-normal">@T["{0} people", Model.Value.People.Count]</span>
+    <span class="badge ta-badge fw-normal">@T.Plural(Model.Value.People.Count, "1 person", "{0} people")</span>
 }

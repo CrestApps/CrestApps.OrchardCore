@@ -234,6 +234,7 @@ public sealed class MyPayTests
         Assert.Same(lee, to);
         Assert.Equal(PayrollConstants.PayDetailsChangedNotificationType, message.Type);
         Assert.Equal("~/Admin/my-pay", message.Url);
+        Assert.Equal(message.Summary, message.TextBody);
         Assert.DoesNotContain("123456789", message.Subject + message.Summary + message.TextBody, StringComparison.Ordinal);
     }
 

@@ -484,6 +484,14 @@ public sealed class EFilingService : IEFilingService
             return result;
         }
 
+        // Accepting it marks the document as filed for good. A day more leaves room for a site whose day is ahead of UTC's.
+        if (accepted && filedOn > DateOnly.FromDateTime(_clock.UtcNow).AddDays(1))
+        {
+            result.Errors.Add(S["The day the document was filed is a day to come."]);
+
+            return result;
+        }
+
         var answer = new EFileTransportResult
         {
             Status = accepted ? EFileSubmissionStatus.Accepted : EFileSubmissionStatus.Rejected,

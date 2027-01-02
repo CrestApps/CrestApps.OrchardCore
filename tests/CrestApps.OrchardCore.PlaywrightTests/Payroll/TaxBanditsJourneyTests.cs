@@ -79,7 +79,7 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
         // The employer says who signs, with which PIN, and what it is on Form W-3.
         await page.GotoPrivateAsync("Admin/payroll/company");
         await page.Page.GetByLabel("Title of the person who signs").SelectOptionAsync(new SelectOptionValue { Index = 1 });
-        await page.Page.Locator("input[name$='Pin.Value']").FillAsync("9876543210");
+        await page.Page.Locator("input[name='Employer.Pin.Value']").FillAsync("9876543210");
         await Assertions.Expect(page.Page.GetByLabel("Kind of payer on Form W-3")).ToHaveValueAsync("REGULAR941");
         await page.Page.GetByLabel("Kind of employer on Form W-3").SelectOptionAsync("NONGOVT501C");
         await page.CheckAsync("taxbandits-employer");

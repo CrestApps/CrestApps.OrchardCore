@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
+using CrestApps.OrchardCore.Staff.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -298,9 +299,22 @@ public sealed class CalculatePayRunTask : PayrollTaskActivity<CalculatePayRunTas
 
         await WriteTotalsAsync(workflowContext, calculated);
 
-        return calculated.Issues.Any(issue => issue.IsBlocker)
-            ? Fail(workflowContext, "Blocked", calculated.Issues.Where(issue => issue.IsBlocker).Select(issue => issue.Message))
+        var blockers = calculated.Issues.Where(issue => issue.IsBlocker).ToList();
+
+        return blockers.Count > 0
+            ? Fail(workflowContext, "Blocked", await WithNamesAsync(blockers))
             : Outcome("Done");
+    }
+
+    // A notice made of these has no link to each person, so it says who each blocker is about, as the run's page does.
+    private async Task<IEnumerable<string>> WithNamesAsync(List<PayRunIssue> issues)
+    {
+        var ids = issues.Select(issue => issue.StaffMemberId).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToList();
+        var staff = ids.Count > 0 ? await Services.GetRequiredService<IStaffDirectory>().GetAsync(ids) : null;
+
+        return issues.Select(issue => issue.StaffMemberId is not null && staff?.GetValueOrDefault(issue.StaffMemberId)?.DisplayName is { Length: > 0 } name
+            ? $"{name}: {issue.Message}"
+            : issue.Message);
     }
 }
 

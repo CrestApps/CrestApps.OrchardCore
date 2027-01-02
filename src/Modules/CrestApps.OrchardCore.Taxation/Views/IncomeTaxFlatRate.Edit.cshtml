@@ -104,6 +104,15 @@
         <span class="hint">@T["Nothing is taken while a person's payments of the calendar year are under it; the payment that reaches it is taxed in full, such as backup withholding. Empty to tax from the first payment."]</span>
     </div>
 </div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="UsesElections" type="checkbox" class="form-check-input" />
+            <label asp-for="UsesElections" class="form-check-label">@T["The person's election applies"]</label>
+            <span class="hint dashed">@T["Someone exempt on their certificate (of this jurisdiction or the one the rule reads its election from) pays nothing, and extra withholding is added."]</span>
+        </div>
+    </div>
+</div>
 <div class="ocat-limited-wrapper" asp-validation-class-for="ExemptionAllowance">
     <label asp-for="ExemptionAllowance" class="ocat-label">@T["Each exemption"]</label>
     <div class="ocat-limited">

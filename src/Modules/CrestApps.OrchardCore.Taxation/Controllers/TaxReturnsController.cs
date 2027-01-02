@@ -193,8 +193,29 @@ public sealed class TaxReturnsController : Controller
 
     [HttpPost]
     [Admin("taxation/returns/{id}/filed", "TaxationReturnsFiled")]
-    public Task<IActionResult> MarkFiled(string id, DateOnly? filedOn, string confirmationNumber)
-        => ActAsync(id, TaxationPermissions.FileTaxReturns, (taxReturn, cancellationToken) => _service.MarkFiledAsync(taxReturn, filedOn ?? default, confirmationNumber, channel: null, User, cancellationToken), H["The return is marked as filed."]);
+    public async Task<IActionResult> MarkFiled(string id, DateOnly? filedOn, string confirmationNumber)
+    {
+        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+
+        return await ActAsync(
+            id,
+            TaxationPermissions.FileTaxReturns,
+            async (taxReturn, cancellationToken) =>
+            {
+                // A filed return never changes, so a day to come can't be put right afterward.
+                if (filedOn > today)
+                {
+                    var refused = new TaxReturnResult { Return = taxReturn };
+
+                    refused.Errors.Add(S["'Filed on' is a day to come. Mark the return as filed once it is."]);
+
+                    return refused;
+                }
+
+                return await _service.MarkFiledAsync(taxReturn, filedOn ?? default, confirmationNumber, channel: null, User, cancellationToken);
+            },
+            H["The return is marked as filed."]);
+    }
 
     [HttpPost]
     [Admin("taxation/returns/{id}/amend", "TaxationReturnsAmend")]

@@ -105,6 +105,11 @@ public class IncomeTaxFlatRateViewModel
 
     public string YearlyMaximum { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the person's certificate can exempt them or add to the tax.
+    /// </summary>
+    public bool UsesElections { get; set; }
+
     public string ExemptionAllowance { get; set; }
 
     public string ResidentCredit { get; set; }
@@ -191,6 +196,11 @@ public class IncomeTaxFixedAmountViewModel
     public string MonthlyAmount { get; set; }
 
     public string MonthlyThreshold { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the person's certificate can exempt them or add to the tax.
+    /// </summary>
+    public bool UsesElections { get; set; }
 
     /// <summary>
     /// Gets or sets each payer's own value: empty, an amount for each hour or the part of the employee's tax the payer pays.

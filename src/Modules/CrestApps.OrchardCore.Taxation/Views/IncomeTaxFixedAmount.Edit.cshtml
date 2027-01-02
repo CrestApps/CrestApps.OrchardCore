@@ -47,6 +47,15 @@
         <span class="hint">@T["Taken once, on the last pay of the calendar quarter, such as a workers' compensation fee."]</span>
     </div>
 </div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="UsesElections" type="checkbox" class="form-check-input" />
+            <label asp-for="UsesElections" class="form-check-label">@T["The person's election applies"]</label>
+            <span class="hint dashed">@T["Someone exempt on their certificate (of this jurisdiction or the one the rule reads its election from) pays nothing, and extra withholding is added."]</span>
+        </div>
+    </div>
+</div>
 <div class="ocat-wrapper" asp-validation-class-for="PayerValue">
     <label asp-for="PayerValue" class="ocat-label">@T["Each payer's own"]</label>
     <div class="ocat-end">

@@ -154,10 +154,20 @@ public sealed class PayRunsController : Controller
 
         if (await CatalogEntryValidation.ValidateAsync(_runs, run, _updateModelAccessor.ModelUpdater, nameof(PayRun)) && ModelState.IsValid)
         {
-            await _service.OpenAsync(run, User, HttpContext.RequestAborted);
-            await _notifier.SuccessAsync(H["{0} has been added. Enter its inputs, then calculate it.", _names.Run(run)]);
+            var result = await _service.OpenAsync(run, User, HttpContext.RequestAborted);
 
-            return RedirectToAction(nameof(Details), new { id = run.ItemId });
+            if (result.Succeeded)
+            {
+                await _notifier.SuccessAsync(H["{0} has been added. Enter its inputs, then calculate it.", _names.Run(run)]);
+
+                return RedirectToAction(nameof(Details), new { id = run.ItemId });
+            }
+
+            // Such as a pay date in a year closed at year end.
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error);
+            }
         }
 
         return View(model);

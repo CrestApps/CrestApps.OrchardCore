@@ -278,6 +278,11 @@ public sealed class PayrollIntegrationTests
 
         Assert.Equal("Blocked", outcome);
         Assert.Contains("US-SS", message, StringComparison.Ordinal);
+
+        // A notice made of it says who it is about.
+        var name = await harness.RunAsync(async services => (await services.GetRequiredService<CrestApps.OrchardCore.Staff.Services.IStaffDirectory>().GetAsync([setup.StaffMemberId]))[setup.StaffMemberId].DisplayName, commit: false);
+
+        Assert.StartsWith(name + ": ", message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -532,6 +537,9 @@ public sealed class PayrollIntegrationTests
         Assert.Equal([PayrollConstants.DepositReturnedNotificationType, PayrollConstants.BankAccountChangedNotificationType], sent.Select(message => message.Type));
         Assert.Equal("~/Admin/my-pay/statements/s1", sent[0].Url);
         Assert.Contains("pat", sent[1].Summary, StringComparison.Ordinal);
+
+        // An email carries only the body.
+        Assert.All(sent, message => Assert.Equal(message.Summary, message.TextBody));
     }
 
     [Fact]

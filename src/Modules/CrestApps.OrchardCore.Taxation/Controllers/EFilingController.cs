@@ -95,6 +95,12 @@ public sealed class EFilingController : Controller
             await _notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]);
             EFilingChoices.Keep(TempData, request);
         }
+        else if (result.Submission.Status == EFileSubmissionStatus.Failed)
+        {
+            // The attempt is kept on the document with the channel's reasons; nothing reached the agency.
+            await _notifier.ErrorAsync(H["The document was not sent. The reasons are under 'Electronic filing'."]);
+            EFilingChoices.Keep(TempData, request);
+        }
         else if (result.Submission.IsTest)
         {
             await _notifier.SuccessAsync(H["The test submission has been sent to the agency's test system: nothing is filed."]);

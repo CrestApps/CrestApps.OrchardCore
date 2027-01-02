@@ -240,6 +240,7 @@ public sealed class PayrollEFilingTests
     private static Task<CalendarTestHarness> CreateHarnessAsync(DateTime now, Action<IServiceCollection> configure = null)
         => PayrollFilingsTests.CreateHarnessAsync(services =>
         {
+            services.AddSingleton<IClock>(new CrestApps.OrchardCore.Tests.Taxation.Fakes.TestClock(now));
             services.AddSingleton<ILocalClock>(new CrestApps.OrchardCore.Tests.Doubles.FixedOffsetLocalClock(() => now, TimeSpan.Zero));
             services.AddTaxReturnsCore();
             services.AddEFilingCore();

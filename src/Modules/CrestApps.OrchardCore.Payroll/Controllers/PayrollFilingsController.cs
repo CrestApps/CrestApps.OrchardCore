@@ -421,6 +421,14 @@ public sealed class PayrollFilingsController : Controller
             return Forbid();
         }
 
+        // A filed form never changes, so a day to come can't be put right afterward.
+        if (filedOn > DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime))
+        {
+            await _notifier.ErrorAsync(H["'Filed on' is a day to come. Mark the filing as filed once it is."]);
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
         var result = await _service.MarkFiledAsync(filing, filedOn ?? default, reference, User, oldValuesConfirmed, HttpContext.RequestAborted);
 
         await (result.Succeeded ? _notifier.SuccessAsync(H["The filing is marked as filed."]) : _notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]));

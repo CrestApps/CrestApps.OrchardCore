@@ -44,6 +44,7 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
             model.ProratedByMonths = rule.ProratedByMonths;
             model.MaximumSharedWith = CodesText(rule.MaximumSharedWith);
             model.ThresholdIncomeOf = CodesText(rule.ThresholdIncomeOf);
+            model.UsesElections = rule.UsesElections;
             model.ResidentCredit = rule.ResidentCredit.ToString();
             model.ResidentCreditMaximumShare = Text(rule.ResidentCreditMaximumShare);
         }).Location(l => l.Zone("Content", "5").Card(_rateSource, "20"));
@@ -69,6 +70,7 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
         rule.ProratedByMonths = model.ProratedByMonths;
         rule.MaximumSharedWith = Codes(model.MaximumSharedWith);
         rule.ThresholdIncomeOf = Codes(model.ThresholdIncomeOf);
+        rule.UsesElections = model.UsesElections;
         rule.ResidentCredit = Choice<IncomeTaxResidentCredit>(model.ResidentCredit);
         rule.ResidentCreditMaximumShare = Number(model.ResidentCreditMaximumShare, nameof(model.ResidentCreditMaximumShare), context);
 
@@ -232,6 +234,7 @@ internal sealed class IncomeTaxFixedAmountDisplayDriver : IncomeTaxRuleSourceDis
             model.MonthlyThreshold = Text(rule.MonthlyThreshold);
             model.PayerValue = rule.PayerValue;
             model.YearlyMaximum = Text(rule.YearlyMaximum);
+            model.UsesElections = rule.UsesElections;
         }).Location(l => l.Zone("Content", "5").Card(_amountSource, "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
@@ -252,6 +255,7 @@ internal sealed class IncomeTaxFixedAmountDisplayDriver : IncomeTaxRuleSourceDis
         rule.WeeklyAmount = Number(model.WeeklyAmount, nameof(model.WeeklyAmount), context);
         rule.MonthlyAmount = Number(model.MonthlyAmount, nameof(model.MonthlyAmount), context);
         rule.MonthlyThreshold = Number(model.MonthlyThreshold, nameof(model.MonthlyThreshold), context);
+        rule.UsesElections = model.UsesElections;
         rule.PayerValue = IncomeTaxPayerValueKinds.Find(model.PayerValue);
         rule.YearlyMaximum = Number(model.YearlyMaximum, nameof(model.YearlyMaximum), context);
 

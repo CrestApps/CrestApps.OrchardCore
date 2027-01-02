@@ -242,8 +242,9 @@ public sealed class PayRunChangesTool : PayrollAIToolBase
         var paid = nameof(PayRunStatus.Paid);
         var partly = nameof(PayRunStatus.PartiallyPaid);
         var previous = (await runs.ListAsync(index => index.EmployerId == employerId && index.PayScheduleId == scheduleId && (index.Status == paid || index.Status == partly), cancellationToken))
-            .Where(candidate => candidate.ItemId != run.ItemId && candidate.PayDate < run.PayDate && candidate.Type is not (PayRunType.Reversal or PayRunType.Historical))
+            .Where(candidate => candidate.ItemId != run.ItemId && (candidate.PayDate < run.PayDate || (candidate.PayDate == run.PayDate && candidate.CreatedUtc < run.CreatedUtc)) && candidate.Type is not (PayRunType.Reversal or PayRunType.Historical))
             .OrderByDescending(candidate => candidate.PayDate)
+            .ThenByDescending(candidate => candidate.CreatedUtc)
             .FirstOrDefault();
         var service = services.GetRequiredService<IPayRunService>();
         var codes = (await services.GetRequiredService<IPayCodeManager>().GetAllAsync(cancellationToken)).ToDictionary(code => code.ItemId, StringComparer.Ordinal);

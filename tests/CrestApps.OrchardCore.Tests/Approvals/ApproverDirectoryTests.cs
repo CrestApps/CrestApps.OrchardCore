@@ -132,6 +132,7 @@ public sealed class ApproverDirectoryTests
         Assert.Equal("riley-id", told.UserId);
         Assert.Equal(ApprovalsConstants.DecisionNotificationType, told.Message.Type);
         Assert.Contains("Missing hours", told.Message.Summary, StringComparison.Ordinal);
+        Assert.Equal(told.Message.Summary, told.Message.TextBody);
     }
 
     [Fact]

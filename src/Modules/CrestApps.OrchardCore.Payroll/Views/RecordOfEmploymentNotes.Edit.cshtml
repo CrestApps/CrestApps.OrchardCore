@@ -5,7 +5,7 @@
 {
     <div class="alert alert-info" role="status">@T["This record was issued on {0} and is kept as it was sent. To correct it, amend it from the list.", Model.Record.IssuedOn?.ToString("d", System.Globalization.CultureInfo.CurrentCulture)]</div>
 }
-@if (Model.Record.Notes.Count > 0 || Model.Problems.Count > 0)
+@if (Model.Record.Status != RecordOfEmploymentStatus.Issued && (Model.Record.Notes.Count > 0 || Model.Problems.Count > 0))
 {
     <div class="alert alert-warning" role="status">
         <p class="mb-1">@T["Before you send this record:"]</p>

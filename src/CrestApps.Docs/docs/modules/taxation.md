@@ -570,10 +570,10 @@ The **Income tax rules** list shows a **Verified** or **Not verified** badge on 
 
 | Source | Method | Fields | Driver |
 | --- | --- | --- | --- |
-| `FlatRate` | `Percentage` | `Rate`, `PayerValue` (`Rate`), `WageBase`, `WageThreshold`, `YearlyExemption`, `YearlyMaximum`, `ExemptionAllowance` | `IncomeTaxFlatRateDisplayDriver` |
+| `FlatRate` | `Percentage` | `Rate`, `PayerValue` (`Rate`), `WageBase`, `WageThreshold`, `YearlyExemption`, `YearlyMaximum`, `ExemptionAllowance`, `UsesElections` (a city's tax a person can be exempt from) | `IncomeTaxFlatRateDisplayDriver` |
 | `ShareOfTax` | `Percentage` | `ShareOfTaxCode`, `ShareMultiplier`, `PayerValue` (`Multiplier`), `YearlyMaximum` | `IncomeTaxShareOfTaxDisplayDriver` |
 | `TaxTable` | `TaxTable`, `Progressive` or `Threshold` | `TaxTableId`, `WageBase`, `Annualize`, `UsesElections`, `AllowanceAmount`, supplemental rates | `IncomeTaxTableDisplayDriver` |
-| `FixedAmount` | `FixedAmount` | `FixedAmount`, `YearlyMaximum` | `IncomeTaxFixedAmountDisplayDriver` |
+| `FixedAmount` | `FixedAmount` | `FixedAmount`, `YearlyMaximum`, `UsesElections` | `IncomeTaxFixedAmountDisplayDriver` |
 | A pack's withholding source | the source's method | the method's `Tables` and `Parameters`, `UsesElections`, `AllowanceAmount`, supplemental rates unless the method `HandlesSupplementalIncome`, and `DeductedTaxCodes` when the source's fields list it | `IncomeTaxWithholdingDisplayDriver` |
 
 `Residency`, `ExclusiveGroup`, `GroupPriority` and `ElectionsFrom` are fields every rule has, on the shared card.

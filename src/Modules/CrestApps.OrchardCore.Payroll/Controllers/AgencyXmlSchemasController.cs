@@ -68,6 +68,13 @@ public sealed class AgencyXmlSchemasController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        if (model.RoeFiles is not { Count: > 0 } && model.T4Files is not { Count: > 0 })
+        {
+            await _notifier.WarningAsync(H["Choose the .xsd files to keep first."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
         await KeepAsync(AgencyXmlSchemaKinds.RecordOfEmployment, model.RoeFiles);
         await KeepAsync(AgencyXmlSchemaKinds.T4, model.T4Files);
 

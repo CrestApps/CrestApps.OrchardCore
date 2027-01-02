@@ -117,6 +117,25 @@ public sealed class IncomeTaxRuleSourceTests
     }
 
     [Fact]
+    public void EveryShippedRule_HoldsOnlyWhatItsKindKeeps()
+    {
+        // Saving a rule clears the fields its kind doesn't own. Michigan's cities and Pennsylvania's local services tax
+        // lost "the person's election applies" that way, so people exempt from them were taxed.
+        var sources = Sources(services =>
+        {
+            new IncomeTaxStartup().ConfigureServices(services);
+            new UnitedStatesIncomeTaxStartup().ConfigureServices(services);
+            new CanadaIncomeTaxStartup().ConfigureServices(services);
+        }).ToDictionary(source => source.Name, StringComparer.Ordinal);
+
+        var dropped = ShippedTaxRules.Read([.. ShippedTaxRules.Names()]).Rules
+            .SelectMany(rule => IncomeTaxRuleSources.ValuesNotOwned(rule, sources[rule.Source ?? IncomeTaxRuleSources.Infer(rule)].Fields).Select(field => $"{rule.TaxCode} {rule.EffectiveFrom}: {field}"))
+            .ToList();
+
+        Assert.Empty(dropped);
+    }
+
+    [Fact]
     public void IncomeTax_OffersTaxationsFourKinds_EachWithItsMethod()
     {
         var sources = Sources(services => new IncomeTaxStartup().ConfigureServices(services));

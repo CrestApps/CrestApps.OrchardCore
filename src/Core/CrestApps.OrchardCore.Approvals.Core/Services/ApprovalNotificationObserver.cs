@@ -103,12 +103,15 @@ public sealed class ApprovalNotificationObserver : IApprovalObserver
 
         if (change.Kind != ApprovalChangeKind.Canceled && request.RequesterUserId is not null && await userManager.FindByIdAsync(request.RequesterUserId) is { } requester)
         {
+            string summary = change.Kind == ApprovalChangeKind.Approved
+                ? S["Your request was approved."]
+                : S["{0} rejected your request: {1}", change.Actor ?? string.Empty, change.Decision?.Note ?? string.Empty];
+
             await notifications.SendAsync(requester, new NotificationMessage
             {
                 Subject = change.Kind == ApprovalChangeKind.Approved ? S["Approved: {0}", request.Title] : S["Rejected: {0}", request.Title],
-                Summary = change.Kind == ApprovalChangeKind.Approved
-                    ? S["Your request was approved."]
-                    : S["{0} rejected your request: {1}", change.Actor ?? string.Empty, change.Decision?.Note ?? string.Empty],
+                Summary = summary,
+                TextBody = summary,
                 Url = string.IsNullOrEmpty(request.SubjectUrl) ? RequestUrl(request) : request.SubjectUrl,
                 Type = ApprovalsConstants.DecisionNotificationType,
                 ReferenceId = request.ItemId,

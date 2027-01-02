@@ -31,6 +31,9 @@ internal static class StaffNotices
 
         if (staff.GetValueOrDefault(staffMemberId)?.UserId is { Length: > 0 } userId && await userManager.FindByIdAsync(userId) is { } user)
         {
+            // An email carries only the body, never the summary.
+            message.TextBody ??= message.Summary;
+
             await notifications.SendAsync(user, message, cancellationToken);
         }
     }

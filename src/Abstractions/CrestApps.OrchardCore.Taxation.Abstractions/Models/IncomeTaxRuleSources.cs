@@ -48,6 +48,7 @@ public static class IncomeTaxRuleSources
         nameof(IncomeTaxRule.ProratedByMonths),
         nameof(IncomeTaxRule.MaximumSharedWith),
         nameof(IncomeTaxRule.ThresholdIncomeOf),
+        nameof(IncomeTaxRule.UsesElections),
     ];
 
     /// <summary>
@@ -96,6 +97,7 @@ public static class IncomeTaxRuleSources
         nameof(IncomeTaxRule.PayerValue),
         nameof(IncomeTaxRule.NewPayerValue),
         nameof(IncomeTaxRule.YearlyMaximum),
+        nameof(IncomeTaxRule.UsesElections),
     ];
 
     /// <summary>

@@ -57,13 +57,15 @@ public sealed class PayDetailsChangedNotificationObserver : IPayProfileObserver
         }
 
         var actor = change.Actor ?? S["the system"].Value;
+        string summary = change.Kind == PayProfileChangeKind.DistributionChanged
+            ? S["{0} changed the bank accounts or checks your pay is paid by. If you did not ask for this, tell your payroll contact now.", actor]
+            : S["{0} added a tax election to your pay. If you did not ask for this, tell your payroll contact now.", actor];
 
         await notifications.SendAsync(user, new NotificationMessage
         {
             Subject = change.Kind == PayProfileChangeKind.DistributionChanged ? S["Where your pay goes was changed"] : S["Your tax election was changed"],
-            Summary = change.Kind == PayProfileChangeKind.DistributionChanged
-                ? S["{0} changed the bank accounts or checks your pay is paid by. If you did not ask for this, tell your payroll contact now.", actor]
-                : S["{0} added a tax election to your pay. If you did not ask for this, tell your payroll contact now.", actor],
+            Summary = summary,
+            TextBody = summary,
             Url = MyPayUrls.Home,
             Type = PayrollConstants.PayDetailsChangedNotificationType,
             ReferenceId = change.Profile.ItemId,

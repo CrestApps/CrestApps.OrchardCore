@@ -133,7 +133,7 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
     }
 }
 
-@if (Model.Issues.Count > 0)
+@if (Model.Issues.Count > 0 && run.Status != PayRunStatus.Canceled)
 {
     <div class="alert @(blockers > 0 ? "alert-warning" : "alert-info")">
         @if (blockers > 0)
@@ -264,7 +264,7 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
     <div class="card-body">
         <admin-list name="PayrollPayRunStatements" context="Model.Statements"
                     show-select-all="false"
-                    empty-message="@T["No statement yet: calculate the run."]">
+                    empty-message="@(run.Status == PayRunStatus.Canceled ? T["The run was cancelled: it has no statements."] : T["No statement yet: calculate the run."])">
             <admin-list-list item-css-class="list-group-item" />
             <admin-list-grid>
                 <admin-list-column name="Name" position="20" title="@T["Person"]" />

@@ -127,6 +127,27 @@ public sealed class PayrollAIToolsTests
                 await InvokeAsync(new PayRunChangesTool(), services, anonymous, ("run", number)));
         }, commit: false);
 
+        // A later run with the paid one's pay date, such as a correction: it isn't the first of its schedule.
+        var sameDay = await harness.RunAsync(async services =>
+        {
+            var runs = services.GetRequiredService<IPayRunManager>();
+            var paid = await runs.FindByIdAsync(setup.RunId);
+            var run = await runs.NewAsync();
+
+            run.EmployerId = paid.EmployerId;
+            run.PayScheduleId = paid.PayScheduleId;
+            run.Type = PayRunType.OffCycle;
+            run.PeriodStart = paid.PeriodStart;
+            run.PeriodEnd = paid.PeriodEnd;
+            run.PayDate = paid.PayDate;
+            run.CreatedUtc = paid.CreatedUtc.AddMinutes(1);
+            await runs.CreateAsync(run);
+
+            return run.Number;
+        });
+
+        Assert.Contains(setup.RunNumber, JsonElement.Parse(await harness.RunAsync(services => InvokeAsync(new PayRunChangesTool(), services, viewer, ("run", sameDay)), commit: false)).GetProperty("previous").GetRawText(), StringComparison.Ordinal);
+
         // Lee's own statement: the lines and how it was paid, never the tax id.
         using (var document = JsonDocument.Parse(own))
         {
