@@ -225,12 +225,44 @@ public sealed class PurchaseOrderRulesTests
         ]);
 
         // Act
-        var lines = await PurchaseOrderRules.LowStockLinesAsync(items.Object, "shop-1", TestContext.Current.CancellationToken);
+        var lines = await PurchaseOrderRules.LowStockLinesAsync(items.Object, NothingIncoming(), "shop-1", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal([("low", 8), ("empty", 1)], lines.Select(line => (line.StockItemId, line.Ordered)));
         items.Verify(store => store.PageAsync(It.IsAny<StockItemQuery>(), 0, 500, It.IsAny<CancellationToken>()), Times.Once);
         items.Verify(store => store.PageAsync(It.IsAny<StockItemQuery>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// What is on its way to the location counts as if it were there: an item it lifts above the threshold is left out,
+    /// and another is ordered only for what is still missing. Units on their way to another location don't count.
+    /// </summary>
+    [Fact]
+    public async Task LowStockLinesAsync_CountsWhatIsOnItsWay()
+    {
+        // Arrange
+        var items = Paged(
+        [
+            Item("covered", "Covered", threshold: 5, levels: [("shop-1", 2, 0)]),
+            Item("partly", "Partly", threshold: 5, levels: [("shop-1", 1, 0)]),
+            Item("other-shop", "Other shop", threshold: 5, levels: [("shop-1", 1, 0)]),
+        ]);
+        var orders = new Mock<IPurchaseOrderStore>();
+        orders
+            .Setup(store => store.ListIncomingAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new IncomingStock("covered", 20, "po-1", "PO-1", "Acme", "shop-1", null),
+                new IncomingStock("partly", 1, "po-1", "PO-1", "Acme", "shop-1", null),
+                new IncomingStock("partly", 1, "po-2", "PO-2", "Acme", "shop-1", null),
+                new IncomingStock("other-shop", 20, "po-3", "PO-3", "Acme", InventoryConstants.DefaultLocationId, null),
+            ]);
+
+        // Act
+        var lines = await PurchaseOrderRules.LowStockLinesAsync(items.Object, orders.Object, "shop-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal([("partly", 7), ("other-shop", 9)], lines.Select(line => (line.StockItemId, line.Ordered)));
     }
 
     /// <summary>
@@ -243,8 +275,8 @@ public sealed class PurchaseOrderRulesTests
         var items = Paged([Item("legacy", "Legacy", threshold: 3)]);
 
         // Act
-        var atDefault = await PurchaseOrderRules.LowStockLinesAsync(items.Object, InventoryConstants.DefaultLocationId, TestContext.Current.CancellationToken);
-        var atShop = await PurchaseOrderRules.LowStockLinesAsync(items.Object, "shop-1", TestContext.Current.CancellationToken);
+        var atDefault = await PurchaseOrderRules.LowStockLinesAsync(items.Object, NothingIncoming(), InventoryConstants.DefaultLocationId, TestContext.Current.CancellationToken);
+        var atShop = await PurchaseOrderRules.LowStockLinesAsync(items.Object, NothingIncoming(), "shop-1", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal([("legacy", 6)], atDefault.Select(line => (line.StockItemId, line.Ordered)));
@@ -269,14 +301,24 @@ public sealed class PurchaseOrderRulesTests
         lowPage.Setup(store => store.PageAsync(It.IsAny<StockItemQuery>(), 0, 500, It.IsAny<CancellationToken>())).Returns(Page(900, fullPage));
 
         // Act
-        var fromTwoPages = await PurchaseOrderRules.LowStockLinesAsync(twoPages.Object, "shop-1", TestContext.Current.CancellationToken);
-        var capped = await PurchaseOrderRules.LowStockLinesAsync(lowPage.Object, "shop-1", TestContext.Current.CancellationToken);
+        var fromTwoPages = await PurchaseOrderRules.LowStockLinesAsync(twoPages.Object, NothingIncoming(), "shop-1", TestContext.Current.CancellationToken);
+        var capped = await PurchaseOrderRules.LowStockLinesAsync(lowPage.Object, NothingIncoming(), "shop-1", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal([("low", 3)], fromTwoPages.Select(line => (line.StockItemId, line.Ordered)));
         twoPages.Verify(store => store.PageAsync(It.IsAny<StockItemQuery>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
         Assert.Equal(PurchaseOrderRules.MaxLines, capped.Count);
         lowPage.Verify(store => store.PageAsync(It.IsAny<StockItemQuery>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private static IPurchaseOrderStore NothingIncoming()
+    {
+        var orders = new Mock<IPurchaseOrderStore>();
+        orders
+            .Setup(store => store.ListIncomingAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        return orders.Object;
     }
 
     private static List<InventoryLocation> Locations()

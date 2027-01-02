@@ -57,7 +57,7 @@ internal sealed class UpdateOmnichannelActivitiesTool : SignedInAITool
             },
             "subject": {
               "type": "string",
-              "description": "The content type of another subject. Its channel, campaign and way of working replace the activity's."
+              "description": "Another subject, by its name or title. Its channel, campaign and way of working replace the activity's; an automated one contacts the customer by itself when the activity is due."
             },
             "disposition": {
               "type": "string",
@@ -134,7 +134,18 @@ internal sealed class UpdateOmnichannelActivitiesTool : SignedInAITool
 
             changes.ScheduledUtc = scheduled;
             changes.Instructions = AIModuleTools.ReadString(arguments, "instructions");
-            changes.SubjectContentType = AIModuleTools.ReadString(arguments, "subject");
+
+            if (AIModuleTools.ReadString(arguments, "subject") is { } subject)
+            {
+                var (contentType, subjectProblem) = await ActivityToolArguments.FindSubjectAsync(services, subject, direction: null, cancellationToken);
+
+                if (subjectProblem is not null)
+                {
+                    return Refuse(subjectProblem);
+                }
+
+                changes.SubjectContentType = contentType;
+            }
         }
 
         return await UpdateAsync(services, arguments, ids, changesOpen ? changes : null, urgency, cancellationToken);

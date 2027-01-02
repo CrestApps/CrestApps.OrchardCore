@@ -24,7 +24,7 @@ internal sealed class ListOrderReturnsTool : OrdersAIToolBase
       "properties": {
         "search": {
           "type": "string",
-          "description": "The start of a return number (such as RMA-2611) or an order number."
+          "description": "Words to find, in any order: the start of a return number (such as RMA-2611) or order number, or words of the customer's name or of an item on the order."
         },
         "status": {
           "type": "string",

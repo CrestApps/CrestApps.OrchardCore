@@ -24,7 +24,7 @@ internal sealed class ListPurchaseOrdersTool : PurchaseOrderAIToolBase
       "properties": {
         "search": {
           "type": "string",
-          "description": "The start of a purchase order number or of a supplier's name."
+          "description": "Words to find, in any order: the start of a purchase order number or of the SKU of a line, or a word of the supplier's name or of the title of a line. Each word has to match, so 'copy paper Atlas' finds the orders for copy paper from Atlas."
         },
         "status": {
           "type": "string",
@@ -49,7 +49,7 @@ internal sealed class ListPurchaseOrdersTool : PurchaseOrderAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists purchase orders with number, supplier, status, location, expected date, units ordered and received, and total; filters by text and status, with paging.";
+    public override string Description => "Lists purchase orders with number, supplier, status, location, expected date, units ordered and received, and total; filters by number, supplier, what is on it, and status, with paging.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;

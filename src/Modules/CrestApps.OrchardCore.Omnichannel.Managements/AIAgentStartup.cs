@@ -23,7 +23,7 @@ public sealed class AIAgentStartup : StartupBase
     /// <summary>
     /// The name of the agent for the daily work with leads, deals and follow-ups.
     /// </summary>
-    public const string SalesAgentName = "sales-agent";
+    internal const string SalesAgentName = "sales-agent";
 
     /// <summary>
     /// The name of the Omnichannel Setup Agent.

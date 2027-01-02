@@ -7,4 +7,4 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Services;
 /// </summary>
 /// <param name="Field">The field's name.</param>
 /// <param name="Message">Why it was refused.</param>
-public sealed record ActivityFieldError(string Field, LocalizedString Message);
+internal sealed record ActivityFieldError(string Field, LocalizedString Message);

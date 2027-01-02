@@ -71,6 +71,7 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<OrderMigrations>()
             .AddDataMigration<UnpaidOrderBudgetsMigrations>()
             .AddIndexProvider<OrderIndexProvider>()
+            .AddIndexProvider<OrderSearchIndexProvider>()
             .AddResumableStep<UnpaidOrderBudgetsStep>();
 
         services.AddScoped<IOrderStore, OrderStore>();
@@ -80,6 +81,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<OrderNotesUpgrade>();
         services.AddResumableStep<OrderNotesStep>();
         services.AddResumableStep<OrderCurrencyStep>();
+        services.AddResumableStep<OrderSearchStep>();
         services.AddTimelineAccessProvider<OrderTimelineAccess>();
         services.AddScoped<IStoreSetupStep, TestOrderSetupStep>();
 

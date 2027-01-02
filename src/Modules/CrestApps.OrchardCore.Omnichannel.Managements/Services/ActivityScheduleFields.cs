@@ -5,7 +5,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Services;
 /// <summary>
 /// The scheduled fields of an activity that has not been worked.
 /// </summary>
-public sealed class ActivityScheduleFields
+internal sealed class ActivityScheduleFields
 {
     /// <summary>
     /// Gets or sets the subject content type.

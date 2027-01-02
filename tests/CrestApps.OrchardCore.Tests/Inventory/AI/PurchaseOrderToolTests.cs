@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Migrations;
 using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Numbering;
+using CrestApps.OrchardCore.Products.Core.Listing;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Utilities;
@@ -13,6 +14,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
@@ -52,7 +54,7 @@ public sealed class PurchaseOrderToolTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         _store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={_path};Pooling=False"));
-        _store.RegisterIndexes([new StockItemIndexProvider(), new StockMovementIndexProvider(), new StockReservationIndexProvider(), new StockLocationIndexProvider(), new PurchaseOrderIndexProvider()], InventoryConstants.CollectionName);
+        _store.RegisterIndexes([new StockItemIndexProvider(), new StockMovementIndexProvider(), new StockReservationIndexProvider(), new StockLocationIndexProvider(), new PurchaseOrderIndexProvider(), new PurchaseOrderLineIndexProvider()], InventoryConstants.CollectionName);
         await _store.InitializeAsync(TestContext.Current.CancellationToken);
         await _store.InitializeCollectionAsync(InventoryConstants.CollectionName, TestContext.Current.CancellationToken);
 
@@ -61,7 +63,7 @@ public sealed class PurchaseOrderToolTests : IAsyncLifetime
             var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
             var schemaBuilder = new SchemaBuilder(_store.Configuration, transaction);
             await new InventoryMigrations(Mock.Of<IContentDefinitionManager>()) { SchemaBuilder = schemaBuilder }.CreateAsync();
-            await new PurchaseOrderMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
+            await new PurchaseOrderMigrations(steps: null) { SchemaBuilder = schemaBuilder }.CreateAsync();
             await transaction.CommitAsync(TestContext.Current.CancellationToken);
         }
 
@@ -336,6 +338,7 @@ public sealed class PurchaseOrderToolTests : IAsyncLifetime
         currencies.Setup(value => value.GetCurrenciesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyList<CurrencyDefinition>)[new CurrencyDefinition { CurrencyCode = "USD", DisplayName = "US dollar" }]);
         services.AddSingleton(currencies.Object);
+        services.AddSingleton(new PurchaseOrderCurrencies(currencies.Object, new ProductOwnShopperCurrency(), new ProductAttributeCatalog(Mock.Of<IContentDefinitionManager>(manager => manager.ListTypeDefinitionsAsync() == Task.FromResult(Enumerable.Empty<ContentTypeDefinition>())), [])));
 
         var settings = _settings;
         var site = new Mock<ISite>();

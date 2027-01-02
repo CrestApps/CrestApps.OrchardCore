@@ -131,9 +131,9 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<UpdateOmnichannelActivitiesTool>(UpdateOmnichannelActivitiesTool.TheName)
             .WithTitle(S["Update omnichannel activities"])
-            .WithDescription(S["Reassigns or reschedules open activities, changes their instructions, urgency or subject, or corrects the disposition and notes of completed ones."])
+            .WithDescription(S["Reassigns or reschedules open activities, changes their instructions, urgency or subject, or corrects the disposition and notes of completed ones. An activity with an automated subject contacts the customer when it is due."])
             .WithCategory(S["Omnichannel"])
-            .AsWrite()
+            .AsExternal()
             .RequirePolicy<OmnichannelActivityEditPolicy>()
             .Selectable();
 

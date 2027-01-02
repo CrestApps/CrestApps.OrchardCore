@@ -59,8 +59,9 @@ internal sealed class OrderMigrations : DataMigration
         }, collection: OrderConstants.CollectionName);
 
         await CreateReportIndexAsync();
+        await CreateSearchIndexAsync();
 
-        return 7;
+        return 8;
     }
 
     /// <summary>
@@ -145,6 +146,31 @@ internal sealed class OrderMigrations : DataMigration
         await _steps.RequestAsync(OrderCurrencyStep.StepName);
 
         return 7;
+    }
+
+    /// <summary>
+    /// Adds the index orders are found through by their customer's name and by what is on them. The orders saved before this
+    /// step are indexed again in the background, some a minute until none is left, by the <see cref="OrderSearchStep"/>.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom7Async()
+    {
+        await CreateSearchIndexAsync();
+        await _steps.RequestAsync(OrderSearchStep.StepName);
+
+        return 8;
+    }
+
+    private async Task CreateSearchIndexAsync()
+    {
+        await SchemaBuilder.CreateMapIndexTableAsync<OrderSearchIndex>(table => table
+            .Column<string>("OrderId", column => column.WithLength(26))
+            .Column<string>("Text", column => column.WithLength(OrderSearchIndex.MaxTextLength)),
+            collection: OrderConstants.CollectionName);
+
+        await SchemaBuilder.AlterIndexTableAsync<OrderSearchIndex>(table => table
+            .CreateIndex("IDX_OrderSearchIndex_OrderId", "OrderId"),
+            collection: OrderConstants.CollectionName);
     }
 
     private Task<bool> CreateReportIndexAsync()

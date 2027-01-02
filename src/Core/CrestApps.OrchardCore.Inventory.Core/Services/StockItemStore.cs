@@ -41,7 +41,7 @@ public interface IStockItemStore
 public sealed class StockItemQuery
 {
     /// <summary>
-    /// Gets or sets the start of a SKU or title to find.
+    /// Gets or sets the words to find, in any order: each is in the title, or starts the SKU.
     /// </summary>
     public string Search { get; set; }
 
@@ -159,9 +159,9 @@ public sealed class StockItemStore : DocumentCatalog<StockItem, StockItemIndex>,
             _ => items,
         };
 
-        if (StockItemIndexProvider.Normalize(query.Search) is { } search)
+        foreach (var word in SearchWords.Split(query.Search))
         {
-            items = items.Where(index => index.NormalizedSku.StartsWith(search) || index.NormalizedTitle.StartsWith(search));
+            items = items.Where(index => index.NormalizedSku.StartsWith(word) || index.NormalizedTitle.Contains(word));
         }
 
         var count = await items.CountAsync(cancellationToken);

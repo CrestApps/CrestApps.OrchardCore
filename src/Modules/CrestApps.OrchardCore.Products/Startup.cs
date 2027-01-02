@@ -105,6 +105,18 @@ public sealed class Startup : StartupBase
         services.AddScoped<IProductItemIdResolver, DefaultProductItemIdResolver>();
         services.AddDataMigration<ProductSkuMigrations>();
         services.AddDataMigration<CurrencyMigrations>();
+
+        // The fields a store adds to its product types, readable without the product listing, which adds the kinds that
+        // need more than the product itself (pickers, taxonomies and long text).
+        services.AddScoped<IProductAttributeValueProvider, TextFieldAttributeValueProvider>();
+        services.AddScoped<IProductAttributeValueProvider, MultiTextFieldAttributeValueProvider>();
+        services.AddScoped<IProductAttributeValueProvider, NumericFieldAttributeValueProvider>();
+        services.AddScoped<IProductAttributeValueProvider, BooleanFieldAttributeValueProvider>();
+        services.AddScoped<IProductAttributeValueProvider, DateFieldAttributeValueProvider>();
+        services.AddScoped<IProductAttributeValueProvider, TimeFieldAttributeValueProvider>();
+        services.AddScoped<IProductAttributeValueProvider, LinkFieldAttributeValueProvider>();
+        services.AddScoped<ProductAttributeCatalog>();
+        services.AddScoped<ProductFieldReader>();
     }
 }
 
@@ -237,19 +249,13 @@ public sealed class ListingStartup : StartupBase
                 style.Kinds.Add(ProductFacetKind.Radio);
             });
         });
-        services.AddScoped<IProductAttributeValueProvider, TextFieldAttributeValueProvider>();
-        services.AddScoped<IProductAttributeValueProvider, MultiTextFieldAttributeValueProvider>();
-        services.AddScoped<IProductAttributeValueProvider, NumericFieldAttributeValueProvider>();
-        services.AddScoped<IProductAttributeValueProvider, BooleanFieldAttributeValueProvider>();
-        services.AddScoped<IProductAttributeValueProvider, DateFieldAttributeValueProvider>();
+
+        // The other field types are registered with the products themselves.
         services.AddScoped<IProductAttributeValueProvider, ContentPickerFieldAttributeValueProvider>();
         services.AddScoped<IProductAttributeValueProvider, TaxonomyFieldAttributeValueProvider>();
-        services.AddScoped<IProductAttributeValueProvider, TimeFieldAttributeValueProvider>();
-        services.AddScoped<IProductAttributeValueProvider, LinkFieldAttributeValueProvider>();
         services.AddScoped<IProductAttributeValueProvider, RichTextFieldAttributeValueProvider>();
         services.AddScoped<IProductAttributeValueProvider, UserPickerFieldAttributeValueProvider>();
 
-        services.AddScoped<ProductAttributeCatalog>();
         services.AddScoped<ProductSearchDocumentBuilder>();
         services.AddScoped<ProductSearchIndexer>();
         services.AddScoped<IProductSearchIndexRefresher, ProductSearchIndexRefresher>();

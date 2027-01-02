@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Products.Core.Models;
@@ -62,11 +63,28 @@ public static class OrderReturnPolicy
         => orderReturn.Status is OrderReturnStatus.Requested or OrderReturnStatus.Approved && orderReturn.RefundedAmount <= 0m;
 
     /// <summary>
-    /// Gets what one unit of an order line was paid, add-ons and line discounts included, rounded to the currency's
-    /// precision.
+    /// Gets what one unit of an order line was paid, add-ons, line discounts and the line's part of the order's discounts
+    /// (such as a coupon) included, rounded to the currency's precision.
     /// </summary>
+    /// <param name="order">The order.</param>
     /// <param name="line">The order line.</param>
-    /// <param name="currency">The order's currency, or <see langword="null"/> for two decimals.</param>
-    public static decimal UnitPriceOf(OrderLine line, string currency = null)
-        => line.Quantity > 0 ? Money.Round(line.LineTotal / line.Quantity, currency) : line.UnitPrice;
+    public static decimal UnitPriceOf(Order order, OrderLine line)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(line);
+
+        return line.Quantity > 0
+            ? Money.Round(Math.Max(0m, line.LineTotal - (line.DiscountShare ?? ShareOfDiscounts(order, line))) / line.Quantity, order.Currency)
+            : line.UnitPrice;
+    }
+
+    // An order paid before its lines kept their part of the discounts: it is in proportion to each line's total. A discount of
+    // the shipping took nothing off the goods.
+    private static decimal ShareOfDiscounts(Order order, OrderLine line)
+    {
+        var discounts = (order.Discounts ?? []).Where(discount => discount.Target == DiscountTarget.OneTime).Sum(discount => discount.Amount);
+        var total = order.Lines.Where(entry => !entry.ExcludeFromDiscounts).Sum(entry => entry.LineTotal);
+
+        return discounts <= 0m || total <= 0m || line.ExcludeFromDiscounts ? 0m : Math.Min(line.LineTotal, discounts * line.LineTotal / total);
+    }
 }

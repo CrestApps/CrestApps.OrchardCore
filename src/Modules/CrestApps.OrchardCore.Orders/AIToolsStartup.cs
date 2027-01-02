@@ -40,7 +40,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<ListOrdersTool>(ListOrdersTool.TheName)
             .WithTitle(S["List orders"])
-            .WithDescription(S["Lists orders with number, date, customer, status, channel, fulfilment status, total, refunded amount and whether money is still owed. Filters by order number or customer email, status (placed, paid, awaiting payment, canceled, drafts, any), channel, customer, and placed-between dates, with paging; it also returns the link that exports the same list as CSV."])
+            .WithDescription(S["Lists orders with number, date, customer, status, channel, fulfilment status, total, refunded amount and whether money is still owed. Filters by order number, customer name or email, what was bought, status (placed, paid, awaiting payment, canceled, drafts, any), channel, customer, and placed-between dates, with paging; it also returns the link that exports the same list as CSV."])
             .WithCategory(S["Orders"])
             .AsRead()
             .RequirePermission(OrderPermissions.ManageOrders)

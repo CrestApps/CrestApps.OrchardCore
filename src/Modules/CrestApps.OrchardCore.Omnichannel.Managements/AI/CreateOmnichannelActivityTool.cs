@@ -112,7 +112,7 @@ internal sealed class CreateOmnichannelActivityTool : SignedInAITool
             return Refuse("the contact or lead was not found.");
         }
 
-        var (subject, problem) = await FindSubjectAsync(services, AIModuleTools.ReadString(arguments, "subject"), isInbound ? SubjectDirection.Inbound : SubjectDirection.Outbound, cancellationToken);
+        var (subject, problem) = await ActivityToolArguments.FindSubjectAsync(services, AIModuleTools.ReadString(arguments, "subject"), isInbound ? SubjectDirection.Inbound : SubjectDirection.Outbound, cancellationToken);
 
         if (problem is not null)
         {
@@ -123,30 +123,6 @@ internal sealed class CreateOmnichannelActivityTool : SignedInAITool
             ? await LogInboundAsync(services, arguments, contact, subject, caller, cancellationToken)
             : await ScheduleAsync(services, arguments, contact, subject, caller, cancellationToken);
     }
-
-    // The subject's content type, by its name or its title. With none given, it is the only one.
-    private static async Task<(string ContentType, string Problem)> FindSubjectAsync(IServiceProvider services, string reference, SubjectDirection direction, CancellationToken cancellationToken)
-    {
-        var subjects = await services.GetRequiredService<ISubjectFlowSettingsService>().GetConfiguredSubjectTypesAsync(direction, cancellationToken);
-
-        // With none set up, the service says so.
-        if (reference is null && subjects.Count <= 1)
-        {
-            return (subjects.Count == 0 ? null : subjects[0].Name, null);
-        }
-
-        var subject = reference is null
-            ? null
-            : subjects.FirstOrDefault(type => string.Equals(type.Name, reference, StringComparison.OrdinalIgnoreCase))
-                ?? subjects.FirstOrDefault(type => string.Equals(type.DisplayName, reference, StringComparison.OrdinalIgnoreCase));
-
-        return subject is null
-            ? (null, $"{(reference is null ? "say which subject it is" : $"'{reference}' is not {(direction == SubjectDirection.Inbound ? "an inbound" : "an outbound")} subject")}. The subjects are: {Names(subjects)}.")
-            : (subject.Name, null);
-    }
-
-    private static string Names(IReadOnlyList<ContentTypeDefinition> subjects)
-        => subjects.Count == 0 ? "none" : string.Join(", ", subjects.Select(type => type.DisplayName == type.Name ? type.Name : $"{type.DisplayName} ({type.Name})"));
 
     private async Task<object> ScheduleAsync(IServiceProvider services, AIFunctionArguments arguments, ContentItem contact, string subject, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {

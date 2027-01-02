@@ -6,7 +6,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Services;
 /// <summary>
 /// The outcome of creating or logging an activity.
 /// </summary>
-public sealed class ActivityCreateResult
+internal sealed class ActivityCreateResult
 {
     /// <summary>
     /// Gets the activity, when it was stored.

@@ -93,6 +93,22 @@ public sealed class OrderReturnService
     }
 
     /// <summary>
+    /// Gets what somebody of the store can still take back of a paid order, by line id, also after the buyer's window
+    /// closed.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The units left to return by line id; empty for an order that isn't paid.</returns>
+    public async Task<IReadOnlyDictionary<string, int>> GetReturnableByStaffAsync(Order order, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        return order.Status == OrderStatus.Paid
+            ? OrderReturnPolicy.GetReturnable(order, await _returns.ListByOrderAsync(order.ItemId, cancellationToken))
+            : new Dictionary<string, int>();
+    }
+
+    /// <summary>
     /// Records the buyer's request. Returns the return, or the problems for the buyer.
     /// </summary>
     public async Task<(OrderReturn Return, IReadOnlyList<string> Problems)> RequestAsync(Order order, OrderReturnRequest request, CancellationToken cancellationToken = default)
@@ -101,7 +117,11 @@ public sealed class OrderReturnService
         ArgumentNullException.ThrowIfNull(request);
 
         var settings = await _siteService.GetSettingsAsync<ReturnSettings>();
-        var returnable = await GetReturnableAsync(order, cancellationToken);
+
+        // Somebody of the store can take goods back after the window closed; a buyer can't ask for it.
+        var returnable = request.StaffName is null
+            ? await GetReturnableAsync(order, cancellationToken)
+            : await GetReturnableByStaffAsync(order, cancellationToken);
         var problems = new List<string>();
         var lines = new List<OrderReturnLine>();
 
@@ -141,7 +161,7 @@ public sealed class OrderReturnService
                 Title = OrderLineText.Describe(line),
                 Sku = line.Sku,
                 Quantity = quantity,
-                UnitPrice = OrderReturnPolicy.UnitPriceOf(line, order.Currency),
+                UnitPrice = OrderReturnPolicy.UnitPriceOf(order, line),
                 Reason = reason.Trim(),
             });
         }
@@ -184,8 +204,13 @@ public sealed class OrderReturnService
         };
 
         await _returns.CreateAsync(orderReturn, cancellationToken);
-        await _orderService.AddNoteAsync(order, S["Return {0} requested: {1}.", orderReturn.Number, Describe(orderReturn)], OrderNoteKind.Event, order.CustomerName, cancellationToken);
-        await _emails.SendAsync(orderReturn, OrderReturnEmailKind.Requested, cancellationToken);
+        await _orderService.AddNoteAsync(order, S["Return {0} requested: {1}.", orderReturn.Number, Describe(orderReturn)], OrderNoteKind.Event, request.StaffName ?? order.CustomerName, cancellationToken);
+
+        // The buyer didn't write this one: they hear from the store once it is approved.
+        if (request.StaffName is null)
+        {
+            await _emails.SendAsync(orderReturn, OrderReturnEmailKind.Requested, cancellationToken);
+        }
 
         return (orderReturn, []);
     }
@@ -425,4 +450,10 @@ public sealed class OrderReturnRequest
     public string ExchangeFor { get; init; }
 
     public string Comment { get; init; }
+
+    /// <summary>
+    /// Gets or sets who of the store makes the return for the buyer, or <see langword="null"/> when the buyer asks
+    /// themselves. The store can make one after the window closed, and the buyer is not emailed about the request.
+    /// </summary>
+    public string StaffName { get; init; }
 }

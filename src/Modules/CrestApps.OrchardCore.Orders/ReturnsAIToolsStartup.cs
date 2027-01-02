@@ -47,6 +47,14 @@ public sealed class ReturnsAIToolsStartup : StartupBase
             .RequirePermission(OrderPermissions.ManageOrders)
             .Selectable();
 
+        services.AddCoreAITool<CreateOrderReturnTool>(CreateOrderReturnTool.TheName)
+            .WithTitle(S["Create order return"])
+            .WithDescription(S["Makes a return for a buyer of a paid order, such as somebody at the counter without a receipt. Nothing is received, refunded or emailed yet."])
+            .WithCategory(S["Orders"])
+            .AsWrite()
+            .RequirePermission(OrderPermissions.ManageOrders)
+            .Selectable();
+
         services.AddCoreAITool<UpdateOrderReturnStatusTool>(UpdateOrderReturnStatusTool.TheName)
             .WithTitle(S["Update order return status"])
             .WithDescription(S["Approves a return, declines it (a reason is required), or closes an exchange once the replacement is on its way. Each of these emails the buyer, with the message given."])

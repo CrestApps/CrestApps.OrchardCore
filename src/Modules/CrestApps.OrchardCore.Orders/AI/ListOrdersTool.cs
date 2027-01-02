@@ -33,7 +33,7 @@ internal sealed class ListOrdersTool : OrdersAIToolBase
       "properties": {
         "search": {
           "type": "string",
-          "description": "An order number or a customer's email."
+          "description": "Words to find, in any order: the start of an order number, the customer's email or purchase order number, or words of the customer's name or of an item's title or SKU. Each word has to match, so 'Reed chair' finds Dana Reed's orders with a chair."
         },
         "status": {
           "type": "string",
@@ -85,7 +85,7 @@ internal sealed class ListOrdersTool : OrdersAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists orders with number, date, customer, status, channel, fulfilment status, total, refunded amount and whether money is still owed. Filters by order number or customer email, status (placed, paid, awaiting payment, canceled, drafts, any), channel, customer, and placed-between dates, with paging; it also returns the link that exports the same list as CSV.";
+    public override string Description => "Lists orders with number, date, customer, status, channel, fulfilment status, total, refunded amount and whether money is still owed. Filters by order number, customer name or email, what was bought, status (placed, paid, awaiting payment, canceled, drafts, any), channel, customer, and placed-between dates, with paging; it also returns the link that exports the same list as CSV.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;

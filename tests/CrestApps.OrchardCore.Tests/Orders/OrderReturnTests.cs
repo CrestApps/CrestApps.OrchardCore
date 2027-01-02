@@ -1,4 +1,5 @@
 using System.Text.Encodings.Web;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -56,7 +57,38 @@ public sealed class OrderReturnTests
 
     [Fact]
     public void AUnitsPrice_IsWhatTheLinePaidPerUnit_DiscountsIncluded()
-        => Assert.Equal(18m, OrderReturnPolicy.UnitPriceOf(_order.Lines[2]));
+        => Assert.Equal(18m, OrderReturnPolicy.UnitPriceOf(_order, _order.Lines[2]));
+
+    [Fact]
+    public void AUnitsPrice_IsLessTheLinesPartOfTheOrdersDiscounts()
+    {
+        var order = new Order
+        {
+            Currency = "USD",
+            Lines =
+            [
+                new() { LineId = "chair", Quantity = 4, LineTotal = 656m },
+                new() { LineId = "lamp", Quantity = 4, LineTotal = 164m },
+                new() { LineId = "donation", Quantity = 1, LineTotal = 50m, ExcludeFromDiscounts = true },
+            ],
+            Discounts =
+            [
+                new() { Code = "PINE20", Amount = 20m },
+                new() { Description = "Free shipping", Amount = 12m, Target = DiscountTarget.Shipping },
+            ],
+        };
+
+        // 16 of the 20 are the chairs' part: (656 - 16) / 4.
+        Assert.Equal(160m, OrderReturnPolicy.UnitPriceOf(order, order.Lines[0]));
+        Assert.Equal(50m, OrderReturnPolicy.UnitPriceOf(order, order.Lines[2]));
+
+        // The part the checkout kept goes before one worked out from the totals, such as a coupon for lamps only.
+        order.Lines[0].DiscountShare = 0m;
+        order.Lines[1].DiscountShare = 20m;
+
+        Assert.Equal(164m, OrderReturnPolicy.UnitPriceOf(order, order.Lines[0]));
+        Assert.Equal(36m, OrderReturnPolicy.UnitPriceOf(order, order.Lines[1]));
+    }
 
     [Theory]
     [InlineData(0, 55, 50)]

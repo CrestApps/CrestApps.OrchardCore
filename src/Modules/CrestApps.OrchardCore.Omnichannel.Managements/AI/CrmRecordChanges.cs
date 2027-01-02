@@ -127,12 +127,13 @@ internal sealed class CrmRecordChanges
         // A model that has nothing to give sends 0. Only a lost deal has no chance, and its stage says so.
         probability = probability == 0 ? null : probability;
 
-        var stageId = part.StageId;
+        var stages = OpportunityStages.ForType(await services.GetRequiredService<INamedCatalog<OpportunityStage>>().GetAllAsync(), definition);
+
+        // A new opportunity starts in the first stage. Left to the part's handler, that would drop a probability given here.
+        var stageId = string.IsNullOrEmpty(part.StageId) ? OpportunityStages.First(stages)?.ItemId : part.StageId;
 
         if (Text("stage") is { } stage)
         {
-            var stages = OpportunityStages.ForType(await services.GetRequiredService<INamedCatalog<OpportunityStage>>().GetAllAsync(), definition);
-
             stageId = Take(CrmRecordArguments.FindStage(stages, stage), errors) ?? stageId;
         }
 

@@ -171,21 +171,29 @@ internal static class PurchaseOrderRules
 
     /// <summary>
     /// Lists the items kept at the location (that have had units there) at or below their low-stock threshold, each
-    /// ordered up to twice its threshold. An item never stocked at a location isn't low there.
+    /// ordered up to twice its threshold. What is already on its way to the location counts as if it were there. An item
+    /// never stocked at a location isn't low there.
     /// </summary>
     /// <param name="items">The stock item store.</param>
+    /// <param name="orders">The purchase order store, which knows what is on its way.</param>
     /// <param name="locationId">The location the stock arrives at.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The lines to start a purchase order with.</returns>
-    public static async Task<List<PurchaseOrderLine>> LowStockLinesAsync(IStockItemStore items, string locationId, CancellationToken cancellationToken = default)
+    public static async Task<List<PurchaseOrderLine>> LowStockLinesAsync(
+        IStockItemStore items,
+        IPurchaseOrderStore orders,
+        string locationId,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(orders);
 
         var lines = new List<PurchaseOrderLine>();
 
         for (var skip = 0; skip < LowStockScanMaxItems && lines.Count < MaxLines; skip += LowStockScanPageSize)
         {
             var (_, page) = await items.PageAsync(new StockItemQuery(), skip, LowStockScanPageSize, cancellationToken);
+            var low = new List<(StockItem Item, int Available)>();
 
             foreach (var item in page)
             {
@@ -193,16 +201,27 @@ internal static class PurchaseOrderRules
                 var level = item.FindLevel(locationId) ??
                     (locationId == InventoryConstants.DefaultLocationId && item.Levels.Count == 0 ? new StockLocationLevel { LocationId = locationId } : null);
 
-                if (level is null)
+                if (level is not null && level.Available <= item.LowStockThreshold)
                 {
-                    continue;
+                    low.Add((item, level.Available));
                 }
+            }
 
-                var available = level.Available;
+            var incoming = low.Count == 0
+                ? []
+                : (await orders.ListIncomingAsync(low.Select(entry => entry.Item.ItemId), cancellationToken))
+                    .Where(entry => entry.LocationId == locationId)
+                    .GroupBy(entry => entry.StockItemId, StringComparer.Ordinal)
+                    .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Quantity), StringComparer.Ordinal);
 
-                if (available <= item.LowStockThreshold && lines.Count < MaxLines)
+            foreach (var (item, available) in low)
+            {
+                // What is on its way is as good as here: an item it lifts above the threshold isn't ordered again.
+                var expected = available + incoming.GetValueOrDefault(item.ItemId);
+
+                if (expected <= item.LowStockThreshold && lines.Count < MaxLines)
                 {
-                    lines.Add(NewLine(item, Math.Max(1, (item.LowStockThreshold * 2) - available)));
+                    lines.Add(NewLine(item, Math.Max(1, (item.LowStockThreshold * 2) - expected)));
                 }
             }
 

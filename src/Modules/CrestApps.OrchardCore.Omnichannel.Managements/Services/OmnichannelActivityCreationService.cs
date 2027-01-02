@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Modules;
 using OrchardCore.Users;
 
@@ -20,7 +21,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Services;
 /// with its disposition. The activity editor and the <c>createOmnichannelActivity</c> and
 /// <c>updateOmnichannelActivities</c> AI tools apply them here.
 /// </summary>
-public sealed class OmnichannelActivityCreationService
+internal sealed class OmnichannelActivityCreationService
 {
     private readonly IOmnichannelActivityManager _activityManager;
     private readonly ISubjectFlowSettingsService _subjectFlowSettingsService;
@@ -258,6 +259,73 @@ public sealed class OmnichannelActivityCreationService
     }
 
     /// <summary>
+    /// Gets the subjects a new activity of a contact can have, or why none can be added.
+    /// </summary>
+    /// <param name="contact">The contact or lead.</param>
+    /// <param name="direction">Outbound for an activity to schedule, inbound for one to log.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The subjects, and the reason when the contact is a converted lead or no subject is set up.</returns>
+    public async Task<(IReadOnlyList<ContentTypeDefinition> Subjects, LocalizedString Refusal)> FindSubjectsAsync(ContentItem contact, SubjectDirection direction, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(contact);
+
+        if (IsConvertedLead(contact))
+        {
+            return ([], S["This lead was converted, so new activities go on the contact it became."]);
+        }
+
+        var subjects = await _subjectFlowSettingsService.GetConfiguredSubjectTypesAsync(direction, cancellationToken);
+
+        if (subjects.Count > 0)
+        {
+            return (subjects, null);
+        }
+
+        return (subjects, direction == SubjectDirection.Inbound
+            ? S["There is no configured inbound subject yet. You can't log an inbound activity."]
+            : S["There is no configured outbound subject yet. You can't create a scheduled activity."]);
+    }
+
+    /// <summary>
+    /// Starts an activity to schedule for a contact, without saving it.
+    /// </summary>
+    /// <param name="contact">The contact or lead.</param>
+    /// <param name="creatorId">The identifier of the user who creates it.</param>
+    /// <param name="creatorUsername">The user name of the user who creates it.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The activity, without its subject, schedule and assignment.</returns>
+    public async Task<OmnichannelActivity> BuildScheduledAsync(ContentItem contact, string creatorId, string creatorUsername, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(contact);
+
+        var activity = await _activityManager.NewAsync(cancellationToken: cancellationToken);
+
+        activity.ContactContentItemId = contact.ContentItemId;
+        activity.ContactContentType = contact.ContentType;
+        activity.Status = ActivityStatus.NotStated;
+        activity.CreatedById = creatorId;
+        activity.CreatedByUsername = creatorUsername;
+        activity.CreatedUtc = _clock.UtcNow;
+
+        return activity;
+    }
+
+    /// <summary>
+    /// Saves an activity that came in and completes it with its disposition.
+    /// </summary>
+    /// <param name="request">The disposition of the new activity.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>What came of completing it. The activity stays saved when that fails.</returns>
+    public async Task<ActivityDispositionResult> SaveAndCompleteAsync(ActivityDispositionRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        await _activityManager.CreateAsync(request.Activity, cancellationToken: cancellationToken);
+
+        return await _activityDispositionService.ApplyAsync(request, cancellationToken);
+    }
+
+    /// <summary>
     /// Creates a scheduled outbound activity for a contact, as the contact's Create Activity page does.
     /// </summary>
     /// <param name="contact">The contact or lead.</param>
@@ -276,16 +344,11 @@ public sealed class OmnichannelActivityCreationService
         ArgumentNullException.ThrowIfNull(contact);
         ArgumentNullException.ThrowIfNull(fields);
 
-        if (IsConvertedLead(contact))
-        {
-            return ActivityCreateResult.Refused(S["This lead was converted, so new activities go on the contact it became."]);
-        }
+        var (outboundSubjects, refusal) = await FindSubjectsAsync(contact, SubjectDirection.Outbound, cancellationToken);
 
-        var outboundSubjects = await _subjectFlowSettingsService.GetConfiguredSubjectTypesAsync(SubjectDirection.Outbound, cancellationToken);
-
-        if (outboundSubjects.Count == 0)
+        if (refusal is not null)
         {
-            return ActivityCreateResult.Refused(S["There is no configured outbound subject yet. You can't create a scheduled activity."]);
+            return ActivityCreateResult.Refused(refusal);
         }
 
         // The page offers the outbound subjects only, and picks the one there is.
@@ -300,15 +363,7 @@ public sealed class OmnichannelActivityCreationService
             return ActivityCreateResult.Refused(S["The subject must be one of the outbound subjects configured under 'Subject flows': {0}.", string.Join(", ", outboundSubjects.Select(subject => subject.Name))]);
         }
 
-        var activity = await _activityManager.NewAsync(cancellationToken: cancellationToken);
-
-        activity.ContactContentItemId = contact.ContentItemId;
-        activity.ContactContentType = contact.ContentType;
-        activity.Status = ActivityStatus.NotStated;
-        activity.CreatedById = creatorId;
-        activity.CreatedByUsername = creatorUsername;
-        activity.CreatedUtc = _clock.UtcNow;
-
+        var activity = await BuildScheduledAsync(contact, creatorId, creatorUsername, cancellationToken);
         var errors = await ApplyScheduleFieldsAsync(activity, fields, isNew: true);
 
         if (errors.Count > 0)
@@ -387,16 +442,11 @@ public sealed class OmnichannelActivityCreationService
         ArgumentNullException.ThrowIfNull(contact);
         ArgumentNullException.ThrowIfNull(request);
 
-        if (IsConvertedLead(contact))
-        {
-            return ActivityCreateResult.Refused(S["This lead was converted, so new activities go on the contact it became."]);
-        }
+        var (inboundSubjects, refusal) = await FindSubjectsAsync(contact, SubjectDirection.Inbound, cancellationToken);
 
-        var inboundSubjects = await _subjectFlowSettingsService.GetConfiguredSubjectTypesAsync(SubjectDirection.Inbound, cancellationToken);
-
-        if (inboundSubjects.Count == 0)
+        if (refusal is not null)
         {
-            return ActivityCreateResult.Refused(S["There is no configured inbound subject yet. You can't log an inbound activity."]);
+            return ActivityCreateResult.Refused(refusal);
         }
 
         var subjectContentType = request.SubjectContentType;
@@ -422,8 +472,6 @@ public sealed class OmnichannelActivityCreationService
 
         activity.DispositionId = request.DispositionId;
 
-        await _activityManager.CreateAsync(activity, cancellationToken: cancellationToken);
-
         var dispositionRequest = new ActivityDispositionRequest
         {
             Activity = activity,
@@ -434,7 +482,7 @@ public sealed class OmnichannelActivityCreationService
             ActorDisplayName = request.ActorDisplayName,
         };
 
-        var result = await _activityDispositionService.ApplyAsync(dispositionRequest, cancellationToken);
+        var result = await SaveAndCompleteAsync(dispositionRequest, cancellationToken);
 
         if (!result.Succeeded)
         {

@@ -92,6 +92,37 @@ public sealed class CrmToolsTests : IClassFixture<OfficeSiteFixture>
     }
 
     [Fact]
+    public async Task AContactWithoutAnAccount_IsFound_WhenAnAccountHasTheSameWord()
+    {
+        // Arrange
+        var ruben = new PersonaToolCaller(_site, Salesperson);
+
+        await CallAsync(ruben, "saveCrmRecord", new JsonObject { ["kind"] = "contact", ["fields"] = new JsonObject { ["FirstName"] = "Wren", ["LastName"] = "Northside" } });
+
+        // Act
+        var found = await CallAsync(ruben, "listCrmRecords", new JsonObject { ["kind"] = "contact", ["search"] = "Northside" });
+
+        // Assert
+        var names = found["items"].AsArray().Select(item => item["name"].GetValue<string>()).ToArray();
+
+        Assert.Contains("Wren Northside", names);
+        Assert.Contains("Xenia Page", names);
+    }
+
+    [Fact]
+    public async Task ANewDeal_KeepsTheProbabilityItIsGiven_WithoutAStage()
+    {
+        // Arrange
+        var ruben = new PersonaToolCaller(_site, Salesperson);
+
+        // Act
+        var created = await CallAsync(ruben, "saveCrmRecord", new JsonObject { ["kind"] = "opportunity", ["name"] = "Reading room chairs", ["probability"] = 35 });
+
+        // Assert
+        Assert.Equal(("Prospecting", 35), (created["record"]["stage"].GetValue<string>(), created["record"]["probability"].GetValue<int>()));
+    }
+
+    [Fact]
     public async Task ANewLead_IsEnteredFollowedUpAndCompleted()
     {
         // Arrange
@@ -111,7 +142,7 @@ public sealed class CrmToolsTests : IClassFixture<OfficeSiteFixture>
         var lead = created["record"]["id"].GetValue<string>();
         var planned = await CallAsync(ruben, "createOmnichannelActivity", new JsonObject { ["contactId"] = lead, ["scheduledAt"] = "2026-12-14T10:00", ["instructions"] = "Ask about the counter" });
         var activity = planned["created"]["id"].GetValue<string>();
-        await CallAsync(ruben, "updateOmnichannelActivities", new JsonObject { ["ids"] = new JsonArray(activity), ["scheduledAt"] = "2026-12-15T11:30" });
+        await CallAsync(ruben, "updateOmnichannelActivities", new JsonObject { ["ids"] = new JsonArray(activity), ["scheduledAt"] = "2026-12-15T11:30", ["subject"] = "sales follow-up" });
         var read = await CallAsync(ruben, "getOmnichannelActivity", new JsonObject { ["id"] = activity });
         var listed = await CallAsync(ruben, "listOmnichannelActivities", new JsonObject { ["scope"] = "contact", ["contactContentItemId"] = lead });
 

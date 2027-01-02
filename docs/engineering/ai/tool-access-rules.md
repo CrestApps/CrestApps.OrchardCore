@@ -129,6 +129,7 @@
 | `createOmnichannelActivity` | Omnichannel.Managements | External | Policy `OmnichannelActivityEditPolicy` |
 | `createOrUpdateContentItem` | AI.Agent | Write | Policy `SaveContentItemPolicy` |
 | `createOrUpdateWorkflow` | AI.Agent | Security | Policy `ImportWorkflowPolicy` |
+| `createOrderReturn` | Orders | Write | Permission `ManageOrders` |
 | `createPayRun` | Payroll | Write | Policy `CreatePayRunPolicy` |
 | `createShiftSchedule` | Workforce | Write | Policy `TeamSchedulesPolicy` |
 | `createShiftTrade` | Workforce | External | Policy `TeamShiftExchangePolicy` |
@@ -903,7 +904,7 @@
 | `updateDraftInvoice` | Invoicing | Write | Permission `ManageInvoices` |
 | `updateGiftCard` | Orders | Write | Permission `ManageGiftCards` |
 | `updateMessagingConversation` | Omnichannel.Messaging | Write | Policy `MessagingConversationPolicy` |
-| `updateOmnichannelActivities` | Omnichannel.Managements | Write | Policy `OmnichannelActivityEditPolicy` |
+| `updateOmnichannelActivities` | Omnichannel.Managements | External | Policy `OmnichannelActivityEditPolicy` |
 | `updateOrderReturnStatus` | Orders | External | Permission `ManageOrders` |
 | `updateProductPricing` | Products | Write | Policy `EditProductPolicy` |
 | `updateSearchOptimization` | Seo | Write | Policy `EditSeoContentItemPolicy` |

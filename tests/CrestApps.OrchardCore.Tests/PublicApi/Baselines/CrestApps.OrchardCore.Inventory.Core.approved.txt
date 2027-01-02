@@ -16,6 +16,20 @@ namespace CrestApps.OrchardCore.Inventory.Core.Indexes
         public PurchaseOrderIndexProvider() { }
         public override void Describe(YesSql.Indexes.DescribeContext<CrestApps.OrchardCore.Inventory.Core.Models.PurchaseOrder> context) { }
     }
+    public sealed class PurchaseOrderLineIndex : YesSql.Indexes.MapIndex
+    {
+        public PurchaseOrderLineIndex() { }
+        public int Incoming { get; set; }
+        public string NormalizedSku { get; set; }
+        public string NormalizedTitle { get; set; }
+        public string PurchaseOrderId { get; set; }
+        public string StockItemId { get; set; }
+    }
+    public sealed class PurchaseOrderLineIndexProvider : YesSql.Indexes.IndexProvider<CrestApps.OrchardCore.Inventory.Core.Models.PurchaseOrder>
+    {
+        public PurchaseOrderLineIndexProvider() { }
+        public override void Describe(YesSql.Indexes.DescribeContext<CrestApps.OrchardCore.Inventory.Core.Models.PurchaseOrder> context) { }
+    }
     public sealed class StockItemIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
     {
         public StockItemIndex() { }
@@ -101,6 +115,17 @@ namespace CrestApps.OrchardCore.Inventory.Core
 }
 namespace CrestApps.OrchardCore.Inventory.Core.Models
 {
+    public sealed class IncomingStock : System.IEquatable<CrestApps.OrchardCore.Inventory.Core.Models.IncomingStock>
+    {
+        public IncomingStock(string StockItemId, int Quantity, string PurchaseOrderId, string Number, string Supplier, string LocationId, System.DateTime? ExpectedUtc) { }
+        public System.DateTime? ExpectedUtc { get; init; }
+        public string LocationId { get; init; }
+        public string Number { get; init; }
+        public string PurchaseOrderId { get; init; }
+        public int Quantity { get; init; }
+        public string StockItemId { get; init; }
+        public string Supplier { get; init; }
+    }
     public sealed class InventoryLocation
     {
         public InventoryLocation() { }
@@ -363,6 +388,7 @@ namespace CrestApps.OrchardCore.Inventory.Core.Services
         System.Threading.Tasks.ValueTask CreateAsync(CrestApps.OrchardCore.Inventory.Core.Models.PurchaseOrder order, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.ValueTask<bool> DeleteAsync(CrestApps.OrchardCore.Inventory.Core.Models.PurchaseOrder order, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.ValueTask<CrestApps.OrchardCore.Inventory.Core.Models.PurchaseOrder> FindByIdAsync(string id, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Inventory.Core.Models.IncomingStock>> ListIncomingAsync(System.Collections.Generic.IEnumerable<string> stockItemIds, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> ListSuppliersAsync(System.Threading.CancellationToken cancellationToken = default);
         [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "Count",
@@ -414,6 +440,12 @@ namespace CrestApps.OrchardCore.Inventory.Core.Services
         public InventoryProductSynchronizer(CrestApps.OrchardCore.Inventory.Core.Services.IStockItemStore items, OrchardCore.Modules.IClock clock) { }
         public System.Threading.Tasks.Task<bool> SyncAsync(string contentItemId, OrchardCore.ContentManagement.ContentItem product, bool typeHasInventory, CrestApps.OrchardCore.Inventory.Core.Models.InventorySettings settings, System.Threading.CancellationToken cancellationToken = default) { }
     }
+    public sealed class PurchaseOrderCurrencies
+    {
+        public PurchaseOrderCurrencies(CrestApps.OrchardCore.Products.Core.Services.IProductCurrencyProvider currencies, CrestApps.OrchardCore.Products.Core.Services.IShopperCurrency shopperCurrency, CrestApps.OrchardCore.Products.Core.Listing.ProductAttributeCatalog productTypes) { }
+        public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Products.Core.Services.CurrencyDefinition>> GetCurrenciesAsync(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<string> GetDefaultAsync(System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Products.Core.Services.CurrencyDefinition> currencies, System.Threading.CancellationToken cancellationToken = default) { }
+    }
     public sealed class PurchaseOrderQuery
     {
         public PurchaseOrderQuery() { }
@@ -430,6 +462,7 @@ namespace CrestApps.OrchardCore.Inventory.Core.Services
     {
         public PurchaseOrderStore(YesSql.ISession session) { }
         protected override bool CheckConcurrency { get; }
+        public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Inventory.Core.Models.IncomingStock>> ListIncomingAsync(System.Collections.Generic.IEnumerable<string> stockItemIds, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> ListSuppliersAsync(System.Threading.CancellationToken cancellationToken = default) { }
         [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "Count",

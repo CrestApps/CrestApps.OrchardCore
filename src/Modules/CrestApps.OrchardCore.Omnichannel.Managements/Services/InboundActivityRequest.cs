@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Services;
 /// <summary>
 /// A finished inbound activity to log with its disposition.
 /// </summary>
-public sealed class InboundActivityRequest
+internal sealed class InboundActivityRequest
 {
     /// <summary>
     /// Gets or sets the inbound subject content type; the only one is taken when none is given.

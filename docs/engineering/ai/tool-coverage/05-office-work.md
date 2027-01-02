@@ -67,7 +67,7 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 
 | Step | On main | In #1487 | Missing |
 | --- | --- | --- | --- |
-| See what is low | `listStockItems`, `getStockItem` | | the supplier, pack, minimum and incoming stock beside it (04-P2-7) |
+| See what is low | `listStockItems`, `getStockItem` | | |
 | See what is on order | `listPurchaseOrders`, `getPurchaseOrder` | | |
 | Order | `savePurchaseOrder`, `markPurchaseOrderOrdered`, `cancelPurchaseOrder` | | |
 | Receive a delivery, also a short one | `receivePurchaseOrder` | | |
@@ -79,7 +79,7 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 | --- | --- | --- | --- |
 | Find the order and what was given back | `listOrders`, `getOrder`, `listOrderReturns`, `getOrderReturn`, `listRefunds` | | |
 | Refund all or a part | `previewRefund`, `refundOrder`, `refundPayment` | | |
-| Take goods back | `receiveOrderReturn`, `updateOrderReturnStatus` | | a return made by staff for someone without a receipt (04-P2-7) |
+| Take goods back | `createOrderReturn`, `receiveOrderReturn`, `updateOrderReturnStatus` | | |
 | Give a gift card or store credit | `issueGiftCard`, `adjustGiftCardBalance`, `adjustCustomerStoreCredit` | | |
 | Settle a refund that failed | `listPaymentIssues`, `resolvePaymentIssue`, `resolveRefund` | | |
 

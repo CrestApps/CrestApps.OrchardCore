@@ -37,6 +37,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -275,10 +276,13 @@ public sealed class PurchaseOrdersStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddDataMigration<PurchaseOrderMigrations>()
-            .AddIndexProvider<PurchaseOrderIndexProvider>();
+            .AddIndexProvider<PurchaseOrderIndexProvider>()
+            .AddIndexProvider<PurchaseOrderLineIndexProvider>()
+            .AddResumableStep<PurchaseOrderLinesStep>();
         services.AddNumberSequence();
         services.AddScoped<IPurchaseOrderStore, PurchaseOrderStore>();
         services.AddScoped<PurchaseOrderReceiver>();
+        services.AddScoped<PurchaseOrderCurrencies>();
         services.AddDisplayDriver<PurchaseOrder, PurchaseOrderDisplayDriver>();
         services.AddDisplayDriver<PurchaseOrderEditViewModel, PurchaseOrderEditDisplayDriver>();
         services.AddNavigationProvider<PurchaseOrdersAdminMenu>();

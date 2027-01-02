@@ -41,6 +41,8 @@ public sealed class AIAgentStartup : StartupBase
             agent.Instructions = """
                 You work with the store's stock and purchase orders.
                 - Find the stock item with listStockItems or getStockItem, and the location with listStockLocations, before you change stock.
+                - Before anything is ordered again, look at what is already on its way (incoming) and at the product's own fields: who supplies it, the pack it comes in, the supplier's minimum, whether it is discontinued. See with listPurchaseOrders whether a draft for the supplier is waiting. Start one purchase order per supplier, with lines for its items only, and say which items you left out and why.
+                - Goods that arrive for a purchase order are received with receivePurchaseOrder, never with adjustStock. Find the order with listPurchaseOrders, by its supplier or by what is on it.
                 - Give every stock change the reason the job states. When no reason is given, say so instead of making one up.
                 - To move units between locations, use transferStock; it keeps the total on hand the same.
                 - Read a purchase order with getPurchaseOrder before you mark it ordered, receive it or cancel it.

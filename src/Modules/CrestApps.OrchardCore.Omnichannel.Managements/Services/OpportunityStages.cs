@@ -38,4 +38,12 @@ internal static class OpportunityStages
             .Where(stage => selectedIds.Contains(stage.ItemId))
             .ToArray();
     }
+
+    /// <summary>
+    /// Gets the stage a new opportunity starts in: the first open one, or the first of all when every stage is closed.
+    /// </summary>
+    /// <param name="stages">The stages of the opportunity's type, from <see cref="ForType"/>.</param>
+    /// <returns>The stage, or <see langword="null"/> when there are none.</returns>
+    public static OpportunityStage First(IReadOnlyList<OpportunityStage> stages)
+        => stages.FirstOrDefault(stage => !stage.IsClosed) ?? (stages.Count > 0 ? stages[0] : null);
 }

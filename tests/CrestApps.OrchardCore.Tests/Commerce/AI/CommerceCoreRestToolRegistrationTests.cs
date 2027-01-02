@@ -51,6 +51,7 @@ public sealed class CommerceCoreRestToolRegistrationTests
     {
         { ListOrderReturnsTool.TheName, false },
         { GetOrderReturnTool.TheName, false },
+        { CreateOrderReturnTool.TheName, false },
         { UpdateOrderReturnStatusTool.TheName, true },
         { ReceiveOrderReturnTool.TheName, false },
         { ListGiftCardsTool.TheName, false },
@@ -108,13 +109,13 @@ public sealed class CommerceCoreRestToolRegistrationTests
     }
 
     [Fact]
-    public void TheArea_RegistersThirtyFiveTools()
+    public void TheArea_RegistersThirtySixTools()
     {
         // Act
         var tools = GetTools(_startups);
 
         // Assert
-        Assert.Equal(35, tools.Count);
+        Assert.Equal(36, tools.Count);
     }
 
     [Theory]

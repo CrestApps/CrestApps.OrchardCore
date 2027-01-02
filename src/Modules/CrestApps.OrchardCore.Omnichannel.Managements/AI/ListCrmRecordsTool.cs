@@ -122,9 +122,12 @@ internal sealed class ListCrmRecordsTool : SignedInAITool
 
         IQuery<ContentItem> filtered = query;
 
+        // Words so many accounts have that not all of them were looked through.
+        var cutWords = new List<string>();
+
         foreach (var word in words)
         {
-            filtered = await MatchWordAsync(services, kind, word, filtered, caller, cancellationToken);
+            filtered = await MatchWordAsync(services, kind, word, filtered, cutWords, caller, cancellationToken);
         }
 
         foreach (var apply in new Func<IServiceProvider, AIFunctionArguments, ClaimsPrincipal, IQuery<ContentItem>, CancellationToken, Task<(IQuery<ContentItem> Query, string Problem)>>[] { FilterLeadsAsync, FilterOpportunitiesAsync, FilterContactsAsync })
@@ -154,13 +157,15 @@ internal sealed class ListCrmRecordsTool : SignedInAITool
             page,
             pageSize,
             truncated = page * pageSize < total,
-            note = total == 0 && words.Length > 1 ? "No name has all of these words. Try fewer of them, such as only the last name." : null,
+            note = cutWords.Count > 0
+                ? $"More than {MaxAccountMatches} accounts have '{string.Join("' or '", cutWords)}' in their name, so records found only by their account may be missing. Search for more of the account's name."
+                : total == 0 && words.Length > 1 ? "No name has all of these words. Try fewer of them, such as only the last name." : null,
         });
     }
 
     // People call a deal or a contact by the customer it belongs to ("the Granite Peak deal"), so a word may also be in the
     // name of its account, when the caller may see that account.
-    private static async Task<IQuery<ContentItem>> MatchWordAsync(IServiceProvider services, string kind, string word, IQuery<ContentItem> query, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    private static async Task<IQuery<ContentItem>> MatchWordAsync(IServiceProvider services, string kind, string word, IQuery<ContentItem> query, List<string> cutWords, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         if (kind is not CrmRecordTypes.Opportunity and not CrmRecordTypes.Contact)
         {
@@ -177,22 +182,27 @@ internal sealed class ListCrmRecordsTool : SignedInAITool
             accounts = accounts.Where(readable);
         }
 
-        var accountIds = (await accounts.OrderBy(index => index.DisplayText).ThenBy(index => index.Id).Take(MaxAccountMatches).ListAsync(cancellationToken))
+        var accountIds = (await accounts.OrderBy(index => index.DisplayText).ThenBy(index => index.Id).Take(MaxAccountMatches + 1).ListAsync(cancellationToken))
             .Select(index => index.ContentItemId)
             .ToArray();
+
+        if (accountIds.Length > MaxAccountMatches)
+        {
+            cutWords.Add(word);
+            accountIds = accountIds[..MaxAccountMatches];
+        }
 
         if (accountIds.Length == 0)
         {
             return query.With<ContentItemIndex>(index => index.DisplayText.Contains(word));
         }
 
+        // Found through a list of IDs, not a join: a contact without an account has no row to join, and would be left out.
         return kind == CrmRecordTypes.Opportunity
-            ? query.Any(
-                either => either.With<ContentItemIndex>(index => index.DisplayText.Contains(word)),
-                either => either.With<OpportunityIndex>(index => index.AccountContentItemId != null && index.AccountContentItemId.IsIn(accountIds)))
-            : query.Any(
-                either => either.With<ContentItemIndex>(index => index.DisplayText.Contains(word)),
-                either => either.With<ContainedPartIndex>(index => index.ListContentItemId != null && index.ListContentItemId.IsIn(accountIds)));
+            ? query.With<ContentItemIndex>(index => index.DisplayText.Contains(word) ||
+                index.ContentItemId.IsIn<OpportunityIndex>(row => row.ContentItemId, row => row.Published && row.AccountContentItemId.IsIn(accountIds)))
+            : query.With<ContentItemIndex>(index => index.DisplayText.Contains(word) ||
+                index.ContentItemId.IsIn<ContainedPartIndex>(row => row.ContentItemId, row => row.Published && row.ListContentItemId.IsIn(accountIds)));
     }
 
     private static async Task<IReadOnlyList<Expression<Func<ContentItemIndex, bool>>>> GetReadablePredicatesAsync(IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
@@ -349,15 +359,15 @@ internal sealed class ListCrmRecordsTool : SignedInAITool
             }
 
             Expression<Func<OmnichannelContactPhoneNumberIndex, bool>> matches = OmnichannelContactPhonePredicates.SearchBoxNumberMatch(term);
-            var ids = (await services.GetRequiredService<ISession>().QueryIndex(matches).Where(index => index.Published).Take(MaxPhoneMatches).ListAsync(cancellationToken))
-                .Select(index => index.ContentItemId)
-                .Distinct(StringComparer.Ordinal)
-                .ToArray();
+            var rows = (await services.GetRequiredService<ISession>().QueryIndex(matches).Where(index => index.Published).Take(MaxPhoneMatches + 1).ListAsync(cancellationToken)).ToArray();
 
-            if (ids.Length >= MaxPhoneMatches)
+            // Counted before the numbers of one person are put together: a cut list must not look whole.
+            if (rows.Length > MaxPhoneMatches)
             {
                 return (query, "too many phone numbers start with that. Give more of its digits.");
             }
+
+            var ids = rows.Select(index => index.ContentItemId).Distinct(StringComparer.Ordinal).ToArray();
 
             query = query.With<ContentItemIndex>(index => index.ContentItemId.IsIn(ids));
         }

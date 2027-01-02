@@ -1885,8 +1885,8 @@ The access key is a secret: it is never shown, and the addresses are returned wi
 
 | Function | Description |
 | --- | --- |
-| `listStockItems` | Lists the products and variants the store counts, with units on hand, held and available, the low-stock threshold and backorders, filtered by text and by all, low, out of stock or backordered. |
-| `getStockItem` | Returns one stock item, by id, SKU or product and variant, with its level at each location, the units held for orders, the shoppers waiting for a back-in-stock email, and a page of its history. |
+| `listStockItems` | Lists the products and variants the store counts, with units on hand, held and available, the low-stock threshold and backorders, filtered by text and by all, low, out of stock or backordered. Each comes with the units on order and when they are due. The search takes words of the title, SKU or variant in any order. |
+| `getStockItem` | Returns one stock item, by id, SKU or product and variant, with its level at each location, the units held for orders, the shoppers waiting for a back-in-stock email, and a page of its history. It also gives the open purchase orders it is on, and the fields the store keeps on the product, such as its supplier, case pack or minimum. |
 | `adjustStock` | Receives units, corrects up or down, or sets a count at one location, with a reason. |
 | `transferStock` | Moves available units of a stock item between locations without changing the total. |
 | `importStockCounts` | Sets the units on hand of many items at once from rows of SKU (or product and variant) and count, all or nothing, at most 10,000 rows. |
@@ -1903,9 +1903,9 @@ Every stock change is a movement in the item's history with the caller as its au
 
 | Function | Description |
 | --- | --- |
-| `listPurchaseOrders` | Lists purchase orders with number, supplier, status, location, expected date, units ordered and received, and total; filters by text and status, with paging. |
+| `listPurchaseOrders` | Lists purchase orders with number, supplier, status, location, expected date, units ordered and received, and total; filters by text and status, with paging. The text can name the supplier, the number and the items on it, in any order. |
 | `getPurchaseOrder` | Returns one purchase order, by id or number, with its details and lines (stock item, SKU, ordered, received, outstanding, unit cost). |
-| `savePurchaseOrder` | Creates a draft purchase order (supplier, location, expected date, note, lines, or started from the items that are low on stock) or changes one that is not yet received or canceled. It sends nothing to the supplier. |
+| `savePurchaseOrder` | Creates a draft purchase order (supplier, location, expected date, note, lines, or started from the items that are low on stock) or changes one that is not yet received or canceled. It sends nothing to the supplier. Starting from low stock counts what is already on order, and an order without a currency is in the store's own. |
 | `markPurchaseOrderOrdered` | Marks a draft purchase order with at least one line as ordered, so its items can be received. It records the status only. |
 | `receivePurchaseOrder` | Records items of an ordered purchase order as arrived, by line and quantity or everything still outstanding, adding them to stock at the order's location. |
 | `cancelPurchaseOrder` | Cancels a purchase order that is not fully received; what already arrived stays in stock. Asks for approval. |
@@ -1933,7 +1933,7 @@ A new purchase order gets its number from the same locked sequence as the page (
 
 | Function | Description |
 | --- | --- |
-| `listOrders` | Lists orders with number, date, customer, status, channel, fulfilment status, total, refunded amount and whether money is still owed; filters by order number or customer email, status, channel, customer and the days they were placed, and links to the CSV export of the same list. |
+| `listOrders` | Lists orders with number, date, customer, status, channel, fulfilment status, total, refunded amount and whether money is still owed; filters by words of the order number, the customer's name or email and the items, status, channel, customer and the days they were placed, and links to the CSV export of the same list. |
 | `getOrder` | Returns one order by id or number: customer and addresses, lines, discounts, shipping, tax, totals, how it was paid, its latest 20 notes and events (`notesTruncated` says when older ones exist; `getTimeline` with `recordKind` `Order` reads them), refunds, disputes, payment risk, what can still be refunded and what is still owed, and links to its page, invoice and packing slip. For an order the store put together, the invoice also says when it was last sent, the number of the document it was sent as (`sentAs`, such as an invoice made by Invoicing), and `notEmailed` when it was made but not e-mailed because e-mail isn't set up. The notes' text and authors, the addresses, the invoice note and the refund and dispute reasons are returned as data. |
 | `previewRefund` | Shows what `refundOrder` would do without moving money: what is still refundable, the amount, and where it would go back to, in the refund's own order, with any payment the refund would stop at and what would then not be refunded. Returns the token `refundOrder` requires. |
 | `refundOrder` | Gives back a stated amount in the order's currency, or everything still refundable with `refundAll`, through the payment provider, optionally restocking or as store credit. Needs the token of a `previewRefund` of the same refund and a new idempotency key on every call. Asks for approval. |
@@ -1954,8 +1954,9 @@ They act through the order page's own services, so its rules apply. A refund mov
 
 | Function | Description |
 | --- | --- |
-| `listOrderReturns` | Lists buyers' return requests with number, order, customer, status, whether a refund or an exchange is wanted, and quantity. Filters by return or order number and status (open by default, or requested, approved, received, completed, declined, withdrawn, all), with paging. |
+| `listOrderReturns` | Lists buyers' return requests with number, order, customer, status, whether a refund or an exchange is wanted, and quantity. Filters by words of the return or order number, the customer and the items, and by status (open by default, or requested, approved, received, completed, declined, withdrawn, all), with paging. |
 | `getOrderReturn` | Returns one return request by id or number with its lines and reasons, the buyer's comment, its order, what the order can still refund, the suggested refund for the returned items (less what was already refunded for them), the return instructions and the stock locations the items can go back to. |
+| `createOrderReturn` | Makes a return for a customer who brings goods back or calls, also without a receipt: the order, by id or number, and the items with a quantity and one of the store's reasons. It keeps the rules a buyer's own return has (only goods, never more than is left to return); past the return window it is refused, unless the user says to take it anyway. It sends no email and gives no money back. |
 | `updateOrderReturnStatus` | Approves a requested return, declines a requested or approved one that nothing was refunded for yet (a message is required), or closes an approved or received exchange. Each emails the buyer. Asks for approval. |
 | `receiveOrderReturn` | Records that a return's items came back and puts the chosen lines (or all) back into stock, at a named location or where they were sold from. It does not refund. |
 
@@ -2392,7 +2393,7 @@ Activities are customer work items. These tools return only the fields listed he
 | `getOmnichannelActivity` | Returns one activity: contact, subject type, channel, schedule, assignment, status, attempts, disposition, instructions, notes, hand-off summary and whether an AI session ran it. For an open one it also lists the dispositions it can be completed with, and what each one sets off. |
 | `completeOmnichannelActivity` | Completes an activity with a disposition, by name or ID, and notes, as the Complete page does; the user is recorded as the person who completed it. The disposition must be one the activity's subject offers; its subject actions then run. The subject's own form fields are not filled in, and follow-up dates use the subject actions' defaults. |
 | `createOmnichannelActivity` | Schedules a follow-up for a contact or lead (subject, person, day and time, instructions, urgency), for the signed-in user when no one is named, or logs a call or message that came in and is over, with its disposition and notes. A lead that was converted takes no new ones. Asks for approval. |
-| `updateOmnichannelActivities` | Reassigns, reschedules or changes the instructions, urgency or subject of up to 50 activities that are not started, or corrects the disposition and notes of completed ones, without running the actions of the new disposition. The answer says which were left as they are, and why. |
+| `updateOmnichannelActivities` | Reassigns, reschedules or changes the instructions, urgency or subject of up to 50 activities that are not started, or corrects the disposition and notes of completed ones, without running the actions of the new disposition. The answer says which were left as they are, and why. Asks for approval. |
 | `purgeOmnichannelActivities` | Purges up to 50 activities by ID so they are never worked. Activities on a live call, and activities already completed or purged, are skipped and reported. Asks for approval. |
 
 Filling in the subject's form, and the other bulk actions of **Manage activities** (source, campaign and dialer profile), are done on the admin pages.

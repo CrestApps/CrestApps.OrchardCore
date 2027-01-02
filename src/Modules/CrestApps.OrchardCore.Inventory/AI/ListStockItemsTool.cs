@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Inventory.Core.Services;
+using CrestApps.OrchardCore.Inventory.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -24,7 +25,7 @@ internal sealed class ListStockItemsTool : InventoryAIToolBase
       "properties": {
         "query": {
           "type": "string",
-          "description": "The start of a SKU or of a product's title."
+          "description": "Words to find, in any order: each is in the product's title or starts its SKU."
         },
         "filter": {
           "type": "string",
@@ -49,7 +50,7 @@ internal sealed class ListStockItemsTool : InventoryAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists the products and variants the store counts, with SKU, units on hand, held and available, the low-stock threshold and whether backorders are allowed. Filters by text (SKU or title) and by all, low, out of stock or backordered, with paging; use it to answer stock questions and to get a stock item id.";
+    public override string Description => "Lists the products and variants the store counts, with SKU, units on hand, held and available, the low-stock threshold, what is on its way from suppliers (incoming), and the fields the store keeps on its products, such as the supplier or the pack size. Filters by text (SKU or title) and by all, low, out of stock or backordered, with paging; use it to answer stock questions and to get a stock item id.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -79,10 +80,11 @@ internal sealed class ListStockItemsTool : InventoryAIToolBase
             Filter = filter.Value,
         }, (page - 1) * pageSize, pageSize, cancellationToken);
         var locations = await services.GetRequiredService<IInventoryLocationService>().GetLocationsAsync();
+        var facts = await StockItemFacts.LoadAsync(services, caller, items, cancellationToken);
 
         return Json(new
         {
-            items = items.Select(item => Describe(item, locations)).ToArray(),
+            items = items.Select(item => Describe(item, locations, facts)).ToArray(),
             total,
             page,
             pageSize,

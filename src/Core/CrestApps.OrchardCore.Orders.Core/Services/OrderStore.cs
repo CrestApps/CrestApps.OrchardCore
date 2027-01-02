@@ -301,7 +301,16 @@ public sealed class OrderStore : DocumentCatalog<Order, OrderIndex>, IOrderStore
         {
             var search = query.Search.Trim().ToUpperInvariant();
 
-            orders = orders.Where(index => index.OrderNumber.StartsWith(search) || index.CustomerEmail == search || index.PurchaseOrderNumber == search);
+            // A purchase order number may hold spaces, so it is also compared whole.
+            foreach (var word in SearchWords.Split(search))
+            {
+                orders = orders.Where(index =>
+                    index.PurchaseOrderNumber == search ||
+                    index.OrderNumber.StartsWith(word) ||
+                    index.CustomerEmail == word ||
+                    index.PurchaseOrderNumber == word ||
+                    index.ItemId.IsIn<OrderSearchIndex>(row => row.OrderId, row => row.Text.Contains(word)));
+            }
         }
 
         var count = await orders.CountAsync(cancellationToken);
