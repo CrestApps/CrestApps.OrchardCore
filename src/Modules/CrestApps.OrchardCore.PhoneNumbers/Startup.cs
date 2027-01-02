@@ -12,5 +12,6 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<IPhoneNumberService, DefaultPhoneNumberService>();
+        services.AddSingleton<IPhoneNumberPlaceService, DefaultPhoneNumberPlaceService>();
     }
 }
