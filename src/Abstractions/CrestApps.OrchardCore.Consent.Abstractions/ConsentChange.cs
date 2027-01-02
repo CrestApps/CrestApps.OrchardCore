@@ -31,4 +31,16 @@ public sealed class ConsentChange
     /// callers that predate purposes record.
     /// </summary>
     public string Purpose { get; init; }
+
+    /// <summary>
+    /// Gets when the person said it; the time it is recorded when empty. The law counts the days a stop may take from
+    /// this time.
+    /// </summary>
+    public DateTime? ReceivedUtc { get; init; }
+
+    /// <summary>
+    /// Gets the channel the person said it on, one of <see cref="ConsentChannels"/>, which isn't always the channel it
+    /// is about: a person may ask in a call to get no more texts. The channel it is about when empty.
+    /// </summary>
+    public string ReceivedOn { get; init; }
 }

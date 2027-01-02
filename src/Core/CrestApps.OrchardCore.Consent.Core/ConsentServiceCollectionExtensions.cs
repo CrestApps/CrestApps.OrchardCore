@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Consent.Core;
 using CrestApps.OrchardCore.Consent.Core.Models;
 using CrestApps.OrchardCore.Consent.Core.Services;
 using CrestApps.OrchardCore.Consent.Grants;
+using CrestApps.OrchardCore.Consent.StopRequests;
 using CrestApps.OrchardCore.Consent.Unsubscribe;
 using CrestApps.OrchardCore.Core;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -70,6 +71,15 @@ public static class ConsentServiceCollectionExtensions
         services.AddConsent();
         services.AddTenantRemoteAddressProtector();
         services.TryAddScoped<IConsentGrantService, DefaultConsentGrantService>();
+        services.TryAddScoped<IStopRequestService, DefaultStopRequestService>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IConsentChangeOutbox, ConsentChangeOutbox>());
+        services.AddLeasedWorkQueue<ConsentChangeWork>(options =>
+        {
+            options.CollectionName = ConsentChangeWork.CollectionName;
+            options.MaxAttempts = ConsentChangeWork.MaxAttempts;
+            options.RemoveCompletedItems = true;
+        });
+        services.AddLeasedWorkRunner<ConsentChangeWork, ConsentChangeWorkHandler>();
 
         return services;
     }
@@ -85,6 +95,23 @@ public static class ConsentServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IConsentTermSource, TSource>());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers an observer that is told when a person opts out or back in. It is told in the background and again when
+    /// it fails.
+    /// </summary>
+    /// <typeparam name="TObserver">The observer.</typeparam>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddConsentChangeObserver<TObserver>(this IServiceCollection services)
+        where TObserver : class, IConsentChangeObserver
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IConsentChangeObserver, TObserver>());
 
         return services;
     }

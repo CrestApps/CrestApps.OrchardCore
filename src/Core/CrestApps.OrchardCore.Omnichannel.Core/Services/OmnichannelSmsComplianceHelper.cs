@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Omnichannel.Core.Models;
+
 namespace CrestApps.OrchardCore.Omnichannel.Core.Services;
 
 /// <summary>
@@ -33,6 +35,13 @@ public static class OmnichannelSmsComplianceHelper
         "CANCEL",
         "END",
         "QUIT",
+        "REVOKE",
+        "OPTOUT",
+        "ALTO",
+        "PARAR",
+        "BAJA",
+        "ARRET",
+        "ARRETER",
     ];
 
     /// <summary>
@@ -95,16 +104,27 @@ public static class OmnichannelSmsComplianceHelper
     /// <param name="keywords">The keywords a tenant configured in addition to the standard ones, if any.</param>
     public static bool IsOptOutRequest(string message, IEnumerable<string> keywords = null)
     {
-        var normalized = NormalizeMessage(message);
-
-        if (normalized is null)
+        if (StopRequestClassifier.Classify(message, DefaultOptOutKeywords) == StopRequestKind.Stop)
         {
-            return false;
+            return true;
         }
 
-        return StartsWithKeyword(normalized, DefaultOptOutKeywords) ||
-            (keywords is not null && StartsWithKeyword(normalized, NormalizeOptOutKeywords(keywords)));
+        var normalized = NormalizeMessage(message);
+
+        // A word the site added stops as the site wrote it, whatever stands behind it.
+        return normalized is not null &&
+            keywords is not null &&
+            StartsWithKeyword(normalized, NormalizeOptOutKeywords(keywords).Except(DefaultOptOutKeywords, StringComparer.OrdinalIgnoreCase));
     }
+
+    /// <summary>
+    /// Determines whether a message may be a request to stop that only a person can tell, such as "wrong number" or
+    /// "don't call me before noon".
+    /// </summary>
+    /// <param name="message">The message.</param>
+    /// <returns><see langword="true"/> when a person has to read it.</returns>
+    public static bool IsPossibleOptOutRequest(string message)
+        => StopRequestClassifier.Classify(message, DefaultOptOutKeywords) == StopRequestKind.Unclear;
 
     /// <summary>
     /// Determines whether an inbound SMS message asks who is texting: the whole message is one of the

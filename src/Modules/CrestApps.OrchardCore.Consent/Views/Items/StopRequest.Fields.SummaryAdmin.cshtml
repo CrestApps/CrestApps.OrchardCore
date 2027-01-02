@@ -1,0 +1,5 @@
+@model ShapeViewModel<StopRequest>
+@inject ConsentGrantDescriptions Descriptions
+
+<span class="text-break fw-semibold">@Descriptions.DescribeAddress(Model.Value.Address)</span>
+<span class="badge ta-badge fw-normal">@(Model.Value.Channel == ConsentChannels.Phone ? T["On a call"] : Model.Value.Channel == ConsentChannels.Sms ? T["By text"] : T["By e-mail"])</span>

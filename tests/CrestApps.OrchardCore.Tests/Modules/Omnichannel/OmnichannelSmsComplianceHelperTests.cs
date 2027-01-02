@@ -11,9 +11,10 @@ namespace CrestApps.OrchardCore.Tests.Modules.Omnichannel;
 /// <remarks>
 /// Bug: the automated path matched an opt-out keyword as a prefix ("STOP please" opted out) while the workspace
 /// matched the whole message, so the same text opted a contact out on one path only. Making both exact then stopped
-/// "STOP please" from opting out at all, a compliance regression. The rule is now one rule for both paths: a message
-/// opts out when, after trimming whitespace and trailing punctuation, it is an opt-out keyword or starts with one
-/// followed by a space or punctuation (its first word). HELP and START still need the whole message.
+/// "STOP please" from opting out at all, a compliance regression. Reading the first word alone then opted out somebody
+/// who wrote "stop by the shop later" and missed "please stop". The rule is now one classifier for every path, which
+/// reads the whole message and hands an unclear one to a person; see <see cref="StopRequestClassifierTests"/>. HELP and
+/// START still need the whole message.
 /// </remarks>
 public sealed class OmnichannelSmsComplianceHelperTests
 {
@@ -32,8 +33,8 @@ public sealed class OmnichannelSmsComplianceHelperTests
     [InlineData("stop.")]
     [InlineData("Stop texting me")]
     [InlineData("STOP, wrong number")]
-    [InlineData("stop by the shop later")]
-    public void IsOptOutRequest_WhenTheFirstWordIsAStandardKeyword_ReturnsTrue(string message)
+    [InlineData("please stop")]
+    public void IsOptOutRequest_WhenTheMessageAsksToStop_ReturnsTrue(string message)
     {
         Assert.True(OmnichannelSmsComplianceHelper.IsOptOutRequest(message));
     }
@@ -41,14 +42,14 @@ public sealed class OmnichannelSmsComplianceHelperTests
     [Theory]
     [InlineData("stopping by later")]
     [InlineData("stopwatch")]
-    [InlineData("please stop")]
+    [InlineData("stop by the shop later")]
     [InlineData("I want to cancel my appointment tomorrow")]
     [InlineData("endoscopy")]
     [InlineData("yes")]
     [InlineData("")]
     [InlineData("   ")]
     [InlineData(null)]
-    public void IsOptOutRequest_WhenTheFirstWordIsNotAKeyword_ReturnsFalse(string message)
+    public void IsOptOutRequest_WhenTheMessageAsksForSomethingElse_ReturnsFalse(string message)
     {
         Assert.False(OmnichannelSmsComplianceHelper.IsOptOutRequest(message));
     }

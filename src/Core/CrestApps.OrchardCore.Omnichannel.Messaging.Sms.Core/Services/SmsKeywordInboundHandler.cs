@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.Consent.StopRequests;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
@@ -32,6 +33,7 @@ public sealed class SmsKeywordInboundHandler : IMessagingInboundHandler
     private readonly IContentManager _contentManager;
     private readonly IContactOptOutResolver _optOutResolver;
     private readonly IConsentService _consentService;
+    private readonly IEnumerable<IStopRequestService> _stopRequests;
     private readonly SmsKeywordReplySettings _keywordReplySettings;
 
     /// <summary>
@@ -42,18 +44,21 @@ public sealed class SmsKeywordInboundHandler : IMessagingInboundHandler
     /// <param name="optOutResolver">The resolver that reads the opt-outs recorded against a number no contact holds.</param>
     /// <param name="keywordReplySettings">The tenant's keyword replies.</param>
     /// <param name="consentService">The consent service every opt-out and opt-in is recorded through.</param>
+    /// <param name="stopRequests">Keeps a message that may be a stop for a person to read; empty when the site has no consent records.</param>
     public SmsKeywordInboundHandler(
         ISmsDispatcher dispatcher,
         IContentManager contentManager,
         IContactOptOutResolver optOutResolver,
         IOptions<SmsKeywordReplySettings> keywordReplySettings,
-        IConsentService consentService)
+        IConsentService consentService,
+        IEnumerable<IStopRequestService> stopRequests)
     {
         _dispatcher = dispatcher;
         _contentManager = contentManager;
         _optOutResolver = optOutResolver;
         _keywordReplySettings = keywordReplySettings.Value;
         _consentService = consentService;
+        _stopRequests = stopRequests;
     }
 
     /// <inheritdoc/>
@@ -65,8 +70,10 @@ public sealed class SmsKeywordInboundHandler : IMessagingInboundHandler
         ArgumentNullException.ThrowIfNull(context);
 
         // A keyword gets the one reply the carrier rules allow, sent below. An auto-reply on top of it is a second
-        // message to someone who has just told us to stop.
-        if (IsSms(context) && SmsKeywordPolicy.Classify(context.Message.Content) != SmsKeyword.None)
+        // message to someone who has just told us to stop. A message that may be a stop waits for a person too.
+        if (IsSms(context)
+            && (SmsKeywordPolicy.Classify(context.Message.Content) != SmsKeyword.None
+                || OmnichannelSmsComplianceHelper.IsPossibleOptOutRequest(context.Message.Content)))
         {
             context.SuppressAutomatedReplies = true;
         }
@@ -88,6 +95,8 @@ public sealed class SmsKeywordInboundHandler : IMessagingInboundHandler
 
         if (keyword == SmsKeyword.None)
         {
+            await KeepPossibleStopAsync(context, cancellationToken);
+
             return;
         }
 
@@ -97,7 +106,7 @@ public sealed class SmsKeywordInboundHandler : IMessagingInboundHandler
         {
             case SmsKeyword.Stop:
                 conversation.Status = ConversationStatus.Closed;
-                await SetOptedOutAsync(conversation, true, cancellationToken);
+                await SetOptedOutAsync(context, true, cancellationToken);
                 MessagingTelemetry.RecordOptOut(OmnichannelConstants.Channels.Sms, MessagingTelemetry.OptOutSources.Keyword, optedOut: true);
 
                 break;
@@ -118,7 +127,7 @@ public sealed class SmsKeywordInboundHandler : IMessagingInboundHandler
                 // Reopening is the point: a contact who texts START is asking to be reachable again, and leaving
                 // the thread closed would mean their next message arrives with no history attached.
                 conversation.Status = ConversationStatus.Open;
-                await SetOptedOutAsync(conversation, false, cancellationToken);
+                await SetOptedOutAsync(context, false, cancellationToken);
                 MessagingTelemetry.RecordOptOut(OmnichannelConstants.Channels.Sms, MessagingTelemetry.OptOutSources.Keyword, optedOut: false);
 
                 break;
@@ -151,6 +160,27 @@ public sealed class SmsKeywordInboundHandler : IMessagingInboundHandler
     /// Determines whether the conversation's contact, or its number when no contact holds it, is currently opted out
     /// of SMS, which is what makes an opt-in keyword meaningful.
     /// </summary>
+    // A message that may be a request to stop is kept for a person to read.
+    private async Task KeepPossibleStopAsync(MessagingInboundContext context, CancellationToken cancellationToken)
+    {
+        if (!OmnichannelSmsComplianceHelper.IsPossibleOptOutRequest(context.Message.Content))
+        {
+            return;
+        }
+
+        foreach (var requests in _stopRequests)
+        {
+            await requests.AddAsync(new StopRequest
+            {
+                Channel = ConsentChannels.Sms,
+                Address = context.Conversation.ContactAddress,
+                Text = context.Message.Content,
+                ContactKind = ConsentContactKinds.Contact,
+                ContactId = context.Conversation.ContactContentItemId,
+            }, cancellationToken);
+        }
+    }
+
     private async Task<bool> IsOptedOutAsync(MessagingConversation conversation, CancellationToken cancellationToken)
     {
         if (await _optOutResolver.HasAddressOptedOutAsync(OmnichannelConstants.Channels.Sms, conversation.ContactAddress, cancellationToken))
@@ -170,16 +200,17 @@ public sealed class SmsKeywordInboundHandler : IMessagingInboundHandler
     // Recorded through the consent service: the contact's flag when a contact holds the number, and the number itself
     // when nobody on file does, since the person who texted STOP is owed silence on it all the same. An opt-in lifts
     // both. Every send path asks the consent service about it.
-    private Task SetOptedOutAsync(MessagingConversation conversation, bool optedOut, CancellationToken cancellationToken)
+    private Task SetOptedOutAsync(MessagingInboundContext context, bool optedOut, CancellationToken cancellationToken)
         => _consentService.RecordAsync(
             ConsentChannels.Sms,
-            conversation.ContactAddress,
+            context.Conversation.ContactAddress,
             new ConsentChange
             {
                 OptedOut = optedOut,
                 Source = OptOutSource,
                 ContactKind = ConsentContactKinds.Contact,
-                ContactId = conversation.ContactContentItemId,
+                ContactId = context.Conversation.ContactContentItemId,
+                ReceivedUtc = context.Message.CreatedUtc == default ? null : context.Message.CreatedUtc,
             },
             cancellationToken);
 

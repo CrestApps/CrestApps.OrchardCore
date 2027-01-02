@@ -1,0 +1,25 @@
+@model StopRequestsIndexViewModel
+
+<zone Name="Title">
+    <breadcrumb name="StopRequestsIndex" title="@T["Possible stops"]" />
+</zone>
+
+<p class="text-body-secondary">@T["These people wrote or said something that may be a request to stop. Automated calls and texts to them wait until somebody has read it."]</p>
+
+<form asp-action="Index" method="get" class="no-multisubmit" data-list-management data-client-side-search="false">
+    <input type="submit" id="submitFilter" class="visually-hidden" tabindex="-1" aria-hidden="true" />
+
+    <admin-list name="StopRequests" context="Model.List"
+                show-select-all="false"
+                empty-message="@(Model.State == StopRequestState.Open ? T["<strong>Nothing to read.</strong> Messages that may be a request to stop appear here."] : T["No message was decided this way yet."])">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Address" position="10" title="@T["Person"]" width="auto" />
+            <admin-list-column name="Text" position="20" title="@T["What they said"]" />
+            <admin-list-column name="Received" position="30" title="@T["Received"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<script asp-name="list-management-ui" at="Foot"></script>

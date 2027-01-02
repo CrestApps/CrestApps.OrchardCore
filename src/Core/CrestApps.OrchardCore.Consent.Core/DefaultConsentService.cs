@@ -1,3 +1,6 @@
+using CrestApps.OrchardCore.Consent.Core.Services;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace CrestApps.OrchardCore.Consent.Core;
 
 /// <summary>
@@ -9,14 +12,29 @@ namespace CrestApps.OrchardCore.Consent.Core;
 public sealed class DefaultConsentService : IConsentService
 {
     private readonly IEnumerable<IConsentSource> _sources;
+    private readonly IEnumerable<IConsentChangeOutbox> _outboxes;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DefaultConsentService"/> class.
     /// </summary>
     /// <param name="sources">The consent sources.</param>
     public DefaultConsentService(IEnumerable<IConsentSource> sources)
+        : this(sources, [])
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DefaultConsentService"/> class.
+    /// </summary>
+    /// <param name="sources">The sources that know whether a person opted out.</param>
+    /// <param name="outboxes">Where a change is kept to tell the modules concerned; empty when no feature keeps them.</param>
+    [ActivatorUtilitiesConstructor]
+    public DefaultConsentService(
+        IEnumerable<IConsentSource> sources,
+        IEnumerable<IConsentChangeOutbox> outboxes)
     {
         _sources = sources;
+        _outboxes = outboxes;
     }
 
     /// <inheritdoc />
@@ -73,6 +91,11 @@ public sealed class DefaultConsentService : IConsentService
         foreach (var source in _sources)
         {
             await source.RecordAsync(channel, address, change, cancellationToken);
+        }
+
+        foreach (var outbox in _outboxes)
+        {
+            await outbox.AddAsync(channel, address, change, cancellationToken);
         }
     }
 }

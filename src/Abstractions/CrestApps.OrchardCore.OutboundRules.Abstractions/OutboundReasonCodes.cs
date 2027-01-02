@@ -82,6 +82,11 @@ public static class OutboundReasonCodes
     public const string OptedOut = "opted-out";
 
     /// <summary>
+    /// The person said something that may be a stop, and somebody has to read it first.
+    /// </summary>
+    public const string PossibleStop = "possible-stop";
+
+    /// <summary>
     /// The number is on a national do-not-call registry.
     /// </summary>
     public const string OnNationalRegistry = "on-national-registry";

@@ -38,6 +38,10 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IOmnichannelProcessor, SmsOmnichannelProcessor>());
 
         services.AddContactMethods();
+
+        // Registered first: a request to stop is recorded before the automated conversation looks at the same text.
+        services.TryAddScoped<StopRequestIntake>();
+        services.AddScoped<IOmnichannelEventHandler, SmsStopRequestEventHandler>();
         services.AddScoped<IOmnichannelEventHandler, SmsOmnichannelEventHandler>();
 
         // Every SMS webhook commits an inbound text to the durable provider webhook inbox and this handler processes it

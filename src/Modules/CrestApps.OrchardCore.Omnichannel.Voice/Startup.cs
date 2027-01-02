@@ -1,6 +1,7 @@
 ﻿using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.ContactCenter;
+using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Voice.BackgroundTasks;
 using CrestApps.OrchardCore.Omnichannel.Voice.Services;
 using CrestApps.OrchardCore.Omnichannel.Voice.Tools;
@@ -33,6 +34,8 @@ public sealed class Startup : StartupBase
         services.AddContactMethods();
         services.AddScoped<VoiceAgentConversationLoop>();
         services.AddScoped<IVoiceAgentConversationLoop>(serviceProvider => serviceProvider.GetRequiredService<VoiceAgentConversationLoop>());
+        services.TryAddScoped<StopRequestIntake>();
+        services.AddScoped<IAutomatedVoiceCallObserver, SpokenStopRequestObserver>();
         services.AddScoped<IRealtimeCallCompletionRunner, RealtimeCallCompletionRunner>();
         services.AddSingleton<ITurnBasedSilenceWatchdog, TurnBasedSilenceWatchdog>();
         services.AddSingleton<ITurnBasedCallerKeys, TurnBasedCallerKeys>();

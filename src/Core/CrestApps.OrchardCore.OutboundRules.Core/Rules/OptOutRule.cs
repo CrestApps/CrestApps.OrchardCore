@@ -54,7 +54,8 @@ public sealed class OptOutRule : IOutboundRule
             yield break;
         }
 
-        var stops = fact.As<OptOutFact>().Stops.Where(stop => IsForPurpose(stop, context.Request.Purpose)).ToArray();
+        var optOut = fact.As<OptOutFact>();
+        var stops = optOut.Stops.Where(stop => IsForPurpose(stop, context.Request.Purpose)).ToArray();
         var own = stops.FirstOrDefault(stop => string.Equals(stop.Channel, context.Request.Channel, StringComparison.OrdinalIgnoreCase));
 
         if (own is not null)
@@ -68,7 +69,7 @@ public sealed class OptOutRule : IOutboundRule
 
         if (other is null)
         {
-            yield return this.Pass();
+            yield return PassUnlessWaiting(optOut, context);
 
             yield break;
         }
@@ -85,11 +86,24 @@ public sealed class OptOutRule : IOutboundRule
             .FirstOrDefault(rule => rule.Version.GetParameters<RevocationParameters>().Channels.Contains(context.Request.Channel, StringComparer.OrdinalIgnoreCase));
 
         yield return reaching is null
-            ? this.Pass()
+            ? PassUnlessWaiting(optOut, context)
             : this.Refuse(OutboundReasonCodes.OptedOut, other.Source).For(reaching) with
             {
                 Overridable = false,
             };
+    }
+
+    // A machine waits until somebody has read what the person said. An agent may call: reading it is their call to make.
+    private OutboundRuleResult PassUnlessWaiting(OptOutFact fact, OutboundRuleContext context)
+    {
+        if (!fact.IsWaitingToBeRead)
+        {
+            return this.Pass();
+        }
+
+        return context.IsAutomated
+            ? this.Wait(context.RetryUtc, OutboundReasonCodes.PossibleStop)
+            : this.Pass(OutboundReasonCodes.PossibleStop);
     }
 
     private static bool IsForPurpose(OptOutEntry stop, string purpose)

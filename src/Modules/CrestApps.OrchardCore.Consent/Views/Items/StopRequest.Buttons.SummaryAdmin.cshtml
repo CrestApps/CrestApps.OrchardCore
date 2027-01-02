@@ -1,0 +1,11 @@
+@model ShapeViewModel<StopRequest>
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
+
+@if (Model.Value.State == StopRequestState.Open && await AuthorizationService.AuthorizeAsync(User, ConsentPermissions.ManageConsentGrants))
+{
+    <a asp-action="Decide" asp-controller="StopRequests" asp-route-area="@ConsentConstants.Features.Consent" asp-route-id="@Model.Value.ItemId" asp-route-isStop="true"
+       class="btn btn-danger btn-sm" data-url-af="UnsafeUrl">@T["It's a stop"]</a>
+    <a asp-action="Decide" asp-controller="StopRequests" asp-route-area="@ConsentConstants.Features.Consent" asp-route-id="@Model.Value.ItemId" asp-route-isStop="false"
+       class="btn btn-secondary btn-sm" data-url-af="UnsafeUrl">@T["Not a stop"]</a>
+}

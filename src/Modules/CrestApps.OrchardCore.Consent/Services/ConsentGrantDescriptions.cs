@@ -34,8 +34,16 @@ public sealed class ConsentGrantDescriptions
     {
         ArgumentNullException.ThrowIfNull(grant);
 
-        return PhoneNumber.IsE164(grant.Address) ? _phoneNumbers.FormatForDisplay(grant.Address) : grant.Address;
+        return DescribeAddress(grant.Address);
     }
+
+    /// <summary>
+    /// Describes an address.
+    /// </summary>
+    /// <param name="address">The address.</param>
+    /// <returns>The phone number as people write it, or the address as it is.</returns>
+    public string DescribeAddress(string address)
+        => PhoneNumber.IsE164(address) ? _phoneNumbers.FormatForDisplay(address) : address;
 
     /// <summary>
     /// Returns the name of a channel.

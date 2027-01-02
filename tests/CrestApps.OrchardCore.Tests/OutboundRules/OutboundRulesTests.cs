@@ -48,6 +48,22 @@ public sealed class OutboundRulesTests
         Assert.Equal(reason ?? OutboundReasonCodes.Passed, decision.Results.Single(result => result.RuleId == "us-consent-voice-marketing").ReasonCode);
     }
 
+    [Theory]
+    [InlineData(OutboundTechnology.HumanDialed, OutboundOutcome.Allowed)]
+    [InlineData(OutboundTechnology.AutomatedDialing, OutboundOutcome.NotBefore)]
+    public void AMessageThatMayBeAStop_HoldsMachinesUntilAPersonReadIt(OutboundTechnology technology, OutboundOutcome outcome)
+    {
+        // Arrange
+        var facts = Facts("US-FL").With(OutboundFact.Known(OutboundFactKeys.OptOut, new OptOutFact { IsWaitingToBeRead = true }));
+
+        // Act
+        var result = Evaluate(Selling(technology), facts, _nowUtc).Results.Single(item => item.RuleId == "opt-out");
+
+        // Assert
+        Assert.Equal(outcome, result.Outcome);
+        Assert.Equal(OutboundReasonCodes.PossibleStop, outcome == OutboundOutcome.Allowed ? result.Detail : result.ReasonCode);
+    }
+
     [Fact]
     public void AHandDialedCall_NeedsNoConsentWhereNoRuleAsksForOne()
     {

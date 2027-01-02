@@ -1,0 +1,3 @@
+@model ShapeViewModel<StopRequest>
+
+<span class="badge ta-badge fw-normal" title="@T["Received"]"><i class="fa-solid fa-calendar" aria-hidden="true"></i> @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(Model.Value.ReceivedUtc, DateTimeKind.Utc), Format: "g"))</span>

@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.Consent.StopRequests;
 using CrestApps.OrchardCore.OutboundRules.Facts;
 
 namespace CrestApps.OrchardCore.OutboundRules.Core.Facts;
@@ -12,14 +13,19 @@ public sealed class OptOutFactSource : IOutboundFactSource
     private static readonly string[] _channels = [ConsentChannels.Phone, ConsentChannels.Sms];
 
     private readonly IConsentService _consent;
+    private readonly IStopRequestService _stopRequests;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OptOutFactSource"/> class.
     /// </summary>
     /// <param name="consent">The consent service.</param>
-    public OptOutFactSource(IConsentService consent)
+    /// <param name="stopRequests">The messages that may be a stop.</param>
+    public OptOutFactSource(
+        IConsentService consent,
+        IStopRequestService stopRequests)
     {
         _consent = consent;
+        _stopRequests = stopRequests;
     }
 
     /// <inheritdoc/>
@@ -69,6 +75,7 @@ public sealed class OptOutFactSource : IOutboundFactSource
             OutboundFact.Known(OutboundFactKeys.OptOut, new OptOutFact
             {
                 Stops = [.. stops],
+                IsWaitingToBeRead = await _stopRequests.IsWaitingAsync(request.Destination.Value, cancellationToken),
             }),
         ];
     }
