@@ -560,6 +560,7 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 - **05-P5-8 Writing past attempts and submissions** (size M; needs 05-P5-7)
   - Build: `ISurveyResponseImporter`, `ISubmissionImporter`, `IPackageStateImporter`, extracted the same way; an imported response is excluded from rescoring and says so on its page.
   - Checks: recipe tests unchanged; **Score versions again** leaves imported responses untouched; anonymous surveys keep their rules.
+  - Findings (2027-01-02): built. A submission had no place for the files of its feedback, so Coursework got one (`Submission.FeedbackFiles`).
 - **05-P5-9 Certificates from another system** (size M; needs nothing)
   - Build: `ICertificateImporter` in `Skills.Abstractions`; the existing `CertificationRecord.Source` and `SourceId` say where a record came from; new `ExternalCode` (64 characters, indexed) and `ExternalIssuer`; an expired certificate is written as expired and the reminders whose day has passed are written as raised, so no expiry notice follows; the public page finds a certificate by either code and says who issued it; number sequence untouched; optional original PDF as a private attachment.
   - Checks: the migration runs on S1's databases with existing rows; two systems with the same code are told apart; a withdrawn original imports as withdrawn; a certificate that expired last year and one that expires in 10 days cause no notice for the reminders already past, after the hourly check has run; a renewal reminder still to come is sent on its day.
@@ -598,15 +599,19 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 - **05-P6-7 Attempts and answers of surveys: results and readable history** (size L; needs 05-P5-8, 05-P6-5)
   - Build: every quiz attempt with number, times, state, score and result, and the readable transcript; attempts never finished; grading method outcome checked against Moodle's `quiz_grades`; responses of identified and anonymous feedback and choice activities.
   - Checks: attempt counts and best grades equal; a transcript opens for staff and for the learner under the quiz's review settings only; totals per feedback and choice option equal; an anonymous answer cannot be tied to a person through dates, order or the ledger (the ledger keeps a count, not ids).
+  - Findings (2027-01-02): built for quiz attempts, feedback and choices, and checked on the three lab versions. A choice is never anonymous: teachers in Moodle always see who chose what, and "anonymous results" hides names only from learners. Who answered a feedback anonymously in Moodle can answer it again here, as nothing may say that they did.
 - **05-P6-8 Quiz attempts: answers** (size L; needs 05-P6-7)
   - Build: answers of the question types the importer maps, from the question attempt steps, including shuffled choices, partial marks and comments of graders; used only when the attempt's question is the imported version.
   - Checks: for each type, the score of the mapped answer under our scorer equals Moodle's or the attempt keeps the transcript only, and the ledger says which; item analysis does not mix versions.
+  - Findings (2027-01-02): built. Moodle keeps no text of the answers of an attempt that is still open, so the transcript says that an answer was given.
 - **05-P6-9 Course package history** (size M; needs 05-P5-8, 05-P6-5)
   - Build: SCORM attempts from both table layouts to run-time states and scores; resume data as 5.11.
   - Checks: attempt scores and completion equal on 4.1 and 4.5 packages; a learner continues a half-finished package after the move.
+  - Findings (2027-01-02): built. Packages are packed anew on import, so "the same package" means the same manifest and the same part it starts with. A learner who completed the course only looks at the package again. The newer table layout (Moodle 4.3) is never in a course backup, which always writes the old one; the package of 05-P5-2 has to write it too.
 - **05-P6-10 Assignments** (size M; needs 05-P5-8, 05-P6-5)
   - Build: submissions, versions, files, grades, feedback text and files, extensions, blind marking identity handled.
   - Checks: file hashes equal; a team submission reaches each member and is counted once; a submission file is readable only by those who may read submissions.
+  - Findings (2027-01-02): built. Moving needs the Learning Coursework feature now. Due dates here are the same for everyone, so a longer time of a person who has not handed in yet is a note in the report. A grade that was not released is not given to the learner and stays in the report. No public source says how Moodle 5 works out a grade penalty, so the score is the one of its gradebook.
 - **05-P6-11 Certificates and badges** (size M; needs 05-P5-9, 05-P6-1)
   - Build: readers for the custom certificate plug-in and for core badges, a reader interface for other plug-ins, mapping of a certificate activity to a certification, expiry dates, original PDF.
   - Checks: A12's certificate number; an expired one shows expired; the old verification code works at the new page; no notice goes to holders.

@@ -50,6 +50,15 @@ Only the respondent opens the review page of a response. An `ISurveyResponseRead
 
 Call `ISurveyResponseService.StartAsync` with a `StartResponseRequest`: the survey (or a collector token), the respondent identity, a `Context` (`RecordRef`, such as `Ticket:{id}`), variables and properties. A start that finds the respondent's response whose time ran out ends it and hands it back, so its ending shows; set `StartNewWhenTimeRanOut` only when the respondent explicitly asked for a new response (a quiz's **Attempt again**, never a "continue" action), and a new one starts when the rules allow it; when none could start whatever the respondent typed (no response left, the respondent no longer allowed, the survey closed: the rules judge first with `CheckOnly`, so the password isn't tried), the ended response is handed back. Server code is trusted with the context and the variables it passes; the API is not ([API](./api.md#what-the-api-does-not-trust)). Responses stay pinned to their version; the context and properties travel to observers, workflows, webhooks and data sets. `ISurveyLinkService` makes public and personal links.
 
+## Responses from another system
+
+`ISurveyResponseImporter` writes a response that was given somewhere else, as it was: its number, dates, answers, score and result. The `SurveyResponses` recipe step and the [move from Moodle](../learning-moodle.md) use it.
+
+- The response carries `ImportedFrom` (the other system) and `ImportedUtc`. No observer hears of it, and nothing is scored: **Score versions again** and a changed scoring key leave it as it is.
+- `CountsTowardLimits` says whether it counts for the respondent's number of attempts here.
+- An anonymous survey keeps its rules: an anonymous response is written without a person, a place or a number.
+- When the questions are not those of the survey any more, `Transcript` keeps each question and answer as text, with the points and the grader's comment. Staff and, under the review settings of the survey, the respondent can read it. Results and analyses leave it out.
+
 ## Observers
 
 Every `ISurveyResponseObserver` method does nothing by default: `StartedAsync`, `PageCompletedAsync`, `CompletingAsync` (before the save; observers may add properties), `CompletedAsync`, `ScreenedOutAsync`, `AbandonedAsync`, `NeedsGradingAsync`, `GradedAsync`, `ScoreChangedAsync`, `VoidedAsync`, `DeletedAsync`, `ReopenedAsync` and `OverrideGrantedAsync`. The methods ending in *-ed* run after the change is saved. The `SurveyResponseEventContext` says who caused the event (`ActorId`, empty for the respondent; `CausedByWorkflow`), whether it is part of the response's completion (`AtCompletion`: the grade an auto-graded response gets when it is submitted is the respondent's, not a later grade by staff), and whether a delete comes from the survey's retention (`ForRetention`), so an observer can keep a result the response gave.

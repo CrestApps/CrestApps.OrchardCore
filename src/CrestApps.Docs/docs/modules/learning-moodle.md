@@ -69,7 +69,7 @@ A question bank (`qbank`, Moodle 5) is a place for questions and not reported. E
 
 ### Not built
 
-The web-services path (`core_course_get_contents`); pictures in questions; section summary pictures (section summaries are plain text); users, enrolments and grades, which [Move from Moodle](#move-from-moodle) brings; attempts; competencies; restrictions on other profile fields, groups, grades and completion; question categories no quiz uses.
+The web-services path (`core_course_get_contents`); pictures in questions; section summary pictures (section summaries are plain text); users, enrolments and grades, which [Move from Moodle](#move-from-moodle) brings together with attempts, answers and submitted work; competencies; restrictions on other profile fields, groups, grades and completion; question categories no quiz uses.
 
 ## Move from Moodle
 
@@ -97,13 +97,33 @@ A kind without a carrier is registered with `AddMoodleUnmovedRecords`, so its re
 
 Learning records are written through `ILearnerRecordImporter`, which keeps the dates of Moodle and sends nothing. A run works inside `QuietWork.Begin()`: emails, text messages, notifications and workflows ask `QuietWork.IsActive` and stay silent.
 
+### What people did in activities
+
+Past work is written through the importer of the feature that owns it, which keeps its dates and tells nobody: `ISurveyResponseImporter`, `IPackageStateImporter` and `ISubmissionImporter`. Each belongs to the enrollment of the person in the course.
+
+| In Moodle | What it becomes |
+| --- | --- |
+| A quiz attempt | A survey response with its number, times, state, score and result. Its answers are mapped when every question is still the imported one and the scorer here gives the points Moodle gave; otherwise the response keeps a readable transcript (`SurveyResponse.Transcript`), which the analysis of questions leaves out. An attempt that was not finished is kept as abandoned, and the person begins anew. |
+| An answer to a feedback | A response to its survey. When one answer of a feedback is anonymous, all of its anonymous answers are counted together: nothing in a response, its place, its time or the ledger says whose it is. Who answered anonymously in Moodle can answer again here. |
+| An answer to a choice | A response with the person's name, as teachers in Moodle always see who chose what. |
+| The attempts on a SCORM package | One runtime state for each person and package, with the score of each attempt by the grading method of Moodle. A person who had not finished goes on where they stopped when the package is the same: its manifest and the part it starts with. The file can't be compared, because packages are packed anew. Otherwise the person begins at the start and the attempts are kept. |
+| A submission | A submission with its text, files, grade, feedback and the files of the grader, one for each attempt. The grade of an attempt the learner was to hand in again is kept in its history. |
+| A grade nothing was handed in for | A sign-off. |
+| The work of a team | A submission for each member, with their own grade. It is counted once. |
+
+- The score of an assignment with a scale is the place of the word on the scale. With a grade penalty, the gradebook of Moodle says what was taken off.
+- With a marking workflow, a grade that was not released is not given: the work waits for a grader, and the report has the points.
+- An empty draft is nothing handed in. A draft with something in it stays in Moodle, and the report lists it.
+- A longer time to hand in counts for the lateness of work that was handed in. For people who still have time the report says so, as the due date here is the same for everyone.
+- Graders here see whose work it is, also when Moodle hid it. The report says for which work that is new.
+
 ### Doing it again
 
 The ledger keeps a hash of each record of Moodle and a version of the record here. A later run leaves what is unchanged, updates what changed only in Moodle, and reports a conflict for what changed on both sides or was deleted here. People are recognized by their confirmed email, and courses by their source identifier, so courses imported by hand before are adopted.
 
 ### Comparison
 
-A comparison is a run of its own (`ComparisonImporter`, always a dry run) whose stages are the checkers. Each checker looks up what the ledger says a record became and compares values: names, emails and sign-in state, group membership, course titles, activities, enrolments, completions with their time, scores and grades. Percentages may differ by less than 0.01 and times by less than a second. Files are compared by their SHA-1, which Moodle keeps; for packages the hashes of the files inside are compared, because packages are packed anew. Pictures of people are not compared.
+A comparison is a run of its own (`ComparisonImporter`, always a dry run) whose stages are the checkers. Each checker looks up what the ledger says a record became and compares values: names, emails and sign-in state, group membership, course titles, activities, enrolments, completions with their time, scores and grades, and the attempts, answers, package attempts and submitted work with its files. Percentages may differ by less than 0.01 and times by less than a second. Files are compared by their SHA-1, which Moodle keeps; for packages the hashes of the files inside are compared, because packages are packed anew. Pictures of people are not compared.
 
 It reads with the answers of the last run and is refused when the backups changed since. An accepted difference (`MoodleAcceptance`) covers the exact values it was accepted for. The signature (`MoodleSignOff`) keeps the counts, the accepted groups and the SHA-256 of each backup, so the document stays as it was signed.
 

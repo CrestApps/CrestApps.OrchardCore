@@ -74,11 +74,15 @@ A run can be repeated, with the same or newer backups. It recognizes what it bro
 | Enrolments | Enrollments with their own dates and state. |
 | Activity and course completion | Completed items and courses, with the day each was completed in Moodle. |
 | Grades | The score of each activity and the final course grade, as Moodle recorded them, and the weights, grade groups and grade letters of the course. |
+| Quiz attempts | Every attempt with its dates, score and result, and the answers. When a question was changed since, the answers are kept as text that can be read. |
+| Answers to feedback and choices | Answers to the survey. Anonymous answers stay anonymous: nobody can see here whose they are, or that one person gave two. |
+| Attempts on packages | Each attempt with its score. Who had not finished goes on where they stopped, when the package is the same. |
+| Submitted work | The text and files of each attempt with its grade, the feedback and the files of the grader. The work of a team is there for each member. |
 | Groups | Cohorts, when you chose so. |
 
 ### What stays in Moodle
 
-The answers of quiz attempts, what packages wrote down for themselves, submitted work with its feedback, answers to feedback and choices, forum posts, glossary entries, badges, certificates and competencies are not carried. Each of them is in the report with that reason. Keep Moodle, or a copy of its database and files, for as long as you may need them.
+Drafts that were never handed in, grades the teachers had not released, forum posts, glossary entries, badges, certificates and competencies are not carried. Each of them is in the report with that reason. Keep Moodle, or a copy of its database and files, for as long as you may need them.
 
 ## 5. Read the report
 

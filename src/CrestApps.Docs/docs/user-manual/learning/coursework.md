@@ -71,7 +71,7 @@ Work that waits for a grader shows in **Learning** → **Grading** beside quiz a
 1. Open a hand-in with **Grade**.
 2. Read the text and open the files.
 3. Pick a level of each rubric criterion, or enter the **Points**.
-4. Write the **Feedback**. The learner sees it with the grade.
+4. Write the **Feedback**. The learner sees it with the grade. Files with feedback that came from another learning system are listed under **Files with the feedback**, and the learner finds them under **Files from your grader**.
 5. Select **Grade**. A badge marks work an AI assistant helped to grade. The **Other attempts of the learner** card lists the learner's earlier hand-ins.
 
 For late work, the page tells you the days late and the penalty before you grade. Once graded, the learner gets a notification and sees the raw score, the penalty and the final score.
