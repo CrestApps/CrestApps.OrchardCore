@@ -27,6 +27,7 @@ public static class TransactionsServiceCollectionExtensions
         services.AddScoped<ITransactionStore, TransactionStore>();
         services.AddScoped<ITransactionManager, TransactionManager>();
         services.AddScoped<ITransactionSettlementService, TransactionSettlementService>();
+        services.AddScoped<IRestoredPaymentRecorder, RestoredPaymentRecorder>();
 
         // Financial document numbers come from the shared number series, one series per kind of document, so a site
         // chooses the format of its receipts, invoices and credit notes in one place.

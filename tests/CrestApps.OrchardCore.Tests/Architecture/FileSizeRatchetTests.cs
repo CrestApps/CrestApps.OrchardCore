@@ -66,7 +66,7 @@ public sealed class FileSizeRatchetTests
         // Existing debt from main's #1389 (Report Builder run on request, sorting, filters), baselined when PR #1319 merged main;
         // remove as it is paid down.
         ["src/Modules/CrestApps.OrchardCore.Reports/Designer/Services/ReportDesignRunner.cs"] = 1230,
-        ["src/Modules/CrestApps.OrchardCore.Stripe/Services/StripeCheckoutPaymentProvider.cs"] = 1126, // raised for main's #1649-#1665 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Stripe/Services/StripeCheckoutPaymentProvider.cs"] = 1108, // lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Telephony/Hubs/TelephonyHub.cs"] = 1237,
         ["src/Modules/CrestApps.OrchardCore.TenantHierarchy/Controllers/ChildTenantsController.cs"] = 884, // raised for main's #1652 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Transactions/Services/DefaultSavedPaymentMethodChargeService.cs"] = 897, // from main's #1582-#1674 when PR #1319 merged main; lower as it is paid down

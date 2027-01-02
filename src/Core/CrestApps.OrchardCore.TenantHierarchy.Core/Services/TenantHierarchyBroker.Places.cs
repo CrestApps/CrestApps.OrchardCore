@@ -216,7 +216,7 @@ public sealed partial class TenantHierarchyBroker
     }
 
     /// <inheritdoc/>
-    public async Task<TenantHierarchyResult> ReleaseChildWorkAsync(string entryId, CancellationToken cancellationToken = default)
+    public async Task<TenantHierarchyResult> ReleaseChildWorkAsync(string entryId, bool skipCatchUp = false, CancellationToken cancellationToken = default)
     {
         EnsureParent();
 
@@ -237,7 +237,7 @@ public sealed partial class TenantHierarchyBroker
             return TenantHierarchyResult.Failure(S["Resume the {0} first.", GetChildLabel()]);
         }
 
-        var hasCaughtUp = await InScopeAsync(child, async services =>
+        var hasCaughtUp = skipCatchUp || await InScopeAsync(child, async services =>
         {
             foreach (var handler in services.GetServices<IRestoredSiteHandler>())
             {

@@ -161,9 +161,10 @@ public interface ITenantHierarchyBroker
     /// Lets a child tenant that was restored work by itself again, after it caught up with what happened outside it.
     /// </summary>
     /// <param name="entryId">The entry identifier.</param>
+    /// <param name="skipCatchUp">Whether it starts although it may not know what happened, which a person decides after catching up failed.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The result. When catching up fails, the work stays on hold.</returns>
-    Task<TenantHierarchyResult> ReleaseChildWorkAsync(string entryId, CancellationToken cancellationToken = default);
+    Task<TenantHierarchyResult> ReleaseChildWorkAsync(string entryId, bool skipCatchUp = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Enables or disables features in a child tenant of the current parent tenant. Features the child may not

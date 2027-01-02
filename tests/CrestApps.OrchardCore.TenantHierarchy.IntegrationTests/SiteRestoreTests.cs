@@ -50,7 +50,7 @@ public sealed class SiteRestoreTests
         Assert.True(await host.WorksByItselfAsync(other.TenantName));
         var held = await host.GetStateAsync(site.EntryId);
         Assert.Equal(backup.TakenUtc, held.HeldSinceUtc);
-        Assert.Null(await host.Host.InTenantAsync(SiteBackupsHost.Parent, services => services.GetRequiredService<ISiteRestoreTarget>().ReleaseAsync(site.EntryId, Token)));
+        Assert.Null(await host.Host.InTenantAsync(SiteBackupsHost.Parent, services => services.GetRequiredService<ISiteRestoreTarget>().ReleaseAsync(site.EntryId, cancellationToken: Token)));
         Assert.True(await host.WorksByItselfAsync(site.TenantName));
 
         // What it was before can come back, and then be removed.

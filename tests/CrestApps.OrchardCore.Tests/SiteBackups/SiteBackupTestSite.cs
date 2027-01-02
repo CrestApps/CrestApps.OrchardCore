@@ -127,8 +127,10 @@ internal sealed class SiteBackupTestSite : IAsyncDisposable
         var cancellationToken = TestContext.Current.CancellationToken;
         _store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={Path.Combine(_root, "parent.db")};Pooling=False"));
         _store.RegisterIndexes([new SiteBackupIndexProvider(), new LeasedWorkItemIndexProvider<SiteBackup>(SiteBackupsConstants.CollectionName)], SiteBackupsConstants.CollectionName);
+        _store.RegisterIndexes([new SiteRestoreIndexProvider(), new LeasedWorkItemIndexProvider<SiteRestore>(SiteBackupsConstants.RestoreCollectionName)], SiteBackupsConstants.RestoreCollectionName);
         await _store.InitializeAsync(cancellationToken);
         await _store.InitializeCollectionAsync(SiteBackupsConstants.CollectionName, cancellationToken);
+        await _store.InitializeCollectionAsync(SiteBackupsConstants.RestoreCollectionName, cancellationToken);
 
         await using (var session = _store.CreateSession())
         {

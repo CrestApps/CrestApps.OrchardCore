@@ -64,8 +64,8 @@ internal sealed class ChildTenantRestoreTarget : ISiteRestoreTarget
     }
 
     /// <inheritdoc/>
-    public async Task<string> ReleaseAsync(string siteId, CancellationToken cancellationToken = default)
-        => (await _broker.ReleaseChildWorkAsync(siteId, cancellationToken)).Error;
+    public async Task<string> ReleaseAsync(string siteId, bool skipCatchUp = false, CancellationToken cancellationToken = default)
+        => (await _broker.ReleaseChildWorkAsync(siteId, skipCatchUp, cancellationToken)).Error;
 
     /// <inheritdoc/>
     public async Task<string> RemoveKeptAsync(string siteId, string placeId, CancellationToken cancellationToken = default)

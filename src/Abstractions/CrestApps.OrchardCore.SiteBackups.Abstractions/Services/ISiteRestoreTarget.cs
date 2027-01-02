@@ -40,9 +40,10 @@ public interface ISiteRestoreTarget
     /// Lets a restored site work by itself again, after it caught up with what happened outside it.
     /// </summary>
     /// <param name="siteId">The site.</param>
+    /// <param name="skipCatchUp">Whether it starts although it may not know what happened.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>What stopped it, as a text for people, or <see langword="null"/>.</returns>
-    Task<string> ReleaseAsync(string siteId, CancellationToken cancellationToken = default);
+    Task<string> ReleaseAsync(string siteId, bool skipCatchUp = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes a copy that was kept.
