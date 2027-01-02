@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using System.Security.Claims;
 using System.Text;
@@ -39,6 +38,7 @@ using CrestApps.OrchardCore.Telnyx.ViewModels;
 using CrestApps.OrchardCore.Tests.DataConnectors.AI;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Framework.Mvc;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.SigningKeys;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
@@ -309,7 +309,7 @@ public sealed class SecretSettingsEditorTests
             var gate = new AsteriskAriApplicationGate(new AsteriskAriApplicationOwnershipRegistry(NullLogger<AsteriskAriApplicationOwnershipRegistry>.Instance), new ShellSettings { Name = "Default" });
             var provider = new AsteriskTelephonyProvider(SiteService, Services, new StubHttpClientFactory(handler), gate, new StubClock(), RedactorProviderFactory.Create(), TestOutbound.Allowing.Legs, NullLogger<AsteriskTelephonyProvider>.Instance, new PassThroughStringLocalizer<AsteriskTelephonyProvider>());
 
-            await provider.DialAsync(new DialRequest { To = "+15551234567" }, TestContext.Current.CancellationToken);
+            await provider.DialAsync(new DialRequest { To = "+17025550101", Leg = TestOutbound.LegTo("+17025550101") }, TestContext.Current.CancellationToken);
 
             return handler.Requests.FirstOrDefault()?.Headers.Authorization?.Parameter is { } parameter
                 ? Encoding.UTF8.GetString(Convert.FromBase64String(parameter)).Split(':')[1]

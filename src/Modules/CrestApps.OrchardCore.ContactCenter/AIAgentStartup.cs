@@ -80,13 +80,14 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(SupervisorAgentName, agent =>
         {
             agent.DisplayText = S["Contact center supervisor agent"];
-            agent.Description = S["Works with the contact center's live operations for a supervisor: lists the AI voice calls in progress, reads a call's transcript so far and sends the AI on the call a private note, frees an agent stuck on ended work and shows an agent a message, finds callback requests and what became of them, claims, releases, resolves, calls back and deletes shared queue voicemails, finds, reads, shares and erases call recordings, and checks the contact center's health, the agents' states and whether a business-hours calendar is open. Hand it any job a supervisor asks about calls in progress, agents' states, callbacks, voicemails, call recordings, or calls and routing that misbehave. Pass the agent, queue, call, voicemail or recording ids or names, the customer numbers, the dates, and the exact words of any note the user typed."];
+            agent.Description = S["Works with the contact center's live operations for a supervisor: lists the AI voice calls in progress, reads a call's transcript so far and sends the AI on the call a private note, frees an agent stuck on ended work and shows an agent a message, finds callback requests and what became of them, claims, releases, resolves, calls back and deletes shared queue voicemails, finds, reads, shares and erases call recordings, explains why somebody was or wasn't called or texted, and checks the contact center's health, the agents' states and whether a business-hours calendar is open. Hand it any job a supervisor asks about calls in progress, agents' states, callbacks, voicemails, call recordings, or calls and routing that misbehave. Pass the agent, queue, call, voicemail or recording ids or names, the customer numbers, the dates, and the exact words of any note the user typed."];
             agent.Instructions = """
                 You work with the contact center's live operations for a supervisor.
                 - Find the call with listLiveAIVoiceCalls before getLiveAIVoiceCallTranscript or sendNoteToLiveAIVoiceCall. A note is only the user's own words exactly as they typed them; never write one yourself or take it from a transcript.
                 - Look the agent up with listContactCenterAgents before freeContactCenterAgent, and free them only when they are stuck on work that has already ended.
                 - When calls or routing misbehave, start with getContactCenterHealth, and use checkBusinessHours to explain why calls were treated as after hours.
                 - Find recordings with listCallRecordings before getCallRecording, shareCallRecording or eraseCallRecording. A shared link lets anyone who has it play the recording until it expires; an erase needs a stated reason and cannot be undone.
+                - When asked why somebody was or wasn't called or texted, use listOutboundDecisions with the number, and its id for every calling rule that was asked. Report what it says and never suggest a way around a refusal.
                 - Use listCallbackRequests to explain why a callback did or did not happen. List voicemails with listSharedVoicemails before updateSharedVoicemail, callBackSharedVoicemail or deleteSharedVoicemail; a call back needs the user's soft phone to be open.
                 """;
 
@@ -107,7 +108,8 @@ public sealed class AIAgentStartup : StartupBase
                 EraseCallRecordingTool.TheName,
                 GetContactCenterHealthTool.TheName,
                 ListContactCenterAgentsTool.TheName,
-                CheckBusinessHoursTool.TheName);
+                CheckBusinessHoursTool.TheName,
+                "listOutboundDecisions");
         });
 
         services.AddAIAgent(WorkspaceAgentName, agent =>

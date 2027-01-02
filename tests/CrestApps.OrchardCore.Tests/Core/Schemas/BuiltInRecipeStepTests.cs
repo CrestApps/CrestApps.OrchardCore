@@ -272,6 +272,7 @@ public sealed class BuiltInRecipeStepTests
             new OpenIdSecretSettingsSchema(),
             new OpenIdServerSettingsSchema(),
             new OpenIdValidationSettingsSchema(),
+            new OutboundRulesSettingsSchema(),
             new ReCaptchaSettingsSchema(),
             new RegistrationSettingsSchema(),
             new ResetPasswordSettingsSchema(),

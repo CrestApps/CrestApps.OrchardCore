@@ -94,6 +94,24 @@ public sealed class ProjectReferenceRulesTests
     }
 
     /// <summary>
+    /// The second reading of the calling rules finds a mistake in the first one only while it shares nothing with it.
+    /// </summary>
+    [Fact]
+    public void TheReferenceReadingOfTheCallingRules_ReferencesNothing()
+    {
+        // Arrange
+        const string name = "CrestApps.OrchardCore.OutboundRules.Reference";
+        var project = Path.Combine(FindRepositoryRoot(), "tests", name, $"{name}.csproj");
+
+        // Act
+        var document = XDocument.Load(project);
+
+        // Assert
+        Assert.Empty(document.Descendants("ProjectReference"));
+        Assert.Empty(document.Descendants("PackageReference"));
+    }
+
+    /// <summary>
     /// The ACH library is the Nacha format and rules with no module behind it, so Banking, a bank debit bridge or any
     /// other originator reuses it. It references only its own projects: never Banking, Checkout or another domain.
     /// </summary>

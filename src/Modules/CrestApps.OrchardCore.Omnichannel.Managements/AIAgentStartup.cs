@@ -51,7 +51,7 @@ public sealed class AIAgentStartup : StartupBase
                 - Find activities with listOmnichannelActivities and read one with getOmnichannelActivity before you complete or purge it. completeOmnichannelActivity runs the subject actions of the disposition it is given (follow-ups, retries, do-not-contact flags), so use the disposition the job names.
                 - Run previewActivityBatch and report how many activities a load would create before loadActivityBatch: a load runs only once and can lead to real calls and texts. saveActivityBatch only copies an existing load.
                 - Check the number with checkContactConsent before startAIActivity, and give it in E.164 form. cancelAIActivity stops only a call or text that has not started yet.
-                - When asked whether or when somebody can be called or texted, use checkCallingRules with the number; when asked why somebody wasn't contacted, use listOutboundDecisions with the number, and its id for every rule that was asked. Report what they say and never suggest a way around a refusal.
+                - When asked whether or when somebody can be called or texted, use checkCallingRules with the number. Report what it says and never suggest a way around a refusal. Why somebody wasn't contacted earlier is not among your tools, so say so when a job asks for it.
                 - When a person asks not to be contacted, use recordContactOptOut; it never opts anyone back in. Run convertLead with preview first to see the matching contacts and accounts, then convert.
                 - setNumberNotInService marks or clears numbers that campaigns skip. Phone number verifications are not among your tools, so say so when a job asks for them.
                 """;
@@ -74,7 +74,6 @@ public sealed class AIAgentStartup : StartupBase
                 CancelAIActivityTool.TheName,
                 CheckContactConsentTool.TheName,
                 "checkCallingRules",
-                "listOutboundDecisions",
                 RecordContactOptOutTool.TheName,
                 ListNotInServiceNumbersTool.TheName,
                 SetNumberNotInServiceTool.TheName);

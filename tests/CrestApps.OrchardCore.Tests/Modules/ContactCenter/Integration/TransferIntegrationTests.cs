@@ -163,6 +163,9 @@ public sealed class TransferIntegrationTests
         Assert.NotNull(entry.CompletedUtc);
         Assert.Equal(InteractionTransferHistory.SentToExternalNumber, entry.Result);
         Assert.Contains(AgentLegA, fixture.Provider.ReleasedAgentLegs);
+
+        // The call goes on without this contact center, so it no longer counts as a call of the agent.
+        Assert.Equal(InteractionStatus.Ended, interaction.Status);
     }
 
     [Fact]

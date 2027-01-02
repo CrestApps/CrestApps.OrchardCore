@@ -318,7 +318,7 @@ public class VoiceAgentHandoffServiceTests
         // No live routing after hours.
         harness.QueueService.Verify(q => q.EnqueueAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<InteractionPriority?>(), It.IsAny<CancellationToken>()), Times.Never);
         harness.CallbackService.Verify(c => c.ScheduleAsync(
-            It.Is<CallbackRequest>(r => r.Destination == "+15551112222" && r.QueueId == "queue-1"),
+            It.Is<CallbackRequest>(r => r.Destination == "+15551112222" && r.QueueId == "queue-1" && r.AskedIn == "act1"),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 

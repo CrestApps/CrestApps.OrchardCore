@@ -424,6 +424,7 @@ public sealed class VoiceAgentHandoffService : IOmnichannelHandoffService, IOmni
                 ContactContentType = activity.ContactContentType,
                 CampaignId = activity.CampaignId,
                 RequestedUtc = now,
+                AskedIn = activity.ItemId,
                 ScheduledUtc = now,
                 Notes = "Callback requested because the AI escalated to a live agent while the destination queue was closed.",
             }, cancellationToken);
