@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -6,6 +7,7 @@ using CrestApps.OrchardCore.Records;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -34,6 +36,8 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
     private readonly AgreementBillingOptions _billing;
     private readonly AgreementRenewalOptions _renewals;
 
+    internal readonly IStringLocalizer S;
+
     /// <summary>
     /// The record kind of project tasks, whose milestones an agreement milestone can wait for.
     /// </summary>
@@ -47,8 +51,10 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
         IAgreementManager agreements,
         IClock clock,
         IOptions<AgreementBillingOptions> billing,
-        IOptions<AgreementRenewalOptions> renewals)
+        IOptions<AgreementRenewalOptions> renewals,
+        IStringLocalizer<AgreementLifecycleDisplayDriver> stringLocalizer)
     {
+        S = stringLocalizer;
         _services = services;
         _agreements = agreements;
         _clock = clock;
@@ -139,6 +145,14 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
         var showMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
         var rows = model.Milestones ?? [];
         var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(model.Milestones)}"), row => Keeps(row, showMoney));
+        // Someone who can't see a milestone's amount couldn't tell what removing it loses, or give it back.
+        if (!showMoney && !context.IsNew && (agreement.Milestones ?? []).Any(milestone => milestone.Amount > 0 && !rows.Any(row => Keeps(row, showMoney) && string.Equals(row.Id, milestone.Id, StringComparison.Ordinal))))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, S["You can't see prices, so you can't remove a milestone that has an amount."]);
+
+            return BuildEditor(agreement, context, [.. Enumerable.Range(0, agreement.Milestones.Count).Select(index => "stored-" + index.ToString(CultureInfo.InvariantCulture))]);
+        }
+
         var existing = (agreement.Milestones ?? []).Where(milestone => !string.IsNullOrEmpty(milestone.Id)).ToDictionary(milestone => milestone.Id, StringComparer.Ordinal);
         agreement.Milestones = [.. rows
             .Where(row => Keeps(row, showMoney))
