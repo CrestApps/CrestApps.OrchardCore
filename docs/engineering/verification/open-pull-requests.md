@@ -1,15 +1,23 @@
 # First verdicts on the open pull requests
 
-2027-01-02, against `main` at [`c194aa8ea1`](https://github.com/CrestApps/CrestApps.OrchardCore/commit/c194aa8ea1). **None is ready: two don't compile, and two are not finished.** So far this is the part that needs no build here: the state of each head, its inventory, and the conflicts. What two sites declare (02-P0-2), upgrades (02-P0-3) and proofs are still open, and no verdict here can become "ready" before them.
+2027-01-02, against `main` at [`c194aa8ea1`](https://github.com/CrestApps/CrestApps.OrchardCore/commit/c194aa8ea1). **None is ready: #1321 doesn't compile, #1558 fails unit tests, and the other two are not finished.** The heads move daily, and each line is about the commit it names. So far this is the part that needs no build here: the state of each head, its inventory, and the conflicts. What two sites declare (02-P0-2), upgrades (02-P0-3) and proofs are still open, and no verdict here can become "ready" before them.
 
 | Pull request | Head | Verdict | What stops it now |
 | --- | --- | --- | --- |
 | #1706 Orchard Core preview and jobs | `87ff84eaaf` | Not finished | 16 files conflict with `main`. Its author waits for a preview with OrchardCMS/OrchardCore#20578 |
-| #1558 PSA platform | `ac8e544e43` | **Not ready** | It took in `main` on 2027-01-02, so it has no conflict any more, but that commit doesn't compile. CI reports CA1305 (a number turned into text without a culture) in `DefaultEstimateMarginService.cs`, and a missing `using System.Reflection` for `MethodInfo` in `IndexedReportDataSet.cs`. No .NET suite could run on it |
+| #1558 PSA platform | `53097ac783` | **Not ready** | It took in `main` on 2027-01-02, so it has no conflict any more and its code meets the guards of #1319 for the first time. 19 unit test cases fail [on Linux](https://github.com/CrestApps/CrestApps.OrchardCore/pull/1558/checks): see below. Its build and its activation and distributed suites passed; its integration and browser suites were still running |
 | #1321 Theme Designer | `a83c90c2ed` | **Not ready** | It doesn't compile: it needs Orchard Core packages that no preview has yet, as its description says. Changes were requested on 2026-12-31; the 15 findings are answered in a later commit and not reviewed again |
-| #1781 Payroll taxes | `5f3a700db9` | Not finished | Nothing found yet. No conflict, and its Linux suites passed. Windows and browser suites haven't run on GitHub |
+| #1781 Payroll taxes | `7c9567a443` | Not finished | Nothing found yet, and no conflict. The Linux suites passed on the commit before (`5f3a700db9`) and were running on this one. Windows and browser suites haven't run on GitHub |
 
 #1711 (Canadian direct deposit, `13825ea740`) has no conflict with `main`. Its [full run](https://github.com/CrestApps/CrestApps.OrchardCore/actions/runs/52071199894) passed on 2026-12-27: Windows, browser and distributed suites. A second run of the same commit was cancelled. `main` has moved since.
+
+### The failing tests of #1558
+
+- **15 guards in `Architecture`.** They limit the size of files, methods and constructors, one public type per file, copies of known duplicates, services taken from the container, exception messages shown to a person, interface methods without a `CancellationToken`, deferred work in migrations, unbounded queries, unguarded `HttpClient` registrations, numbers typed with a decimal comma, pages that poll, data sets that depend on their reader, and delays in tests.
+- **2 public API baselines:** Inventory.Core and Orders.Core.
+- **2 others:** an agent missing from the office assistant's list, and the two-factor rule of the Professional Services recipe.
+
+The plan predicted the first group: these rules came with #1319 and had never seen this code. Several of them are about behaviour and not only style, above all the `HttpClient` registrations, the exception messages, the decimal comma and the recipe.
 
 ## What each one changes
 
@@ -50,7 +58,7 @@ Each pair was merged by itself, without `main` in between. #1706 has the same 16
 **One conflict that git doesn't show.** #1706 has a test that refuses a background task without a stated reason. These tasks come from elsewhere and have to become jobs, or the combination fails:
 
 - From `main`, added after #1706 last merged it: `PaidOrdersBackgroundTask`.
-- From #1558 (10): `AccountingPrepaidUsageBackgroundTask`, `AccountingSyncBackgroundTask`, `AssetDiscoveryBackgroundTask`, `BillingPostingRulesBackgroundTask`, `EmailQuarantinePruningBackgroundTask`, `HeldTicketEmailBackgroundTask`, `PsaInsightBackgroundTask`, `PsaKpiSnapshotBackgroundTask`, `RecurringTicketsBackgroundTask`, `TimeApprovalPostingBackgroundTask`.
+- From #1558 (10): `AccountingPrepaidUsageBackgroundTask`, `AccountingSyncBackgroundTask`, `AssetDiscoveryBackgroundTask`, `BillingPostingRulesBackgroundTask`, `EmailQuarantinePruningBackgroundTask`, `HeldTicketEmailBackgroundTask`, `ProfessionalServicesInsightBackgroundTask`, `ProfessionalServicesKpiSnapshotBackgroundTask`, `RecurringTicketsBackgroundTask`, `TimeApprovalPostingBackgroundTask`.
 - From #1781 (2): `IncomeTaxRulesEndingBackgroundTask`, `PayrollTaxDueBackgroundTask`.
 
 ## Where the two new ones fit in the order
