@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@model IReadOnlyList<SiteTermsText>
+
+<zone Name="Title">
+    <breadcrumb name="SiteTerms" title="@T["Terms you accepted"]" />
+</zone>
+
+<div class="container my-5" style="max-width: 720px">
+    <h1 class="h3 mb-3">@T["Terms you accepted"]</h1>
+    @if (Model.Count == 0)
+    {
+        <p>@T["There are no terms to accept."]</p>
+    }
+    else
+    {
+        <p>@T["Select a name to read the text."]</p>
+        @await DisplayAsync(await New.SiteTermsTexts(Texts: Model))
+    }
+</div>

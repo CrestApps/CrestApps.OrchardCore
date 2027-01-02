@@ -23,8 +23,8 @@ The video shows a waiver being written, signed by a parent and a child, changed,
 ## Add a document
 
 1. Go to **Content** → **Waivers** and select **Add waiver**.
-2. Under **General**, enter a name and a short description. **In use** is checked by default; keep it checked.
-3. Under **Signing**, choose the ways to sign (**Type their full name**, **Draw their signature**, or both), whether **A parent or guardian may sign for someone in their care**, and how often it is signed again under **Signed again**:
+2. Under **General**, enter a name and a short description. **In use** is checked by default; keep it checked. Check **Ask for it only where it is needed** for a text that not everybody signs, such as the terms of a purchase: **My waivers** then doesn't ask for it.
+3. Under **Signing**, choose the ways to sign (**Type their full name**, **Draw their signature**, **Tick a box to agree**, or several), whether **A parent or guardian may sign for someone in their care**, and how often it is signed again under **Signed again**:
    - **Once, until a new version asks for a new signature**: a signature counts until a later version asks for a new one.
    - **Every few days** or **Every few months**: enter how long a signature counts in **Days or months**, such as 12 months.
    - **Each season**: choose **Season starts in** and **Season starts on day**, such as September 1. A signature counts until the next season starts, at midnight in the site's time zone.
@@ -51,7 +51,7 @@ People sign from **My waivers** in their user menu. It lists, for them and for e
 
 1. Select **Sign**. The page shows the text.
 2. When the document may be signed for someone else, choose under **Who are you signing for?** between **Myself**, a person you signed for before, or **Someone else in my care**. For someone in your care, enter their full name and what you are to them under **You are their**: **Parent**, **Legal guardian** or **Someone else who may sign for them**.
-3. Enter your full name. When the document allows both ways to sign, **How do you want to sign?** offers **Type my name** (type your full name again) and **Draw my signature** (draw it in the box with the mouse, a finger or a pen).
+3. Enter your full name. When the document allows several ways to sign, **How do you want to sign?** offers them: **Type my name** (type your full name again), **Draw my signature** (draw it in the box with the mouse, a finger or a pen) and **Tick a box** (the box of the next step is enough).
 4. Check **I have read the text above and I agree to it**, and select **Sign**.
 
 To sign for a child for the first time, select **Sign for someone in my care** on **My waivers**: the site walks you through each document the child needs.

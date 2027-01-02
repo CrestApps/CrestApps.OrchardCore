@@ -20,4 +20,14 @@ public enum WaiverSignatureMethods
     /// The signer draws their signature with a finger, a pen or the mouse.
     /// </summary>
     Drawn = 2,
+
+    /// <summary>
+    /// The signer ticks a box to say that they agree.
+    /// </summary>
+    Click = 4,
+
+    /// <summary>
+    /// Every way.
+    /// </summary>
+    All = Typed | Drawn | Click,
 }

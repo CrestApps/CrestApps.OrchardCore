@@ -49,7 +49,8 @@ public sealed class SellerStoreFixture : IAsyncLifetime
     /// </summary>
     /// <param name="viewportName">The name of the viewport.</param>
     /// <param name="isCustomer">Whether to sign a new customer in.</param>
-    public async Task<SitePage> OpenAsync(string viewportName, bool isCustomer)
+    /// <param name="customerName">The name of that customer, for one who signs in again.</param>
+    public async Task<SitePage> OpenAsync(string viewportName, bool isCustomer, string customerName = null)
     {
         // The shared fixture skips before the address is read when the tests are skipped.
         var page = await _site.OpenAsync(Store.Address ?? _site.SiteUrl, Viewport.Named(viewportName));
@@ -57,7 +58,7 @@ public sealed class SellerStoreFixture : IAsyncLifetime
 
         if (isCustomer)
         {
-            name = "buyer" + Guid.NewGuid().ToString("N")[..8];
+            name = customerName ?? "buyer" + Guid.NewGuid().ToString("N")[..8];
             await Store.InStoreAsync(services => OrchardTestHost.CreateUserAsync(services, name));
         }
 

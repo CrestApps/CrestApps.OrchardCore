@@ -27,7 +27,8 @@ It is three projects:
 | --- | --- |
 | `Name`, `Description` | What people call it, unique among the documents, and a sentence shown to the people asked to sign it |
 | `IsActive` | A retired document is not offered for signing and no one is asked to sign it; its signatures are kept |
-| `SignatureMethods` | `Typed` (the signer types their full name, which must match the name they gave) and `Drawn` (a PNG drawing), at least one |
+| `SignatureMethods` | `Typed` (the signer types their full name, which must match the name they gave), `Drawn` (a PNG drawing) and `Click` (the signer ticks a box), at least one |
+| `AskOnlyWhereNeeded` | Only the features that name the document ask for it, such as a checkout. **My waivers** and a `CheckAsync` without document ids leave it out |
 | `AllowSigningOnBehalf` | Whether a parent or guardian may sign it for someone in their care |
 | `ResignInterval` | `Never` (until a new version asks), `Days` or `Months` with a `Value`, or `Season` with a `SeasonStartMonth` and `SeasonStartDay` (never February 29): a signature counts until the next season starts, at midnight in the site's time zone |
 | `Versions` | The published versions, oldest first: `Number`, the sanitized HTML `Body`, `RequiresResign`, `ChangeNote`, `PublishedUtc`, `PublishedByUserId`. The last one is the version people sign |

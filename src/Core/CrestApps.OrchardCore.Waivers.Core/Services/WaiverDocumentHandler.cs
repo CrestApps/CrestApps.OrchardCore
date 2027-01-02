@@ -101,7 +101,7 @@ internal sealed class WaiverDocumentHandler : CatalogEntryHandlerBase<WaiverDocu
             }
         }
 
-        if ((document.SignatureMethods & (WaiverSignatureMethods.Typed | WaiverSignatureMethods.Drawn)) == WaiverSignatureMethods.None)
+        if ((document.SignatureMethods & WaiverSignatureMethods.All) == WaiverSignatureMethods.None)
         {
             context.Result.Fail(new ValidationResult(S["Choose at least one way to sign."], [nameof(WaiverDocument.SignatureMethods)]));
         }

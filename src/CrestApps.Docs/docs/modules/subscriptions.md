@@ -30,6 +30,7 @@ The module ships several composable features:
 | --- | --- | --- |
 | Subscriptions | `CrestApps.OrchardCore.Subscriptions` | Subscription plans, the durable agreement, its lifecycle, entitlements, and the admin and customer screens. Depends on the [Checkout](checkout.md) framework. |
 | Subscriptions - Sites | `CrestApps.OrchardCore.Subscriptions.Tenants` | Sells whole Orchard Core sites, provisioning each from a durable job (default tenant only). |
+| Subscriptions - Site Terms | `CrestApps.OrchardCore.Subscriptions.SiteTerms` | The buyers of a site accept the store's terms at checkout and when a text changes, and live payments stay closed until the texts are approved. See [Terms the buyers of a site accept](#terms-the-buyers-of-a-site-accept). |
 | Subscriptions - Installment Plans | `CrestApps.OrchardCore.Subscriptions.Installments` | Payment plans for a customer: an optional down payment taken by card, then a fixed number of scheduled payments. Set up by an administrator, by another module, or by the customer at checkout. Does not require the Subscriptions feature. See [Installment Plans](installment-plans.md). |
 
 Payment options are contributed by other modules rather than by dedicated Subscriptions sub-features:
@@ -400,6 +401,42 @@ In a [parent tenant](tenant-hierarchy.md) the sites that are sold are its child 
 In both, the addresses of a purchase are held from the moment its payment begins (`ISoldSiteAddressHoldService`): a second buyer who chose the same one is refused before being charged. A hold ends after 30 minutes, or when the same checkout pays for another address. By then the job of a completed purchase holds the address.
 
 The confirmation page of the checkout says when the site is made and who is invited (`SoldSiteConfirmation` shape).
+
+### Terms the buyers of a site accept
+
+**Subscriptions - Site Terms** has the people who buy a site accept texts such as the terms of service, the privacy notice and the data processing terms. The texts are documents of [Waivers](waivers.md), so they have versions, and an acceptance is a `WaiverSignature` of the buyer's user with its `AssentEvidence`.
+
+`SiteTermsMetadata`, in the `Properties` of a `WaiverDocument`, makes it one of these texts:
+
+| Value | Meaning |
+| --- | --- |
+| `AskBuyers` | People who buy a site accept the document |
+| `ApprovedVersion` | The number of the version approved for live sales; empty when none is. A newer version isn't approved until somebody approves it |
+| `ApprovedUtc`, `ApprovedByUserId` | When, and by whom |
+
+`SoldSiteTerms` is the one service for them:
+
+- **At checkout** (`SiteTermsStepDisplayDriver`), the new-site step shows each text with one box to tick. A buyer who accepted the current texts before isn't asked. The evidence is made at that moment, with the exact text, its SHA-256, the statement next to the box, the browser and the address, and is kept in the saved steps of the checkout. It becomes signatures when the purchase completes, which is when a new customer has an account. A guest has none, so their evidence stays on the checkout.
+- **Before a payment begins**, `SiteTermsPaymentGate` refuses a text that changed since, and refuses a live payment while there are no texts or one isn't approved. A provider says its mode with `ICheckoutGatewayModeProvider`. One without a mode, such as Pay Later, follows the gateways of the site, and counts as live in a store without any.
+- **A plan that sells a site can't be published** under the same condition while a gateway is in live mode (`SiteTermsPublishHandler`). A plan that was published before stays published, and its payments are refused.
+- **Later**, a person who has a site and didn't accept a current text gets the claim `site_terms_due` when their session's claims are made, at sign-in and on Orchard Core's regular refresh. `SiteTermsFilter` then shows `/site-terms` once per browser session before a content page, and always before **My sites**. Paying, canceling and the rest of the site stay open. A new version saved without **Everyone signs the new version again** asks nobody.
+
+Add the texts in a recipe with the `WaiverDocuments` step, `"SignatureMethods": "Click"`, `"AskOnlyWhereNeeded": true` and the metadata:
+
+```json
+{
+  "name": "WaiverDocuments",
+  "Documents": [
+    {
+      "Name": "Terms of service",
+      "SignatureMethods": "Click",
+      "AskOnlyWhereNeeded": true,
+      "Versions": [{ "Number": 1, "Body": "<p>Write your terms here.</p>", "RequiresResign": true }],
+      "Properties": { "SiteTermsMetadata": { "AskBuyers": true } }
+    }
+  ]
+}
+```
 
 ## Installment plans
 

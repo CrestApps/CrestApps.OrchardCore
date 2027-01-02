@@ -75,7 +75,8 @@ public sealed class MySitesController : Controller
         PagerParameters pagerParameters,
         [FromServices] IOptions<PagerOptions> pagerOptions,
         [FromServices] IShapeFactory shapeFactory,
-        [FromServices] SoldSiteStates states)
+        [FromServices] SoldSiteStates states,
+        [FromServices] IEnumerable<SoldSiteTerms> terms)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageOwnSubscriptions))
         {
@@ -103,6 +104,7 @@ public sealed class MySitesController : Controller
         return View(new TenantProvisioningListViewModel
         {
             Jobs = page,
+            HasTerms = terms.Any() && jobs.Length > 0,
             List = new AdminListContext<CustomerSite>
             {
                 Source = sites,

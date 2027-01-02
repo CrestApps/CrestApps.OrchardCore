@@ -80,6 +80,24 @@ Your site must be able to send e-mail, or nobody can be invited. If an invitatio
 
 Two buyers can't pay for the same address at the same time. The second one is told to choose another address, and isn't charged.
 
+## Ask buyers to accept your terms
+
+Enable **Subscriptions - Site Terms** to have everybody who buys a site accept your terms of service, privacy notice and data processing terms.
+
+1. Go to **Content** → **Waivers** and select **Add waiver**. Add one for each text.
+2. Under **Signing**, check **Tick a box to agree**. Under **General**, check **Ask for it only where it is needed**.
+3. Enter the text, such as the one your lawyer gave you.
+4. Under **Site sales**, check **People who buy a site accept this text**.
+5. Once the text is final, check **The text above is approved for live sales**, and select **Save**.
+
+Until every such text is approved, the list shows **Not approved for site sales**. You can try everything with test payments. With live payments on, no site can be bought and no plan that sells one can be published.
+
+Buyers find the texts on the **Your new site** step, and can't continue without accepting them. To see who accepted what, and the exact text, open **Signatures** on the text's row.
+
+**When you change a text**, everybody who has a site is asked to accept the new version the next time they sign in, and before they can open **My sites**. They can choose **Not now** and still pay or cancel. For a small change, such as a typo, clear **Everyone signs the new version again**, and nobody is asked. In both cases, the new text needs the approval check again: clear it while the text waits for approval.
+
+Customers read what they accepted with **Terms you accepted** on **My sites**.
+
 ## My Sites (for customers)
 
 <YouTube video="selling-sites" title="Video of My Sites" start={183} end={201} />

@@ -151,11 +151,16 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
         if (throughLink)
         {
             // Signatures checked the signature on the signing page; the waiver keeps it the way waivers keep one.
-            method = request.Evidence.Method == AssentMethod.Drawn ? WaiverSignatureMethods.Drawn : WaiverSignatureMethods.Typed;
+            method = request.Evidence.Method switch
+            {
+                AssentMethod.Drawn => WaiverSignatureMethods.Drawn,
+                AssentMethod.Click => WaiverSignatureMethods.Click,
+                _ => WaiverSignatureMethods.Typed,
+            };
             typed = method == WaiverSignatureMethods.Typed ? CleanName(request.Evidence.TypedName ?? request.Evidence.SignerName) : null;
             drawn = method == WaiverSignatureMethods.Drawn ? request.Evidence.DrawnImage : null;
         }
-        else if (request.Method is not (WaiverSignatureMethods.Typed or WaiverSignatureMethods.Drawn) || !document.SignatureMethods.HasFlag(request.Method))
+        else if (request.Method is not (WaiverSignatureMethods.Typed or WaiverSignatureMethods.Drawn or WaiverSignatureMethods.Click) || !document.SignatureMethods.HasFlag(request.Method))
         {
             errors.Add(new ValidationResult(S["Choose a way to sign this document."], [nameof(WaiverSignRequest.Method)]));
         }
@@ -168,7 +173,7 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
                 errors.Add(new ValidationResult(S["Type your full name, as you entered it above, to sign."], [nameof(WaiverSignRequest.TypedSignature)]));
             }
         }
-        else
+        else if (request.Method == WaiverSignatureMethods.Drawn)
         {
             drawn = request.DrawnSignature?.Trim();
 
@@ -193,22 +198,7 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
 
         // The evidence is kept the way every signature is: the SHA-256 of the text signed, the statement agreed to,
         // the browser and the address (Signatures). A signature made through a link already has it.
-        var evidence = request.Evidence ?? await _evidence.CreateAsync(new AssentCapture
-        {
-            Method = method == WaiverSignatureMethods.Drawn ? AssentMethod.Drawn : AssentMethod.Typed,
-            SignerName = signerName,
-            SignerUserId = request.SignerUserId,
-            SignerParty = self,
-            DocumentTitle = document.Name,
-            DocumentVersion = version.Number.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            DocumentText = version.Body,
-            ConsentText = S["I have read the text above and I agree to it."],
-            ConsentTextVersion = 0,
-            TypedName = typed,
-            DrawnImage = drawn,
-            RemoteAddress = request.RemoteAddress,
-            UserAgent = request.UserAgent,
-        }, cancellationToken);
+        var evidence = request.Evidence ?? await CreateEvidenceAsync(request, document, version, self, signerName, method, typed, drawn, cancellationToken);
 
         var signature = new WaiverSignature
         {
@@ -246,6 +236,38 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
             Signature = signature,
         };
     }
+
+    private Task<AssentEvidence> CreateEvidenceAsync(
+        WaiverSignRequest request,
+        WaiverDocument document,
+        WaiverDocumentVersion version,
+        PartyRef signer,
+        string signerName,
+        WaiverSignatureMethods method,
+        string typed,
+        string drawn,
+        CancellationToken cancellationToken)
+        => _evidence.CreateAsync(new AssentCapture
+        {
+            Method = method switch
+            {
+                WaiverSignatureMethods.Drawn => AssentMethod.Drawn,
+                WaiverSignatureMethods.Click => AssentMethod.Click,
+                _ => AssentMethod.Typed,
+            },
+            SignerName = signerName,
+            SignerUserId = request.SignerUserId,
+            SignerParty = signer,
+            DocumentTitle = document.Name,
+            DocumentVersion = version.Number.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            DocumentText = version.Body,
+            ConsentText = S["I have read the text above and I agree to it."],
+            ConsentTextVersion = 0,
+            TypedName = typed,
+            DrawnImage = drawn,
+            RemoteAddress = request.RemoteAddress,
+            UserAgent = request.UserAgent,
+        }, cancellationToken);
 
     /// <inheritdoc/>
     public async Task<WaiverSignature> WithdrawAsync(string signatureId, string userId, string reason, CancellationToken cancellationToken = default)

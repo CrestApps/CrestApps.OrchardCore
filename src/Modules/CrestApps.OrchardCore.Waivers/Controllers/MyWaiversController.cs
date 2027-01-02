@@ -161,7 +161,7 @@ public sealed class MyWaiversController : Controller
         model.VersionNumber = model.Version.Number;
         model.Method = model.Document.SignatureMethods.HasFlag(WaiverSignatureMethods.Typed)
             ? WaiverSignatureMethods.Typed
-            : WaiverSignatureMethods.Drawn;
+            : model.Document.SignatureMethods.HasFlag(WaiverSignatureMethods.Drawn) ? WaiverSignatureMethods.Drawn : WaiverSignatureMethods.Click;
 
         return View(model);
     }

@@ -22,6 +22,10 @@
             <input asp-for="AllowDrawn" class="form-check-input" />
             <label asp-for="AllowDrawn" class="form-check-label">@T["Draw their signature"]</label>
         </div>
+        <div class="form-check">
+            <input asp-for="AllowClick" class="form-check-input" />
+            <label asp-for="AllowClick" class="form-check-label">@T["Tick a box to agree"]</label>
+        </div>
         <span class="hint">@T["Choose at least one. A drawn signature is made with a finger, a pen or the mouse."]</span>
     </div>
 </div>

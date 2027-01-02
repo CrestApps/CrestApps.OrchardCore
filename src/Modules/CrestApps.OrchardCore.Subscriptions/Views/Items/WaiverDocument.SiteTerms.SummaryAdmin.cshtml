@@ -1,0 +1,11 @@
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@model SiteTermsDocumentViewModel
+
+@if (Model.IsApproved)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-store" aria-hidden="true"></i> @T["Site sales"]</span>
+}
+else
+{
+    <span class="badge text-bg-warning fw-normal" title="@T["No site can be sold for real money until the text is approved"]">@T["Not approved for site sales"]</span>
+}

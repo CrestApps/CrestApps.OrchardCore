@@ -1,0 +1,22 @@
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@model SiteTermsDocumentViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="AskBuyers" class="form-check-input" data-bs-toggle="collapse" data-bs-target="#@Html.IdFor(model => model.AskBuyers)-approved" />
+            <label asp-for="AskBuyers" class="form-check-label">@T["People who buy a site accept this text"]</label>
+            <span class="hint dashed">@T["For your terms of service, privacy notice and data processing terms. Buyers accept it at checkout, and everybody who has a site is asked again when a new version has to be signed."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper collapse @(Model.AskBuyers ? "show" : null)" id="@Html.IdFor(model => model.AskBuyers)-approved">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="IsApproved" class="form-check-input" />
+            <label asp-for="IsApproved" class="form-check-label">@T["The text above is approved for live sales"]</label>
+            <span class="hint dashed">@T["Until every such text is approved, no site can be sold for real money and no plan that sells one can be published with live payments on. Clear it while a changed text waits for its approval."]</span>
+        </div>
+    </div>
+</div>

@@ -65,6 +65,7 @@ How the records are stored, because it decides whether the generic content tools
 **What an admin can do in the UI:**
 - Subscriptions → Site provisioning (`TenantProvisioningAdminController`, default tenant only): list provisioning jobs with a status filter; Retry a job that is not succeeded or running (resets the attempt counter and runs it immediately); Mark as created for an abandoned job (optionally with the site URL shown to the customer).
 - Subscriptions → My Sites: the signed-in user's own sites. Customer-side.
+- Subscriptions - Site Terms: a card on a waiver document (ask buyers, approved for live sales), and the customer's page `/site-terms`. Approving a legal text stays with a person.
 - Settings → Subscriptions: database provider, connection string, schema for sold sites.
 - On a plan: `TenantOnboardingPart` (recipe name, feature profile).
 - Workflow events: subscribed tenant setup succeeded, subscribed tenant setup failed.

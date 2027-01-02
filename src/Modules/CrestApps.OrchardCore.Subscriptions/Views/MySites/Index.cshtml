@@ -26,3 +26,8 @@
         @T["A new site usually takes a minute or two to appear. This page refreshes when you reload it."]
     </p>
 }
+
+@if (Model.HasTerms)
+{
+    <p class="small mt-2"><a asp-action="Index" asp-controller="SiteTerms" asp-area="CrestApps.OrchardCore.Subscriptions">@T["Terms you accepted"]</a></p>
+}

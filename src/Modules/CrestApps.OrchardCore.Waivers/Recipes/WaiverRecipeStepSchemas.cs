@@ -25,7 +25,8 @@ internal sealed class WaiverDocumentsRecipeStepSchema : RecipeStepSchemaBase
                             ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).MinLength(1).Description("The name, unique among the documents.")),
                             ("Description", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("A short description shown to the people asked to sign it.")),
                             ("IsActive", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether it is in use; a retired document is not offered for signing.")),
-                            ("SignatureMethods", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("The ways it may be signed: 'Typed', 'Drawn' or 'Typed, Drawn'.")),
+                            ("SignatureMethods", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("The ways it may be signed: 'Typed', 'Drawn', 'Click' (ticking a box), or several with commas, such as 'Typed, Drawn'.")),
+                            ("AskOnlyWhereNeeded", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether only the features that need it ask for it, such as a checkout.")),
                             ("AllowSigningOnBehalf", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether a parent or guardian may sign it for someone in their care.")),
                             ("ResignInterval", new JsonSchemaBuilder()
                                 .Type(SchemaValueType.Object | SchemaValueType.Null)
@@ -89,7 +90,7 @@ internal sealed class WaiverSignaturesRecipeStepSchema : RecipeStepSchemaBase
                             ("SignerUserId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The id of the user who signed.")),
                             ("SignerName", new JsonSchemaBuilder().Type(SchemaValueType.String).MinLength(1).Description("The signer's full name.")),
                             ("Relationship", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Self", "Parent", "LegalGuardian", "Other").Description("Who the signer is to the person.")),
-                            ("Method", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Typed", "Drawn").Description("How it was signed.")),
+                            ("Method", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Typed", "Drawn", "Click").Description("How it was signed.")),
                             ("TypedSignature", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The name typed to sign.")),
                             ("DrawnSignature", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The drawn signature, as a PNG data URL.")),
                             ("SignedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.DateTime).Description("When it was signed, in UTC.")),

@@ -30,6 +30,10 @@ else
     {
         <i class="fa-solid fa-signature" aria-hidden="true"></i> @T["Drawn"]
     }
+    else if (signature.Method == WaiverSignatureMethods.Click)
+    {
+        <i class="fa-regular fa-square-check" aria-hidden="true"></i> @T["Ticked a box"]
+    }
     else
     {
         <i class="fa-solid fa-keyboard" aria-hidden="true"></i> @T["Typed"]

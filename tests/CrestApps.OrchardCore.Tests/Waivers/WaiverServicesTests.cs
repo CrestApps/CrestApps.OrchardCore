@@ -128,6 +128,32 @@ public sealed class WaiverServicesTests
     }
 
     [Fact]
+    public async Task ADocumentAskedForOnlyWhereNeeded_IsSignedWithATick_AndNobodyElseIsAskedForIt()
+    {
+        // Arrange
+        await using var kit = await Kit.CreateAsync();
+        var document = await kit.CreateDocumentAsync("Terms of service", configure: terms =>
+        {
+            terms.SignatureMethods = WaiverSignatureMethods.Click;
+            terms.AskOnlyWhereNeeded = true;
+        });
+        var me = new PartyRef(PartyKinds.User, Guardian);
+
+        // Act
+        var typed = await kit.SignAsync(document, default);
+        var everything = await kit.CheckAsync(me);
+        var named = await kit.CheckAsync(me, document.ItemId);
+        var ticked = await kit.SignAsync(document, default, configure: request => request.Method = WaiverSignatureMethods.Click);
+
+        // Assert
+        Assert.Contains(typed.Errors, error => error.MemberNames.Contains(nameof(WaiverSignRequest.Method)));
+        Assert.Empty(everything.Standings);
+        Assert.False(named.IsMet);
+        Assert.Equal((WaiverSignatureMethods.Click, AssentMethod.Click, null, null), (ticked.Signature.Method, ticked.Signature.Evidence.Method, ticked.Signature.TypedSignature, ticked.Signature.DrawnSignature));
+        Assert.True((await kit.CheckAsync(me, document.ItemId)).IsMet);
+    }
+
+    [Fact]
     public async Task ASignature_IsRefused_ForAStaleVersion_AMismatchedTypedName_OrADrawingThatIsNotAPicture()
     {
         // Arrange
@@ -423,7 +449,7 @@ public sealed class WaiverServicesTests
             return kit;
         }
 
-        public Task<WaiverDocument> CreateDocumentAsync(string name, bool onBehalf = false, WaiverResignInterval interval = null)
+        public Task<WaiverDocument> CreateDocumentAsync(string name, bool onBehalf = false, WaiverResignInterval interval = null, Action<WaiverDocument> configure = null)
             => Harness.RunAsync(async services =>
             {
                 var manager = services.GetRequiredService<ICatalogManager<WaiverDocument>>();
@@ -432,6 +458,7 @@ public sealed class WaiverServicesTests
                 document.Name = name;
                 document.AllowSigningOnBehalf = onBehalf;
                 document.ResignInterval = interval ?? new WaiverResignInterval();
+                configure?.Invoke(document);
                 WaiverDocumentVersions.Publish(document, "<p>I agree to the terms.</p><script>alert(1)</script>", requiresResign: true, null, Now, "admin");
 
                 var validation = await manager.ValidateAsync(document);

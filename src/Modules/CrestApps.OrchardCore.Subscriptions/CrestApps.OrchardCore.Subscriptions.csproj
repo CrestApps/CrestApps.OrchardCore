@@ -73,6 +73,8 @@
 
   <ItemGroup>
     <!-- Carries the Resources feature dependency so the package comes along. -->
+    <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Waivers.Abstractions\CrestApps.OrchardCore.Waivers.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Waivers\CrestApps.OrchardCore.Waivers.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Resources\CrestApps.OrchardCore.Resources.csproj" PrivateAssets="none" />
   </ItemGroup>
 

@@ -219,6 +219,11 @@ public static class SubscriptionConstants
         /// The feature identifier for payment plans an administrator sets up for a customer.
         /// </summary>
         public const string Installments = "CrestApps.OrchardCore.Subscriptions.Installments";
+
+        /// <summary>
+        /// The identifier of the feature that has the buyers of a site accept the store's terms.
+        /// </summary>
+        public const string SiteTerms = "CrestApps.OrchardCore.Subscriptions.SiteTerms";
     }
 
     /// <summary>
@@ -236,6 +241,12 @@ public static class SubscriptionConstants
         /// The checkout step key used to capture the details of a site bought through the public checkout.
         /// </summary>
         public const string TenantProvisioning = "TenantProvisioning";
+
+        /// <summary>
+        /// Where a checkout keeps the terms its buyer accepted. It is saved with the steps, so it is exported and erased
+        /// with them, and is no step of its own.
+        /// </summary>
+        public const string SiteTerms = "SiteTerms";
 
     }
 

@@ -415,6 +415,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | Feature ID | Name | Docs |
 | --- | --- | --- |
 | `CrestApps.OrchardCore.Subscriptions` | Subscriptions | [Subscriptions](modules/subscriptions.md) |
+| `CrestApps.OrchardCore.Subscriptions.SiteTerms` | Subscriptions - Site Terms | [Subscriptions](modules/subscriptions.md#terms-the-buyers-of-a-site-accept) |
 | `CrestApps.OrchardCore.Subscriptions.Tenants` | Subscriptions - Sites | [Subscriptions](modules/subscriptions.md) |
 | `CrestApps.OrchardCore.Subscriptions.Installments` | Subscriptions - Installment Plans | [Installment Plans](modules/installment-plans.md) |
 
