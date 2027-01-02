@@ -2,11 +2,13 @@
 
 Part of the [AI tool coverage plan](README.md). This file records what was actually built, batch by batch, against the catalog. Where it and a catalog file disagree about a built tool, this file describes the code.
 
+> **Later in December 2026: every tool has an access rule.** The note below describes the time in between. Each tool now declares one access rule when it is registered, and the rule is checked before the tool runs; see [Tool access rules](../tool-access-rules.md).
+>
 > **2026-12-06: permission checks inside AI tools were removed.** No AI tool checks the caller's permissions any more: whoever may use the AI profile, agent or MCP server may run every tool it includes, anonymous visitors and MCP clients included, and access is governed by who may use the profile and which tools are ticked on it. `AgentToolAuthorization`, `AIToolCallerAuthorization`, `AIModuleTools.IsAuthorizedAsync` and `AIFunctionArgumentsExtensions` are deleted. Tools that work on the signed-in user's own data read the caller with `AIModuleTools.GetCaller` and answer that nobody is signed in when no one is. The permission checks described in the batch sections below are history and no longer describe the code; see the 3.0.0 changelog entry "AI tools no longer check permissions".
 
 Phase 1 builds tools only; no agent templates are added or changed. Existing tools are not renamed, replaced or changed. Nothing in this file was run against a live site: every tool is covered by unit tests with service doubles or in-memory stores.
 
-Pull request #1334 delivers phase 1 (the tools, batch by batch below) and phase 2 (agents, per-agent permissions and the record tools; see [phase-2-plan.md](phase-2-plan.md)). What is left is tracked in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412); each follow-up pull request adds its section here and ticks its part there.
+Pull request #1334 delivers phase 1 (the tools, batch by batch below) and phase 2 (agents, per-agent permissions and the record tools; see [phase-2-plan.md](phase-2-plan.md)). The rest was tracked in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), which was closed on 18 December 2026; each follow-up pull request adds its section here.
 
 ## How tools find the caller
 
