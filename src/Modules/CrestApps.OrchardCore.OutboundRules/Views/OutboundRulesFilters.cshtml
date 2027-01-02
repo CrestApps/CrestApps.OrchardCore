@@ -1,0 +1,16 @@
+@model OutboundRulesFiltersViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="d-flex flex-wrap gap-2 filter">
+    <div class="btn-group">
+        <select name="Options.Place" asp-items="Model.Places" class="selectpicker show-tick" data-live-search="true" data-size="10" data-style="btn-sm" data-width="fit" data-header="@T["Filter by place"]" data-dropdown-align-right="auto" aria-label="@T["Place"]"></select>
+    </div>
+    <div class="btn-group">
+        <select name="Options.Family" asp-items="Model.Families" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Filter by topic"]" data-dropdown-align-right="auto" aria-label="@T["Topic"]"></select>
+    </div>
+    <div class="btn-group">
+        <select name="Options.Status" asp-items="Model.Statuses" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Filter by review state"]" data-dropdown-align-right="auto" aria-label="@T["Review state"]"></select>
+    </div>
+</div>

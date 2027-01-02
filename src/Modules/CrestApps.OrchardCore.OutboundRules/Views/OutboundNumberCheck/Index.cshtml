@@ -1,0 +1,68 @@
+@model OutboundNumberCheckViewModel
+@inject OutboundRuleNames Names
+
+<zone Name="Title">
+    <breadcrumb name="OutboundNumberCheck" title="@T["Check a number"]" />
+</zone>
+
+@if (Model.Answer is { } answer)
+{
+    var decision = answer.Results.Decision;
+    var (tone, icon) = decision.Outcome switch
+    {
+        OutboundOutcome.Allowed => ("success", "fa-circle-check"),
+        OutboundOutcome.NotBefore => ("warning", "fa-clock"),
+        _ => ("danger", "fa-ban"),
+    };
+
+    <section class="alert alert-@tone" role="status" data-answer="@decision.Outcome">
+        <h2 class="h5 alert-heading"><i class="fa-solid @icon" aria-hidden="true"></i> @(decision.Outcome switch
+        {
+            OutboundOutcome.Allowed => T["{0} can be contacted now", answer.Number],
+            OutboundOutcome.NotBefore => T["{0} can't be contacted yet", answer.Number],
+            _ => T["{0} can't be contacted", answer.Number],
+        })</h2>
+        @if (answer.Reason is not null)
+        {
+            <p class="mb-1">@answer.Reason</p>
+        }
+        @if (!decision.IsAllowed)
+        {
+            @if (answer.FirstAllowedUtc is { } first)
+            {
+                <div class="fw-semibold">@T["First possible time"]</div>
+                @await DisplayAsync(await New.OutboundContactTime(Utc: first, TimeZoneIds: answer.TimeZoneIds))
+            }
+            else if (decision.Outcome == OutboundOutcome.Refused)
+            {
+                <div>@T["Waiting doesn't change this."]</div>
+            }
+        }
+    </section>
+}
+
+<form asp-action="Index" method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Check"]</button>
+        <a class="btn btn-secondary action-bar-secondary" role="button" asp-action="Index" asp-controller="OutboundDecisions">@T["See decisions"]</a>
+    </div>
+</form>
+
+@if (Model.Answer is not null)
+{
+    @if (Model.Answer.Results.Decision.Obligations.Count > 0)
+    {
+        <h2 class="h5 mt-4">@T["What the contact has to do"]</h2>
+        <ul>
+            @foreach (var obligation in Model.Answer.Results.Decision.Obligations.Select(item => Names.DescribeObligation(item.Kind, item.Value)).Distinct())
+            {
+                <li>@obligation</li>
+            }
+        </ul>
+    }
+
+    <partial name="_OutboundDecisionResults" model="Model.Answer.Results" />
+}

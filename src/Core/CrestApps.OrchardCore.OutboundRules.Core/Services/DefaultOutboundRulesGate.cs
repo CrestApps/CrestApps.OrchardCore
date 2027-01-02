@@ -182,7 +182,7 @@ public sealed class DefaultOutboundRulesGate : IOutboundRulesGate
                 options?.AtUtc,
                 token);
 
-            return judged.Decision;
+            return judged.Decision with { Facts = judged.Facts.All };
         }, cancellationToken);
     }
 

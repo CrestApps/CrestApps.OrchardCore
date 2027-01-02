@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.OutboundRules.Facts;
 using CrestApps.OrchardCore.PhoneNumbers;
 
 namespace CrestApps.OrchardCore.OutboundRules.Models;
@@ -63,6 +64,11 @@ public sealed record OutboundDecision
     /// Gets the numbers that may be shown to the person; empty when no rule limits them.
     /// </summary>
     public IReadOnlyList<PhoneNumber> PermittedCallerIds { get; init; } = [];
+
+    /// <summary>
+    /// Gets the facts it was decided on. Only a preview carries them: a stored decision keeps them in its record.
+    /// </summary>
+    public IReadOnlyCollection<OutboundFact> Facts { get; init; } = [];
 
     /// <summary>
     /// Gets whether the contact may be made now.

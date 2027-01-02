@@ -1,0 +1,52 @@
+@model ShapeViewModel<OutboundNumberCheckViewModel>
+
+@{
+    var check = Model.Value;
+}
+
+<p>@T["See whether the rules let a number be contacted now, and when they do if not. Nobody is called, and the check isn't kept."]</p>
+
+<div class="ocat-wrapper">
+    <label for="Number" class="ocat-label">@T["Phone number"]</label>
+    <div class="ocat-end">
+        <input id="Number" name="Number" value="@check.Number" type="tel" class="form-control" required autocomplete="off" />
+        @Html.ValidationMessage("Number", new { @class = "text-danger" })
+        <span class="hint">@T["Start it with + and the country code when it isn't from the United States or Canada."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label for="Way" class="ocat-label">@T["Way of contact"]</label>
+    <div class="ocat-end">
+        <select id="Way" name="Way" class="form-select">
+            @foreach (var way in check.Ways)
+            {
+                <option value="@way.Value" selected="@(way.Value == check.Way.ToString())">@way.Text</option>
+            }
+        </select>
+        @Html.ValidationMessage("Way", new { @class = "text-danger" })
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label for="Purpose" class="ocat-label">@T["What it is for"]</label>
+    <div class="ocat-end">
+        <select id="Purpose" name="Purpose" class="form-select">
+            @foreach (var purpose in check.Purposes)
+            {
+                <option value="@purpose.Value" selected="@(purpose.Value == check.Purpose)">@purpose.Text</option>
+            }
+        </select>
+        @Html.ValidationMessage("Purpose", new { @class = "text-danger" })
+        <span class="hint">@T["Marketing is anything that sells or promotes, and has the strictest rules."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label for="CallerId" class="ocat-label">@T["Number shown"]</label>
+    <div class="ocat-end">
+        <input id="CallerId" name="CallerId" value="@check.CallerId" type="tel" class="form-control" autocomplete="off" />
+        @Html.ValidationMessage("CallerId", new { @class = "text-danger" })
+        <span class="hint">@T["Optional. The number the person sees. Without it, the rules about that number aren't checked."]</span>
+    </div>
+</div>

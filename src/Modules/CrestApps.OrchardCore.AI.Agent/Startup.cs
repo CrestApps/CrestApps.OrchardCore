@@ -25,6 +25,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Contents;
 using OrchardCore.Deployment;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Roles;
 using OrchardCore.Security.Permissions;
@@ -577,6 +578,7 @@ public sealed class SmsStartup : StartupBase
 
         services.AddOutboundSource(AIToolTexts.SourceKey, source =>
         {
+            source.DisplayName = LocalizationSource.Create("Text by an AI tool", typeof(AIToolTexts));
             source.Channel = ConsentChannels.Sms;
             source.Technology = OutboundTechnology.AutomatedDialing | OutboundTechnology.AIConversation;
         });

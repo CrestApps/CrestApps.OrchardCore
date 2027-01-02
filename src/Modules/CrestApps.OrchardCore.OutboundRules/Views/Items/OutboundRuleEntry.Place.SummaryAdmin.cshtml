@@ -1,0 +1,8 @@
+@model ShapeViewModel<OutboundRuleEntry>
+@inject OutboundRuleNames Names
+
+<span class="badge ta-badge fw-normal" title="@T["Place"]"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> @Model.Value.Place.Name</span>
+@if (Model.Value.Definition is { } definition)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Topic"]"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> @Names.DescribeFamily(definition.Family)</span>
+}

@@ -1,0 +1,22 @@
+@model OutboundRulesSettingsViewModel
+
+<p>@T["The hours of the law always count. Here you can only make them shorter."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="CallingScheduleId" class="ocat-label">@T["Calling hours"]</label>
+    <div class="ocat-end">
+        <select asp-for="CallingScheduleId" asp-items="Model.Schedules" class="form-select"></select>
+        <span asp-validation-for="CallingScheduleId" class="text-danger"></span>
+        <span class="hint">@T["Calls and texts that sell or inform wait until both the law and this schedule allow them."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="CallingScheduleAtPersonsPlace" type="checkbox" class="form-check-input" />
+            <label asp-for="CallingScheduleAtPersonsPlace" class="form-check-label">@T["Use the hours on the person's clock"]</label>
+            <span class="hint dashed">@T["Otherwise the schedule counts in its own time zone."]</span>
+        </div>
+    </div>
+</div>

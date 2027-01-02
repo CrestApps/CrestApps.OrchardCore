@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Core.OutboundRules;
+using OrchardCore.Localization;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -25,17 +26,20 @@ public static class TelephonyOutboundRulesServiceCollectionExtensions
             .AddOutboundFactSource<CallScreenersFactSource>()
             .AddOutboundSource(TelephonyOutboundSources.SoftPhone, source =>
             {
+                source.DisplayName = LocalizationSource.Create("Call from the soft phone", typeof(TelephonyOutboundSources));
                 source.Technology = OutboundTechnology.HumanDialed;
                 source.UsesHandDialedPurpose = true;
             })
             .AddOutboundSource(TelephonyOutboundSources.SoftPhoneTransfer, source =>
             {
+                source.DisplayName = LocalizationSource.Create("Transfer from the soft phone", typeof(TelephonyOutboundSources));
                 source.Technology = OutboundTechnology.HumanDialed;
                 source.DefaultPurpose = ConsentPurposes.ServiceTransfer;
                 source.PermittedPurposes.Add(ConsentPurposes.ServiceTransfer);
             })
             .AddOutboundSource(TelephonyOutboundSources.AudioTest, source =>
             {
+                source.DisplayName = LocalizationSource.Create("Audio test of the soft phone", typeof(TelephonyOutboundSources));
                 source.Technology = OutboundTechnology.HumanDialed;
                 source.DefaultPurpose = ConsentPurposes.Transactional;
                 source.PermittedPurposes.Add(ConsentPurposes.Transactional);

@@ -1,0 +1,72 @@
+@model OutboundRuleEntry
+@inject OutboundRuleNames Names
+@inject OutboundRuleTexts Texts
+
+@{
+    var definition = Model.Definition;
+}
+
+@if (definition is not null)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Applies to"]</span>
+        <div class="ocat-end text-break">
+            @foreach (var line in Texts.DescribeScope(definition.AppliesTo))
+            {
+                <div>@line</div>
+            }
+        </div>
+    </div>
+
+    @foreach (var version in definition.Versions.OrderByDescending(version => version.EffectiveFrom))
+    {
+        <div class="ocat-wrapper" data-rule-version="@version.EffectiveFrom.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">
+            <span class="ocat-label">@(version.EffectiveTo is { } to ? T["From {0} to {1}", version.EffectiveFrom.ToString("d"), to.ToString("d")] : T["Since {0}", version.EffectiveFrom.ToString("d")])</span>
+            <div class="ocat-end text-break">
+                <ul class="mb-1 ps-3">
+                    @foreach (var line in Texts.DescribeVersion(definition.Family, version))
+                    {
+                        <li>@line</li>
+                    }
+                </ul>
+                @if (!string.IsNullOrEmpty(version.Quote))
+                {
+                    <blockquote class="border-start ps-3 my-2 text-body-secondary">@version.Quote</blockquote>
+                }
+                <div class="text-body-secondary">@(version.Overridable ? T["A person with the permission can set it aside for a call they dial, with a reason."] : T["Nobody can set it aside."])</div>
+            </div>
+        </div>
+    }
+}
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Sources"]</span>
+    <div class="ocat-end text-break">
+        @if (Model.Sources.Count == 0)
+        {
+            <span>@T["None"]</span>
+        }
+        @foreach (var source in Model.Sources)
+        {
+            <div>
+                <a href="@source.Url" target="_blank" rel="noopener noreferrer">@source.Instrument, @source.Section</a>
+                <span class="text-body-secondary">@(source.IsSecondary ? T["Read through a summary on {0}", source.ReadOn.ToString("d")] : T["Read on {0}", source.ReadOn.ToString("d")])</span>
+            </div>
+        }
+    </div>
+</div>
+
+@if (Model.Questions.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Questions for your lawyer"]</span>
+        <div class="ocat-end text-break">
+            <ol class="mb-0 ps-3">
+                @foreach (var question in Model.Questions)
+                {
+                    <li>@question</li>
+                }
+            </ol>
+        </div>
+    </div>
+}

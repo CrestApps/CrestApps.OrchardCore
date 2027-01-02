@@ -1,0 +1,3 @@
+@model ShapeViewModel<OutboundDecisionRecord>
+
+<span class="badge ta-badge fw-normal" title="@T["Decided"]"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(Model.Value.DecidedUtc, DateTimeKind.Utc), Format: "g"))</span>

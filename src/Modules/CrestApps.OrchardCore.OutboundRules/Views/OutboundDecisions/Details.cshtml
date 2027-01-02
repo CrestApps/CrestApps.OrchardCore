@@ -1,0 +1,116 @@
+@model OutboundDecisionDetailsViewModel
+@inject OutboundRuleNames Names
+
+@{
+    var record = Model.Record;
+    var number = record.DestinationHash is null ? Names.DescribeNumber(record.Request.Destination) : T["Erased number"].Value;
+}
+
+<zone Name="Title">
+    <breadcrumb name="OutboundDecisionsDetails" title="@T["Decision about {0}", number]">
+        <breadcrumb-item id="OutboundDecisionsIndex" action="Index" controller="OutboundDecisions" area="@OutboundRulesConstants.FeatureId" permission="@OutboundRulesPermissions.ViewOutboundDecisions.Name">@T["Outbound decisions"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="ocat-wrapper" data-decision="@record.Outcome">
+    <span class="ocat-label">@T["Decision"]</span>
+    <div class="ocat-end text-break">
+        @await DisplayAsync(await New.OutboundOutcomeBadge(Outcome: record.Outcome))
+        @if (!string.IsNullOrEmpty(Model.Reason))
+        {
+            <div>@Model.Reason</div>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Decided"]</span>
+    <div class="ocat-end">@await DisplayAsync(await New.OutboundContactTime(Utc: record.DecidedUtc, TimeZoneIds: Model.TimeZoneIds))</div>
+</div>
+
+@if (record.NotBeforeUtc is { } notBefore)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Possible from"]</span>
+        <div class="ocat-end">@await DisplayAsync(await New.OutboundContactTime(Utc: notBefore, TimeZoneIds: Model.TimeZoneIds))</div>
+    </div>
+}
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Contact"]</span>
+    <div class="ocat-end text-break">
+        <div>@Names.DescribeSource(record.Request.SourceKey)</div>
+        <div class="text-body-secondary">@Names.DescribeChannel(record.Request.Channel), @Names.DescribePurpose(record.Request.Purpose), @Names.DescribeTechnology(record.Request.Technology)</div>
+    </div>
+</div>
+
+@if (record.Request.CallerId.HasValue)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Number shown"]</span>
+        <div class="ocat-end">@Names.DescribeNumber(record.Request.CallerId)</div>
+    </div>
+}
+
+@if (record.Outcome == OutboundOutcome.Allowed)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["What happened"]</span>
+        <div class="ocat-end">
+            @Names.DescribeAttempt(record.AttemptState)
+            @if (record.AttemptedUtc is { } attempted)
+            {
+                <div>@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(attempted, DateTimeKind.Utc), Format: "g"))</div>
+            }
+        </div>
+    </div>
+}
+
+@if (record.Obligations.Length > 0)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["What the contact had to do"]</span>
+        <div class="ocat-end">
+            @foreach (var obligation in record.Obligations.DistinctBy(item => (item.Kind, item.Value)))
+            {
+                <div>
+                    @Names.DescribeObligation(obligation.Kind, obligation.Value)
+                    @if (record.DoneObligations.Contains(obligation.Kind))
+                    {
+                        <span class="badge text-bg-success fw-normal">@T["Done"]</span>
+                    }
+                    else if (record.MissedObligations.Contains(obligation.Kind))
+                    {
+                        <span class="badge text-bg-danger fw-normal">@T["Missed"]</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@foreach (var item in record.Overrides)
+{
+    <div class="ocat-wrapper" data-override="@item.RuleId">
+        <span class="ocat-label">@T["Set aside"]</span>
+        <div class="ocat-end text-break">
+            <div>@item.Reason</div>
+            <div class="text-body-secondary">
+                @T["By {0}", item.UserName]
+                @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(item.CreatedUtc, DateTimeKind.Utc), Format: "g"))
+                @(item.UsedUtc is null ? T["The call wasn't made."] : T["The call was made."])
+            </div>
+        </div>
+    </div>
+}
+
+<partial name="_OutboundDecisionResults" model="Model.Results" />
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Id"]</span>
+    <div class="ocat-end"><code>@record.ItemId</code></div>
+</div>
+
+<div class="action-bar-bottom">
+    <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back to decisions"]</a>
+</div>

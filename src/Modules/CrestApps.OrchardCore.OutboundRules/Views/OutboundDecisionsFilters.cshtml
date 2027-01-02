@@ -1,0 +1,16 @@
+@model OutboundDecisionsFiltersViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="d-flex flex-wrap gap-2 filter">
+    <div class="btn-group">
+        <select name="Options.Kind" asp-items="Model.Kinds" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Filter by decision"]" data-dropdown-align-right="auto" aria-label="@T["Decision"]"></select>
+    </div>
+    <div class="btn-group">
+        <select name="Options.Source" asp-items="Model.Sources" class="selectpicker show-tick" data-live-search="true" data-size="10" data-style="btn-sm" data-width="fit" data-header="@T["Filter by way of contact"]" data-dropdown-align-right="auto" aria-label="@T["Way of contact"]"></select>
+    </div>
+    <div class="btn-group">
+        <select name="Options.Period" asp-items="Model.Periods" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Filter by time"]" data-dropdown-align-right="auto" aria-label="@T["Time"]"></select>
+    </div>
+</div>

@@ -1,22 +1,31 @@
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.OutboundRules.ContentTransfer;
 using CrestApps.OrchardCore.OutboundRules.Core.Indexes;
+using CrestApps.OrchardCore.OutboundRules.Core.Models;
 using CrestApps.OrchardCore.OutboundRules.Core.Services;
+using CrestApps.OrchardCore.OutboundRules.Drivers;
 using CrestApps.OrchardCore.OutboundRules.Endpoints;
+using CrestApps.OrchardCore.OutboundRules.Filters;
 using CrestApps.OrchardCore.OutboundRules.Migrations;
 using CrestApps.OrchardCore.OutboundRules.Services;
+using CrestApps.OrchardCore.OutboundRules.ViewModels;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.YesSql.Core.Retention;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
+using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Modules;
+using OrchardCore.Navigation;
 using OrchardCore.Security.Permissions;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.OutboundRules;
 
@@ -43,6 +52,7 @@ public sealed class Startup : StartupBase
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(OutboundRulesConstants.CollectionName));
         services.Configure<OutboundRulesOptions>(_shellConfiguration.GetSection(OutboundRulesOptions.SectionName));
 
+        services.AddInvariantNumberInputs();
         services.AddOutboundRules();
         services.AddTenantRemoteAddressProtector();
 
@@ -55,6 +65,16 @@ public sealed class Startup : StartupBase
         services.AddRetentionPolicy<ReassignedNumberRetentionPolicy>();
         services.AddPersonalDataContributor<OutboundDecisionPersonalDataContributor>();
         services.AddPermissionProvider<OutboundRulesPermissionsProvider>();
+
+        services.AddNavigationProvider<OutboundRulesAdminMenu>();
+        services
+            .AddDisplayDriver<OutboundRuleEntry, OutboundRuleEntryDisplayDriver>()
+            .AddDisplayDriver<OutboundDecisionRecord, OutboundDecisionRecordDisplayDriver>()
+            .AddDisplayDriver<OutboundReviewViewModel, OutboundReviewDisplayDriver>()
+            .AddDisplayDriver<OutboundNumberCheckViewModel, OutboundNumberCheckDisplayDriver>();
+        services.AddSiteDisplayDriver<OutboundRulesSettingsDisplayDriver>();
+        services.AddSiteSettingsPermission(OutboundRulesConstants.SettingsGroupId, OutboundRulesPermissions.ManageOutboundRules);
+        services.Configure<MvcOptions>(options => options.Filters.Add<OutboundReviewNoticeFilter>());
     }
 
     /// <inheritdoc/>

@@ -1,0 +1,67 @@
+@model OutboundRulesSettingsViewModel
+
+<p>@T["Where the law has its own limit, the stricter one counts."]</p>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="MaximumAttempts" class="ocat-label">@T["Most contacts to one number"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaximumAttempts" type="number" min="1" max="100" class="form-control" />
+        <span asp-validation-for="MaximumAttempts" class="text-danger"></span>
+        <span class="hint">@T["Leave empty to use only the limits of the law."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="AttemptWindowHours" class="ocat-label">@T["Counted over"]</label>
+    <div class="ocat-limited">
+        <div class="input-group">
+            <input asp-for="AttemptWindowHours" type="number" min="1" max="2160" class="form-control" />
+            <span class="input-group-text">@T["hours"]</span>
+        </div>
+        <span asp-validation-for="AttemptWindowHours" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="MaximumAbandonmentPercent" class="ocat-label">@T["Most abandoned calls"]</label>
+    <div class="ocat-limited">
+        <div class="input-group">
+            <input asp-for="MaximumAbandonmentPercent" type="number" min="0" max="100" step="0.1" class="form-control" />
+            <span class="input-group-text">%</span>
+        </div>
+        <span asp-validation-for="MaximumAbandonmentPercent" class="text-danger"></span>
+        <span class="hint">@T["The share of answered calls without a free agent at which the dialer stops. Leave empty to use the limit of the law."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="CallbackRequestDays" class="ocat-label">@T["A callback request counts for"]</label>
+    <div class="ocat-limited">
+        <div class="input-group">
+            <input asp-for="CallbackRequestDays" type="number" min="1" max="365" placeholder="30" class="form-control" />
+            <span class="input-group-text">@T["days"]</span>
+        </div>
+        <span asp-validation-for="CallbackRequestDays" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="RegistryCopyDays" class="ocat-label">@T["A do not call registry copy counts for"]</label>
+    <div class="ocat-limited">
+        <div class="input-group">
+            <input asp-for="RegistryCopyDays" type="number" min="1" max="365" class="form-control" />
+            <span class="input-group-text">@T["days"]</span>
+        </div>
+        <span asp-validation-for="RegistryCopyDays" class="text-danger"></span>
+        <span class="hint">@T["Leave empty to use the limit of the law."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="StopAppliesToEveryChannel" type="checkbox" class="form-check-input" />
+            <label asp-for="StopAppliesToEveryChannel" class="form-check-label">@T["A stop by text also ends calls, and a stop by phone also ends texts"]</label>
+        </div>
+    </div>
+</div>

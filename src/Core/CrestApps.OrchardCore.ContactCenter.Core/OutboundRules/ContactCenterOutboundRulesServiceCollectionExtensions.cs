@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.ContactCenter.Core.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OrchardCore.Localization;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -25,12 +26,14 @@ public static class ContactCenterOutboundRulesServiceCollectionExtensions
             .AddOutboundCallerIdSource<OwnNumberCallerIdSource>()
             .AddOutboundSource(ContactCenterOutboundSources.Transfer, source =>
             {
+                source.DisplayName = LocalizationSource.Create("Transfer by an agent", typeof(ContactCenterOutboundSources));
                 source.Technology = OutboundTechnology.HumanDialed;
                 source.DefaultPurpose = ConsentPurposes.ServiceTransfer;
                 source.PermittedPurposes.Add(ConsentPurposes.ServiceTransfer);
             })
             .AddOutboundSource(ContactCenterOutboundSources.MenuTransfer, source =>
             {
+                source.DisplayName = LocalizationSource.Create("Transfer by the phone menu", typeof(ContactCenterOutboundSources));
                 // The person on the line chose it in the menu, and nobody is dialed who didn't agree to take calls.
                 source.Technology = OutboundTechnology.HumanDialed;
                 source.DefaultPurpose = ConsentPurposes.ServiceTransfer;
@@ -38,6 +41,7 @@ public static class ContactCenterOutboundRulesServiceCollectionExtensions
             })
             .AddOutboundSource(ContactCenterOutboundSources.Supervision, source =>
             {
+                source.DisplayName = LocalizationSource.Create("Supervisor listening in by phone", typeof(ContactCenterOutboundSources));
                 source.Technology = OutboundTechnology.HumanDialed;
                 source.DefaultPurpose = ConsentPurposes.ServiceTransfer;
                 source.PermittedPurposes.Add(ConsentPurposes.ServiceTransfer);
@@ -60,10 +64,19 @@ public static class ContactCenterOutboundRulesServiceCollectionExtensions
             .AddOutboundRule<AbandonmentRule>()
             .AddOutboundFactSource<CampaignAttemptsFactSource>()
             .AddOutboundFactSource<AbandonmentFactSource>()
-            .AddOutboundSource(ContactCenterOutboundSources.PreviewDial, source => source.Technology = OutboundTechnology.HumanDialed)
-            .AddOutboundSource(ContactCenterOutboundSources.PacedDial, source => source.Technology = OutboundTechnology.AutomatedDialing)
+            .AddOutboundSource(ContactCenterOutboundSources.PreviewDial, source =>
+            {
+                source.DisplayName = LocalizationSource.Create("Preview dialer", typeof(ContactCenterOutboundSources));
+                source.Technology = OutboundTechnology.HumanDialed;
+            })
+            .AddOutboundSource(ContactCenterOutboundSources.PacedDial, source =>
+            {
+                source.DisplayName = LocalizationSource.Create("Power, progressive or predictive dialer", typeof(ContactCenterOutboundSources));
+                source.Technology = OutboundTechnology.AutomatedDialing;
+            })
             .AddOutboundSource(ContactCenterOutboundSources.Callback, source =>
             {
+                source.DisplayName = LocalizationSource.Create("Requested callback", typeof(ContactCenterOutboundSources));
                 source.Technology = OutboundTechnology.HumanDialed;
                 source.DefaultPurpose = ConsentPurposes.RequestedCallback;
                 source.PermittedPurposes.Add(ConsentPurposes.RequestedCallback);

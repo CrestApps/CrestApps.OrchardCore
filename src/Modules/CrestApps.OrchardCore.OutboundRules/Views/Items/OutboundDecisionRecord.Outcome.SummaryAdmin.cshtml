@@ -1,0 +1,11 @@
+@model ShapeViewModel<OutboundDecisionRecord>
+
+@await DisplayAsync(await New.OutboundOutcomeBadge(Outcome: Model.Value.Outcome))
+@if (Model.Value.Overrides.Any(item => item.UsedUtc is not null))
+{
+    <span class="badge text-bg-warning fw-normal" title="@T["A person set a refusal aside"]"><i class="fa-solid fa-user-pen" aria-hidden="true"></i> @T["Made anyway"]</span>
+}
+@if (Model.Value.MissedObligations.Length > 0)
+{
+    <span class="badge text-bg-danger fw-normal" title="@T["Something the rules ask for didn't happen"]"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> @T["Missed a duty"]</span>
+}

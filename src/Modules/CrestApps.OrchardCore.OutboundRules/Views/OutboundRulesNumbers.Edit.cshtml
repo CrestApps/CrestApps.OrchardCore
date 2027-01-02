@@ -1,0 +1,10 @@
+@model OutboundRulesSettingsViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="VerifiedCallerIds" class="ocat-label">@T["Other numbers that may be shown"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="VerifiedCallerIds" rows="4" class="form-control" spellcheck="false"></textarea>
+        <span asp-validation-for="VerifiedCallerIds" class="text-danger"></span>
+        <span class="hint">@T["One number per line. The site already knows its own numbers. Add only numbers you have the right to show, such as a main line at another carrier. Showing a number that isn't yours can break the law."]</span>
+    </div>
+</div>

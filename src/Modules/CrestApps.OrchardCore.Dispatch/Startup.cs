@@ -82,6 +82,7 @@ public sealed class SmsStartup : StartupBase
         services.AddScoped<IVisitNoticeSender, Integrations.SmsVisitNoticeSender>();
         services.AddOutboundSource(Integrations.VisitNoticeTexts.SourceKey, source =>
         {
+            source.DisplayName = LocalizationSource.Create("Notice about a visit", typeof(Integrations.VisitNoticeTexts));
             source.Channel = ConsentChannels.Sms;
             source.DefaultPurpose = ConsentPurposes.Transactional;
             source.PermittedPurposes.Add(ConsentPurposes.Transactional);

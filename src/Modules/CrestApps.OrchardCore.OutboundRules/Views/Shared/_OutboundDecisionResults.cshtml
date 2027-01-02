@@ -1,0 +1,44 @@
+@model OutboundDecisionResultsViewModel
+
+@* What every rule said about a contact, with the deciding one first, and what was known about the number and the person. *@
+@{
+    var deciding = Model.Decision.DecidingResult;
+    var against = Model.Decision.Results
+        .Where(result => result.Outcome != OutboundOutcome.Allowed)
+        .OrderByDescending(result => ReferenceEquals(result, deciding))
+        .ThenByDescending(result => result.Enforced)
+        .ThenByDescending(result => result.Outcome)
+        .ToArray();
+    var passed = Model.Decision.Results.Where(result => result.Outcome == OutboundOutcome.Allowed).ToArray();
+}
+
+@if (against.Length > 0)
+{
+    <h2 class="h5 mt-4">@T["Rules against it"]</h2>
+    @await DisplayAsync(await New.OutboundRuleResults(Results: against))
+}
+
+@if (passed.Length > 0)
+{
+    <details class="mt-4">
+        <summary class="h5">@T.Plural(passed.Length, "1 check it passes", "{0} checks it passes")</summary>
+        @await DisplayAsync(await New.OutboundRuleResults(Results: passed))
+    </details>
+}
+
+@if (Model.Facts.Count > 0)
+{
+    <h2 class="h5 mt-4">@T["What was known"]</h2>
+    @foreach (var fact in Model.Facts)
+    {
+        <div class="ocat-wrapper" data-fact="@fact.Key">
+            <span class="ocat-label">@fact.Label</span>
+            <div class="ocat-end text-break @(fact.IsMissing ? "text-danger" : null)">
+                @foreach (var line in fact.Lines)
+                {
+                    <div>@line</div>
+                }
+            </div>
+        </div>
+    }
+}

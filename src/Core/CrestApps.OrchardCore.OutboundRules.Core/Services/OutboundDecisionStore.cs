@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.OutboundRules.Core.Indexes;
 using CrestApps.OrchardCore.OutboundRules.Core.Models;
 using CrestApps.OrchardCore.OutboundRules.Facts;
+using CrestApps.OrchardCore.OutboundRules.Models;
 using CrestApps.OrchardCore.YesSql.Core.Services;
 using YesSql;
 using YesSql.Services;
@@ -16,6 +17,8 @@ public sealed class OutboundDecisionStore : IOutboundDecisionStore
 
     // More attempts to one person than any cap allows: enough to say that the cap is used up.
     private const int MaximumCounted = 200;
+
+    private const int MaximumPageSize = 1_000;
 
     private static readonly TimeSpan _busyDelay = TimeSpan.FromMilliseconds(50);
 
@@ -176,6 +179,57 @@ public sealed class OutboundDecisionStore : IOutboundDecisionStore
                 }
             }
         }
+    }
+
+    /// <inheritdoc/>
+    public async Task<OutboundDecisionPage> PageAsync(OutboundDecisionQuery query, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        await using var session = _store.CreateSession();
+
+        var decisions = session.Query<OutboundDecisionRecord, OutboundDecisionIndex>(collection: OutboundRulesConstants.CollectionName);
+
+        if (!string.IsNullOrEmpty(query.Destination))
+        {
+            decisions = decisions.Where(index => index.Destination == query.Destination);
+        }
+
+        if (query.Outcome is OutboundOutcome outcome)
+        {
+            var value = (int)outcome;
+
+            decisions = decisions.Where(index => index.Outcome == value);
+        }
+
+        if (!string.IsNullOrEmpty(query.SourceKey))
+        {
+            decisions = decisions.Where(index => index.SourceKey == query.SourceKey);
+        }
+
+        if (query.OnlyOverridden)
+        {
+            decisions = decisions.Where(index => index.HasOverride);
+        }
+
+        if (query.OnlyMissedObligations)
+        {
+            decisions = decisions.Where(index => index.HasMissedObligation);
+        }
+
+        if (query.FromUtc is DateTime fromUtc)
+        {
+            decisions = decisions.Where(index => index.CreatedUtc >= fromUtc);
+        }
+
+        return new OutboundDecisionPage(
+            await decisions.CountAsync(cancellationToken),
+            [.. await decisions
+                .OrderByDescending(index => index.CreatedUtc)
+                .ThenByDescending(index => index.Id)
+                .Skip(query.Skip)
+                .Take(Math.Clamp(query.Take, 1, MaximumPageSize))
+                .ListAsync(cancellationToken)]);
     }
 
     private static Task<OutboundDecisionRecord> QueryAsync(ISession session, string attemptKey, CancellationToken cancellationToken)

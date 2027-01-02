@@ -1,0 +1,14 @@
+@inject OutboundRuleNames Names
+
+@{
+    var outcome = (OutboundOutcome)Model.Outcome;
+    var isOverridden = Model.IsOverridden is true;
+    var (tone, icon) = (outcome, isOverridden) switch
+    {
+        (_, true) => ("warning", "fa-user-pen"),
+        (OutboundOutcome.Allowed, _) => ("success", "fa-circle-check"),
+        (OutboundOutcome.NotBefore, _) => ("warning", "fa-clock"),
+        _ => ("danger", "fa-ban"),
+    };
+}
+<span class="badge text-bg-@tone fw-normal" data-outcome="@outcome"><i class="fa-solid @icon" aria-hidden="true"></i> @(isOverridden ? T["Set aside"].Value : Names.DescribeOutcome(outcome))</span>

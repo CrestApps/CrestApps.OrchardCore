@@ -26,4 +26,14 @@ public static class OutboundRulesConstants
     /// <c>decisionId</c> and <c>reason</c>.
     /// </summary>
     public const string OverrideRouteName = "OutboundRulesOverride";
+
+    /// <summary>
+    /// The country a number typed without its country code is read in.
+    /// </summary>
+    public const string DefaultCountry = "US";
+
+    /// <summary>
+    /// The group of the settings page.
+    /// </summary>
+    public const string SettingsGroupId = "outbound-rules";
 }

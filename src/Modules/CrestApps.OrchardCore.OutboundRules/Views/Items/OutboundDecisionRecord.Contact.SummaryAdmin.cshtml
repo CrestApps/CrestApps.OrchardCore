@@ -1,0 +1,14 @@
+@model ShapeViewModel<OutboundDecisionRecord>
+@inject OutboundRuleNames Names
+@inject IOutboundDecisionDescriber Describer
+
+@{
+    var record = Model.Value;
+}
+<div class="admin-list-secondary text-break">
+    @Names.DescribeSource(record.Request.SourceKey) · @Names.DescribePurpose(record.Request.Purpose)
+    @if (record.Outcome != OutboundOutcome.Allowed)
+    {
+        <div>@Describer.DescribeReason(record.ReasonCode)</div>
+    }
+</div>

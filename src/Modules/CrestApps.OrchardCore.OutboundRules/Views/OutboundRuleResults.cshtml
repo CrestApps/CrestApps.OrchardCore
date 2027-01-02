@@ -1,0 +1,74 @@
+@inject OutboundRuleNames Names
+@inject IOutboundDecisionDescriber Describer
+@inject IOutboundRuleSetProvider RuleSets
+
+@* What the rules said, one item for each reason at each place. Many rules can give the same one, such as that no lawyer
+   reviewed them, and the item then names them all. *@
+@{
+    var results = (IReadOnlyList<OutboundRuleResult>)Model.Results;
+    var definitions = RuleSets.GetRuleSet().Definitions.ToDictionary(definition => definition.Id, StringComparer.Ordinal);
+    var groups = results.GroupBy(result => (result.Family, result.Jurisdiction, result.Outcome, result.ReasonCode, result.NotBeforeUtc, result.Enforced, result.Overridden));
+}
+<ul class="list-group mb-3">
+    @foreach (var group in groups)
+    {
+        var key = group.Key;
+        var rules = group
+            .Select(result => definitions.GetValueOrDefault(result.RuleId ?? string.Empty))
+            .Where(definition => definition is not null)
+            .Distinct()
+            .ToArray();
+
+        <li class="list-group-item" data-rule-result="@key.Family">
+            <div class="d-flex flex-wrap gap-1 mb-1">
+                @await DisplayAsync(await New.OutboundOutcomeBadge(Outcome: key.Outcome, IsOverridden: key.Overridden))
+                @if (!key.Enforced)
+                {
+                    <span class="badge text-bg-info fw-normal" title="@T["The rule only writes down what it would refuse"]"><i class="fa-solid fa-eye" aria-hidden="true"></i> @T["Recorded only"]</span>
+                }
+                <span class="badge ta-badge fw-normal"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> @Names.DescribeFamily(key.Family)</span>
+                @if (!string.IsNullOrEmpty(key.Jurisdiction))
+                {
+                    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> @Names.DescribePlace(key.Jurisdiction)</span>
+                }
+            </div>
+            @if (key.Outcome != OutboundOutcome.Allowed)
+            {
+                <div class="text-break">@Describer.DescribeReason(key.ReasonCode)</div>
+            }
+            @if (key.NotBeforeUtc is { } notBefore)
+            {
+                <div>@T["Possible from"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(notBefore, DateTimeKind.Utc), Format: "g"))</div>
+            }
+            @if (rules.Length == 1)
+            {
+                @RuleLink(rules[0])
+            }
+            else if (rules.Length > 1)
+            {
+                <details>
+                    <summary class="text-body-secondary">@T["{0} rules", rules.Length]</summary>
+                    @foreach (var rule in rules)
+                    {
+                        @RuleLink(rule)
+                    }
+                </details>
+            }
+        </li>
+    }
+</ul>
+
+@functions {
+    private Microsoft.AspNetCore.Html.IHtmlContent RuleLink(OutboundRuleDefinition definition)
+    {
+        var link = new Microsoft.AspNetCore.Mvc.Rendering.TagBuilder("a");
+        link.Attributes["href"] = Url.Action("Details", "OutboundRules", new { area = OutboundRulesConstants.FeatureId, id = definition.Id });
+        link.InnerHtml.Append(definition.Statement);
+
+        var row = new Microsoft.AspNetCore.Mvc.Rendering.TagBuilder("div");
+        row.AddCssClass("text-break");
+        row.InnerHtml.AppendHtml(link);
+
+        return row;
+    }
+}

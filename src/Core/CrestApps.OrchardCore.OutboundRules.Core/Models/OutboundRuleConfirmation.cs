@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.OutboundRules.Facts;
+
 namespace CrestApps.OrchardCore.OutboundRules.Core.Models;
 
 /// <summary>
@@ -44,4 +46,20 @@ public sealed class OutboundRuleConfirmation
     /// Gets or sets when they confirmed it.
     /// </summary>
     public DateTime ConfirmedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the mark that shows it was stated on this site.
+    /// </summary>
+    public string Seal { get; set; }
+
+    /// <summary>
+    /// Returns what the rules read of it.
+    /// </summary>
+    public RuleConfirmation ToFact()
+        => new()
+        {
+            RuleId = RuleId,
+            RuleHash = RuleHash,
+            ReviewDue = ReviewDue,
+        };
 }

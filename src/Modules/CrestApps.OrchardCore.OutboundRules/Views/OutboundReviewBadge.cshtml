@@ -1,0 +1,12 @@
+@inject OutboundRuleNames Names
+
+@{
+    var status = (OutboundReviewStatus)Model.Status;
+    var (tone, icon) = status switch
+    {
+        OutboundReviewStatus.Reviewed => ("success", "fa-circle-check"),
+        OutboundReviewStatus.Expired => ("danger", "fa-clock"),
+        _ => ("warning", "fa-hourglass-half"),
+    };
+}
+<span class="badge text-bg-@tone fw-normal" data-review-status="@status"><i class="fa-solid @icon" aria-hidden="true"></i> @Names.DescribeReview(status)</span>

@@ -1,0 +1,59 @@
+@model ShapeViewModel<OutboundReviewViewModel>
+
+@{
+    var review = Model.Value;
+}
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="ocat-wrapper">
+    <label for="Places" class="ocat-label">@T["Places"]</label>
+    <div class="ocat-end">
+        <select id="Places" name="Places" multiple class="selectpicker" data-live-search="true" data-actions-box="true" data-selected-text-format="count > 4" data-size="10" data-width="100%" title="@T["Choose places"]">
+            @foreach (var place in review.PlaceOptions)
+            {
+                <option value="@place.Value" selected="@review.Places.Contains(place.Value)">@place.Text</option>
+            }
+        </select>
+        @Html.ValidationMessage("Places", new { @class = "text-danger" })
+        <span class="hint">@T["Every rule of these places counts as reviewed, as it reads today. A rule that changes later has to be reviewed again. The rules of the country count everywhere in it, so review those too."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label for="Reviewer" class="ocat-label">@T["Lawyer"]</label>
+    <div class="ocat-end">
+        <input id="Reviewer" name="Reviewer" value="@review.Reviewer" class="form-control" maxlength="200" required autocomplete="off" />
+        @Html.ValidationMessage("Reviewer", new { @class = "text-danger" })
+        <span class="hint">@T["The name of the person who reviewed the rules, and their firm."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label for="Reference" class="ocat-label">@T["Where the review is kept"]</label>
+    <div class="ocat-end">
+        <input id="Reference" name="Reference" value="@review.Reference" class="form-control" maxlength="200" required autocomplete="off" />
+        @Html.ValidationMessage("Reference", new { @class = "text-danger" })
+        <span class="hint">@T["Such as a file number, or the date and subject of the letter."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label for="ReviewDue" class="ocat-label">@T["Review again by"]</label>
+    <div class="ocat-limited">
+        <input id="ReviewDue" name="ReviewDue" type="date" value="@review.ReviewDue?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" min="@review.FirstDue.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" max="@review.LastDue.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" class="form-control" required />
+        @Html.ValidationMessage("ReviewDue", new { @class = "text-danger" })
+        <span class="hint">@T["After this day, automated calls and texts to these places are refused until the rules are reviewed again."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input id="IsStated" name="IsStated" type="checkbox" value="true" checked="@review.IsStated" class="form-check-input" required />
+            <label for="IsStated" class="form-check-label">@T["I confirm that this lawyer reviewed the rules of these places as they read today. My name is kept with this statement."]</label>
+        </div>
+        @Html.ValidationMessage("IsStated", new { @class = "text-danger" })
+    </div>
+</div>

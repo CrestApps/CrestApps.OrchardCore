@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.OutboundRules.Core.Texts;
 using CrestApps.OrchardCore.OutboundRules.Services;
 using CrestApps.OrchardCore.Parties;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OrchardCore.Localization;
 using OrchardCore.Notifications;
 using OrchardCore.Sms;
 
@@ -34,6 +35,14 @@ public static class OutboundRulesCoreServiceCollectionExtensions
         services.TryAddSingleton<OutboundRuleEvaluator>();
         services.TryAddScoped<OutboundFactCollector>();
         services.TryAddScoped<OutboundRulesSettingsReader>();
+        services.TryAddScoped<OutboundRuleConfirmationStore>();
+        services.TryAddScoped<OutboundRuleCatalog>();
+        services.TryAddScoped<CallingScheduleChoices>();
+        services.TryAddScoped<OutboundRuleReviews>();
+        services.TryAddScoped<OutboundRuleNames>();
+        services.TryAddScoped<OutboundRuleTexts>();
+        services.TryAddScoped<OutboundFactTexts>();
+        services.TryAddScoped<OutboundNumberCheck>();
         services.TryAddScoped<IOutboundDecisionStore, OutboundDecisionStore>();
         services.TryAddScoped<IOutboundRulesGate, DefaultOutboundRulesGate>();
         services.TryAddScoped<IOutboundLegGuard, OutboundLegGuard>();
@@ -90,7 +99,18 @@ public static class OutboundRulesCoreServiceCollectionExtensions
             .AddOutboundFactSource<AttemptsFactSource>()
             .AddOutboundFactSource<CallerIdFactSource>()
             .AddOutboundFactSource<SenderRegistrationFactSource>()
-            .AddOutboundFactSource<OwnHoursFactSource>();
+            .AddOutboundFactSource<OwnHoursFactSource>()
+            .AddOutboundSource(OutboundNumberCheck.CallSourceKey, source =>
+            {
+                source.DisplayName = LocalizationSource.Create<OutboundNumberCheck>("Check of a call");
+                source.Technology = OutboundTechnology.HumanDialed;
+            })
+            .AddOutboundSource(OutboundNumberCheck.TextSourceKey, source =>
+            {
+                source.DisplayName = LocalizationSource.Create<OutboundNumberCheck>("Check of a text");
+                source.Channel = ConsentChannels.Sms;
+                source.Technology = OutboundTechnology.HumanDialed;
+            });
     }
 
     /// <summary>
@@ -106,21 +126,28 @@ public static class OutboundRulesCoreServiceCollectionExtensions
             ActivatorUtilities.CreateInstance<GuardedSmsProviderResolver>(serviceProvider, inner));
 
         return services
-            .AddOutboundSource(OrchardTextSources.Service, source => source.Channel = ConsentChannels.Sms)
+            .AddOutboundSource(OrchardTextSources.Service, source =>
+            {
+                source.DisplayName = LocalizationSource.Create("Text by another module", typeof(OrchardTextSources));
+                source.Channel = ConsentChannels.Sms;
+            })
             .AddOutboundSource(OrchardTextSources.SignIn, source =>
             {
+                source.DisplayName = LocalizationSource.Create("Sign-in code", typeof(OrchardTextSources));
                 source.Channel = ConsentChannels.Sms;
                 source.DefaultPurpose = ConsentPurposes.SecurityCode;
                 source.PermittedPurposes.Add(ConsentPurposes.SecurityCode);
             })
             .AddOutboundSource(OrchardTextSources.Notification, source =>
             {
+                source.DisplayName = LocalizationSource.Create("Notification by text", typeof(OrchardTextSources));
                 source.Channel = ConsentChannels.Sms;
                 source.DefaultPurpose = ConsentPurposes.Transactional;
                 source.PermittedPurposes.Add(ConsentPurposes.Transactional);
             })
             .AddOutboundSource(OrchardTextSources.Test, source =>
             {
+                source.DisplayName = LocalizationSource.Create("Test text", typeof(OrchardTextSources));
                 source.Channel = ConsentChannels.Sms;
                 source.Technology = OutboundTechnology.HumanDialed;
                 source.DefaultPurpose = ConsentPurposes.Transactional;

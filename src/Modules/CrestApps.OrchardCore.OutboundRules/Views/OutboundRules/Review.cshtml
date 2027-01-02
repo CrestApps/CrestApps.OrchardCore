@@ -1,0 +1,17 @@
+@model OutboundReviewViewModel
+
+<zone Name="Title">
+    <breadcrumb name="OutboundRulesReview" title="@T["Confirm a review"]">
+        <breadcrumb-item id="OutboundRulesIndex" action="Index" controller="OutboundRules" area="@OutboundRulesConstants.FeatureId" permission="@OutboundRulesPermissions.ViewOutboundDecisions.Name">@T["Calling and texting rules"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Review" method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Confirm"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

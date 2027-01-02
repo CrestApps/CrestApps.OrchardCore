@@ -1,0 +1,3 @@
+@model ShapeViewModel<OutboundRuleEntry>
+
+<a asp-action="Details" asp-controller="OutboundRules" asp-route-area="@OutboundRulesConstants.FeatureId" asp-route-id="@Model.Value.Id" class="text-break">@(Model.Value.Definition?.Statement ?? T["No rules of its own: the rules of the country count"].Value)</a>

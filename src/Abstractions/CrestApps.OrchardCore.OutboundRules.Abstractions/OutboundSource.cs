@@ -1,5 +1,6 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Consent;
-using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.OutboundRules;
 
@@ -34,7 +35,8 @@ public sealed class OutboundSource
     /// <summary>
     /// Gets or sets the name people read.
     /// </summary>
-    public LocalizedString DisplayName { get; set; }
+    [JsonIgnore]
+    public LocalizationSource DisplayName { get; set; }
 
     /// <summary>
     /// Gets or sets the channel, one of <see cref="ConsentChannels"/>.

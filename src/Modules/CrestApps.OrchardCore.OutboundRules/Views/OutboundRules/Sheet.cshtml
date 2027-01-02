@@ -1,0 +1,27 @@
+@model OutboundRuleSheetViewModel
+@inject OutboundRuleNames Names
+
+<zone Name="Title">
+    <breadcrumb name="OutboundRulesSheet" title="@T["Rules of {0}", Model.PlaceName]">
+        <breadcrumb-item id="OutboundRulesIndex" action="Index" controller="OutboundRules" area="@OutboundRulesConstants.FeatureId" permission="@OutboundRulesPermissions.ViewOutboundDecisions.Name">@T["Calling and texting rules"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p>@T["Each part is one rule as the site applies it. Please say for each whether it is right, and answer its questions. Dates are days at the called person's place."]</p>
+
+@foreach (var entry in Model.Entries)
+{
+    <section class="border-top pt-3 mt-3" data-rule="@entry.Id">
+        <h2 class="h5 text-break">@(entry.Definition is null ? entry.Place.Name : Names.DescribeFamily(entry.Definition.Family))</h2>
+        <p class="text-break">@(entry.Definition?.Statement ?? T["This place has no rules of its own. The rules of the country count."].Value)</p>
+
+        <partial name="_Rule" model="entry" />
+
+        <p class="text-body-secondary small mb-0 text-break">@T["Id {0}, version {1}", entry.Id, entry.Hash]</p>
+    </section>
+}
+
+<div class="action-bar-bottom">
+    <button type="button" class="btn btn-primary" onclick="window.print();">@T["Print"]</button>
+    <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-Options.Place="@Model.PlaceCode">@T["Back to rules"]</a>
+</div>

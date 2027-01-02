@@ -276,6 +276,9 @@ internal sealed class TestOutbound
 
     private sealed class MemoryStore : IOutboundDecisionStore
     {
+        public Task<OutboundDecisionPage> PageAsync(OutboundDecisionQuery query, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
         private readonly Lock _lock = new();
 
         public ConcurrentDictionary<string, OutboundDecisionRecord> Records { get; } = new(StringComparer.Ordinal);

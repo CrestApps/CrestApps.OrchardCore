@@ -1,0 +1,6 @@
+@model ShapeViewModel<OutboundRuleEntry>
+
+@if (Model.Value.Sources.Count > 0)
+{
+    <div class="admin-list-secondary text-break">@string.Join("; ", Model.Value.Sources.Select(source => $"{source.Instrument}, {source.Section}"))</div>
+}

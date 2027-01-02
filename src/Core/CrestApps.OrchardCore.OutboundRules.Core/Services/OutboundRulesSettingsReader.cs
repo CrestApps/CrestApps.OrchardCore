@@ -24,10 +24,4 @@ public sealed class OutboundRulesSettingsReader
     /// </summary>
     public Task<OutboundRulesSettings> GetAsync()
         => _siteService.GetSettingsAsync<OutboundRulesSettings>();
-
-    /// <summary>
-    /// Returns the rules the site's own lawyer reviewed.
-    /// </summary>
-    public Task<OutboundRuleConfirmations> GetConfirmationsAsync()
-        => _siteService.GetSettingsAsync<OutboundRuleConfirmations>();
 }

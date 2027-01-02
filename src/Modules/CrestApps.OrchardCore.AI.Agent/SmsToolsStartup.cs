@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Sms;
 
@@ -41,6 +42,7 @@ public sealed class SmsToolsStartup : StartupBase
         // The person who checks the settings names the number, and the text is always the same.
         services.AddOutboundSource(AIToolTexts.TestSourceKey, source =>
         {
+            source.DisplayName = LocalizationSource.Create("Test text by an AI tool", typeof(AIToolTexts));
             source.Channel = ConsentChannels.Sms;
             source.Technology = OutboundTechnology.HumanDialed;
             source.DefaultPurpose = ConsentPurposes.Transactional;

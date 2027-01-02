@@ -65,6 +65,11 @@ internal sealed class OutboundDecisionMigrations : DataMigration
                 nameof(OutboundDecisionIndex.Outcome),
                 nameof(OutboundDecisionIndex.CreatedUtc),
                 "DocumentId");
+            table.CreateIndex(
+                "IDX_OutboundDecisionIndex_Source",
+                nameof(OutboundDecisionIndex.SourceKey),
+                nameof(OutboundDecisionIndex.CreatedUtc),
+                "DocumentId");
         },
             collection: OutboundRulesConstants.CollectionName);
 

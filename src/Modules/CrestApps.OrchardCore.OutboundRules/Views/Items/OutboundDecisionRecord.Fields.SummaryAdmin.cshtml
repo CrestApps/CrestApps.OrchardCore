@@ -1,0 +1,4 @@
+@model ShapeViewModel<OutboundDecisionRecord>
+@inject OutboundRuleNames Names
+
+<a asp-action="Details" asp-controller="OutboundDecisions" asp-route-area="@OutboundRulesConstants.FeatureId" asp-route-id="@Model.Value.ItemId" class="text-nowrap">@(Model.Value.DestinationHash is null ? Names.DescribeNumber(Model.Value.Request.Destination) : T["Erased number"].Value)</a>

@@ -1,0 +1,10 @@
+@* A moment in the reader's time zone and, labelled, on the clocks of the person of the contact. *@
+@{
+    var utc = DateTime.SpecifyKind((DateTime)Model.Utc, DateTimeKind.Utc);
+    var times = OutboundContactTimes.GetLocalTimes(utc, (IReadOnlyList<string>)Model.TimeZoneIds ?? []);
+}
+<div>@await DisplayAsync(await New.DateTime(Utc: utc, Format: "g")) <span class="text-body-secondary">@T["in your time zone"]</span></div>
+@foreach (var (local, zones) in times)
+{
+    <div data-contact-time>@local.ToString("g") <span class="text-body-secondary">@T["for the person, when they are in the time zone of {0}", string.Join(", ", zones.Select(zone => zone[(zone.LastIndexOf('/') + 1)..].Replace('_', ' ')))]</span></div>
+}

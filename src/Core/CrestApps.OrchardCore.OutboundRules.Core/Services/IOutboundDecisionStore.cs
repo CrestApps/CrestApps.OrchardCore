@@ -54,4 +54,11 @@ public interface IOutboundDecisionStore
         DateTime nowUtc,
         string exceptAttemptKey,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns a page of decisions, newest first.
+    /// </summary>
+    /// <param name="query">Which decisions.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    Task<OutboundDecisionPage> PageAsync(OutboundDecisionQuery query, CancellationToken cancellationToken = default);
 }

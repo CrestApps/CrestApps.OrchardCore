@@ -1,0 +1,65 @@
+@model OutboundRuleDetailsViewModel
+@using OrchardCore.DisplayManagement.Html
+@inject OutboundRuleNames Names
+
+@{
+    var entry = Model.Entry;
+    var title = entry.Definition is null ? entry.Place.Name : $"{entry.Place.Name}: {Names.DescribeFamily(entry.Definition.Family)}";
+}
+
+<zone Name="Title">
+    <breadcrumb name="OutboundRulesDetails" title="@(new HtmlContentString(title))">
+        <breadcrumb-item id="OutboundRulesIndex" action="Index" controller="OutboundRules" area="@OutboundRulesConstants.FeatureId" permission="@OutboundRulesPermissions.ViewOutboundDecisions.Name">@T["Calling and texting rules"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p class="lead text-break">@(entry.Definition?.Statement ?? T["This place has no rules of its own. The rules of the country count."].Value)</p>
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Review"]</span>
+    <div class="ocat-end text-break">
+        <div>
+            @await DisplayAsync(await New.OutboundReviewBadge(Status: entry.Status))
+            @if (entry.Status != OutboundReviewStatus.Unreviewed)
+            {
+                <span>@T["Counts until {0}", entry.ReviewDue.ToString("d")]</span>
+            }
+        </div>
+        @if (entry.Confirmation is { } confirmation)
+        {
+            <div>@T["Reviewed by {0}, kept at {1}", confirmation.Reviewer, confirmation.Reference]</div>
+            <div class="text-body-secondary">
+                @T["Written down by {0}", confirmation.UserName]
+                @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(confirmation.ConfirmedUtc, DateTimeKind.Utc), Format: "g"))
+            </div>
+            @if (!string.Equals(confirmation.RuleHash, entry.Hash, StringComparison.Ordinal))
+            {
+                <div class="text-danger">@T["The rule changed after that review, so it has to be reviewed again."]</div>
+            }
+        }
+    </div>
+</div>
+
+@if (entry.Definition is not null)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Effect"]</span>
+        <div class="ocat-end">@(entry.IsRecordedOnly ? T["Recorded only: the rule writes down what it would refuse, and refuses nothing. Your host chose this."] : T["Enforced: a contact that breaks the rule isn't made."])</div>
+    </div>
+}
+
+<partial name="_Rule" model="entry" />
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Id"]</span>
+    <div class="ocat-end"><code>@entry.Id</code></div>
+</div>
+
+<div class="action-bar-bottom">
+    @if (Model.CanManage)
+    {
+        <a class="btn btn-primary" role="button" asp-action="Review" asp-route-place="@entry.Place.Code">@T["Confirm a review"]</a>
+    }
+    <a class="btn btn-secondary action-bar-secondary" role="button" asp-action="Sheet" asp-route-place="@entry.Place.Code">@T["Print the rules of {0}", entry.Place.Name]</a>
+    <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back to rules"]</a>
+</div>

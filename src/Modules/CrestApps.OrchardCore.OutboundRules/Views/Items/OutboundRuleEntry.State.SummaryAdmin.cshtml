@@ -1,0 +1,15 @@
+@model ShapeViewModel<OutboundRuleEntry>
+
+@await DisplayAsync(await New.OutboundReviewBadge(Status: Model.Value.Status))
+@if (Model.Value.Status != OutboundReviewStatus.Unreviewed)
+{
+    <span class="badge ta-badge fw-normal" title="@T["The review counts until"]"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> @Model.Value.ReviewDue.ToString("d")</span>
+}
+@if (Model.Value.IsRecordedOnly)
+{
+    <span class="badge text-bg-info fw-normal" title="@T["The rule only writes down what it would refuse"]"><i class="fa-solid fa-eye" aria-hidden="true"></i> @T["Recorded only"]</span>
+}
+@if (Model.Value.Definition is not null && Model.Value.Version is null)
+{
+    <span class="badge text-bg-secondary fw-normal"><i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i> @T["Not in force today"]</span>
+}
