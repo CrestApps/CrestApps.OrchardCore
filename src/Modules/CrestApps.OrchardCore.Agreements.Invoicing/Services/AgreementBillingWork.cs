@@ -4,8 +4,8 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 using ISession = YesSql.ISession;
@@ -69,17 +69,6 @@ internal sealed class AgreementBillingWork
 
     // A scope of its own, whose session holds only this step. A tenant's scope also runs what the step leaves for after
     // its save.
-    public async Task RunAsync(Func<IServiceProvider, Task> work)
-    {
-        if (ShellScope.Current is not null)
-        {
-            await ShellScope.UsingChildScopeAsync(scope => work(scope.ServiceProvider));
-
-            return;
-        }
-
-        await using var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
-        await work(scope.ServiceProvider);
-        await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync();
-    }
+    public Task RunAsync(Func<IServiceProvider, Task> work)
+        => UnitOfWork.RunAsync(_services, work);
 }

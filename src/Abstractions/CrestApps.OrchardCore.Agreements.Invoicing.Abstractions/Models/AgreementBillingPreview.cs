@@ -49,6 +49,26 @@ public sealed class AgreementBillingPreview
     public DateOnly? BillFrom { get; set; }
 
     /// <summary>
+    /// Gets or sets whether its invoices are e-mailed to the customer when they are issued.
+    /// </summary>
+    public bool SendsInvoices { get; set; }
+
+    /// <summary>
+    /// Gets or sets the address its invoices are made out to, which is where they are sent.
+    /// </summary>
+    public string Email { get; set; }
+
+    /// <summary>
+    /// Gets the addresses that get a copy of its invoices.
+    /// </summary>
+    public IList<string> CopyTo { get; } = [];
+
+    /// <summary>
+    /// Gets the invoices an earlier billing made and left as drafts, which the next billing issues.
+    /// </summary>
+    public IList<AgreementBillingPreviewDraft> Drafts { get; } = [];
+
+    /// <summary>
     /// Gets the invoices to come, in the order they fall due.
     /// </summary>
     public IList<AgreementBillingPreviewInvoice> Invoices { get; } = [];

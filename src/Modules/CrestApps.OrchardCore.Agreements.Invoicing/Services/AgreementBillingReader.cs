@@ -93,6 +93,29 @@ internal sealed class AgreementBillingReader
     }
 
     /// <summary>
+    /// Brings what the record of an agreement copied from it up to date, as long as nothing was billed.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="record">Its record.</param>
+    /// <param name="start">What was chosen when its billing was started, or <see langword="null"/>.</param>
+    /// <returns>Whether the record changed.</returns>
+    public static bool FollowTerms(Agreement agreement, AgreementBillingRecord record, AgreementBillingStart start = null)
+    {
+        if (record.Charges.Count > 0)
+        {
+            return false;
+        }
+
+        var before = (record.Currency, record.BillFrom);
+        var billFrom = agreement.TryGet<AgreementBillingTerms>(out var terms) ? terms.BillFrom : null;
+
+        record.Currency = AgreementBillingWork.CurrencyOf(agreement);
+        record.BillFrom = billFrom ?? start?.BillFrom ?? record.BillFrom;
+
+        return before != (record.Currency, record.BillFrom);
+    }
+
+    /// <summary>
     /// Tells how an agreement is collected: as its terms say, or as the site did when its billing started. Automatically goes
     /// for the account it was chosen for: one that got another to bill is collected by hand until someone has that one
     /// charged.

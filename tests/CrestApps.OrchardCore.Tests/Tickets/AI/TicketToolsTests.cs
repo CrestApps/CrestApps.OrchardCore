@@ -3,6 +3,7 @@ using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.ServiceLevels.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
@@ -56,6 +57,8 @@ public sealed class TicketToolsTests
         var overdue = await JsonAsync(kit, new SearchTicketsTool(), new { overdue = true });
         var both = await JsonAsync(kit, new SearchTicketsTool(), new { dueBefore = before, overdue = true });
         var named = await JsonAsync(kit, new SearchTicketsTool(), new { dueBefore = before, query = "second" });
+        var passed = await JsonAsync(kit, new SearchTicketsTool(), new { dueBefore = Local(_now.AddHours(-3)), overdue = true });
+        var byPriority = await JsonAsync(kit, new SearchTicketsTool(), new { dueBefore = before, sort = "created", take = 1 });
 
         // Assert
         Assert.Equal(["First", "Second"], Subjects(due));
@@ -68,6 +71,45 @@ public sealed class TicketToolsTests
         Assert.Equal(["First", "Late"], Subjects(overdue));
         Assert.Equal(["First", "Late", "Second"], Subjects(both));
         Assert.Equal(["Second"], Subjects(named));
+        Assert.Equal(["First", "Late"], Subjects(passed));
+        Assert.Single(Subjects(byPriority));
+        Assert.Equal(2, byPriority.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task ASearchByDueTime_IsNotCrowdedOutByTheTargetsOfOtherTickets()
+    {
+        // Arrange (more earlier targets than are read at a time, all of tickets the search does not ask for)
+        await using var kit = await CreateAsync(withPolicy: true);
+        var mine = await OpenAsync(kit, "Mine");
+        await MoveDueAsync(kit, mine, _now.AddHours(-1), _now.AddHours(8));
+        await kit.RunAsync(async services =>
+        {
+            var timers = services.GetRequiredService<CrestApps.OrchardCore.ServiceLevels.Core.Services.IServiceLevelTimerStore>();
+
+            for (var i = 0; i <= SearchTicketsTool.TargetsPerRead; i++)
+            {
+                await timers.CreateAsync(
+                    new ServiceLevelTimer
+                    {
+                        ItemId = $"other-{i}",
+                        Subject = DefaultTicketService.SubjectOf($"other-{i}"),
+                        Metric = "Resolution",
+                        State = ServiceLevelTimerState.Running,
+                        DueUtc = _now.AddHours(-5),
+                    },
+                    TestContext.Current.CancellationToken);
+            }
+
+            return true;
+        });
+
+        // Act
+        var overdue = await JsonAsync(kit, new SearchTicketsTool(), new { overdue = true });
+
+        // Assert
+        Assert.Equal(["Mine"], Subjects(overdue));
+        Assert.Equal(1, overdue.GetProperty("total").GetInt32());
     }
 
     [Fact]
@@ -86,7 +128,7 @@ public sealed class TicketToolsTests
     }
 
     [Fact]
-    public async Task APlan_IsSetAndClearedValueByValue_AndEmptyTextClearsTheAssignee()
+    public async Task APlan_IsSetAndClearedValueByValue_AndAnEmptyTextChangesNothing()
     {
         // Arrange
         await using var kit = await CreateAsync();
@@ -95,10 +137,14 @@ public sealed class TicketToolsTests
         // Act
         var set = await JsonAsync(kit, new UpdateTicketTool(), new { ticket = id, impact = "High", urgency = "low", billingType = "Billable", estimatedStart = "2026-11-03T09:00", estimatedMinutes = 90, assigneeId = "ben", teamId = "tier-1" });
         var planned = await PartAsync(kit, id);
-        await CallAsync(kit, new UpdateTicketTool(), new { ticket = id, impact = "", estimatedMinutes = 0 });
+        await CallAsync(kit, new UpdateTicketTool(), new { ticket = id, clear = new[] { "impact", "estimatedMinutes" } });
         var cleared = await PartAsync(kit, id);
-        await CallAsync(kit, new UpdateTicketTool(), new { ticket = id, estimatedStart = "", assigneeId = "", teamId = (string)null });
+        await CallAsync(kit, new UpdateTicketTool(), new { ticket = id, clear = "estimatedStart, assigneeId", teamId = (string)null });
         var unassigned = await PartAsync(kit, id);
+
+        // A model sends an empty text for the arguments it does not use.
+        await CallAsync(kit, new UpdateTicketTool(), new { ticket = id, priorityId = TicketKit.Urgent.ItemId, teamId = "", assigneeId = "", categoryId = "", urgency = "", billingType = "", clear = Array.Empty<string>() });
+        var raised = await PartAsync(kit, id);
 
         // Assert
         Assert.Equal("2026-11-03T09:00:00+02:00", set.GetProperty("estimatedStart").GetString());
@@ -113,6 +159,8 @@ public sealed class TicketToolsTests
         Assert.Null(unassigned.AssigneeId);
         Assert.Equal("tier-1", unassigned.TeamId);
         Assert.Equal(TicketLevel.Low, unassigned.Urgency);
+        Assert.Equal(TicketKit.Urgent.ItemId, raised.PriorityId);
+        Assert.Equal(("tier-1", TicketLevel.Low, TicketBillingType.Billable), (raised.TeamId, raised.Urgency, raised.BillingType));
     }
 
     [Theory]
@@ -121,6 +169,9 @@ public sealed class TicketToolsTests
     [InlineData("""{"estimatedStart":"tomorrow"}""")]
     [InlineData("""{"estimatedMinutes":-5}""")]
     [InlineData("""{"desk":"support","priorityId":"urgent"}""")]
+    [InlineData("""{"clear":["statusId"]}""")]
+    [InlineData("""{"clear":["teamId"],"teamId":"tier-1"}""")]
+    [InlineData("""{"assigneeId":""}""")]
     [InlineData("""{}""")]
     public async Task AChangeThatCannotBeRead_ChangesNothing(string json)
     {
@@ -184,12 +235,14 @@ public sealed class TicketToolsTests
         await CallAsync(kit, new LinkTicketTool(), new { ticket = id, record, relation = "problem" });
         var changed = Assert.Single((await PartAsync(kit, id)).Links);
         var unknown = await CallAsync(kit, new LinkTicketTool(), new { ticket = id, record, relation = "Cousin" });
+        var misspelled = await CallAsync(kit, new LinkTicketTool(), new { ticket = id, record, kind = "Duplicate" });
         await CallAsync(kit, new LinkTicketTool(), new { ticket = id, record, remove = true });
 
         // Assert
         Assert.Equal((TicketsConstants.RecordKind, problem, TicketLinkKinds.Related), (related.Record.Kind, related.Record.Id, related.Kind));
         Assert.Equal(TicketLinkKinds.Problem, changed.Kind);
         Assert.StartsWith("Nothing changed", unknown, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing changed: 'kind'", misspelled, StringComparison.Ordinal);
         Assert.Empty((await PartAsync(kit, id)).Links);
     }
 
@@ -246,6 +299,7 @@ public sealed class TicketToolsTests
 
         // Act
         var unread = await CallAsync(kit, new LogTicketTimeTool(), new { ticket = id, minutes = "half an hour" });
+        var misspelled = await CallAsync(kit, new LogTicketTimeTool(), new { ticket = id, minutes = 45, notes = "Cleaned the rollers" });
         var answer = await JsonAsync(kit, new LogTicketTimeTool(), new { ticket = id, minutes = 45, started = "2026-11-02T10:00", note = "Cleaned the rollers", billable = false });
         await CallAsync(kit, new UpdateTicketTool(), new { ticket = id, statusId = TicketKit.Solved.ItemId });
         await CallAsync(kit, new UpdateTicketTool(), new { ticket = id, statusId = TicketKit.Closed.ItemId });
@@ -253,6 +307,7 @@ public sealed class TicketToolsTests
 
         // Assert
         Assert.StartsWith("Nothing was logged", unread, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was logged: 'notes'", misspelled, StringComparison.Ordinal);
         Assert.Equal(("ana", "free", "Cleaned the rollers"), (logged.UserId, logged.StageId, logged.Note));
         Assert.Equal(new DateTime(2026, 11, 2, 8, 0, 0, DateTimeKind.Utc), logged.StartUtc);
         Assert.Equal(45, answer.GetProperty("ticketTotalMinutes").GetInt32());

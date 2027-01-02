@@ -1,7 +1,10 @@
+using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Invoicing.Services;
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Agreements.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Agreements.Invoicing.AI;
 
@@ -26,28 +29,68 @@ internal static class AgreementBillingDue
     /// <param name="agreementId">The only agreement asked for, or <see langword="null"/> for all.</param>
     /// <param name="through">The last day to look at.</param>
     /// <param name="cancellationToken">A token that cancels the operation.</param>
-    /// <returns>The agreements of the call, and how many were left out of it.</returns>
-    public static async Task<(IReadOnlyList<AgreementBillingPreview> Agreements, int Left)> ListAsync(IServiceProvider services, string agreementId, DateOnly through, CancellationToken cancellationToken)
+    /// <returns>
+    /// The agreements of the call, how many were left out of it, and how many of those have something to invoice.
+    /// </returns>
+    public static async Task<(IReadOnlyList<AgreementBillingPreview> Agreements, int Left, int LeftToInvoice)> ListAsync(IServiceProvider services, string agreementId, DateOnly through, CancellationToken cancellationToken)
     {
-        var forecaster = services.GetRequiredService<IAgreementBillingForecaster>();
-
         if (agreementId is not null)
         {
-            return await forecaster.PreviewAsync(agreementId, through, cancellationToken) is { } asked ? ([asked], 0) : ([], 0);
+            return await PreviewAsync(services, agreementId, through, cancellationToken) is { } asked ? ([asked], 0, 0) : ([], 0, 0);
         }
 
         var found = new List<AgreementBillingPreview>();
 
         foreach (var id in await services.GetRequiredService<IAgreementBillingService>().ListOpenAsync(cancellationToken))
         {
-            if (await forecaster.PreviewAsync(id, through, cancellationToken) is { } preview &&
-                preview.Invoices.Count + preview.Problems.Count + preview.Skipped.Count + preview.Credits.Count + preview.Voided.Count > 0)
+            if (await PreviewAsync(services, id, through, cancellationToken) is { } preview &&
+                (HasToInvoice(preview) || preview.Problems.Count + preview.Skipped.Count + preview.Credits.Count + preview.Voided.Count > 0))
             {
                 found.Add(preview);
             }
         }
 
-        return ([.. found.OrderBy(preview => preview.Invoices.Count == 0).Take(MaxAgreements)], Math.Max(0, found.Count - MaxAgreements));
+        List<AgreementBillingPreview> ordered = [.. found.OrderBy(preview => !HasToInvoice(preview))];
+
+        return ([.. ordered.Take(MaxAgreements)], Math.Max(0, ordered.Count - MaxAgreements), ordered.Skip(MaxAgreements).Count(HasToInvoice));
+    }
+
+    /// <summary>
+    /// Whether billing an agreement makes or issues an invoice.
+    /// </summary>
+    /// <param name="preview">What the agreement comes to.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    public static bool HasToInvoice(AgreementBillingPreview preview)
+        => preview.Invoices.Count + preview.Drafts.Count > 0;
+
+    // One agreement that can't be worked out is said, and doesn't keep the others from being shown and billed.
+    private static async Task<AgreementBillingPreview> PreviewAsync(IServiceProvider services, string agreementId, DateOnly through, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await services.GetRequiredService<IAgreementBillingForecaster>().PreviewAsync(agreementId, through, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(AgreementBillingDue)).LogError(exception, "What the agreement '{AgreementId}' comes to couldn't be worked out.", agreementId.SanitizeLogValue());
+
+            if (await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, cancellationToken) is not { } agreement)
+            {
+                return null;
+            }
+
+            var preview = new AgreementBillingPreview
+            {
+                AgreementId = agreement.ItemId,
+                Number = agreement.Number,
+                Name = agreement.Name,
+                Status = agreement.Status,
+                BillTo = AgreementInvoiceBuilder.PayerOf(agreement),
+            };
+            preview.Problems.Add("What it comes to couldn't be worked out because of an error, so it isn't billed from here. The reason is in the site's log.");
+
+            return preview;
+        }
     }
 
     /// <summary>

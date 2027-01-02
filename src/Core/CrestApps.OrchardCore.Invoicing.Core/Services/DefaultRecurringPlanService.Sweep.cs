@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -17,10 +18,11 @@ public sealed partial class DefaultRecurringPlanService
         {
             try
             {
-                // Each in a unit of work of its own: one that fails cancels its session, in which nothing more is saved.
-                await using var scope = _serviceProvider.CreateAsyncScope();
+                // Each in a unit of work of its own: one that fails cancels its session, in which nothing more is saved. What
+                // its observers write after the run, such as webhooks to deliver, is saved with it.
+                var result = await UnitOfWork.RunAsync(_serviceProvider, services => services.GetRequiredService<IRecurringPlanService>().RunAsync(plan.ItemId, today, cancellationToken));
 
-                made += (await scope.ServiceProvider.GetRequiredService<IRecurringPlanService>().RunAsync(plan.ItemId, today, cancellationToken)).Invoices.Count;
+                made += result.Invoices.Count;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

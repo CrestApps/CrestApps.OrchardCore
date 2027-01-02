@@ -107,6 +107,26 @@ public sealed class DocumentLinesEditorTests
         Assert.Empty(admin.Problems);
     }
 
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task APricedLine_KeepsThePageAsWideAsTheScreen(string viewportName)
+    {
+        // Arrange
+        await using var admin = await OpenEditorAsync(viewportName);
+
+        // Act
+        await admin.Page.Locator("[data-line-row] input[name$='.Price'], [data-line-row] input[name$='.UnitPrice']").First.FillAsync("250");
+        var note = admin.Page.Locator("[data-lines-estimate]").Filter(new() { HasText = "Recurring lines" });
+        await Assertions.Expect(note).ToBeVisibleAsync();
+        await note.ScrollIntoViewIfNeededAsync();
+
+        // Assert
+        var accessibility = await admin.CheckAccessibilityAsync();
+        var ux = await admin.CheckUxAsync();
+        await admin.ScreenshotAsync("Document-lines-priced");
+        PageAssert.NoFindings(CreatePath, admin, accessibility, ux);
+    }
+
     private async Task<SitePage> OpenEditorAsync(string viewportName)
     {
         var admin = await _site.OpenAsync(Viewport.Named(viewportName));

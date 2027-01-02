@@ -3,6 +3,7 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -57,7 +58,7 @@ internal sealed class RunRecurringPlanNowTool : RecurringPlanCommandToolBase
         IReadOnlyList<RecurringPlan> due;
         bool more;
 
-        // The plans as they are stored now, not as this message read them before.
+        // The plans as they are stored now, not as this message read them before, in a unit of work that saves nothing.
         await using (var scope = services.CreateAsyncScope())
         {
             (due, more, var error) = planId is null
@@ -68,19 +69,25 @@ internal sealed class RunRecurringPlanNowTool : RecurringPlanCommandToolBase
             {
                 return $"Nothing was run: {error}";
             }
-        }
 
-        if (due.Count > 0 && await RecurringPlanPreviews.TakeAsync(services, Read(arguments, "previewToken"), RecurringPlanPreviews.Run, due, "Nothing was run", cancellationToken) is { } refused)
-        {
-            return refused;
+            if (due.Count > 0)
+            {
+                var previews = await RecurringPlanPreviews.ReadAsync(scope.ServiceProvider, RecurringPlanPreviews.Run, due, today, cancellationToken);
+
+                if (await RecurringPlanPreviews.TakeAsync(services, Read(arguments, "previewToken"), RecurringPlanPreviews.Run, previews, "Nothing was run", cancellationToken) is { } refused)
+                {
+                    return refused;
+                }
+            }
         }
 
         var invoices = new List<object>();
         var problems = new List<object>();
+        var notes = new List<object>();
 
         foreach (var plan in due)
         {
-            await RunAsync(services, plan, today, invoices, problems, cancellationToken);
+            await RunAsync(services, plan, today, invoices, problems, notes, cancellationToken);
         }
 
         return Json(new
@@ -90,8 +97,9 @@ internal sealed class RunRecurringPlanNowTool : RecurringPlanCommandToolBase
             invoiceCount = invoices.Count,
             invoices,
             problems = problems.Count > 0 ? problems : null,
+            notes = notes.Count > 0 ? notes : null,
             morePlansDue = more ? true : (bool?)null,
-            message = Describe(invoices.Count, problems.Count, more),
+            message = Describe(due.Count, invoices.Count, problems.Count, more),
         });
     }
 
@@ -121,15 +129,15 @@ internal sealed class RunRecurringPlanNowTool : RecurringPlanCommandToolBase
             : (plan.NextRunDate <= today ? [plan] : [], false, null);
     }
 
-    // Each plan in a unit of work of its own: one that fails doesn't take the next with it.
-    private static async Task RunAsync(IServiceProvider services, RecurringPlan plan, DateOnly today, List<object> invoices, List<object> problems, CancellationToken cancellationToken)
+    // Each plan in a unit of work of its own: one that fails doesn't take the next with it, and what its observers write
+    // after the run, such as webhooks to deliver, is saved.
+    private static async Task RunAsync(IServiceProvider services, RecurringPlan plan, DateOnly today, List<object> invoices, List<object> problems, List<object> notes, CancellationToken cancellationToken)
     {
         RecurringPlanResult result;
-        await using var scope = services.CreateAsyncScope();
 
         try
         {
-            result = await scope.ServiceProvider.GetRequiredService<IRecurringPlanService>().RunAsync(plan.ItemId, today, cancellationToken);
+            result = await UnitOfWork.RunAsync(services, scoped => scoped.GetRequiredService<IRecurringPlanService>().RunAsync(plan.ItemId, today, cancellationToken));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -137,6 +145,14 @@ internal sealed class RunRecurringPlanNowTool : RecurringPlanCommandToolBase
             problems.Add(new { planId = plan.ItemId, plan = plan.Name, errors = new[] { "The run stopped with an error. Check the plan's page." } });
 
             return;
+        }
+        finally
+        {
+            // The message's own copy, if it read the plan before, is old now.
+            if (await services.GetRequiredService<IRecurringPlanManager>().FindByIdAsync(plan.ItemId, cancellationToken) is { } read)
+            {
+                InvoicingToolDocument.Forget(services, read);
+            }
         }
 
         foreach (var invoice in result.Invoices)
@@ -155,25 +171,37 @@ internal sealed class RunRecurringPlanNowTool : RecurringPlanCommandToolBase
             });
         }
 
-        // A run that failed, or made an invoice that wasn't sent, says so on the plan.
-        var known = plan.Runs.Select(run => run.Occurrence).ToHashSet();
-        string[] errors =
-        [
-            .. result.Errors,
-            .. (result.Plan?.Runs ?? []).Where(run => !known.Contains(run.Occurrence) && !string.IsNullOrEmpty(run.Message)).Select(run => $"{Date(run.Occurrence)}: {run.Message}"),
-        ];
+        // A run that failed, or whose invoice wasn't sent or submitted for its approval, needs someone. One that had nothing
+        // to bill, or waits for its approver, is as it should be.
+        string[] errors = [.. result.Errors, .. result.RunsToCheck.Select(DescribeMessage)];
 
         if (errors.Length > 0)
         {
             problems.Add(new { planId = plan.ItemId, plan = plan.Name, errors });
         }
+
+        var known = plan.Runs.Select(run => run.Occurrence).ToHashSet();
+        string[] said =
+        [
+            .. (result.Plan?.Runs ?? [])
+                .Where(run => !known.Contains(run.Occurrence) && !string.IsNullOrEmpty(run.Message) && !result.RunsToCheck.Contains(run))
+                .Select(DescribeMessage),
+        ];
+
+        if (said.Length > 0)
+        {
+            notes.Add(new { planId = plan.ItemId, plan = plan.Name, messages = said });
+        }
     }
 
-    private static string Describe(int invoices, int problems, bool more)
+    private static string DescribeMessage(RecurringPlanRun run)
+        => $"{Date(run.Occurrence)}: {run.Message}";
+
+    private static string Describe(int runs, int invoices, int problems, bool more)
     {
         var made = invoices switch
         {
-            0 when problems == 0 => "No run was due, so no invoice was made.",
+            0 when runs == 0 => "No run was due, so no invoice was made.",
             0 => "No invoice was made.",
             1 => "1 invoice was made.",
             _ => $"{invoices} invoices were made.",

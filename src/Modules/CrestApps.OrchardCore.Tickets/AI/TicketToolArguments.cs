@@ -26,22 +26,29 @@ internal static class TicketToolArguments
         => arguments.TryGetFirstString(name, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
 
     /// <summary>
-    /// Reads a text argument whose blank value clears what is kept.
+    /// Reads an argument that takes a list of words. A model gives one as a list or as a comma separated text.
     /// </summary>
     /// <param name="arguments">The arguments of the call.</param>
     /// <param name="name">The argument's name.</param>
-    /// <returns>The trimmed text, empty when it clears the value, or <see langword="null"/> when it is missing.</returns>
-    public static string TextOrEmpty(AIFunctionArguments arguments, string name)
-        => arguments.TryGetFirstString(name, allowEmptyString: true, out var value) ? value?.Trim() : null;
+    /// <returns>The words, none when the argument is missing or blank.</returns>
+    public static string[] Words(AIFunctionArguments arguments, string name)
+    {
+        var text = arguments.TryGetValue(name, out var value) && value is JsonElement { ValueKind: JsonValueKind.Array } list
+            ? list.GetRawText()
+            : Text(arguments, name);
+
+        return (text ?? string.Empty).Split([',', '[', ']', '"', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
 
     /// <summary>
-    /// Whether the call gives any of the arguments a value, a blank text included.
+    /// Whether the call gives any of the arguments a value. A blank text is none: models also send one for an argument
+    /// they don't use.
     /// </summary>
     /// <param name="arguments">The arguments of the call.</param>
     /// <param name="names">The arguments' names.</param>
     /// <returns><see langword="true"/> when one of them is given.</returns>
     public static bool HasAny(AIFunctionArguments arguments, IEnumerable<string> names)
-        => names.Any(name => arguments.TryGetValue(name, out var value) && value is not null and not JsonElement { ValueKind: JsonValueKind.Null });
+        => names.Any(name => arguments.TryGetValue(name, out var value) && value is not null && !string.IsNullOrWhiteSpace(value.ToString()));
 
     /// <summary>
     /// Reads a date and time in the user's or the site's time zone, as the ticket pages take one.

@@ -33,7 +33,7 @@ internal sealed class PreviewAgreementBillingTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Shows what agreements with customers (contracts) will be invoiced for until a day, and bills nothing: each invoice to come with its lines, tax and total, what isn't billed and why (skipped, problems), credits for days that no longer run, and voided invoices that aren't billed again. What was invoiced already is left out. Hours past an allowance are in it once their period is closed. billAgreements makes the invoices that are due, and needs the previewToken a preview through today returns.";
+    public override string Description => "Shows what agreements with customers (contracts) will be invoiced for until a day, and bills nothing: each invoice to come with its lines, tax and total, how it is collected and where it is e-mailed, drafts of an earlier billing that are issued too, what isn't billed and why (skipped, problems), credits for days that no longer run, and voided invoices that aren't billed again. What was invoiced already is left out. Hours past an allowance are in it once their period is closed. billAgreements makes the invoices that are due, and needs the previewToken a preview through today returns.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -64,14 +64,14 @@ internal sealed class PreviewAgreementBillingTool : AIFunction
 
         var agreementId = AIModuleTools.ReadString(arguments, "agreementId");
         var until = through ?? today;
-        var (agreements, left) = await AgreementBillingDue.ListAsync(services, agreementId, until, cancellationToken);
+        var (agreements, left, _) = await AgreementBillingDue.ListAsync(services, agreementId, until, cancellationToken);
 
         if (agreementId is not null && agreements.Count == 0)
         {
             return AgreementBillingToolResults.NotFound;
         }
 
-        var toInvoice = agreements.Where(preview => preview.Invoices.Count > 0).ToList();
+        var toInvoice = agreements.Where(AgreementBillingDue.HasToInvoice).ToList();
         var (token, expiresAt) = until == today && toInvoice.Count > 0
             ? await AgreementBillingDue.IssueTokenAsync(services, toInvoice, cancellationToken)
             : default;
@@ -91,7 +91,7 @@ internal sealed class PreviewAgreementBillingTool : AIFunction
             totalsToInvoice = toInvoice
                 .GroupBy(preview => preview.Currency, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(group => group.Key, StringComparer.Ordinal)
-                .Select(group => new { currency = group.Key, total = group.Sum(preview => preview.Invoices.Sum(invoice => invoice.Total)) }),
+                .Select(group => new { currency = group.Key, total = group.Sum(preview => preview.Invoices.Sum(invoice => invoice.Total) + preview.Drafts.Sum(draft => draft.Total)) }),
             agreementsNotShown = left > 0 ? left : (int?)null,
             message = (toInvoice.Count, token) switch
             {

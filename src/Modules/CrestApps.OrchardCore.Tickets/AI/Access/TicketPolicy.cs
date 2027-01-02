@@ -152,13 +152,12 @@ internal sealed class TicketPolicy : AIToolRecordPolicy<ContentItem>
         }
         else if (context.ToolName == UpdateTicketTool.TheName)
         {
-            // A blank value clears what is kept, so it counts too.
-            if (TicketToolArguments.HasAny(context.Arguments, UpdateTicketTool.EditArguments))
+            if (UpdateTicketTool.Changes(context.Arguments, UpdateTicketTool.EditArguments))
             {
                 operations.Add(TicketOperation.Edit);
             }
 
-            if (TicketToolArguments.HasAny(context.Arguments, UpdateTicketTool.AssignArguments))
+            if (UpdateTicketTool.Changes(context.Arguments, UpdateTicketTool.AssignArguments))
             {
                 operations.Add(TicketOperation.Assign);
             }

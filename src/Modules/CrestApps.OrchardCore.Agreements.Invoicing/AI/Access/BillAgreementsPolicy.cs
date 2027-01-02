@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Agreements.Invoicing.AI.Access;
 
 /// <summary>
 /// Checks what billing agreements needs, as the button of an agreement's page does: the permissions to manage agreements
-/// and to issue invoices.
+/// and to issue invoices, and those to see what is billed, which has to be shown first.
 /// </summary>
 internal sealed class BillAgreementsPolicy : AIToolPermissionPolicy
 {
@@ -26,14 +26,18 @@ internal sealed class BillAgreementsPolicy : AIToolPermissionPolicy
     public override Permission Permission => AgreementsPermissions.ManageAgreements;
 
     /// <summary>
-    /// Determines whether a user may pick the tool: they hold both permissions.
+    /// Determines whether a user may pick the tool: they hold all of them.
     /// </summary>
     /// <param name="user">The user.</param>
     /// <returns><see langword="true"/> when the user may pick the tool.</returns>
     public override async Task<bool> CanOfferAsync(ClaimsPrincipal user)
     {
         return await AuthorizationService.AuthorizeAsync(user, Permission) &&
-            await AuthorizationService.AuthorizeAsync(user, InvoicingPermissions.IssueInvoices);
+            await AuthorizationService.AuthorizeAsync(user, InvoicingPermissions.IssueInvoices) &&
+
+            // Nobody else can see the preview it needs.
+            await AuthorizationService.AuthorizeAsync(user, AgreementsPermissions.ViewAgreementFinancials) &&
+            await AuthorizationService.AuthorizeAsync(user, InvoicingPermissions.ViewInvoices);
     }
 
     /// <inheritdoc/>
@@ -43,6 +47,6 @@ internal sealed class BillAgreementsPolicy : AIToolPermissionPolicy
 
         return await CanOfferAsync(context.User)
             ? AIToolAccessDecision.Allow()
-            : AIToolAccessDecision.Refuse("Billing agreements needs the permission to manage agreements and the one to issue invoices.");
+            : AIToolAccessDecision.Refuse("Billing agreements needs the permissions to manage agreements, to see their financials, and to view and issue invoices.");
     }
 }

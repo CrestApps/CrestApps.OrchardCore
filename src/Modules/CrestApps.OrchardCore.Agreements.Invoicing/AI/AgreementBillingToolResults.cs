@@ -81,7 +81,17 @@ internal static class AgreementBillingToolResults
                 AgreementCollectionMode.Manual => "paid by hand",
                 _ => null,
             },
+            invoiceEmail = preview.Email,
+            copyTo = preview.CopyTo.Count > 0 ? preview.CopyTo : null,
+            emailedWhenIssued = preview.SendsInvoices,
             billedFrom = Day(preview.BillFrom),
+            draftsToIssue = preview.Drafts.Count == 0 ? null : preview.Drafts.Select(draft => new
+            {
+                id = draft.InvoiceId,
+                total = draft.Total,
+                charged = draft.IsCharged,
+                needsApproval = draft.NeedsApproval ? true : (bool?)null,
+            }),
             invoicesToCome = preview.Invoices.Select(invoice => new
             {
                 dueDate = Day(invoice.DueDate),

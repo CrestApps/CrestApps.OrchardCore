@@ -25,21 +25,27 @@ public sealed class UpdateTicketTool : TicketAITool
     /// </summary>
     internal static readonly string[] AssignArguments = ["teamId", "assigneeId"];
 
+    /// <summary>
+    /// The arguments whose kept value a call can empty.
+    /// </summary>
+    private static readonly string[] _clearable = ["teamId", "assigneeId", "categoryId", "impact", "urgency", "billingType", "estimatedStart", "estimatedMinutes", "agreementId"];
+
     public UpdateTicketTool()
         : base("""
             "ticket": { "type": "string", "description": "The ticket's id or number." },
             "statusId": { "type": "string", "description": "The new status, from listTicketOptions." },
             "priorityId": { "type": "string", "description": "The new priority, from listTicketOptions." },
             "deskId": { "type": "string", "description": "The desk to move the ticket to, from listTicketOptions. Its team and assignee stay unless you change them too." },
-            "teamId": { "type": "string", "description": "The new team; an empty text clears it." },
-            "assigneeId": { "type": "string", "description": "The user to assign it to; an empty text unassigns it." },
-            "categoryId": { "type": "string", "description": "The new category, from listTicketOptions; an empty text clears it. Only the category changes." },
-            "impact": { "type": "string", "enum": ["Low", "Medium", "High", ""], "description": "How much of the business it touches; an empty text clears it. With the urgency it sets the priority when the desk has a priority matrix and no priorityId is given." },
-            "urgency": { "type": "string", "enum": ["Low", "Medium", "High", ""], "description": "How soon it must be dealt with; an empty text clears it." },
-            "billingType": { "type": "string", "enum": ["Billable", "NotBillable", "Agreement", "NoCharge", ""], "description": "How the work is charged; an empty text clears it." },
-            "estimatedStart": { "type": "string", "description": "When work is planned to start, as a local date and time (yyyy-MM-ddTHH:mm); an empty text clears it." },
-            "estimatedMinutes": { "type": "integer", "description": "How long the work should take, in minutes; 0 clears it." },
-            "agreementId": { "type": "string", "description": "The account's agreement the ticket works under; an empty text clears it." }
+            "teamId": { "type": "string", "description": "The new team." },
+            "assigneeId": { "type": "string", "description": "The user to assign it to." },
+            "categoryId": { "type": "string", "description": "The new category, from listTicketOptions. Only the category changes." },
+            "impact": { "type": "string", "enum": ["Low", "Medium", "High"], "description": "How much of the business it touches. With the urgency it sets the priority when the desk has a priority matrix and no priorityId is given." },
+            "urgency": { "type": "string", "enum": ["Low", "Medium", "High"], "description": "How soon it must be dealt with." },
+            "billingType": { "type": "string", "enum": ["Billable", "NotBillable", "Agreement", "NoCharge"], "description": "How the work is charged." },
+            "estimatedStart": { "type": "string", "description": "When work is planned to start, as a local date and time (yyyy-MM-ddTHH:mm)." },
+            "estimatedMinutes": { "type": "integer", "description": "How long the work should take, in minutes." },
+            "agreementId": { "type": "string", "description": "The account's agreement the ticket works under." },
+            "clear": { "type": "array", "items": { "type": "string", "enum": ["teamId", "assigneeId", "categoryId", "impact", "urgency", "billingType", "estimatedStart", "estimatedMinutes", "agreementId"] }, "description": "The values to empty, such as assigneeId to unassign the ticket. Only give this when the user asked for it." }
             """, "ticket")
     {
     }
@@ -48,6 +54,15 @@ public sealed class UpdateTicketTool : TicketAITool
 
     public override string Description => "Changes a ticket: its status, priority, category, desk, team, assignee, or its planning (impact, urgency, billing type, planned start, estimated time and agreement). Values left out stay as they are. Assign people and teams by id.";
 
+    /// <summary>
+    /// Whether the call gives any of the arguments a value or empties one of them.
+    /// </summary>
+    /// <param name="arguments">The arguments of the call.</param>
+    /// <param name="names">The arguments' names.</param>
+    /// <returns><see langword="true"/> when the call changes one of them.</returns>
+    internal static bool Changes(AIFunctionArguments arguments, string[] names)
+        => TicketToolArguments.HasAny(arguments, names) || TicketToolArguments.Words(arguments, "clear").Intersect(names, StringComparer.Ordinal).Any();
+
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         if (FindUnknownArgument(arguments) is { } unknown)
@@ -55,12 +70,24 @@ public sealed class UpdateTicketTool : TicketAITool
             return $"Nothing changed: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
         }
 
+        var clear = TicketToolArguments.Words(arguments, "clear").ToHashSet(StringComparer.Ordinal);
+
+        if (clear.FirstOrDefault(name => !_clearable.Contains(name, StringComparer.Ordinal)) is { } other)
+        {
+            return $"Nothing changed: clear can't empty '{other}'. It takes {string.Join(", ", _clearable)}.";
+        }
+
+        if (clear.FirstOrDefault(name => TicketToolArguments.HasAny(arguments, [name])) is { } both)
+        {
+            return $"Nothing changed: {both} is given a value and is in clear too. Give one of them.";
+        }
+
         if (await FindAsync(arguments) is not { } ticket)
         {
             return "No ticket has that id or number.";
         }
 
-        if (!TicketToolArguments.HasAny(arguments, EditArguments.Concat(AssignArguments)))
+        if (!Changes(arguments, [.. EditArguments, .. AssignArguments]))
         {
             return "Nothing changed: give at least one value to change.";
         }
@@ -70,13 +97,13 @@ public sealed class UpdateTicketTool : TicketAITool
             StatusId = Text(arguments, "statusId"),
             PriorityId = Text(arguments, "priorityId"),
             DeskId = Text(arguments, "deskId"),
-            TeamId = TicketToolArguments.TextOrEmpty(arguments, "teamId"),
-            AssigneeId = TicketToolArguments.TextOrEmpty(arguments, "assigneeId"),
-            CategoryId = TicketToolArguments.TextOrEmpty(arguments, "categoryId"),
-            AgreementId = TicketToolArguments.TextOrEmpty(arguments, "agreementId"),
+            TeamId = TextOrCleared("teamId"),
+            AssigneeId = TextOrCleared("assigneeId"),
+            CategoryId = TextOrCleared("categoryId"),
+            AgreementId = TextOrCleared("agreementId"),
         };
 
-        if (await ReadPlanningAsync(arguments, ticket.GetOrCreate<TicketPart>(), update) is { } problem)
+        if (await ReadPlanningAsync(arguments, clear, ticket.GetOrCreate<TicketPart>(), update) is { } problem)
         {
             return "Nothing changed: " + problem;
         }
@@ -86,19 +113,21 @@ public sealed class UpdateTicketTool : TicketAITool
         return result.Succeeded
             ? await DescribeAsync(arguments.Services, result.Ticket ?? ticket, cancellationToken)
             : "Nothing changed: " + string.Join(" ", result.Errors);
+
+        // The ticket service takes an empty text for a value to clear.
+        string TextOrCleared(string name) => clear.Contains(name) ? string.Empty : Text(arguments, name);
     }
 
     // Reads the planning values into the update. The update clears a value only when it replaces them all, so the ones
     // the call leaves out are then given as the ticket has them.
-    private static async Task<string> ReadPlanningAsync(AIFunctionArguments arguments, TicketPart part, TicketUpdate update)
+    private static async Task<string> ReadPlanningAsync(AIFunctionArguments arguments, HashSet<string> clear, TicketPart part, TicketUpdate update)
     {
-        if (!TryReadChoice<TicketLevel>(arguments, "impact", out var impact, out var clearsImpact)
-            || !TryReadChoice<TicketLevel>(arguments, "urgency", out var urgency, out var clearsUrgency))
+        if (!TryReadChoice<TicketLevel>(arguments, "impact", out var impact) || !TryReadChoice<TicketLevel>(arguments, "urgency", out var urgency))
         {
             return "impact and urgency must be Low, Medium or High.";
         }
 
-        if (!TryReadChoice<TicketBillingType>(arguments, "billingType", out var billingType, out var clearsBillingType))
+        if (!TryReadChoice<TicketBillingType>(arguments, "billingType", out var billingType))
         {
             return "billingType must be Billable, NotBillable, Agreement or NoCharge.";
         }
@@ -110,33 +139,28 @@ public sealed class UpdateTicketTool : TicketAITool
             return "give estimatedStart as a local date and time, such as 2026-12-07T13:00.";
         }
 
-        if (!AIModuleTools.TryReadInt(arguments, "estimatedMinutes", out var minutes) || minutes < 0)
+        if (!AIModuleTools.TryReadInt(arguments, "estimatedMinutes", out var minutes) || minutes <= 0)
         {
-            return "estimatedMinutes must be a whole number of minutes, or 0 to clear it.";
+            return "estimatedMinutes must be a whole number of minutes, at least 1. To empty it, name it in clear.";
         }
 
-        var hasStart = TicketToolArguments.HasAny(arguments, ["estimatedStart"]);
-
-        update.SetPlanning = clearsImpact || clearsUrgency || clearsBillingType;
-        update.SetEstimate = hasStart || minutes is not null;
-        update.Impact = update.SetPlanning && !clearsImpact ? impact ?? part.Impact : impact;
-        update.Urgency = update.SetPlanning && !clearsUrgency ? urgency ?? part.Urgency : urgency;
-        update.BillingType = update.SetPlanning && !clearsBillingType ? billingType ?? part.BillingType : billingType;
-        update.EstimatedStartUtc = hasStart ? startUtc : part.EstimatedStartUtc;
-        update.EstimatedMinutes = minutes is null ? part.EstimatedMinutes : minutes == 0 ? null : minutes;
+        update.SetPlanning = clear.Overlaps(["impact", "urgency", "billingType"]);
+        update.SetEstimate = startUtc is not null || minutes is not null || clear.Overlaps(["estimatedStart", "estimatedMinutes"]);
+        update.Impact = update.SetPlanning && !clear.Contains("impact") ? impact ?? part.Impact : impact;
+        update.Urgency = update.SetPlanning && !clear.Contains("urgency") ? urgency ?? part.Urgency : urgency;
+        update.BillingType = update.SetPlanning && !clear.Contains("billingType") ? billingType ?? part.BillingType : billingType;
+        update.EstimatedStartUtc = clear.Contains("estimatedStart") ? null : startUtc ?? part.EstimatedStartUtc;
+        update.EstimatedMinutes = clear.Contains("estimatedMinutes") ? null : minutes ?? part.EstimatedMinutes;
 
         return null;
     }
 
-    private static bool TryReadChoice<T>(AIFunctionArguments arguments, string name, out T? value, out bool clears)
+    private static bool TryReadChoice<T>(AIFunctionArguments arguments, string name, out T? value)
         where T : struct, Enum
     {
-        var text = TicketToolArguments.TextOrEmpty(arguments, name);
-
         value = null;
-        clears = text?.Length == 0;
 
-        if (string.IsNullOrEmpty(text))
+        if (Text(arguments, name) is not { } text)
         {
             return true;
         }

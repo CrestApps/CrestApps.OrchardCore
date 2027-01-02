@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.ServiceLevels.Services;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -25,7 +26,12 @@ public sealed class SearchTicketsTool : TicketAITool
     /// <summary>
     /// The most service-level targets one search by due time looks at.
     /// </summary>
-    internal const int MaxTargets = 500;
+    internal const int MaxTargets = 5_000;
+
+    /// <summary>
+    /// How many targets are read at a time.
+    /// </summary>
+    internal const int TargetsPerRead = 500;
 
     public SearchTicketsTool()
         : base("""
@@ -94,7 +100,18 @@ public sealed class SearchTicketsTool : TicketAITool
                 return "Nothing was searched: dueBefore has passed already. Use overdue for the tickets past a target.";
             }
 
-            return await SearchByTargetAsync(services, describer, query, allDeskIds, userId, overdue == true ? null : now, dueBefore ?? now, SortGiven(arguments), cancellationToken);
+            // The overdue tickets are the ones past a target now, also when dueBefore lies before now.
+            var dueTo = dueBefore is { } given && given > now ? given : now;
+            var byDue = Text(arguments, "sort") is null || query.Sort == TicketSort.Due;
+
+            return await SearchByTargetAsync(
+                services,
+                describer,
+                new TicketScopedQuery { Query = query, AllDeskIds = allDeskIds, UserId = userId },
+                overdue == true ? null : now,
+                dueTo,
+                byDue,
+                cancellationToken);
         }
 
         var (tickets, total) = await services.GetRequiredService<ITicketService>().ListAsync(
@@ -105,66 +122,110 @@ public sealed class SearchTicketsTool : TicketAITool
     }
 
     // The tickets whose running targets are due in the span. The targets say which tickets and when, so a ticket past one
-    // target still takes its place by the next one it misses.
+    // target still takes its place by the next one it misses. They are read a part at a time and each part is narrowed to
+    // the tickets asked for, so the targets of other desks never push a ticket out.
     private static async Task<string> SearchByTargetAsync(
         IServiceProvider services,
         TicketDescriber describer,
-        TicketQuery query,
-        IReadOnlyList<string> deskIds,
-        string userId,
+        TicketScopedQuery scope,
         DateTime? dueFromUtc,
         DateTime dueBeforeUtc,
-        bool sortGiven,
+        bool byDue,
         CancellationToken cancellationToken)
     {
-        var timers = await services.GetRequiredService<IServiceLevelTracker>()
-            .ListDueAsync(TicketsConstants.RecordKind, dueFromUtc, dueBeforeUtc, MaxTargets + 1, cancellationToken);
-        var isCut = timers.Count > MaxTargets;
-        var targets = timers
-            .Take(MaxTargets)
-            .GroupBy(timer => timer.Subject.Id, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.Ordinal);
-        var byDue = !sortGiven || query.Sort == TicketSort.Due;
-        var (skip, take) = (query.Skip, query.Take);
+        var tracker = services.GetRequiredService<IServiceLevelTracker>();
+        var tickets = services.GetRequiredService<ITicketService>();
+        var (skip, take) = (scope.Query.Skip, scope.Query.Take);
+        var targets = new Dictionary<string, List<ServiceLevelTimer>>(StringComparer.Ordinal);
+        var found = new List<ContentItem>();
+        var read = 0;
+        var isCut = false;
 
-        // The order by target is not one the index knows, so all of them are read and put in order here.
-        if (byDue)
+        scope.Query.Skip = 0;
+        scope.Query.Take = TargetsPerRead;
+
+        while (true)
         {
-            query.Skip = 0;
-            query.Take = MaxTargets;
+            var timers = await tracker.ListDueAsync(TicketsConstants.RecordKind, dueFromUtc, dueBeforeUtc, read, TargetsPerRead, cancellationToken);
+            var added = new List<string>();
+
+            foreach (var timer in timers)
+            {
+                if (!targets.TryGetValue(timer.Subject.Id, out var ofTicket))
+                {
+                    targets[timer.Subject.Id] = ofTicket = [];
+                    added.Add(timer.Subject.Id);
+                }
+
+                ofTicket.Add(timer);
+            }
+
+            if (added.Count > 0)
+            {
+                found.AddRange(await ListAsync(added));
+            }
+
+            read += timers.Count;
+
+            if (timers.Count < TargetsPerRead)
+            {
+                break;
+            }
+
+            if (read >= MaxTargets)
+            {
+                isCut = true;
+
+                break;
+            }
         }
 
-        var (tickets, total) = await services.GetRequiredService<ITicketService>().ListAsync(
-            new TicketScopedQuery { Query = query, AllDeskIds = deskIds, UserId = userId, TicketIds = [.. targets.Keys] },
-            cancellationToken);
+        IReadOnlyList<ContentItem> page;
 
         if (byDue)
         {
-            tickets =
+            page =
             [
-                .. tickets
+                .. found
                     .OrderBy(ticket => targets[ticket.ContentItemId][0].DueUtc)
                     .ThenBy(ticket => ticket.GetOrCreate<TicketPart>().Number, StringComparer.Ordinal)
                     .Skip(skip)
                     .Take(take),
             ];
-            query.Skip = skip;
-            query.Take = take;
+        }
+        else if (found.Count > TargetsPerRead)
+        {
+            return $"Nothing was listed: {found.Count} tickets match, too many to put in that order. Leave sort out to get the soonest target first, or narrow the search by desk, team, assignee or status.";
+        }
+        else
+        {
+            scope.Query.Skip = skip;
+            scope.Query.Take = take;
+            page = await ListAsync([.. found.Select(ticket => ticket.ContentItemId)]);
         }
 
         return Json(new
         {
-            total,
-            page = PageOf(query),
-            tickets = await DescribeAsync(describer, tickets, targets, cancellationToken),
-            note = isCut ? $"More than {MaxTargets} targets are due then. Only the earliest {MaxTargets} were looked at, so later tickets are missing. Give an earlier dueBefore." : null,
+            total = found.Count,
+            page = (skip / take) + 1,
+            tickets = await DescribeAsync(describer, page, targets, cancellationToken),
+            note = isCut ? $"At least {MaxTargets} targets are due then. Only the earliest {MaxTargets} were looked at, so later tickets may be missing. Give an earlier dueBefore." : null,
         });
+
+        async Task<IReadOnlyList<ContentItem>> ListAsync(IReadOnlyList<string> ids)
+        {
+            var (listed, _) = await tickets.ListAsync(
+                new TicketScopedQuery { Query = scope.Query, AllDeskIds = scope.AllDeskIds, UserId = scope.UserId, TicketIds = ids },
+                cancellationToken);
+
+            return listed;
+        }
     }
 
     private static async Task<List<JsonNode>> DescribeAsync(
         TicketDescriber describer,
         IReadOnlyList<ContentItem> tickets,
-        Dictionary<string, ServiceLevelTimer[]> targets,
+        Dictionary<string, List<ServiceLevelTimer>> targets,
         CancellationToken cancellationToken)
     {
         var described = new List<JsonNode>();
@@ -195,7 +256,7 @@ public sealed class SearchTicketsTool : TicketAITool
     {
         query = null;
 
-        if (!TryReadStatuses(StatusText(arguments), out var categories))
+        if (!TryReadStatuses(TicketToolArguments.Words(arguments, "status"), out var categories))
         {
             problem = "status takes New, Open, Pending, OnHold, Solved and Closed, comma separated. For a status with another name, take its category from listTicketOptions.";
 
@@ -219,6 +280,12 @@ public sealed class SearchTicketsTool : TicketAITool
             if (string.Equals(party.Kind, PartyKinds.Account, StringComparison.OrdinalIgnoreCase))
             {
                 (accountId, requester) = (party.Id, null);
+            }
+            else
+            {
+                // The tickets keep the kind as its module registers it, and the search compares it letter by letter.
+                var kind = arguments.Services.GetService<IPartyDirectory>()?.GetSource(party.Kind)?.Kind;
+                requester = new PartyRef(kind ?? party.Kind, party.Id).ToString();
             }
         }
         else if (requester is not null && !requester.Contains('@'))
@@ -250,18 +317,12 @@ public sealed class SearchTicketsTool : TicketAITool
         return true;
     }
 
-    // A model also sends a list for a comma separated text, and every value of it counts.
-    private static string StatusText(AIFunctionArguments arguments)
-        => arguments.TryGetValue("status", out var value) && value is JsonElement { ValueKind: JsonValueKind.Array } list
-            ? list.GetRawText()
-            : Text(arguments, "status");
-
     // A name that isn't a category is said, not passed over: without it the search would return tickets of every status.
-    private static bool TryReadStatuses(string text, out List<TicketStatusCategory> categories)
+    private static bool TryReadStatuses(string[] names, out List<TicketStatusCategory> categories)
     {
         categories = [];
 
-        foreach (var value in (text ?? string.Empty).Split([',', '[', ']', '"', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var value in names)
         {
             if (!Enum.TryParse<TicketStatusCategory>(value.Replace(" ", string.Empty, StringComparison.Ordinal), ignoreCase: true, out var category) || !Enum.IsDefined(category))
             {
@@ -273,9 +334,6 @@ public sealed class SearchTicketsTool : TicketAITool
 
         return true;
     }
-
-    private static bool SortGiven(AIFunctionArguments arguments)
-        => Text(arguments, "sort") is not null;
 
     private static int PageOf(TicketQuery query)
         => (query.Skip / query.Take) + 1;

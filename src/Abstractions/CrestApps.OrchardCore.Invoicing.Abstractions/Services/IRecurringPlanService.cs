@@ -83,6 +83,16 @@ public interface IRecurringPlanService
     /// <paramref name="count"/>, within its end.
     /// </summary>
     IReadOnlyList<DateOnly> GetUpcoming(RecurringPlan plan, int count);
+
+    /// <summary>
+    /// Works out what runs of a plan would bill, as if they were made one after the other now: the plan's lines with their
+    /// price rises, what the customer used, their unbilled charges, and the taxes. It saves nothing.
+    /// </summary>
+    /// <param name="plan">The plan, in any status.</param>
+    /// <param name="occurrences">The days of the runs, in order.</param>
+    /// <param name="cancellationToken">A token that cancels the operation.</param>
+    /// <returns>One preview for each day.</returns>
+    Task<IReadOnlyList<RecurringPlanRunPreview>> PreviewRunsAsync(RecurringPlan plan, IReadOnlyList<DateOnly> occurrences, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -110,6 +120,12 @@ public sealed class RecurringPlanResult
     /// Gets why the command was refused.
     /// </summary>
     public IList<string> Errors { get; } = [];
+
+    /// <summary>
+    /// Gets the runs of the command that someone has to look at: those that failed, and those whose invoice was made but not
+    /// sent, or not submitted for its approval.
+    /// </summary>
+    public IList<RecurringPlanRun> RunsToCheck { get; } = [];
 
     /// <summary>
     /// Adds a reason the command was refused.

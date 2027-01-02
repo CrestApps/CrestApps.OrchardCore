@@ -81,11 +81,15 @@ internal abstract class RecurringPlanCommandToolBase : InvoiceAIToolBase
         if (previewed is not null)
         {
             var current = await scope.ServiceProvider.GetRequiredService<IRecurringPlanManager>().FindByIdAsync(planId, cancellationToken);
-            var refusal = RecurringPlanPreviews.Refuse(current, previewed) is { } reason
-                ? $"{refused}: {reason}"
-                : await RecurringPlanPreviews.TakeAsync(services, Read(arguments, "previewToken"), previewed, [current], refused, cancellationToken);
 
-            if (refusal is not null)
+            if (RecurringPlanPreviews.Refuse(current, previewed) is { } reason)
+            {
+                return $"{refused}: {reason}";
+            }
+
+            var previews = await RecurringPlanPreviews.ReadAsync(scope.ServiceProvider, previewed, [current], await TodayAsync(services), cancellationToken);
+
+            if (await RecurringPlanPreviews.TakeAsync(services, Read(arguments, "previewToken"), previewed, previews, refused, cancellationToken) is { } refusal)
             {
                 return refusal;
             }

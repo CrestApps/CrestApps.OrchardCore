@@ -80,7 +80,7 @@ internal sealed class TicketDeskPolicy : AIToolPermissionPolicy
             case SearchTicketsTool.TheName:
                 return await MaySearchAsync(context, cancellationToken)
                     ? AIToolAccessDecision.Allow()
-                    : AIToolAccessDecision.Refuse("The current user may not search these tickets. Give deskId with a desk whose tickets they may all view, or with a desk they work on and assignee 'me' for the tickets assigned to them, or teamId for those of a team they are in.");
+                    : AIToolAccessDecision.Refuse("The current user may not search these tickets. Give deskId with a desk whose tickets they may all view, or with a desk they work on and assignee 'me' for the tickets assigned to them, or with a desk they work on and teamId for those of a team they are in.");
 
             default:
                 throw new NotSupportedException($"The policy does not know what the tool '{context.ToolName}' does with a desk.");

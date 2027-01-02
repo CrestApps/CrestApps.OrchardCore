@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.Extensions.AI;
@@ -20,8 +19,8 @@ internal sealed class PreviewRecurringPlanTool : RecurringPlanCommandToolBase
     /// </summary>
     public const string TheName = "previewRecurringPlan";
 
-    // As many runs of a plan as one call makes.
-    private const int MaxRuns = 12;
+    // As many lines of an invoice as are shown.
+    private const int MaxLines = 20;
 
     private static readonly JsonElement _schema = Schema("""
         {
@@ -39,7 +38,7 @@ internal sealed class PreviewRecurringPlanTool : RecurringPlanCommandToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Shows what starting, resuming or running recurring invoice plans would bill, without changing anything: each plan's customer, e-mail address, total, the runs that are due, the next one, and whether an invoice is drafted, issued, e-mailed or charged to the saved payment method. Call it before activateRecurringPlan, runRecurringPlanNow or resuming a plan, and show the result to the user. It returns the previewToken those need: it works once, only while the plans stay as shown, and expires after 10 minutes.";
+    public override string Description => "Shows what starting, resuming or running recurring invoice plans would bill, without changing anything: each plan's customer and e-mail address, whether an invoice is drafted, issued, e-mailed or charged to the saved payment method, and for every run that is due, and the next one, its lines and total with price rises, usage, unbilled charges and taxes. Call it before activateRecurringPlan, runRecurringPlanNow or resuming a plan, and show the result to the user. It returns the previewToken those need: it works once, only while the plans stay as shown, and expires after 10 minutes.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _schema;
@@ -60,9 +59,16 @@ internal sealed class PreviewRecurringPlanTool : RecurringPlanCommandToolBase
             return "Nothing was previewed: give the planId of the plan, from listRecords with kind recurringInvoicePlan.";
         }
 
-        var service = services.GetRequiredService<IRecurringPlanService>();
+        if (await WriteEarlierWorkAsync(services, cancellationToken) is { } earlier)
+        {
+            return earlier;
+        }
+
         var today = await TodayAsync(services);
-        var (plans, more, error) = await FindAsync(services, action, planId, today, cancellationToken);
+
+        // The plans as they are stored, in a unit of work that saves nothing.
+        await using var scope = services.CreateAsyncScope();
+        var (plans, more, error) = await FindAsync(scope.ServiceProvider, action, planId, today, cancellationToken);
 
         if (error is not null)
         {
@@ -74,7 +80,8 @@ internal sealed class PreviewRecurringPlanTool : RecurringPlanCommandToolBase
             return Json(new { through = Date(today), plans, message = "No plan has a run due, so there is nothing to run." });
         }
 
-        var (token, expiresAt) = await RecurringPlanPreviews.IssueAsync(services, action, plans, cancellationToken);
+        var previews = await RecurringPlanPreviews.ReadAsync(scope.ServiceProvider, action, plans, today, cancellationToken);
+        var (token, expiresAt) = await RecurringPlanPreviews.IssueAsync(services, action, previews, cancellationToken);
 
         if (token is null)
         {
@@ -95,7 +102,13 @@ internal sealed class PreviewRecurringPlanTool : RecurringPlanCommandToolBase
             message = $"Nothing was changed. If the user already agreed to exactly this, call {tool} now with {(planId is null ? "no planId" : "the same planId")} and this previewToken; otherwise show it to the user and ask. In a later message, preview again for a new token.",
             action,
             today = Date(today),
-            plans = plans.Select(plan => Describe(service, plan, action, today)),
+            plans = previews.Select(Describe),
+            totalsDueNow = previews
+                .SelectMany(preview => preview.Due)
+                .Where(run => run.Invoice is not null)
+                .GroupBy(run => run.Invoice.Currency, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(group => group.Key, StringComparer.Ordinal)
+                .Select(group => new { currency = group.Key, invoices = group.Count(), total = group.Sum(run => run.Invoice.Totals?.Total ?? 0m) }),
             morePlansDue = more ? true : (bool?)null,
         });
     }
@@ -125,38 +138,54 @@ internal sealed class PreviewRecurringPlanTool : RecurringPlanCommandToolBase
         return action == RecurringPlanPreviews.Run && !(plan.NextRunDate <= today) ? ([], false, null) : ([plan], false, null);
     }
 
-    private static object Describe(IRecurringPlanService service, RecurringPlan plan, string action, DateOnly today)
+    private static object Describe(RecurringPlanPreview preview)
     {
-        // The runs missed while a plan is paused are skipped; those a draft starts behind with are made.
-        IReadOnlyList<DateOnly> upcoming = action == RecurringPlanPreviews.Resume
-            ? DefaultRecurringPlanService.NextOnOrAfter(plan, plan.NextRunDate is { } next && next > today ? next : today) is { } resumed ? [resumed] : []
-            : service.GetUpcoming(plan, MaxRuns + 1);
-        var due = upcoming.Where(date => date <= today).ToList();
-        var followsRecord = !string.IsNullOrEmpty(plan.Source);
+        var plan = preview.Plan;
+
+        // The address the invoice goes to: what the plan leaves empty is filled in from the customer's profile.
+        var billTo = preview.Due.Append(preview.Next).FirstOrDefault(run => run?.Invoice is not null)?.Invoice.BillTo ?? plan.BillTo;
 
         return new
         {
             id = plan.ItemId,
             name = plan.Name,
             status = ToCamel(plan.Status.ToString()),
-            customer = plan.BillTo?.Contact?.Name,
-            customerEmail = plan.BillTo?.Contact?.Email,
+            customer = billTo?.Contact?.Name,
+            customerEmail = billTo?.Contact?.Email,
+            copyTo = billTo?.CopyTo is { Count: > 0 } copies ? copies : null,
             eachRun = DescribeRun(plan.Mode),
             currency = plan.Currency,
-            totalPerRun = followsRecord ? (decimal?)null : plan.Totals?.Total ?? 0m,
-            totalIsOf = followsRecord ? $"what the {plan.Source} it follows has due; previewAgreementBilling shows an agreement's" : null,
-            alsoBills = plan switch
-            {
-                { BillUnbilledCharges: true, UsageCharges.Count: > 0 } => "the customer's unbilled charges, and what they used",
-                { BillUnbilledCharges: true } => "the customer's unbilled charges",
-                { UsageCharges.Count: > 0 } => "what the customer used",
-                _ => null,
-            },
             priceIncrease = plan is { PriceIncreasePercent: { } percent, PriceIncreaseEveryRuns: { } every }
                 ? string.Create(CultureInfo.InvariantCulture, $"{percent:0.##}% every {every} runs")
                 : null,
-            runsDueNow = due.Select(date => Date(date)),
-            nextRunDate = upcoming.Where(date => date > today).Select(date => Date(date)).FirstOrDefault(),
+            runsDueNow = preview.Due.Select(DescribeRun),
+            moreRunsDue = preview.HasMoreDue ? true : (bool?)null,
+            nextRun = preview.Next is null ? null : DescribeRun(preview.Next),
+            nextRunAlsoBills = preview.Next is null ? null : plan switch
+            {
+                { BillUnbilledCharges: true, UsageCharges.Count: > 0 } => "what the customer uses and is charged until then",
+                { BillUnbilledCharges: true } => "what the customer is charged until then",
+                { UsageCharges.Count: > 0 } => "what the customer uses until then",
+                _ => null,
+            },
         };
     }
+
+    private static object DescribeRun(RecurringPlanRunPreview run)
+        => new
+        {
+            date = Date(run.Occurrence),
+            total = run.Invoice?.Totals?.Total,
+            tax = run.Invoice?.Totals?.TaxTotal,
+            needsApproval = run.NeedsApproval ? true : (bool?)null,
+            lines = run.Invoice?.Lines.Take(MaxLines).Select(line => new
+            {
+                description = line.Name,
+                quantity = line.Quantity,
+                unitPrice = line.UnitPrice,
+                total = line.Total,
+            }),
+            moreLines = run.Invoice?.Lines.Count > MaxLines ? run.Invoice.Lines.Count - MaxLines : (int?)null,
+            noInvoice = run.Message,
+        };
 }

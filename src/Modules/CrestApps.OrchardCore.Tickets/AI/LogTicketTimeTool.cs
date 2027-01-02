@@ -34,6 +34,11 @@ public sealed class LogTicketTimeTool : TicketAITool
     {
         var services = arguments.Services;
 
+        if (FindUnknownArgument(arguments) is { } unknown)
+        {
+            return $"Nothing was logged: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
+        }
+
         if (user?.FindFirstValue(ClaimTypes.NameIdentifier) is not { Length: > 0 } userId)
         {
             return "Nothing was logged: time is logged for a signed-in user.";

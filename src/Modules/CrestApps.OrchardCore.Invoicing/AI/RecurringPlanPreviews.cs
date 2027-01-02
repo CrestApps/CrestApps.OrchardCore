@@ -1,5 +1,8 @@
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Invoicing.AI;
 
@@ -24,6 +27,11 @@ internal static class RecurringPlanPreviews
     /// </summary>
     public const string Run = "run";
 
+    /// <summary>
+    /// How many runs of a plan one call makes.
+    /// </summary>
+    public const int MaxRuns = 12;
+
     private const string Purpose = "recurring-plan";
 
     /// <summary>
@@ -43,29 +51,85 @@ internal static class RecurringPlanPreviews
         };
 
     /// <summary>
-    /// Gives a token for plans that were shown to the user.
+    /// Works out what an action on plans would bill.
+    /// </summary>
+    /// <param name="services">The services of a unit of work that saves nothing.</param>
+    /// <param name="action">The action.</param>
+    /// <param name="plans">The plans, as they are stored now.</param>
+    /// <param name="today">Today's date in the site's time zone.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>What each plan would bill.</returns>
+    public static async Task<IReadOnlyList<RecurringPlanPreview>> ReadAsync(IServiceProvider services, string action, IReadOnlyList<RecurringPlan> plans, DateOnly today, CancellationToken cancellationToken)
+    {
+        var service = services.GetRequiredService<IRecurringPlanService>();
+        var previews = new List<RecurringPlanPreview>();
+
+        foreach (var plan in plans)
+        {
+            // The runs missed while a plan is paused are skipped; those a draft starts behind with are made.
+            IReadOnlyList<DateOnly> upcoming = action == Resume
+                ? DefaultRecurringPlanService.NextOnOrAfter(plan, plan.NextRunDate is { } next && next > today ? next : today) is { } resumed ? [resumed] : []
+                : service.GetUpcoming(plan, MaxRuns + 1);
+            var due = upcoming.Where(date => date <= today).ToList();
+            var runs = await service.PreviewRunsAsync(plan, [.. due.Take(MaxRuns), .. upcoming.Where(date => date > today).Take(1)], cancellationToken);
+
+            previews.Add(new RecurringPlanPreview(
+                plan,
+                [.. runs.Where(run => run.Occurrence <= today)],
+                runs.FirstOrDefault(run => run.Occurrence > today),
+                due.Count > MaxRuns));
+        }
+
+        return previews;
+    }
+
+    /// <summary>
+    /// Gives a token for what was shown to the user.
     /// </summary>
     /// <param name="services">The services of the call.</param>
     /// <param name="action">The action.</param>
-    /// <param name="plans">The plans.</param>
+    /// <param name="previews">What the plans would bill.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The token and when it expires, or nothing when the site can't keep tokens now.</returns>
-    public static Task<(string Token, string ExpiresAt)> IssueAsync(IServiceProvider services, string action, IReadOnlyList<RecurringPlan> plans, CancellationToken cancellationToken)
-        => AIActionPreviews.IssueAsync(services, Purpose, Fingerprint(action, plans), cancellationToken);
+    public static Task<(string Token, string ExpiresAt)> IssueAsync(IServiceProvider services, string action, IReadOnlyList<RecurringPlanPreview> previews, CancellationToken cancellationToken)
+        => AIActionPreviews.IssueAsync(services, Purpose, Fingerprint(action, previews), cancellationToken);
 
     /// <summary>
-    /// Uses up the token of a preview, when the plans are still what was shown.
+    /// Uses up the token of a preview, when the plans would still bill what was shown.
     /// </summary>
     /// <param name="services">The services of the call.</param>
     /// <param name="token">The token.</param>
     /// <param name="action">The action.</param>
-    /// <param name="plans">The plans, as they are stored now.</param>
+    /// <param name="previews">What the plans would bill now.</param>
     /// <param name="refused">How a refusal starts.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Why the tool can't go on, or <see langword="null"/>.</returns>
-    public static Task<string> TakeAsync(IServiceProvider services, string token, string action, IReadOnlyList<RecurringPlan> plans, string refused, CancellationToken cancellationToken)
-        => AIActionPreviews.TakeAsync(services, Purpose, token, Fingerprint(action, plans), refused, PreviewRecurringPlanTool.TheName, cancellationToken);
+    public static Task<string> TakeAsync(IServiceProvider services, string token, string action, IReadOnlyList<RecurringPlanPreview> previews, string refused, CancellationToken cancellationToken)
+        => AIActionPreviews.TakeAsync(services, Purpose, token, Fingerprint(action, previews), refused, PreviewRecurringPlanTool.TheName, cancellationToken);
 
-    private static string Fingerprint(string action, IReadOnlyList<RecurringPlan> plans)
-        => AIActionPreviews.Fingerprint(new { action, plans });
+    // The plans, and who is billed what by the runs that are due. What a later run adds, such as the usage until then, isn't
+    // known yet, so it doesn't count.
+    private static string Fingerprint(string action, IReadOnlyList<RecurringPlanPreview> previews)
+        => AIActionPreviews.Fingerprint(new
+        {
+            action,
+            plans = previews.Select(preview => new
+            {
+                preview.Plan,
+                preview.HasMoreDue,
+                Due = preview.Due.Select(run => new
+                {
+                    run.Occurrence,
+                    run.NeedsApproval,
+                    run.Message,
+                    run.Invoice?.BillTo?.Party,
+                    run.Invoice?.BillTo?.Contact,
+                    run.Invoice?.BillTo?.CopyTo,
+                    run.Invoice?.Currency,
+                    run.Invoice?.AutoCharge,
+                    run.Invoice?.Totals?.Total,
+                    Lines = run.Invoice?.Lines.Select(line => new { line.Name, line.Quantity, line.UnitPrice, line.Total }),
+                }),
+            }),
+        });
 }

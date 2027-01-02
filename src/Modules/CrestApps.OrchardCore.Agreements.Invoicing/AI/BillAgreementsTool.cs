@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -70,14 +71,14 @@ internal sealed class BillAgreementsTool : AIFunction
         }
 
         var agreementId = AIModuleTools.ReadString(arguments, "agreementId");
-        var (agreements, left) = await AgreementBillingDue.ListAsync(services, agreementId, await AgreementBillingWork.TodayAsync(services), cancellationToken);
+        var (agreements, _, left) = await AgreementBillingDue.ListAsync(services, agreementId, await AgreementBillingWork.TodayAsync(services), cancellationToken);
 
         if (agreementId is not null && agreements.Count == 0)
         {
             return $"Nothing was billed: {AgreementBillingToolResults.NotFound}";
         }
 
-        var due = agreements.Where(preview => preview.Invoices.Count > 0).ToList();
+        var due = agreements.Where(AgreementBillingDue.HasToInvoice).ToList();
 
         if (due.Count > 0 && await AgreementBillingDue.TakeTokenAsync(services, AIModuleTools.ReadString(arguments, "previewToken"), due, cancellationToken) is { } refused)
         {
@@ -85,14 +86,15 @@ internal sealed class BillAgreementsTool : AIFunction
         }
 
         var billed = new List<object>();
+        var issued = new List<object>();
         var problems = agreements
-            .Where(preview => preview.Invoices.Count == 0 && preview.Problems.Count > 0 && (agreementId is not null || preview.Status == AgreementStatus.Active))
+            .Where(preview => !AgreementBillingDue.HasToInvoice(preview) && preview.Problems.Count > 0 && (agreementId is not null || preview.Status == AgreementStatus.Active))
             .Select(preview => AgreementBillingToolResults.DescribeProblem(preview, preview.Problems))
             .ToList();
 
         foreach (var preview in due)
         {
-            await BillAsync(services, preview, billed, problems, cancellationToken);
+            await BillAsync(services, preview, billed, issued, problems, cancellationToken);
         }
 
         var more = left > 0;
@@ -101,14 +103,22 @@ internal sealed class BillAgreementsTool : AIFunction
         {
             invoiceCount = billed.Count,
             invoices = billed,
+            draftsIssued = issued.Count > 0 ? issued : null,
             problems = problems.Count > 0 ? problems : null,
             moreAgreementsDue = more ? true : (bool?)null,
             message = string.Concat(
                 billed.Count switch
                 {
+                    0 when issued.Count > 0 => "No new invoice was made.",
                     0 => "Nothing was due that could be billed, so no invoice was made.",
                     1 => "1 invoice was made.",
                     _ => $"{billed.Count} invoices were made.",
+                },
+                issued.Count switch
+                {
+                    0 => null,
+                    1 => " 1 invoice that an earlier billing left as a draft was issued.",
+                    _ => $" {issued.Count} invoices that an earlier billing left as drafts were issued.",
                 },
                 problems.Count > 0 ? " Tell the user about the agreements that have a problem." : null,
                 more ? " More agreements have something due: preview again to bill them." : null),
@@ -116,7 +126,7 @@ internal sealed class BillAgreementsTool : AIFunction
         });
     }
 
-    private static async Task BillAsync(IServiceProvider services, AgreementBillingPreview preview, List<object> billed, List<object> problems, CancellationToken cancellationToken)
+    private static async Task BillAsync(IServiceProvider services, AgreementBillingPreview preview, List<object> billed, List<object> issued, List<object> problems, CancellationToken cancellationToken)
     {
         AgreementBillingResult result;
 
@@ -139,6 +149,15 @@ internal sealed class BillAgreementsTool : AIFunction
             if (await invoices.FindByIdAsync(invoiceId, cancellationToken) is { } invoice)
             {
                 billed.Add(AgreementBillingToolResults.DescribeInvoice(services, preview, invoice));
+            }
+        }
+
+        // One that waits for its approval now is no draft any more either.
+        foreach (var draft in preview.Drafts.Where(draft => !result.InvoiceIds.Contains(draft.InvoiceId)))
+        {
+            if (await invoices.FindByIdAsync(draft.InvoiceId, cancellationToken) is { Status: not InvoiceStatus.Draft } invoice)
+            {
+                issued.Add(AgreementBillingToolResults.DescribeInvoice(services, preview, invoice));
             }
         }
 

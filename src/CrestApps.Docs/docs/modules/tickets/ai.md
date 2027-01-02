@@ -26,7 +26,7 @@ With AI on, these tools can be picked on AI profiles (category **Tickets**). The
 | `getTicket` | Reads a ticket and its latest 20 entries |
 | `createTicket` | Opens a ticket on a desk, with a category |
 | `addTicketReply` | Sends a public reply, or adds an internal note with `internal: true`. An `internal` that is neither true nor false, or an argument the tool doesn't have, adds nothing |
-| `updateTicket` | Changes the status, priority, category, desk, team, assignee and the planning values; an empty text clears a value |
+| `updateTicket` | Changes the status, priority, category, desk, team, assignee and the planning values; `clear` names the values to empty |
 | `mergeTickets` | Merges a ticket into another one, after the person approves the call |
 | `linkTicket` | Links a ticket to another ticket or record the person may see, or removes the link |
 | `logTicketTime` | Logs time the person spent, with Time Tracker on |

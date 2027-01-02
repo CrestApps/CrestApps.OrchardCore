@@ -341,22 +341,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
                 changed = true;
             }
 
-            if (record.Charges.Count == 0)
-            {
-                var currency = AgreementBillingWork.CurrencyOf(agreement);
-
-                if (record.Currency != currency)
-                {
-                    record.Currency = currency;
-                    changed = true;
-                }
-
-                if ((terms.BillFrom ?? start?.BillFrom) is { } from && record.BillFrom != from)
-                {
-                    record.BillFrom = from;
-                    changed = true;
-                }
-            }
+            changed |= AgreementBillingReader.FollowTerms(agreement, record, start);
 
             if (record.IsSettled && !AgreementBillingReader.HasEnded(agreement))
             {
@@ -389,6 +374,15 @@ internal sealed class AgreementBillingService : IAgreementBillingService
         return bills;
     }
 
+    /// <summary>
+    /// Whether an agreement without billing was changed so lately that only the notice of its activation starts it.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="utcNow">The time now.</param>
+    /// <returns><see langword="true"/> when a billing run leaves it alone.</returns>
+    internal static bool WasJustChanged(Agreement agreement, DateTime utcNow)
+        => utcNow - (agreement.ModifiedUtc ?? agreement.CreatedUtc) < _settledAfter;
+
     private static async Task<AgreementBillingRecord> StartRecordAsync(IServiceProvider services, Agreement agreement, AgreementBillingStart start, CancellationToken cancellationToken)
     {
         var clock = services.GetRequiredService<IClock>();
@@ -399,7 +393,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
 
         // Seen by the hourly run only: it was active before billing was turned on. One that was just activated is left to
         // the notice of its activation, which says so.
-        if (start is null && parent is null && clock.UtcNow - (agreement.ModifiedUtc ?? agreement.CreatedUtc) < _settledAfter)
+        if (start is null && parent is null && WasJustChanged(agreement, clock.UtcNow))
         {
             return null;
         }

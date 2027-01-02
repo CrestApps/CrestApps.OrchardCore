@@ -628,7 +628,7 @@ public sealed class TicketServiceTests
         public Task<IReadOnlyList<ServiceLevelTimer>> GetTimersAsync(RecordRef subject, bool activeOnly = false, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<ServiceLevelTimer>>([.. Timers.Where(timer => timer.Subject == subject && (!activeOnly || timer.IsActive))]);
 
-        public Task<IReadOnlyList<ServiceLevelTimer>> ListDueAsync(string subjectKind, DateTime? dueFromUtc, DateTime dueBeforeUtc, int take, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<ServiceLevelTimer>> ListDueAsync(string subjectKind, DateTime? dueFromUtc, DateTime dueBeforeUtc, int skip, int take, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
         private Task<IReadOnlyList<ServiceLevelTimer>> Change(RecordRef subject, string metric, ServiceLevelTimerState? from, ServiceLevelTimerState to)

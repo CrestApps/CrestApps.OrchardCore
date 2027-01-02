@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Invoicing;
 using CrestApps.OrchardCore.Agreements.Invoicing.AI;
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -16,6 +17,8 @@ using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Invoicing.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using static CrestApps.OrchardCore.Tests.Agreements.Billing.AgreementBillingKit;
 
@@ -147,6 +150,143 @@ public sealed class AgreementBillingToolsTests
     }
 
     [Fact]
+    public async Task WhatCanBeBilledNow_IsShownToday_HoweverFarThePreviewLooks()
+    {
+        // Arrange: hours past the allowance and the rest of November's line can be billed now, December's line later.
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(
+            item =>
+            {
+                item.Additions = [Line("hosting", 80m, timing: AdditionTiming.Arrears)];
+                item.ClosedPeriods = [Closed("hours", new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 12), 90, rate: 100m)];
+                item.Put(new AgreementBillingTerms { BillFrom = new DateOnly(2026, 11, 1) });
+            },
+            tell: false);
+        kit.Now = kit.Now.AddHours(2);
+        var made = await kit.InvoicesAsync();
+
+        // Act
+        var today = Assert.Single(Agreements(await InvokeAsync(kit, new PreviewAgreementBillingTool(), new() { ["agreementId"] = agreement.ItemId })));
+        var later = Assert.Single(Agreements(await InvokeAsync(kit, new PreviewAgreementBillingTool(), new() { ["agreementId"] = agreement.ItemId, ["through"] = "2026-12-31" })));
+
+        // Assert
+        var now = Assert.Single(Invoices(today));
+
+        Assert.Empty(made);
+        Assert.Equal("2026-11-13", now.Date);
+        Assert.Equal([now, ("2026-11-30", 80m), ("2026-12-31", 80m)], Invoices(later));
+    }
+
+    [Fact]
+    public async Task ChargesWhoseRunIsOver_AreOneInvoice_AsTheyAreBilled()
+    {
+        // Arrange: two lines of the same day whose plans have moved on, so they are billed together, above the approval
+        // amount that neither reaches alone.
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line("support", 600m, timing: AdditionTiming.Arrears), Line("hosting", 600m, frequency: AdditionFrequency.Quarter)]);
+        kit.Now = new DateTime(2026, 11, 30, 15, 0, 0, DateTimeKind.Utc);
+        await kit.SetApprovalAsync(1000m);
+        await kit.ChangeAsync(agreement.ItemId, item => item.Additions.Add(Line("backup", 600m, frequency: AdditionFrequency.Year, timing: AdditionTiming.Advance)));
+        var before = await kit.InvoicesAsync();
+
+        // Act
+        var preview = await InvokeAsync(kit, new PreviewAgreementBillingTool());
+        await InvokeAsync(kit, new BillAgreementsTool(), TokenOf(preview));
+        var made = (await kit.InvoicesAsync()).ExceptBy(before.Select(invoice => invoice.ItemId), invoice => invoice.ItemId).ToList();
+
+        // Assert
+        var shown = Assert.Single(Agreements(preview)).GetProperty("invoicesToCome").EnumerateArray()
+            .Select(invoice => (invoice.GetProperty("total").GetDecimal(), invoice.TryGetProperty("needsApproval", out var needs) && needs.ValueKind == JsonValueKind.True));
+
+        Assert.NotEmpty(made);
+        Assert.Equal(made.Select(invoice => (invoice.Totals.Total, invoice.Status == InvoiceStatus.PendingApproval)).Order(), shown.Order());
+    }
+
+    [Fact]
+    public async Task AnAgreementThatWasJustActivated_GetsNoTokenThatBillsNothing()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item => (item.Additions, item.StartDate) = ([Line()], new DateOnly(2026, 11, 13)), tell: false);
+
+        // Act
+        var early = await InvokeAsync(kit, new PreviewAgreementBillingTool(), new() { ["agreementId"] = agreement.ItemId });
+        kit.Now = kit.Now.AddHours(2);
+        var settled = await InvokeAsync(kit, new PreviewAgreementBillingTool(), new() { ["agreementId"] = agreement.ItemId });
+
+        // Assert
+        Assert.StartsWith("The agreement was activated or changed less than an hour ago", Assert.Single(Agreements(early)).GetProperty("problems")[0].GetString(), StringComparison.Ordinal);
+        Assert.False(early.TryGetProperty("previewToken", out var token) && token.ValueKind == JsonValueKind.String);
+        Assert.Single(Invoices(Assert.Single(Agreements(settled))));
+    }
+
+    [Fact]
+    public async Task ADraftLeftBehind_AndWhereTheInvoicesAreSent_AreShown_AndTheDraftIsIssued()
+    {
+        // Arrange: the billing stopped after it made its invoice.
+        await using var kit = await CreateAsync(new AgreementBillingSettings { SendInvoices = true });
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()], tell: false);
+        kit.Now = kit.Now.AddHours(2);
+        var draft = await kit.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IInvoiceManager>();
+            var invoice = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            invoice.BillTo = new DocumentParty { Party = new PartyRef(PartyKinds.Account, AccountId), Contact = new() { Name = "Contoso", Email = "ap@contoso.example" } };
+            invoice.Currency = "USD";
+            invoice.Lines.Add(new DocumentLine { Id = "left", Name = "October", Quantity = 1m, UnitPrice = 70m });
+            invoice.Totals.Total = 70m;
+            await manager.CreateAsync(invoice, TestContext.Current.CancellationToken);
+
+            return invoice;
+        });
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<CrestApps.OrchardCore.Agreements.Invoicing.Services.AgreementBillingStore>();
+            var record = await store.FindByIdAsync(agreement.ItemId, TestContext.Current.CancellationToken);
+            record.Invoices.Add(new AgreementBillingInvoice { InvoiceId = draft.ItemId });
+            await store.UpdateAsync(record, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        // Act
+        var preview = await InvokeAsync(kit, new PreviewAgreementBillingTool());
+        var billed = await InvokeAsync(kit, new BillAgreementsTool(), TokenOf(preview));
+
+        // Assert
+        var shown = Assert.Single(Agreements(preview));
+        var left = Assert.Single(shown.GetProperty("draftsToIssue").EnumerateArray());
+
+        Assert.True(shown.GetProperty("emailedWhenIssued").GetBoolean());
+        Assert.Equal((draft.ItemId, 70m, false), (left.GetProperty("id").GetString(), left.GetProperty("total").GetDecimal(), left.GetProperty("charged").GetBoolean()));
+        Assert.Equal(draft.ItemId, Assert.Single(billed.GetProperty("draftsIssued").EnumerateArray()).GetProperty("id").GetString());
+        Assert.Equal(InvoiceStatus.Open, (await kit.InvoicesAsync()).Single(invoice => invoice.ItemId == draft.ItemId).Status);
+    }
+
+    [Fact]
+    public async Task OneAgreementThatCannotBeWorkedOut_IsSaid_AndTheOthersAreBilled()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var broken = await kit.CreateAgreementAsync(item => item.Additions = [Line(timing: AdditionTiming.Arrears)]);
+        var good = await kit.CreateAgreementAsync(item => item.Additions = [Line("hosting", 80m, timing: AdditionTiming.Arrears)]);
+        kit.Now = new DateTime(2026, 11, 30, 15, 0, 0, DateTimeKind.Utc);
+        var services = Directory();
+        services[typeof(ILoggerFactory)] = NullLoggerFactory.Instance;
+        services[typeof(IAgreementBillingForecaster)] = new FailingForecaster(kit, broken.ItemId);
+
+        // Act
+        var preview = JsonSerializer.Deserialize<JsonElement>(await _context.InvokeAsync(kit.Harness, new PreviewAgreementBillingTool(), [], services: services));
+        var billed = JsonSerializer.Deserialize<JsonElement>(await _context.InvokeAsync(kit.Harness, new BillAgreementsTool(), TokenOf(preview), services: services));
+
+        // Assert
+        Assert.StartsWith("What it comes to couldn't be worked out", Agreements(preview).Single(agreement => agreement.GetProperty("id").GetString() == broken.ItemId).GetProperty("problems")[0].GetString(), StringComparison.Ordinal);
+        Assert.Equal(good.ItemId, Assert.Single(billed.GetProperty("invoices").EnumerateArray()).GetProperty("agreementId").GetString());
+        Assert.Equal(broken.ItemId, Assert.Single(billed.GetProperty("problems").EnumerateArray()).GetProperty("agreementId").GetString());
+    }
+
+    [Fact]
     public async Task AVoidedInvoice_IsSaid_AndNotBilledAgain()
     {
         // Arrange
@@ -185,7 +325,9 @@ public sealed class AgreementBillingToolsTests
     [InlineData(PreviewAgreementBillingTool.TheName, "ViewAgreements,ViewAgreementFinancials,ViewInvoices", true)]
     [InlineData(PreviewAgreementBillingTool.TheName, "ViewAgreements,ViewInvoices", false)]
     [InlineData(PreviewAgreementBillingTool.TheName, "ViewAgreements,ViewAgreementFinancials", false)]
-    [InlineData(BillAgreementsTool.TheName, "ManageAgreements,IssueInvoices", true)]
+    [InlineData(BillAgreementsTool.TheName, "ManageAgreements,IssueInvoices,ViewAgreementFinancials,ViewInvoices", true)]
+    [InlineData(BillAgreementsTool.TheName, "ManageAgreements,IssueInvoices,ViewInvoices", false)]
+    [InlineData(BillAgreementsTool.TheName, "ManageAgreements,IssueInvoices,ViewAgreementFinancials", false)]
     [InlineData(BillAgreementsTool.TheName, "ManageAgreements", false)]
     [InlineData(BillAgreementsTool.TheName, "IssueInvoices", false)]
     public async Task TheTools_NeedWhatThePageNeeds(string tool, string held, bool expected)
@@ -217,4 +359,27 @@ public sealed class AgreementBillingToolsTests
 
     private static List<JsonElement> Agreements(JsonElement answer)
         => [.. answer.GetProperty("agreements").EnumerateArray()];
+
+    private static List<(string Date, decimal Total)> Invoices(JsonElement agreement)
+        => [.. agreement.GetProperty("invoicesToCome").EnumerateArray().Select(invoice => (invoice.GetProperty("dueDate").GetString(), invoice.GetProperty("total").GetDecimal()))];
+
+    private sealed class FailingForecaster : IAgreementBillingForecaster
+    {
+        private readonly AgreementBillingKit _kit;
+        private readonly string _failing;
+
+        public FailingForecaster(AgreementBillingKit kit, string failing)
+        {
+            _kit = kit;
+            _failing = failing;
+        }
+
+        public Task<AgreementBillingForecast> ForecastAsync(Agreement agreement, DateOnly until, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public Task<AgreementBillingPreview> PreviewAsync(string agreementId, DateOnly until, CancellationToken cancellationToken = default)
+            => agreementId == _failing
+                ? throw new InvalidOperationException("Broken")
+                : _kit.RunAsync(services => services.GetRequiredService<IAgreementBillingForecaster>().PreviewAsync(agreementId, until, cancellationToken));
+    }
 }

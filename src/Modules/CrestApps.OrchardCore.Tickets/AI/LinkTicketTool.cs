@@ -63,6 +63,12 @@ public sealed class LinkTicketTool : TicketAITool
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var services = arguments.Services;
+
+        if (FindUnknownArgument(arguments) is { } unknown)
+        {
+            return $"Nothing changed: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
+        }
+
         var tickets = services.GetRequiredService<ITicketService>();
 
         if (!AIModuleTools.TryReadBool(arguments, "remove", out var remove))

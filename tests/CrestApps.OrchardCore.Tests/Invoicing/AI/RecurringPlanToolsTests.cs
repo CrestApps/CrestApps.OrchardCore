@@ -48,8 +48,8 @@ public sealed class RecurringPlanToolsTests
 
         var shown = start.GetProperty("plans")[0];
 
-        Assert.Equal(("Fabrikam Ltd.", "ap@fabrikam.example", "issues an invoice", 250m), (shown.GetProperty("customer").GetString(), shown.GetProperty("customerEmail").GetString(), shown.GetProperty("eachRun").GetString(), shown.GetProperty("totalPerRun").GetDecimal()));
-        Assert.Equal(("2026-11-01", "2026-12-01"), (Assert.Single(shown.GetProperty("runsDueNow").EnumerateArray()).GetString(), shown.GetProperty("nextRunDate").GetString()));
+        Assert.Equal(("Fabrikam Ltd.", "ap@fabrikam.example", "issues an invoice", 250m), (shown.GetProperty("customer").GetString(), shown.GetProperty("customerEmail").GetString(), shown.GetProperty("eachRun").GetString(), shown.GetProperty("runsDueNow")[0].GetProperty("total").GetDecimal()));
+        Assert.Equal(("2026-11-01", "2026-12-01"), (Assert.Single(shown.GetProperty("runsDueNow").EnumerateArray()).GetProperty("date").GetString(), shown.GetProperty("nextRun").GetProperty("date").GetString()));
         Assert.Equal(1, run.GetProperty("invoiceCount").GetInt32());
         Assert.Equal(("open", "2026-11-01", 250m), (run.GetProperty("invoices")[0].GetProperty("status").GetString(), run.GetProperty("invoices")[0].GetProperty("issueDate").GetString(), run.GetProperty("invoices")[0].GetProperty("total").GetDecimal()));
         Assert.Equal((0, "No run was due, so no invoice was made."), (again.GetProperty("invoiceCount").GetInt32(), again.GetProperty("message").GetString()));
@@ -210,7 +210,7 @@ public sealed class RecurringPlanToolsTests
         Assert.Equal("paused", changed.GetProperty("status").GetString());
         Assert.StartsWith("Nothing was changed: the previewToken was issued for other arguments, or something changed", stale, StringComparison.Ordinal);
         Assert.Equal("issues an invoice and charges the customer's saved payment method", preview.GetProperty("plans")[0].GetProperty("eachRun").GetString());
-        Assert.Equal(("2026-11-27", "2026-11-27"), (preview.GetProperty("plans")[0].GetProperty("nextRunDate").GetString(), resumed.GetProperty("nextRunDate").GetString()));
+        Assert.Equal(("2026-11-27", "2026-11-27"), (preview.GetProperty("plans")[0].GetProperty("nextRun").GetProperty("date").GetString(), resumed.GetProperty("nextRunDate").GetString()));
     }
 
     [Fact]

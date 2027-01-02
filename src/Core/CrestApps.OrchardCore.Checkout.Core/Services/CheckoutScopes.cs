@@ -1,7 +1,6 @@
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Environment.Shell.Scope;
-using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
@@ -29,54 +28,18 @@ public static class CheckoutScopes
         if (services.GetService<IHttpContextAccessor>()?.HttpContext is not { } httpContext ||
             !httpContext.Items.ContainsKey("IsBackground"))
         {
-            return await RunInScopeAsync(services, work);
+            return await UnitOfWork.RunAsync(services, work);
         }
 
         var user = httpContext.User;
 
         try
         {
-            return await RunInScopeAsync(services, work);
+            return await UnitOfWork.RunAsync(services, work);
         }
         finally
         {
             httpContext.User = user;
-        }
-    }
-
-    private static async Task<TResult> RunInScopeAsync<TResult>(IServiceProvider services, Func<IServiceProvider, Task<TResult>> work)
-    {
-        TResult result = default;
-
-        // A tenant's scope saves the work when it ends, or discards it when it fails, and then runs what the work left for
-        // after its save.
-        if (ShellScope.Current is not null)
-        {
-            await ShellScope.UsingChildScopeAsync(async scope => result = await work(scope.ServiceProvider));
-
-            return result;
-        }
-
-        // Outside a tenant's scope the same is done here.
-        await using var scope = services.CreateAsyncScope();
-        var session = scope.ServiceProvider.GetService<ISession>();
-
-        try
-        {
-            result = await work(scope.ServiceProvider);
-
-            if (session is not null)
-            {
-                await session.SaveChangesAsync();
-            }
-
-            return result;
-        }
-        catch when (session is not null)
-        {
-            await session.CancelAsync();
-
-            throw;
         }
     }
 }
