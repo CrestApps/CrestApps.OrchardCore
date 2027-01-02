@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.OutboundRules.Core.Models;
+using CrestApps.OrchardCore.OutboundRules.Reference;
 
 namespace CrestApps.OrchardCore.ContactCenter.Simulation;
 
@@ -68,6 +69,16 @@ public sealed record WorldView
     /// Gets the numbers of the people who said that they don't want to be called, with the moment it was stored.
     /// </summary>
     public IReadOnlyDictionary<string, DateTime> Stops { get; init; } = new Dictionary<string, DateTime>();
+
+    /// <summary>
+    /// Gets what people agreed to, by their number.
+    /// </summary>
+    public IReadOnlyDictionary<string, Agreement> Agreements { get; init; } = new Dictionary<string, Agreement>();
+
+    /// <summary>
+    /// Gets a value indicating whether the campaign sells something.
+    /// </summary>
+    public bool Sells { get; init; }
 
     /// <summary>
     /// Gets the largest share of answered calls nobody may be there for, in percent. Zero when the campaign has no such limit.

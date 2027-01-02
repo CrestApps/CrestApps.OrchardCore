@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.OutboundRules.Reference;
 using CrestApps.OrchardCore.Testing.Simulation;
 
 namespace CrestApps.OrchardCore.ContactCenter.Simulation;
@@ -45,6 +46,18 @@ public static class CallScenarioGenerator
         (AgentAction.TransfersOutside, 2),
     ];
 
+    // Most people agreed, or a campaign that sells would call nobody.
+    private static readonly (AgreementStrength? Strength, double Weight)[] _agreements =
+    [
+        (AgreementStrength.Signed, 7),
+        (AgreementStrength.Said, 1),
+        (AgreementStrength.Implied, 1),
+        (null, 1),
+    ];
+
+    // The hours in UTC at which, in February, a day of selling begins or ends somewhere between New York and Los Angeles.
+    private static readonly int[] _edges = [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 17];
+
     /// <summary>
     /// Makes a scenario.
     /// </summary>
@@ -58,9 +71,14 @@ public static class CallScenarioGenerator
         var random = new SimulationRandom(seed).Stream("scenario");
         var setup = random.Stream("setup");
 
+        // The calls come as fast as the agents can take about one each minute.
+        var length = (int)TimeSpan.FromMinutes(Math.Max(1.0, calls / (double)agents)).TotalMilliseconds;
+        var sells = random.Stream("sells").NextBool(0.4);
+
         var settings = new CallSettings
         {
-            Start = new DateTimeOffset(2027, 2, 2, 17, 0, 0, TimeSpan.Zero).AddMilliseconds(setup.Next(0, 59_999)),
+            Start = GetStart(setup.Stream("start"), sells, length),
+            Sells = sells,
             Mode = setup.PickWeighted(_modes),
             CallsPerAgent = setup.Next(1, 3),
             DetectsMachines = setup.NextBool(0.5),
@@ -68,9 +86,6 @@ public static class CallScenarioGenerator
         };
 
         var operations = new List<CallOperation>();
-
-        // The calls come as fast as the agents can take about one each minute.
-        var length = (int)TimeSpan.FromMinutes(Math.Max(1.0, calls / (double)agents)).TotalMilliseconds;
 
         for (var call = 1; call <= calls; call++)
         {
@@ -82,6 +97,7 @@ public static class CallScenarioGenerator
                 Kind = comesIn ? CallOperationKind.CallIn : CallOperationKind.Record,
                 AfterMs = comesIn || one.NextBool(0.5) ? one.Next(1_000, length) : 1_000,
                 Person = call,
+                Agreed = comesIn || !sells ? null : one.Stream("agreed").PickWeighted(_agreements),
                 Customer = new CustomerPlan(
                     comesIn ? CustomerAnswer.Person : one.PickWeighted(_answers),
                     one.Next(800, 24_000),
@@ -117,6 +133,17 @@ public static class CallScenarioGenerator
             })],
             [.. operations.OrderBy(operation => operation.AfterMs)],
             faults);
+    }
+
+    // A campaign that sells runs across the moment at which it has to begin or stop somewhere. The days have a Sunday and a
+    // public holiday among them.
+    private static DateTimeOffset GetStart(SimulationRandom random, bool sells, int length)
+    {
+        var second = TimeSpan.FromMilliseconds(random.Next(0, 59_999));
+
+        return sells
+            ? new DateTimeOffset(2027, 2, 2, random.Pick(_edges), 0, 0, TimeSpan.Zero).AddDays(random.Next(0, 16)).AddMilliseconds(-random.Next(0, length)) + second
+            : new DateTimeOffset(2027, 2, 2, 17, 0, 0, TimeSpan.Zero) + second;
     }
 
     private static void AddAction(List<CallOperation> operations, SimulationRandom random, int agents, int length)

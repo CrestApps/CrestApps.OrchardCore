@@ -13,6 +13,7 @@ public static class CallInvariants
         =>
         [
             new EveryLegHasItsDecision(),
+            new EveryCallIsLawful(),
             new NoAgentIsStuck(),
             new WrapUpEnds(),
             new OffersEnd(),

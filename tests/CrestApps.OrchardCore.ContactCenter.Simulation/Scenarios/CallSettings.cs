@@ -31,4 +31,9 @@ public sealed record CallSettings
     /// Gets how many times a person is called who was not reached.
     /// </summary>
     public int MaxAttempts { get; init; } = 1;
+
+    /// <summary>
+    /// Gets a value indicating whether the campaign sells something. It tells something otherwise, which needs no consent.
+    /// </summary>
+    public bool Sells { get; init; }
 }

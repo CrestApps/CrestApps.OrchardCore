@@ -44,10 +44,10 @@ public sealed class SimulationQueueTests
 
         // Act
         var before = queue.Clock.WaitingCount;
-        var delay = Task.Delay(TimeSpan.FromSeconds(1), queue.Clock, TestContext.Current.CancellationToken);
+        var delay = new TaskCompletionSource().Task.WaitAsync(TimeSpan.FromSeconds(1), queue.Clock, TestContext.Current.CancellationToken);
         var during = queue.Clock.WaitingCount;
         await queue.RunUntilAsync(_start.AddSeconds(1), TestContext.Current.CancellationToken);
-        await delay;
+        await Assert.ThrowsAsync<TimeoutException>(() => delay);
 
         // Assert
         Assert.Equal([0, 1, 0], [before, during, queue.Clock.WaitingCount]);
@@ -82,13 +82,13 @@ public sealed class SimulationQueueTests
         var late = new SimulationClock(queue.Clock, TimeSpan.FromSeconds(-3));
         var ticks = 0;
         using var timer = queue.Clock.CreateTimer(_ => ticks++, null, TimeSpan.FromDays(1), TimeSpan.FromDays(1));
-        var delay = Task.Delay(TimeSpan.FromDays(7), queue.Clock, TestContext.Current.CancellationToken);
+        var delay = new TaskCompletionSource().Task.WaitAsync(TimeSpan.FromDays(7), queue.Clock, TestContext.Current.CancellationToken);
 
         // Act
         await queue.RunUntilAsync(_start.AddDays(6), TestContext.Current.CancellationToken);
         var isDoneEarly = delay.IsCompleted;
         await queue.RunUntilAsync(_start.AddDays(7), TestContext.Current.CancellationToken);
-        await delay;
+        await Assert.ThrowsAsync<TimeoutException>(() => delay);
 
         // Assert
         Assert.False(isDoneEarly);

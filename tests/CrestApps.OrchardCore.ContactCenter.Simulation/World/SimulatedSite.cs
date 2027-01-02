@@ -93,6 +93,7 @@ public sealed class SimulatedSite : IAsyncDisposable
 
         // Started once, so that what the first start writes is in the copy every run begins with.
         await site.InScopeAsync(SimulatedContactCenter.CreateAsync);
+        await site.InScopeAsync(SimulatedContactCenter.ConfirmRulesAsync);
         await site.RunPendingAsync();
         await site.ReleaseAsync();
         site._database = Path.Combine(site._host.ContentRootPath, "Sites", TenantName, "OrchardCore.db");

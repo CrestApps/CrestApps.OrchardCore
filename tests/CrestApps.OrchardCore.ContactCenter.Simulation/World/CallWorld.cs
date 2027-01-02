@@ -1,11 +1,14 @@
 using Stopwatch = System.Diagnostics.Stopwatch;
 using System.Globalization;
 using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.Consent.Grants;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
+using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules.Reference;
 using CrestApps.OrchardCore.Testing.Simulation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -29,6 +32,7 @@ public sealed partial class CallWorld
     private readonly List<string> _log = [];
     private readonly Dictionary<string, CarrierNotice> _delivered = new(StringComparer.Ordinal);
     private readonly Dictionary<string, DateTime> _stops = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Agreement> _agreements = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _retries = new(StringComparer.Ordinal);
     private ContactCenterDeadlineScheduler _deadlines;
     private FaultInjector _faults;
@@ -131,7 +135,7 @@ public sealed partial class CallWorld
         Carrier.Deliver = DeliverAsync;
 
         _deadlines = await _site.InScopeAsync(services => Task.FromResult((ContactCenterDeadlineScheduler)services.GetRequiredService<IContactCenterDeadlineScheduler>()));
-        await _site.InScopeAsync(services => SimulatedContactCenter.CreateProfileAsync(services, _scenario.Settings));
+        await _site.InScopeAsync(services => SimulatedContactCenter.CreateCampaignAsync(services, _scenario.Settings));
         await Work.DiscoverAsync();
 
         foreach (var plan in _scenario.Agents)
@@ -270,6 +274,8 @@ public sealed partial class CallWorld
     private Task LoadRecordAsync(CallOperation operation)
         => _site.InScopeAsync(async services =>
         {
+            await AgreeAsync(services, operation);
+
             var manager = services.GetRequiredService<IOmnichannelActivityManager>();
             var activity = await manager.NewAsync();
             activity.Kind = ActivityKind.Call;
@@ -289,6 +295,52 @@ public sealed partial class CallWorld
             await manager.UpdateAsync(activity);
             await dialer.EnqueueAsync(activity.ItemId, SimulatedContactCenter.CampaignId, profile);
         });
+
+    private async Task AgreeAsync(IServiceProvider services, CallOperation operation)
+    {
+        var number = People.GetNumber(operation.Person);
+
+        if (operation.Agreed is not { } strength || _agreements.ContainsKey(number))
+        {
+            return;
+        }
+
+        var givenUtc = UtcNow.AddDays(-30);
+        var result = await services.GetRequiredService<IConsentGrantService>().RecordAsync(new ConsentGrantRequest
+        {
+            Channel = ConsentChannels.Phone,
+            Address = number,
+            Kind = strength switch
+            {
+                AgreementStrength.Signed => ConsentGrantKind.ExpressWritten,
+                AgreementStrength.Said => ConsentGrantKind.Express,
+                _ => ConsentGrantKind.Implied,
+            },
+            Basis = strength == AgreementStrength.Implied ? "inquiry" : null,
+            Purposes = [ConsentPurposes.Marketing],
+            Technologies = [nameof(OutboundTechnology.AutomatedDialing)],
+            Method = strength == AgreementStrength.Implied ? ConsentGrantMethods.Implied : ConsentGrantMethods.WebForm,
+            Wording = "You may call me about offers, also with an automatic dialer.",
+            Form = "simulator",
+            GivenUtc = givenUtc,
+            Source = "simulator",
+        });
+
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException($"The consent of {number} could not be recorded: {string.Join(", ", result.Problems)}.");
+        }
+
+        _agreements.Add(number, new Agreement(
+            strength,
+            strength == AgreementStrength.Implied ? "inquiry" : null,
+            ForTexts: false,
+            ContactReason.Selling,
+            NamesMadeVoice: false,
+            NamesAutodialer: true,
+            givenUtc,
+            TakenBackUtc: null));
+    }
 
     private async Task StopAsync(string number, CancellationToken cancellationToken)
     {

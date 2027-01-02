@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.OutboundRules.Reference;
+
 namespace CrestApps.OrchardCore.ContactCenter.Simulation;
 
 /// <summary>
@@ -40,4 +42,9 @@ public sealed record CallOperation
     /// Gets how long it lasts, for an outage or a hold.
     /// </summary>
     public int DurationMs { get; init; }
+
+    /// <summary>
+    /// Gets how the person agreed, before the campaign, to be called to be sold something.
+    /// </summary>
+    public AgreementStrength? Agreed { get; init; }
 }

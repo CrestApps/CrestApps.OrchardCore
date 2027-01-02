@@ -6,9 +6,13 @@ using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.OutboundRules.Core.Models;
+using CrestApps.OrchardCore.OutboundRules.Core.Services;
+using CrestApps.OrchardCore.OutboundRules.Services;
 using CrestApps.OrchardCore.Telephony;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Entities;
+using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.ContactCenter.Simulation;
@@ -114,11 +118,56 @@ public static class SimulatedContactCenter
     }
 
     /// <summary>
-    /// Creates the dialer profile of a run.
+    /// Sets the campaign of one run up.
     /// </summary>
-    /// <param name="services">The services of the site.</param>
-    /// <param name="settings">How the run is set up.</param>
-    public static Task CreateProfileAsync(IServiceProvider services, CallSettings settings)
+    /// <param name="services">The services of the tenant.</param>
+    /// <param name="settings">How the run dials, and what for.</param>
+    public static async Task CreateCampaignAsync(IServiceProvider services, CallSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(settings);
+
+        if (settings.Sells)
+        {
+            var campaigns = services.GetRequiredService<ICatalogManager<OmnichannelCampaign>>();
+            var campaign = await campaigns.FindByIdAsync(CampaignId);
+            campaign.ContactPurpose = ConsentPurposes.Marketing;
+            await campaigns.UpdateAsync(campaign);
+        }
+
+        await CreateProfileAsync(services, settings);
+    }
+
+    /// <summary>
+    /// Confirms every calling rule, as if somebody had read them all.
+    /// </summary>
+    /// <param name="services">The services of the tenant.</param>
+    public static async Task ConfirmRulesAsync(IServiceProvider services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        var rules = services.GetRequiredService<IOutboundRuleSetProvider>().GetRuleSet();
+        var now = services.GetRequiredService<IClock>().UtcNow;
+
+        await services.GetRequiredService<OutboundRuleConfirmationStore>().SaveAsync(
+        [
+            .. rules.Definitions.Select(rule => Confirm(rule.Id, rule.Hash)),
+            .. rules.Jurisdictions.Select(place => Confirm(OutboundReviewStates.GetId(place), place.Hash)),
+        ]);
+
+        OutboundRuleConfirmation Confirm(string id, string hash)
+            => new()
+            {
+                RuleId = id,
+                RuleHash = hash,
+                Reviewer = "Simulator",
+                Reference = "Simulation",
+                ReviewDue = DateOnly.FromDateTime(now).AddYears(2),
+                ConfirmedUtc = now,
+            };
+    }
+
+    private static Task CreateProfileAsync(IServiceProvider services, CallSettings settings)
         => CreateAsync(services.GetRequiredService<IDialerProfileManager>(), ProfileId, item =>
         {
             item.Name = "Simulated profile";

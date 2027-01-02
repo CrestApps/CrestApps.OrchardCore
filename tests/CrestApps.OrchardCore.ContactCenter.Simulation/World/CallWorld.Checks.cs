@@ -121,6 +121,8 @@ public sealed partial class CallWorld
                 Legs = Carrier.Legs,
                 NewLegs = newLegs,
                 Stops = _stops,
+                Agreements = _agreements,
+                Sells = _scenario.Settings.Sells,
                 MaximumAbandonedPercent = SimulatedContactCenter.MaximumAbandonedPercent,
                 HeldLocks = _site.Lock.HeldKeys,
                 Agents = await ListAsync(session.Query<AgentProfile, AgentProfileIndex>(index => index.PresenceStatus != AgentPresenceStatus.Offline, collection: collection), cancellationToken),

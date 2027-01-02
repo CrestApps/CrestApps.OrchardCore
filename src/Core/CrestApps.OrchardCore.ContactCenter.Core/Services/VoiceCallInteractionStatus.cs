@@ -13,7 +13,9 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
 /// before anybody answers cancelled the call; the provider reports that as <see cref="VoiceCallState.Canceled"/>, and
 /// it is an abandon, which the reports read off an ended interaction, not a technical failure. A call nobody picked up
 /// (<see cref="VoiceCallState.NoAnswer"/>) or that was refused as busy (<see cref="VoiceCallState.Rejected"/>) stays
-/// failed: those are what an outbound attempt's dial outcome is made of.
+/// failed: those are what an outbound attempt's dial outcome is made of. A call that was sent on to somebody outside
+/// (<see cref="VoiceCallState.Transferred"/>) has left the contact center, whose part in it is over: one that stayed
+/// unsettled kept counting as a call its agent was on, and nothing ever ended it.
 /// </remarks>
 internal static class VoiceCallInteractionStatus
 {
@@ -31,7 +33,7 @@ internal static class VoiceCallInteractionStatus
             VoiceCallState.Connected => InteractionStatus.Connected,
             VoiceCallState.OnHold => InteractionStatus.Held,
             VoiceCallState.Ending => InteractionStatus.Connected,
-            VoiceCallState.Transferred => InteractionStatus.Transferring,
+            VoiceCallState.Transferred => InteractionStatus.Ended,
             VoiceCallState.Ended => InteractionStatus.Ended,
             VoiceCallState.Canceled => InteractionStatus.Ended,
             VoiceCallState.Failed => InteractionStatus.Failed,
@@ -48,7 +50,7 @@ internal static class VoiceCallInteractionStatus
     /// <returns><see langword="true"/> when the call state is terminal; otherwise <see langword="false"/>.</returns>
     public static bool TryGetSettled(VoiceCallState? state, out InteractionStatus status)
     {
-        if (state is VoiceCallState.Ended or VoiceCallState.Canceled or VoiceCallState.Failed or VoiceCallState.NoAnswer or VoiceCallState.Rejected)
+        if (state is VoiceCallState.Ended or VoiceCallState.Transferred or VoiceCallState.Canceled or VoiceCallState.Failed or VoiceCallState.NoAnswer or VoiceCallState.Rejected)
         {
             status = From(state.Value);
 
