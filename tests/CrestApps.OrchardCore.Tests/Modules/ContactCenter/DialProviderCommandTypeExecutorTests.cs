@@ -444,6 +444,23 @@ public sealed class DialProviderCommandTypeExecutorTests
         Assert.Equal(_now, failed.OccurredUtc);
     }
 
+    [Theory]
+    [InlineData(null, VoiceCallState.Failed)]
+    [InlineData("call-1", VoiceCallState.Planned)]
+    public async Task ProjectFailureAsync_ClosesTheSession_OnlyOfACallThatWasNeverPlaced(string providerCallId, VoiceCallState expected)
+    {
+        // Arrange
+        var session = new CallSession { ItemId = "session-1", ProviderCallId = providerCallId }.RestorePersistedState(VoiceCallState.Planned);
+        var harness = CreateHarness(callSession: session);
+
+        // Act
+        await harness.Executor.ProjectFailureAsync(harness.Command, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, session.State);
+        Assert.Equal(providerCallId is null ? _now : null, session.EndedUtc);
+    }
+
     [Fact]
     public async Task ProjectFailureAsync_SetsInteractionStatusToFailed()
     {

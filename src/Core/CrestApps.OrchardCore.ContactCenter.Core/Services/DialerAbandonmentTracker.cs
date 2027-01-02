@@ -142,6 +142,16 @@ public sealed class DialerAbandonmentTracker : IDialerAbandonmentTracker
     {
         var answeredUtc = DialerCallMetadata.GetLiveAnsweredUtc(interaction);
 
+        // A call that is screened for answering machines counts as answered once the provider says that a person picked up.
+        // One that ended before it did was answered by somebody all the same, who heard nobody: it counts from the answer.
+        if (answeredUtc is null &&
+            interaction?.AnsweredUtc is { } unscreenedUtc &&
+            !DialerCallMetadata.HasAgentJoined(interaction) &&
+            await RecordLiveAnswerAsync(interaction, unscreenedUtc, cancellationToken))
+        {
+            answeredUtc = unscreenedUtc;
+        }
+
         // Somebody who hangs up within the threshold was never kept waiting: the call was not abandoned, they left it.
         if (answeredUtc is null ||
             DialerCallMetadata.HasAgentJoined(interaction) ||

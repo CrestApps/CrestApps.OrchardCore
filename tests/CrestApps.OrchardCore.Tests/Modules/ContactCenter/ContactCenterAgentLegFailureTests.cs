@@ -110,6 +110,55 @@ public sealed class ContactCenterAgentLegFailureTests
         Assert.Equal(_now, legFailed.OccurredUtc);
     }
 
+    [Fact]
+    public async Task FailAsync_OnACampaignCallNoAgentJoined_LetsTheDialerDispositionTheAttempt()
+    {
+        // Arrange
+        var interaction = new Interaction
+        {
+            ItemId = "interaction-1",
+            ActivityItemId = "activity-1",
+            ProviderName = "Telnyx",
+            ProviderInteractionId = "call-1",
+            AgentId = "agent-1",
+            CustomerAddress = "+12125550100",
+            Direction = InteractionDirection.Outbound,
+            AnsweredUtc = _now.AddSeconds(-5),
+        }.RestorePersistedStatus(InteractionStatus.Connected);
+        interaction.TechnicalMetadata[DialerCallMetadata.DialerProfileIdKey] = "profile-1";
+
+        var interactionManager = new Mock<IInteractionManager>();
+        interactionManager
+            .Setup(manager => manager.FindByProviderInteractionIdAsync("Telnyx", "call-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(interaction);
+
+        var clock = new Mock<IClock>();
+        clock.SetupGet(value => value.UtcNow).Returns(_now);
+
+        var service = new ContactCenterAgentLegFailureService(
+            interactionManager.Object,
+            Mock.Of<ICallSessionManager>(),
+            Mock.Of<ITelephonyService>(),
+            _auditRecorder,
+            new Mock<IProviderVoiceEventService>(MockBehavior.Strict).Object,
+            clock.Object,
+            NullLogger<ContactCenterAgentLegFailureService>.Instance,
+            Mock.Of<IAgentPresenceManager>(),
+            Mock.Of<IDialerAbandonmentTracker>(),
+            Mock.Of<IActivityReservationManager>(),
+            Mock.Of<IActivityReservationService>());
+
+        // Act
+        await service.FailAsync("Telnyx", "call-1", HangupCause.Rejected, TestContext.Current.CancellationToken);
+
+        // Assert
+        var attempt = Assert.Single(_auditRecorder.CallsOf(ContactCenterConstants.Events.DialerAttemptCompleted));
+        Assert.Equal(DialerAttemptOutcomes.Disconnected, attempt.Data.Outcome);
+        Assert.Equal("+12125550100", attempt.Data.PhoneNumber);
+        Assert.Equal("profile-1", attempt.Data.Details["dialerProfileId"]);
+        Assert.Equal(DialerAttemptOutcomes.Disconnected, DialerCallMetadata.GetOutcome(interaction));
+    }
+
     // Live: a queued callback's agent leg was refused, the call was settled as failed and the customer released, and the
     // agent stayed Busy with nothing on the line -- offered no further work until someone reset them by hand.
     [Fact]

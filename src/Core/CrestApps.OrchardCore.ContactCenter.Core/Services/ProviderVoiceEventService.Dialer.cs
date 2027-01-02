@@ -1,7 +1,8 @@
-using System.Globalization;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.Telephony.Core.Models;
+using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
@@ -75,25 +76,26 @@ public sealed partial class ProviderVoiceEventService
         return endedWithoutAgent;
     }
 
-    private static void AddDialerAttemptDetails(CallLifecycleEventData data, Interaction interaction)
+    // A provider can report the answer of a call after its end, such as when what it sent while the site was unreachable
+    // arrives together. The call stays ended, but a person did pick up and heard nobody, which is what the limit on
+    // abandoned calls counts.
+    private async Task RecordLateAnswerAsync(CallSession session, Interaction interaction, ProviderVoiceEvent providerEvent, DateTime answeredUtc, CancellationToken cancellationToken)
     {
-        var profileId = DialerCallMetadata.GetDialerProfileId(interaction);
-
-        if (!string.IsNullOrEmpty(profileId))
+        if (providerEvent.State != VoiceCallState.Connected ||
+            session.AnsweredUtc.HasValue ||
+            interaction.AnsweredUtc.HasValue ||
+            session.EndedUtc is not { } endedUtc ||
+            answeredUtc > endedUtc ||
+            !DialerCallMetadata.IsAwaitingAgent(interaction))
         {
-            data.Details["dialerProfileId"] = profileId;
+            return;
         }
 
-        if (DialerCallMetadata.GetAttemptNumber(interaction) is { } attemptNumber)
-        {
-            data.Details["attemptNumber"] = attemptNumber.ToString(CultureInfo.InvariantCulture);
-        }
+        session.AnsweredUtc = answeredUtc;
+        interaction.AnsweredUtc = answeredUtc;
+        await _abandonmentTracker.RecordEndedWithoutAgentAsync(interaction, endedUtc, cancellationToken);
 
-        if (DialerCallMetadata.GetMaxAttempts(interaction) is { } maxAttempts)
-        {
-            data.Details["maxAttempts"] = maxAttempts.ToString(CultureInfo.InvariantCulture);
-        }
-
-        data.Details["agentJoined"] = DialerCallMetadata.HasAgentJoined(interaction) ? bool.TrueString : bool.FalseString;
+        await _callSessionManager.UpdateAsync(session, cancellationToken: cancellationToken);
+        await _interactionManager.UpdateAsync(interaction, cancellationToken: cancellationToken);
     }
 }

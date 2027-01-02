@@ -85,11 +85,11 @@ public sealed class ContactCenterAgentLegReleaseHandler : IContactCenterEventHan
         }
     }
 
+    // A leg still ringing the agent goes too: answered after the call is over, it would leave the agent on a silent line.
     private static string[] AgentLegsEndedWithTheCall(CallSession session)
         => session.Legs
             .Where(leg => leg is not null &&
                 leg.Role == CallPartyRole.Agent &&
-                leg.AnsweredUtc.HasValue &&
                 !leg.HangupCause.HasValue &&
                 !string.IsNullOrWhiteSpace(leg.ProviderLegId) &&
                 !string.Equals(leg.ProviderLegId, session.ProviderCallId, StringComparison.Ordinal))

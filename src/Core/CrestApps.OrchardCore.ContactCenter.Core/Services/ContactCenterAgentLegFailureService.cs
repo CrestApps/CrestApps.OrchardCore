@@ -127,6 +127,17 @@ public sealed partial class ContactCenterAgentLegFailureService : IContactCenter
         interaction.TransitionTo(InteractionStatus.Failed);
         interaction.EndedUtc = now;
 
+        // Settled here, the call's own end finds nothing left to do. A campaign call no agent ever joined is the dialer's
+        // to disposition like any other that reached nobody, and that is also what lets go of the record's place in the
+        // queue and of the agent, who was held for the call and never on it.
+        var endedWithoutAgent = DialerCallMetadata.IsAwaitingAgent(interaction);
+
+        if (endedWithoutAgent)
+        {
+            var answered = interaction.AnsweredUtc.HasValue || session?.AnsweredUtc.HasValue == true;
+            DialerCallMetadata.SetOutcome(interaction, DialerAttemptOutcomes.Resolve(session?.HangupCause, answered, agentJoined: false));
+        }
+
         await _interactionManager.UpdateAsync(interaction, cancellationToken: cancellationToken);
 
         var data = session is not null
@@ -146,6 +157,16 @@ public sealed partial class ContactCenterAgentLegFailureService : IContactCenter
             ContactCenterActor.Provider(providerName),
             $"agent-leg:{ContactCenterConstants.Events.AgentLegFailed}:{agentLeg?.ProviderLegId ?? peerProviderCallId}",
             cancellationToken);
+
+        if (endedWithoutAgent)
+        {
+            var attempt = session is not null
+                ? ContactCenterCallAudit.ForSession(session, interaction)
+                : ContactCenterCallAudit.ForInteraction(interaction);
+            attempt.Reason = CallLifecycleReasons.AgentLegFailed;
+
+            await DialerAttemptRecord.RecordCompletedAsync(_auditRecorder, attempt, session, interaction, now, cancellationToken);
+        }
 
         // The agent was never reached, so they were never on the call: they go back to work rather than being left Busy
         // with nothing on the line, offered no further work. No wrap-up either: there is nothing to disposition.

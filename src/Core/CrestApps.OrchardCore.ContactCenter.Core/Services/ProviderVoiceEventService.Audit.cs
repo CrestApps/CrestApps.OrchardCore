@@ -98,21 +98,8 @@ public sealed partial class ProviderVoiceEventService
             !string.IsNullOrEmpty(interaction.ActivityItemId))
         {
             var attempt = CreateStateEventData(eventType, session, interaction, providerEvent, previousState, occurredUtc);
-            attempt.Outcome = DialerCallMetadata.GetOutcome(interaction) ?? DialerAttemptOutcomes.Resolve(
-                session.HangupCause,
-                session.AnsweredUtc.HasValue || interaction.AnsweredUtc.HasValue);
-            attempt.PhoneNumber = string.IsNullOrWhiteSpace(interaction.CustomerAddress)
-                ? session.ToAddress
-                : interaction.CustomerAddress;
-            AddDialerAttemptDetails(attempt, interaction);
 
-            await AuditRecorder.RecordCallAsync(
-                ContactCenterConstants.Events.DialerAttemptCompleted,
-                attempt,
-                occurredUtc,
-                ContactCenterActor.Provider(session.ProviderName),
-                $"dial:{ContactCenterConstants.Events.DialerAttemptCompleted}:{interaction.ItemId}:{session.ProviderCallId}",
-                cancellationToken);
+            await DialerAttemptRecord.RecordCompletedAsync(AuditRecorder, attempt, session, interaction, occurredUtc, cancellationToken);
         }
     }
 

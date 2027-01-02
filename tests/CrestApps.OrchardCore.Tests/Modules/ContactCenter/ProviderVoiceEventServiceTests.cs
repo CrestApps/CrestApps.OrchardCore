@@ -810,6 +810,66 @@ public sealed class ProviderVoiceEventServiceTests
     }
 
     [Fact]
+    public async Task IngestAsync_WhenTheAnswerOfACampaignCallComesAfterItsEnd_CountsIt_AndLeavesTheCallEnded()
+    {
+        // Arrange
+        var endedUtc = new DateTime(2026, 7, 10, 15, 0, 0, DateTimeKind.Utc);
+        var interaction = new Interaction
+        {
+            ItemId = "interaction-1",
+            ActivityItemId = "activity-1",
+            Direction = InteractionDirection.Outbound,
+            ProviderInteractionId = "call-1",
+            EndedUtc = endedUtc,
+        }.RestorePersistedStatus(InteractionStatus.Ended);
+        interaction.TechnicalMetadata[DialerCallMetadata.DialerProfileIdKey] = "profile-1";
+        var session = new CallSession
+        {
+            ItemId = "session-1",
+            InteractionId = "interaction-1",
+            ProviderCallId = "call-1",
+            EndedUtc = endedUtc,
+            LastProviderEventUtc = endedUtc,
+        }.RestorePersistedState(VoiceCallState.Ended);
+        var interactionManager = new Mock<IInteractionManager>();
+        interactionManager
+            .Setup(manager => manager.FindByProviderInteractionIdAsync("call-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(interaction);
+        var callSessionManager = new Mock<ICallSessionManager>();
+        callSessionManager
+            .Setup(manager => manager.FindByProviderCallIdAsync("call-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(session);
+        var tracker = new Mock<IDialerAbandonmentTracker>();
+        var service = CreateService(
+            interactionManager.Object,
+            callSessionManager.Object,
+            Mock.Of<IContactCenterVoiceProviderResolver>(),
+            Mock.Of<ITelephonyProviderResolver>(),
+            Mock.Of<IInteractionEventStore>(),
+            Mock.Of<IContactCenterEventPublisher>(),
+            Mock.Of<IAgentPresenceManager>(),
+            new ProviderIdentityResolver([]),
+            Mock.Of<IClock>(),
+            NullLogger<ProviderVoiceEventService>.Instance,
+            abandonmentTracker: tracker.Object);
+
+        // Act
+        await service.IngestAsync(new ProviderVoiceEvent
+        {
+            ProviderCallId = "call-1",
+            State = VoiceCallState.Connected,
+            IdempotencyKey = "late-connected",
+            OccurredUtc = endedUtc.AddSeconds(-5),
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(VoiceCallState.Ended, session.State);
+        Assert.Equal(endedUtc.AddSeconds(-5), session.AnsweredUtc);
+        Assert.Equal(endedUtc.AddSeconds(-5), interaction.AnsweredUtc);
+        tracker.Verify(value => value.RecordEndedWithoutAgentAsync(interaction, endedUtc, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task IngestAsync_WhenEventIsOlderThanTerminalState_DoesNotReopenCall()
     {
         // Arrange
@@ -2599,7 +2659,8 @@ public sealed class ProviderVoiceEventServiceTests
         IContactCenterScopeExecutor? scopeExecutor = null,
         ISession? session = null,
         IDistributedLock? distributedLock = null,
-        IAgentProfileManager? agentManager = null)
+        IAgentProfileManager? agentManager = null,
+        IDialerAbandonmentTracker? abandonmentTracker = null)
     {
         providerCommandStateService ??= new Mock<IProviderCommandStateService>(MockBehavior.Strict).Object;
         scopeExecutor ??= new Mock<IContactCenterScopeExecutor>(MockBehavior.Strict).Object;
@@ -2623,7 +2684,7 @@ public sealed class ProviderVoiceEventServiceTests
             new VoiceIngressGate(distributedLock),
             clock,
             logger,
-            Mock.Of<IDialerAbandonmentTracker>());
+            abandonmentTracker ?? Mock.Of<IDialerAbandonmentTracker>());
     }
 
     private static IAgentProfileManager CreateAgentManager()

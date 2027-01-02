@@ -171,6 +171,25 @@ public sealed class ContactCenterBridgedLegHangupTests
     }
 
     [Fact]
+    public async Task HandleAsync_WhenTheCallerHangsUpWhileTheAgentIsStillRung_StopsTheRinging()
+    {
+        // Arrange
+        var session = CreateSession();
+        session.Legs.Single(leg => leg.ProviderLegId == AgentLegId).AnsweredUtc = null;
+        CallTopologyProjector.EndRemainingLegs(session, _agentHungUpUtc);
+        session.TransitionTo(VoiceCallState.Ended);
+
+        var provider = new RecordingLegReleaseProvider();
+        var handler = CreateReleaseHandler(session, provider);
+
+        // Act
+        await handler.HandleAsync(CallEnded(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal([AgentLegId], provider.Released);
+    }
+
+    [Fact]
     public async Task HandleAsync_WhenTheAgentLegEndedTheCallItself_DoesNotHangItUpAgain()
     {
         // Arrange

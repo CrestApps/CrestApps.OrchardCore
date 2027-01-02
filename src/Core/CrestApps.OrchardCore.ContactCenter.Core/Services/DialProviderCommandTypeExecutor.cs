@@ -296,6 +296,7 @@ public sealed partial class DialProviderCommandTypeExecutor : IProviderCommandTy
                 await _interactionManager.UpdateAsync(interaction, cancellationToken: cancellationToken);
             }
 
+            await FailUnplacedSessionAsync(command.InteractionId, cancellationToken);
             await RecordDialFailedAsync(command, interaction, cancellationToken);
         }
 
@@ -309,6 +310,23 @@ public sealed partial class DialProviderCommandTypeExecutor : IProviderCommandTy
                 activity => activity.Status = ActivityStatus.Failed,
                 cancellationToken);
         }
+    }
+
+    // The session is created before the provider is asked. A call the provider never placed has no end to report, so
+    // nothing else would close it, and it would read as a call about to be placed for good. One the provider did place
+    // ends with what the provider reports about it.
+    private async Task FailUnplacedSessionAsync(string interactionId, CancellationToken cancellationToken)
+    {
+        var session = await _callSessionManager.FindByInteractionIdAsync(interactionId, cancellationToken);
+
+        if (session is null || session.State != VoiceCallState.Planned || !string.IsNullOrWhiteSpace(session.ProviderCallId))
+        {
+            return;
+        }
+
+        session.TransitionTo(VoiceCallState.Failed);
+        session.EndedUtc = _clock.UtcNow;
+        await _callSessionManager.UpdateAsync(session, cancellationToken: cancellationToken);
     }
 
     private static bool IsCampaignDial(ProviderCommand command)
