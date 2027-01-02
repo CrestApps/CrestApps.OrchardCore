@@ -169,6 +169,7 @@ public sealed class InventoryPageTests
 
         // Assert
         Assert.Contains("| Migration classes | 1 |\n", page, StringComparison.Ordinal);
+        Assert.Contains("| Project | State |", page, StringComparison.Ordinal);
         Assert.Contains("| Recipe steps | 1 |\n", page, StringComparison.Ordinal);
         Assert.Contains("| Projects of no module that changed or are new | 0 |\n", page, StringComparison.Ordinal);
         Assert.Contains("| Browser | Named by tests on a site; the module check has not run |\n", page, StringComparison.Ordinal);

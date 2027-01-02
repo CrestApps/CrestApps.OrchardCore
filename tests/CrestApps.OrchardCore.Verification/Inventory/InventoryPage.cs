@@ -37,7 +37,7 @@ internal static partial class InventoryPage
         var page = new StringBuilder();
         page.Append(CultureInfo.InvariantCulture, $"# {title}\n\n");
         page.Append(CultureInfo.InvariantCulture, $"Generated from the source of {from} and of {to} by `CrestApps.OrchardCore.Verification inventory`. Don't edit it by hand.\n\n");
-        page.Append("A row says what a module declares and which kinds of test name it. A test that names a module doesn't prove it, so the last column says what is missing.\n\n");
+        page.Append("A row says what a module declares and which kinds of test name it. A test that uses only a module's Abstractions or Core library doesn't name the module. A test that names a module doesn't prove it, so the last column says what is missing.\n\n");
 
         WriteTotals(page, rows, libraries);
         WriteGone(page, gone);

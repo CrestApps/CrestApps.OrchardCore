@@ -166,7 +166,7 @@ internal static partial class SideInventoryReader
             };
 
             if (type is not null &&
-                SourceNames.SimpleName(type) == "Permission" &&
+                SourceNames.SimpleName(type) is "Permission" or "PermissionTemplate" &&
                 creation.ArgumentList?.Arguments.Count > 0 &&
                 constants.Resolve(creation.ArgumentList.Arguments[0].Expression) is { } name)
             {
@@ -226,34 +226,40 @@ internal static partial class SideInventoryReader
             {
                 var kind = TestProjectKinds.Find(file.Path.Split('/')[1]).Value;
                 var named = QualifiedName().Matches(file.Text)
-                    .Select(match => match.Value)
-                    .Distinct(StringComparer.Ordinal)
-                    .SelectMany(Named);
+                    .Select(match => (Name: match.Groups["name"].Value, IsNamespace: match.Groups["scope"].Success))
+                    .Distinct()
+                    .SelectMany(match => Named(match.Name, match.IsNamespace));
 
                 return named.Distinct(StringComparer.Ordinal).Select(module => (module, kind)).ToList();
             })
             .ToLookup(pair => pair.module, pair => pair.kind, StringComparer.Ordinal);
 
-        IEnumerable<string> Named(string name)
+        IEnumerable<string> Named(
+            string name,
+            bool isNamespace)
         {
             // A feature ID may begin with the name of another module than the one that declares it, so the whole ID is tried first.
-            var project = owners.ContainsKey(name)
+            // After "using" the same text is a namespace, whoever declares it.
+            var project = !isNamespace && owners.ContainsKey(name)
                 ? null
                 : ModuleNames.LongestPrefix(name, projects);
 
-            if (project is not null && moduleNames.Contains(project) && !IsOnlyInLibraries(name))
+            if (project is not null && moduleNames.Contains(project) && !IsOnlyInLibraries(name, project))
             {
                 return [project];
             }
 
-            var declared = ModuleNames.Tails(name).SelectMany(tail => references[tail]);
+            var declared = isNamespace
+                ? []
+                : ModuleNames.Tails(name).SelectMany(tail => references[tail]);
 
             return project is not null && libraries.Contains(project)
                 ? declared.Append(project)
                 : declared;
         }
 
-        bool IsOnlyInLibraries(string name) => ModuleNames.LongestPrefix(name, allNamespaces) is { } scope && !moduleNamespaces.Contains(scope);
+        // A shorter namespace than the module's name, such as "CrestApps.OrchardCore", says nothing about the module.
+        bool IsOnlyInLibraries(string name, string module) => ModuleNames.LongestPrefix(name, allNamespaces) is { } scope && scope.Length >= module.Length && !moduleNamespaces.Contains(scope);
     }
 
     private static List<string> Sorted(IEnumerable<string> names)
@@ -261,7 +267,7 @@ internal static partial class SideInventoryReader
         return [.. names.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
     }
 
-    [GeneratedRegex(@"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+")]
+    [GeneratedRegex(@"(?<scope>\b(using|namespace)\s+)?(?<name>[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+)", RegexOptions.ExplicitCapture)]
     private static partial Regex QualifiedName();
 
     private sealed record ParsedFile(string Path, CompilationUnitSyntax Root)

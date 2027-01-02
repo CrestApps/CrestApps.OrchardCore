@@ -55,7 +55,7 @@ public sealed class InventoryCommandTests : IDisposable
     public void Run_AFileThatMovedToAnotherModule_ChangesBothModules()
     {
         // Arrange
-        Directory.Move(Path.Combine(_directory.FullName, "src/Modules/CrestApps.OrchardCore.Shop/Order.cs"), Path.Combine(_directory.FullName, "src/Modules/CrestApps.OrchardCore.Tags/Order.cs"));
+        File.Move(Path.Combine(_directory.FullName, "src/Modules/CrestApps.OrchardCore.Shop/Order.cs"), Path.Combine(_directory.FullName, "src/Modules/CrestApps.OrchardCore.Tags/Order.cs"));
         Commit("moved");
 
         // Act
@@ -64,6 +64,20 @@ public sealed class InventoryCommandTests : IDisposable
         // Assert
         Assert.Contains("| Shop | Changed |", _output.ToString(), StringComparison.Ordinal);
         Assert.Contains("| Tags | Changed |", _output.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Git_StopsBeforeItReadItsInput_ShowsItsOwnMessage()
+    {
+        // Arrange
+        var repository = new GitRepository(_directory.FullName);
+        var input = Enumerable.Repeat(new string('x', 100), 100_000);
+
+        // Act
+        var exception = Assert.Throws<InvalidOperationException>(() => repository.Run(input, ["cat-file", "--nope"]));
+
+        // Assert
+        Assert.Contains("nope", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

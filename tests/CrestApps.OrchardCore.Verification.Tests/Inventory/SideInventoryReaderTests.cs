@@ -136,6 +136,7 @@ public sealed class SideInventoryReaderTests
                     public static readonly Permission ViewOrders = new Permission("ViewOrders", "View orders", [ManageOrders]);
                     public static Permission ExportOrders => new($"Export{Kind}", "Export orders");
                     public static Permission PrintOrders { get; } = new(nameof(PrintOrders), "Print orders");
+                    public static readonly PermissionTemplate ViewOrdersOfStore = new("ViewOrders_{0}", "View the orders of a store");
                     private const string Kind = "Orders";
                 }
                 """);
@@ -145,11 +146,11 @@ public sealed class SideInventoryReaderTests
 
         // Assert
         Assert.Equal(["Orders"], module.RecipeSteps);
-        Assert.Equal(["ExportOrders", "ManageOrders", "PrintOrders", "ViewOrders"], module.Permissions);
+        Assert.Equal(["ExportOrders", "ManageOrders", "PrintOrders", "ViewOrders", "ViewOrders_{0}"], module.Permissions);
     }
 
     [Theory]
-    [InlineData("using CrestApps.OrchardCore.Shop.Models;", true)]
+    [InlineData("using CrestApps.OrchardCore.Shop.Controllers;", true)]
     [InlineData("var feature = \"CrestApps.OrchardCore.Shop\";", true)]
     [InlineData("var feature = ShopConstants.Features.Main;", true)]
     [InlineData("var feature = \"CrestApps.OrchardCore.Shop.Gifts\";", false)]
@@ -157,6 +158,10 @@ public sealed class SideInventoryReaderTests
     [InlineData("var feature = OtherConstants.Features.Main;", false)]
     [InlineData("var feature = OtherPermissions.Features.Main;", false)]
     [InlineData("using CrestApps.OrchardCore.Shop.Shared;", false)]
+    [InlineData("using CrestApps.OrchardCore.Shop.Models.Carts;", true)]
+    [InlineData("using CrestApps.OrchardCore.Shop.Vouchers;", false)]
+    [InlineData("var feature = \"CrestApps.OrchardCore.Shop.Vouchers\";", true)]
+    [InlineData("var project = \"CrestApps.OrchardCore.Shop.csproj\";", true)]
     [InlineData("var order = new CrestApps.OrchardCore.Shop.Shared.Order();", false)]
     public void Read_ATest_NamesAModuleByItsNameOrAFeatureConstant(
         string code,
@@ -164,11 +169,14 @@ public sealed class SideInventoryReaderTests
     {
         // Arrange
         var tree = new SourceTreeStub()
-            .WithModule("Shop")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/Manifest.cs", "[assembly: Feature(Id = \"CrestApps.OrchardCore.Shop\")][assembly: Feature(Id = \"CrestApps.OrchardCore.Shop.Vouchers\")]")
             .WithModule("Shop.Gifts")
+            .With("src/Abstractions/CrestApps.OrchardCore.Abstractions/A.cs", "namespace CrestApps.OrchardCore; class A;")
+            .With("src/Abstractions/CrestApps.OrchardCore.Shop.Abstractions/Voucher.cs", "namespace CrestApps.OrchardCore.Shop.Vouchers; class Voucher;")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/Models/Carts/Basket.cs", "namespace CrestApps.OrchardCore.Shop.Models.Carts; class Basket;")
             .With("src/Modules/CrestApps.OrchardCore.Shop/ShopConstants.cs", "class ShopConstants { class Features { const string Main = \"CrestApps.OrchardCore.Shop\"; } }")
             .With("src/Modules/CrestApps.OrchardCore.Shop/ShopPermissions.cs", "class ShopPermissions { class Features { const string Main = \"CrestApps.OrchardCore.Shop\"; } }")
-            .With("src/Modules/CrestApps.OrchardCore.Shop/Models/Cart.cs", "namespace CrestApps.OrchardCore.Shop.Models; class Cart;")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/Models/Cart.cs", "namespace CrestApps.OrchardCore.Shop.Controllers; class Cart;")
             .With("src/Abstractions/CrestApps.OrchardCore.Shop.Abstractions/Shared/Order.cs", "namespace CrestApps.OrchardCore.Shop.Shared; class Order;")
             .With("src/Abstractions/CrestApps.OrchardCore.Shop.Abstractions/Models/Line.cs", "namespace CrestApps.OrchardCore.Shop.Models; class Line;")
             .With("tests/CrestApps.OrchardCore.Shop.IntegrationTests/SomeTests.cs", "namespace CrestApps.OrchardCore.Shop.IntegrationTests; " + code);
@@ -318,6 +326,23 @@ public sealed class SideInventoryReaderTests
 
         // Act and assert
         Assert.Equal(["Orders"], SideInventoryReader.Read(tree).Modules[Shop].RecipeSteps);
+    }
+
+    [Fact]
+    public void Read_ConstantsOfTheSameNameInNestedNamespaces_TakesTheClosest()
+    {
+        // Arrange
+        var tree = new SourceTreeStub()
+            .WithModule("Shop")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/A.cs", "namespace N; class Names { const string Step = \"Outer\"; }")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/B.cs", "namespace N.Inner; class Names { const string Step = \"Inner\"; }")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/C.cs", "namespace N.Inner; class OrdersStep() : NamedRecipeStepHandler(Names.Step);");
+
+        // Act
+        var module = SideInventoryReader.Read(tree).Modules[Shop];
+
+        // Assert
+        Assert.Equal(["Inner"], module.RecipeSteps);
     }
 
     [Fact]

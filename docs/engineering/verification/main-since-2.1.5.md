@@ -2,7 +2,7 @@
 
 Generated from the source of `v2.1.5` (`34dd7a89c3`) and of `c194aa8ea1` by `CrestApps.OrchardCore.Verification inventory`. Don't edit it by hand.
 
-A row says what a module declares and which kinds of test name it. A test that names a module doesn't prove it, so the last column says what is missing.
+A row says what a module declares and which kinds of test name it. A test that uses only a module's Abstractions or Core library doesn't name the module. A test that names a module doesn't prove it, so the last column says what is missing.
 
 | Measure | Count |
 | --- | --- |
@@ -15,7 +15,7 @@ A row says what a module declares and which kinds of test name it. A test that n
 | Migration classes added to projects that both sides have | 38 |
 | Migration steps only an existing site runs | 29 |
 | Recipe steps | 164 |
-| Permissions, by name | 451 |
+| Permissions, by name | 462 |
 | Projects of no module that changed or are new | 23 |
 | Modules no test on a site names | 57 |
 
@@ -32,7 +32,7 @@ A row says what a module declares and which kinds of test name it. A test that n
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | AI | Changed | 9 (+4, -0) | 30 (+11, -0) | 5 | 8 (+1, -0) | 43 (+17, -0) | 671 (+534, -11) | Browser, Integration, Activation, Unit | Named by tests on a site; the module check has not run |
 | AI.A2A | Changed | 2 | 1 | 0 | 1 | 3 (+1, -0) | 25 (+12, -0) | Browser, Unit | Named by tests on a site; the module check has not run |
-| AI.Agent | Changed | 1 | 0 | 0 | 0 | 27 (+22, -1) | 294 (+227, -0) | Browser, Integration, Activation, Unit | Named by tests on a site; the module check has not run |
+| AI.Agent | Changed | 1 | 0 | 0 | 0 | 28 (+23, -1) | 294 (+227, -0) | Browser, Integration, Activation, Unit | Named by tests on a site; the module check has not run |
 | AI.Chat | Changed | 4 (+1, -0) | 3 (+1, -0) | 0 | 0 | 1 (+0, -1) | 117 (+55, -34) | Browser, Activation, Unit | Named by tests on a site; the module check has not run |
 | AI.Chat.Claude | Changed | 1 | 0 | 0 | 0 | 1 | 8 (+2, -0) | Unit | No test on a site names it |
 | AI.Chat.Copilot | Changed | 1 | 0 | 0 | 0 | 1 | 10 (+2, -0) | Unit | No test on a site names it |
@@ -190,7 +190,7 @@ A row says what a module declares and which kinds of test name it. A test that n
 | Telnyx | New | 3 | 2 | 0 | 2 | 0 | 153 | Activation, Unit | Named by tests on a site; the module check has not run |
 | TenantHierarchy | New | 3 | 2 | 0 | 2 | 9 | 179 | Browser, Integration, Unit | Named by tests on a site; the module check has not run |
 | Theming | New | 1 | 1 | 0 | 1 | 1 | 25 | Browser, Unit | Named by tests on a site; the module check has not run |
-| Tickets | New | 5 | 4 | 0 | 5 | 15 | 364 | Integration, Activation, Unit | Named by tests on a site; the module check has not run |
+| Tickets | New | 5 | 4 | 0 | 5 | 25 | 364 | Integration, Activation, Unit | Named by tests on a site; the module check has not run |
 | Tickets.ContactCenter | New | 1 | 0 | 0 | 0 | 0 | 7 | Unit | No test on a site names it |
 | TimeTracker | New | 1 | 1 | 0 | 1 | 6 | 66 | Browser, Activation, Unit | Named by tests on a site; the module check has not run |
 | TimeZones | Changed | 1 | 1 | 0 | 1 | 1 | 16 (+1, -0) | Unit | No test on a site names it |

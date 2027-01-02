@@ -5,7 +5,7 @@
 | Pull request | Head | Verdict | What stops it now |
 | --- | --- | --- | --- |
 | #1706 Orchard Core preview and jobs | `87ff84eaaf` | Not finished | 16 files conflict with `main`. Its author waits for a preview with OrchardCMS/OrchardCore#20578 |
-| #1558 PSA platform | `53097ac783` | **Not ready** | It took in `main` on 2027-01-02, so it has no conflict any more and its code meets newer guards of `main` for the first time. 19 unit test cases fail [on Linux](https://github.com/CrestApps/CrestApps.OrchardCore/commit/53097ac783/checks): see below. Its build and its activation and distributed suites passed; the next push canceled the integration and browser suites |
+| #1558 PSA platform | `53097ac783` | **Not ready** | It took in `main` on 2027-01-02, so it has no conflict any more and its code meets newer guards of `main` for the first time. 19 unit test cases fail [on Linux](https://github.com/CrestApps/CrestApps.OrchardCore/commit/53097ac783/checks): see below. Its build and its activation and distributed suites passed; the next push canceled the integration, browser and Windows suites |
 | #1321 Theme Designer | `a83c90c2ed` | **Not ready** | It doesn't compile: it needs Orchard Core packages that no preview has yet, as its description says. Changes were requested on 2026-12-31; the 15 findings are answered in a later commit and not reviewed again |
 | #1781 Payroll taxes | `7c9567a443` | Not finished | Nothing found yet, and no conflict. The Linux suites passed. Windows and browser suites haven't run on GitHub |
 
@@ -57,7 +57,7 @@ Files that `git merge-tree` can't merge, for the heads above. Nothing was writte
 
 Each pair was merged by itself, without `main` in between. #1706 has the same 16 files with #1321 and #1781 as with `main`, because both hold a `main` that is newer than the one #1706 knows. So #1321 and #1781 add none of their own there.
 
-**One conflict that git doesn't show.** #1706 has a test that refuses a background task without a stated reason. These tasks come from elsewhere and have to become jobs, or the combination fails:
+**One conflict that git doesn't show.** #1706 has a test that refuses a background task without a stated reason. These tasks come from elsewhere and have to become jobs, or the combination fails. Git flags only the folder of `EmailQuarantinePruningBackgroundTask`, which #1706 renamed:
 
 - From `main`, added after #1706 last merged it: `PaidOrdersBackgroundTask`. #1706 has made it a job since, in `f5a53fdc15`, so 12 are left.
 - From #1558 (10): `AccountingPrepaidUsageBackgroundTask`, `AccountingSyncBackgroundTask`, `AssetDiscoveryBackgroundTask`, `BillingPostingRulesBackgroundTask`, `EmailQuarantinePruningBackgroundTask`, `HeldTicketEmailBackgroundTask`, `ProfessionalServicesInsightBackgroundTask`, `ProfessionalServicesKpiSnapshotBackgroundTask`, `RecurringTicketsBackgroundTask`, `TimeApprovalPostingBackgroundTask`.
