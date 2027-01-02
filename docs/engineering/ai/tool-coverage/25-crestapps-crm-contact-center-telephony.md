@@ -622,6 +622,15 @@ No dedicated tool. **Implementation notes:** four settings classes share one gro
 - "Did the 'State list 2026' import finish, and were there errors?"
 - "Is +1 702 555 0123 on any do-not-call list?"
 
+## Outbound rules — `CrestApps.OrchardCore.OutboundRules`
+
+Added with the calling rules. A lawyer's review, the site's limits and setting a refusal aside have no tool on purpose: a person answers for them.
+
+| Tool | Kind | Approval | Permission | Description | Agent |
+| --- | --- | --- | --- | --- | --- |
+| `checkCallingRules` | Read | no | `ViewOutboundDecisions` | Says whether the rules allow a call or text to a number now, which rules are against it, and when it is first possible. Nothing is kept. | CrmAgent |
+| `listOutboundDecisions` | Read | no | `ViewOutboundDecisions` | Lists the newest decisions by number or outcome, or returns one with every rule that was asked and what was known. | CrmAgent |
+
 ## No tools needed
 
 | Module | Reason | Settings group (if any) |

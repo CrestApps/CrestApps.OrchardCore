@@ -115,21 +115,7 @@ public sealed class OutboundNumberCheckController : Controller
             return View(model);
         }
 
-        var isText = model.Way is OutboundContactWay.TextByPerson or OutboundContactWay.AutomatedText;
-        var result = await check.CheckAsync(new OutboundNumberCheckRequest
-        {
-            Number = number,
-            CallerId = callerId,
-            Channel = isText ? ConsentChannels.Sms : ConsentChannels.Phone,
-            Purpose = model.Purpose,
-            Technology = model.Way switch
-            {
-                OutboundContactWay.CallByDialer => OutboundTechnology.AutomatedDialing,
-                OutboundContactWay.CallByAI => OutboundTechnology.AutomatedDialing | OutboundTechnology.ArtificialVoice | OutboundTechnology.AIConversation,
-                OutboundContactWay.AutomatedText => OutboundTechnology.AutomatedDialing,
-                _ => OutboundTechnology.HumanDialed,
-            },
-        }, HttpContext.RequestAborted);
+        var result = await check.CheckAsync(model.Way.CreateCheck(number, callerId, model.Purpose), HttpContext.RequestAborted);
 
         model.Answer = await answers.CreateAsync(number, result);
 

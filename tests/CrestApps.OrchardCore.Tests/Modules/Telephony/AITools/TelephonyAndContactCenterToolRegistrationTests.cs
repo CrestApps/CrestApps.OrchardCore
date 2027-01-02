@@ -5,6 +5,8 @@ using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.AI;
 using CrestApps.OrchardCore.DncRegistry;
 using CrestApps.OrchardCore.DncRegistry.AI;
+using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules.AI;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.AI;
 using CrestApps.OrchardCore.Telnyx;
@@ -18,7 +20,7 @@ namespace CrestApps.OrchardCore.Tests.Modules.Telephony.AITools;
 
 /// <summary>
 /// The tools of the last CRM and contact center batch (the agent's own workspace, interval statistics, health,
-/// dialing from the soft phone, Telnyx numbers and local do-not-call lists) are registered by the feature of the
+/// dialing from the soft phone, Telnyx numbers, local do-not-call lists and the calling rules) are registered by the feature of the
 /// page they mirror, with a title, a description and a category, and ask for approval where the batch says so.
 /// </summary>
 public sealed class TelephonyAndContactCenterToolRegistrationTests
@@ -39,6 +41,8 @@ public sealed class TelephonyAndContactCenterToolRegistrationTests
         (ImportLocalDncListTool.TheName, true, typeof(CrestApps.OrchardCore.DncRegistry.AIToolsStartup), "Telephony"),
         (SetLocalDncListImportStateTool.TheName, true, typeof(CrestApps.OrchardCore.DncRegistry.AIToolsStartup), "Telephony"),
         (DeleteLocalDncListTool.TheName, true, typeof(CrestApps.OrchardCore.DncRegistry.AIToolsStartup), "Telephony"),
+        (CheckCallingRulesTool.TheName, false, typeof(CrestApps.OrchardCore.OutboundRules.AIToolsStartup), "Telephony"),
+        (ListOutboundDecisionsTool.TheName, false, typeof(CrestApps.OrchardCore.OutboundRules.AIToolsStartup), "Telephony"),
     ];
 
     private static readonly Dictionary<Type, (string Feature, string[] Required)> _features = new()
@@ -50,6 +54,7 @@ public sealed class TelephonyAndContactCenterToolRegistrationTests
         [typeof(SoftPhoneAIToolsStartup)] = (TelephonyConstants.Feature.SoftPhoneCore, [AIFeatureIds.Agent]),
         [typeof(CrestApps.OrchardCore.Telnyx.AIToolsStartup)] = (TelnyxConstants.Feature.Area, [AIFeatureIds.Agent]),
         [typeof(CrestApps.OrchardCore.DncRegistry.AIToolsStartup)] = (DncRegistryConstants.Features.Local, [AIFeatureIds.Agent]),
+        [typeof(CrestApps.OrchardCore.OutboundRules.AIToolsStartup)] = (OutboundRulesConstants.FeatureId, [AIFeatureIds.Agent]),
     };
 
     public static TheoryData<string, bool> Tools
@@ -106,12 +111,12 @@ public sealed class TelephonyAndContactCenterToolRegistrationTests
     }
 
     [Fact]
-    public void Startups_RegisterFourteenToolsWithFiveApprovals()
+    public void Startups_RegisterSixteenToolsWithFiveApprovals()
     {
         var tools = _features.Keys.SelectMany(startup => GetTools(startup).Values).ToList();
 
-        Assert.Equal(14, tools.Count);
-        Assert.Equal(14, tools.Select(tool => tool.Name).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(16, tools.Count);
+        Assert.Equal(16, tools.Select(tool => tool.Name).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(5, tools.Count(tool => tool.RequiresApproval));
     }
 

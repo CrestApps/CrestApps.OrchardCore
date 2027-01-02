@@ -1,8 +1,11 @@
+using System.Text.Json;
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.OutboundRules.Core.Services;
 using CrestApps.OrchardCore.OutboundRules.Data;
 using CrestApps.OrchardCore.OutboundRules.Models;
+using CrestApps.OrchardCore.Tests.Architecture;
+using Json.Schema;
 using static CrestApps.OrchardCore.Tests.OutboundRules.OutboundRulesKit;
 
 namespace CrestApps.OrchardCore.Tests.OutboundRules;
@@ -33,6 +36,23 @@ public sealed class OutboundRuleDataTests
 
         // Assert
         Assert.Empty(missing);
+    }
+
+    [Fact]
+    public void EveryRuleFile_KeepsToTheSchemaTheFilesAreWrittenWith()
+    {
+        // Arrange: the schema guides whoever edits a file; a file it refuses, or a wrong one it takes, misleads them.
+        var folder = Path.Combine(ProjectReferenceRulesTests.FindRepositoryRoot(), "src", "Core", "CrestApps.OrchardCore.OutboundRules.Core", "RuleData");
+        var schema = JsonSchema.FromText(File.ReadAllText(Path.Combine(folder, "outbound-rule.schema.json")));
+        var files = Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories).Where(path => Path.GetDirectoryName(path) != folder).ToArray();
+
+        // Act
+        var refused = files.Where(path => !Keeps(schema, File.ReadAllText(path))).Select(path => Path.GetRelativePath(folder, path));
+
+        // Assert
+        Assert.Equal(RuleSet.Definitions.Count, files.Length);
+        Assert.Empty(refused);
+        Assert.False(Keeps(schema, File.ReadAllText(files[0]).Replace("\"jurisdiction\"", "\"place\"", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -192,4 +212,11 @@ public sealed class OutboundRuleDataTests
           "review": { "status": "Unreviewed", "reviewDue": "2027-06-30" }
         }
         """;
+
+    private static bool Keeps(JsonSchema schema, string json)
+    {
+        using var document = JsonDocument.Parse(json);
+
+        return schema.Evaluate(document.RootElement).IsValid;
+    }
 }

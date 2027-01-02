@@ -71,6 +71,7 @@
 | `chargeBookingBalance` | Bookings | External | Permission `ManageBookings` |
 | `chargeInstallmentPayment` | Subscriptions | External | Permission `ManageInstallmentPlans` |
 | `checkBusinessHours` | ContactCenter | Read | Permission `ManageBusinessHoursSchedules` |
+| `checkCallingRules` | OutboundRules | Read | Permission `ViewOutboundDecisions` |
 | `checkContactConsent` | Omnichannel.Managements | Read | Policy `ContactConsentPolicy` |
 | `check_pdf_accessibility` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `check_pdf_quality` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
@@ -504,6 +505,7 @@
 | `listOrderDownloads` | Downloads | Read | Permission `ManageDigitalDownloads` |
 | `listOrderReturns` | Orders | Read | Permission `ManageOrders` |
 | `listOrders` | Orders | Read | Permission `ManageOrders` |
+| `listOutboundDecisions` | OutboundRules | Read | Permission `ViewOutboundDecisions` |
 | `listOverdueLearners` | Learning.AI | Read | Permission `ViewLearnerRecords` |
 | `listPaymentIssues` | Transactions | Read | Permission `ManageRefunds` |
 | `listPayments` | Transactions | Read | Permission `ManageRefunds` |

@@ -1,13 +1,9 @@
-using CrestApps.OrchardCore.Consent.Core.Services;
 using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.OutboundRules.Core.Models;
 using CrestApps.OrchardCore.OutboundRules.Core.Services;
 using CrestApps.OrchardCore.OutboundRules.Models;
-using CrestApps.OrchardCore.PhoneNumbers.Core.Services;
 using CrestApps.OrchardCore.Tests.Architecture;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
-using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Modules;
 using static CrestApps.OrchardCore.Tests.OutboundRules.OutboundRulesKit;
@@ -80,20 +76,5 @@ public sealed class OutboundRuleTextsTests
             Assert.DoesNotContain("  ", line, StringComparison.Ordinal);
             Assert.DoesNotMatch("^[a-z-]+$", line);
         });
-    }
-
-    private static OutboundRuleNames CreateNames()
-    {
-        var factory = new Mock<IStringLocalizerFactory>();
-        factory.Setup(item => item.Create(It.IsAny<Type>())).Returns(new PassThroughStringLocalizer<OutboundRuleTextsTests>());
-        factory.Setup(item => item.Create(It.IsAny<string>(), It.IsAny<string>())).Returns(new PassThroughStringLocalizer<OutboundRuleTextsTests>());
-
-        return new OutboundRuleNames(
-            new EmbeddedOutboundRuleSetProvider(),
-            new ConsentPurposeNames(new PassThroughStringLocalizer<ConsentPurposeNames>()),
-            new DefaultPhoneNumberService(),
-            factory.Object,
-            Options.Create(new OutboundSourceOptions()),
-            new PassThroughStringLocalizer<OutboundRuleNames>());
     }
 }

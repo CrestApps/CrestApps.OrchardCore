@@ -1,13 +1,20 @@
 using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.Consent.Core.Services;
 using CrestApps.OrchardCore.DncRegistry;
 using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules.Core.Models;
 using CrestApps.OrchardCore.OutboundRules.Core.Services;
 using CrestApps.OrchardCore.OutboundRules.Data;
 using CrestApps.OrchardCore.OutboundRules.Facts;
 using CrestApps.OrchardCore.OutboundRules.Models;
 using CrestApps.OrchardCore.OutboundRules.Rules;
 using CrestApps.OrchardCore.PhoneNumbers;
+using CrestApps.OrchardCore.PhoneNumbers.Core.Services;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.OutboundRules;
 
@@ -120,5 +127,23 @@ internal static class OutboundRulesKit
         return new OutboundRuleEvaluator(services
             .Where(service => service.ServiceType == typeof(IOutboundRule))
             .Select(service => (IOutboundRule)Activator.CreateInstance(service.ImplementationType)));
+    }
+
+    /// <summary>
+    /// Creates the service that names sources, families and places, without translations.
+    /// </summary>
+    public static OutboundRuleNames CreateNames()
+    {
+        var factory = new Mock<IStringLocalizerFactory>();
+        factory.Setup(item => item.Create(It.IsAny<Type>())).Returns(new PassThroughStringLocalizer<OutboundRuleNames>());
+        factory.Setup(item => item.Create(It.IsAny<string>(), It.IsAny<string>())).Returns(new PassThroughStringLocalizer<OutboundRuleNames>());
+
+        return new OutboundRuleNames(
+            new EmbeddedOutboundRuleSetProvider(),
+            new ConsentPurposeNames(new PassThroughStringLocalizer<ConsentPurposeNames>()),
+            new DefaultPhoneNumberService(),
+            factory.Object,
+            Options.Create(new OutboundSourceOptions()),
+            new PassThroughStringLocalizer<OutboundRuleNames>());
     }
 }

@@ -2620,6 +2620,17 @@ The lists decide who may be contacted, so importing, resuming or pausing an impo
 | `setLocalDncListImportState` | Starts or resumes the import of a pending, paused or failed list now, or pauses a running one. Asks for approval. |
 | `deleteLocalDncList` | Deletes a list and its numbers in the background; its numbers stop being screened at once. Asks for approval. |
 
+### Calling rules tools
+
+**Available when:** `CrestApps.OrchardCore.OutboundRules` with `CrestApps.OrchardCore.AI.Agent` on
+
+Both only read, and both need **View outbound decisions**. No tool reviews a rule, changes a limit or sets a refusal aside, because a person answers for those. See [Outbound rules](../omnichannel/outbound-rules.md).
+
+| Function | Description |
+| --- | --- |
+| `checkCallingRules` | Says whether a number can be called or texted at this moment, which rules are against it, and when it is first possible. Nobody is contacted and no decision is kept. |
+| `listOutboundDecisions` | Lists the newest decisions, by number or outcome, with the reason of each refusal; with an id, returns one decision with every rule that was asked and what was known then. |
+
 ### Calendar management tools
 
 **Available when:** `CrestApps.OrchardCore.Calendars` with `CrestApps.OrchardCore.AI.Agent` on
