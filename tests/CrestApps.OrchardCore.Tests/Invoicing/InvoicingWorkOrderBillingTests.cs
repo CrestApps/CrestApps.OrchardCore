@@ -144,6 +144,6 @@ public sealed class InvoicingWorkOrderBillingTests
         => new(
             services.GetRequiredService<IInvoiceManager>(),
             services.GetRequiredService<ISession>(),
-            services,
+            services.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<InvoicingWorkOrderBilling>.Instance);
 }

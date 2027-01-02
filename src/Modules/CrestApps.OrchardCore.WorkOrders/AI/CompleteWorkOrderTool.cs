@@ -65,7 +65,7 @@ internal sealed class CompleteWorkOrderTool : WorkOrderToolBase
 
         var type = string.IsNullOrEmpty(result.WorkOrder.TypeId) ? null : await services.GetRequiredService<WorkOrderSettingManager<WorkOrderType>>().FindByIdAsync(result.WorkOrder.TypeId, cancellationToken);
         var billable = type is not null && (type.BillingMode != WorkOrderBillingMode.NotBillable || result.WorkOrder.AgreedPrice is not null);
-        var amount = type is null ? 0 : WorkOrderService.BillableAmount(result.WorkOrder, type);
+        var amount = type is null ? 0 : WorkOrderBillingRules.BillableAmount(result.WorkOrder, type);
 
         // Billing ran when the type bills, the amount is above zero, a billing feature is on, and nothing billed it before.
         var billingRequested = billable && amount > 0 && service.Bills && !alreadyBilled;
@@ -78,7 +78,7 @@ internal sealed class CompleteWorkOrderTool : WorkOrderToolBase
             status = result.WorkOrder.Status.ToString(),
             completedAt = await WorkOrderToolSupport.LocalAsync(services, result.WorkOrder.CompletedUtc),
             billableAmount = billable ? amount : 0,
-            currency = WorkOrderService.CurrencyOf(result.WorkOrder, type),
+            currency = WorkOrderBillingRules.CurrencyOf(result.WorkOrder, type),
             billingRequested,
             adminPath = WorkOrderToolSupport.WorkOrderPath(services, result.WorkOrder.ItemId),
         });

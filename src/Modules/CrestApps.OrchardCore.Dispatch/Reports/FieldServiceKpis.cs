@@ -231,7 +231,7 @@ public sealed class FieldServiceKpiService
         var billed = completed
             .Select(workOrder => (workOrder, Type: types.GetValueOrDefault(workOrder.TypeId ?? string.Empty)))
             .Where(item => item.Type is not null && (item.Type.BillingMode != WorkOrderBillingMode.NotBillable || item.workOrder.AgreedPrice is not null))
-            .GroupBy(item => WorkOrderService.CurrencyOf(item.workOrder, item.Type), StringComparer.OrdinalIgnoreCase)
+            .GroupBy(item => WorkOrderBillingRules.CurrencyOf(item.workOrder, item.Type), StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(group => group.Count())
             .FirstOrDefault();
 
@@ -241,7 +241,7 @@ public sealed class FieldServiceKpiService
         }
 
         result.RevenueCurrency = billed.Key.ToUpperInvariant();
-        result.RevenuePerWorkOrder = Math.Round(billed.Average(item => WorkOrderService.BillableAmount(item.workOrder, item.Type)), 2);
+        result.RevenuePerWorkOrder = Math.Round(billed.Average(item => WorkOrderBillingRules.BillableAmount(item.workOrder, item.Type)), 2);
     }
 
     private async Task CountPartsAsync(FieldServiceKpiResult result, List<WorkOrder> completed)

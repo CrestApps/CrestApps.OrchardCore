@@ -6,7 +6,7 @@
     var culture = CultureInfo.CurrentCulture;
     var sla = workOrder.Sla ?? new WorkOrderSla();
     var open = workOrder.Status is not (WorkOrderStatus.Completed or WorkOrderStatus.Closed or WorkOrderStatus.Canceled);
-    var currency = CrestApps.OrchardCore.WorkOrders.Core.Services.WorkOrderService.CurrencyOf(workOrder, Model.Type);
+    var currency = CrestApps.OrchardCore.WorkOrders.Core.Services.WorkOrderBillingRules.CurrencyOf(workOrder, Model.Type);
     var address = workOrder.ServiceAddress;
 
     // Photos and signatures are kept in the media library when Media is on.

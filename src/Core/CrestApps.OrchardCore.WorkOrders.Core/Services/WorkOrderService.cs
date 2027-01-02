@@ -7,14 +7,11 @@ using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Timeline;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
-using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.WorkOrders.Core.Indexes;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging;
-using OrchardCore.FileStorage;
 using OrchardCore.Media;
 using OrchardCore.Modules;
 using YesSql;
@@ -67,10 +64,9 @@ public sealed class WorkOrderService
     private readonly IEnumerable<IWorkOrderHandler> _handlers;
     private readonly IEnumerable<IWorkOrderObserver> _observers;
     private readonly IEnumerable<IWorkOrderPartsService> _parts;
-    private readonly IEnumerable<IWorkOrderBilling> _billing;
+    private readonly WorkOrderBiller _biller;
     private readonly IServiceProvider _services;
     private readonly IClock _clock;
-    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -88,10 +84,9 @@ public sealed class WorkOrderService
     /// <param name="handlers">The work order handlers.</param>
     /// <param name="observers">The work order observers.</param>
     /// <param name="parts">The parts service, when Inventory is on.</param>
-    /// <param name="billing">The billing service, when Transactions is on.</param>
+    /// <param name="biller">Bills completed work orders, when Transactions or Invoicing is on.</param>
     /// <param name="services">The services, for the agreements when they are on.</param>
     /// <param name="clock">The clock.</param>
-    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public WorkOrderService(
         ISession session,
@@ -105,10 +100,9 @@ public sealed class WorkOrderService
         IEnumerable<IWorkOrderHandler> handlers,
         IEnumerable<IWorkOrderObserver> observers,
         IEnumerable<IWorkOrderPartsService> parts,
-        IEnumerable<IWorkOrderBilling> billing,
+        WorkOrderBiller biller,
         IServiceProvider services,
         IClock clock,
-        ILogger<WorkOrderService> logger,
         IStringLocalizer<WorkOrderService> stringLocalizer)
     {
         _session = session;
@@ -122,10 +116,9 @@ public sealed class WorkOrderService
         _handlers = handlers;
         _observers = observers;
         _parts = parts;
-        _billing = billing;
+        _biller = biller;
         _services = services;
         _clock = clock;
-        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -137,7 +130,7 @@ public sealed class WorkOrderService
     /// <summary>
     /// Gets a value indicating whether completed work orders are invoiced.
     /// </summary>
-    public bool Bills => _billing.Any();
+    public bool Bills => _biller.Bills;
 
     /// <summary>
     /// Makes a new work order with its type's defaults: priority, duration, skills, lines, checklists and policy.
@@ -487,7 +480,7 @@ public sealed class WorkOrderService
 
         imagePath = string.IsNullOrWhiteSpace(imagePath) ? null : imagePath.Trim();
 
-        if (imagePath is not null && !stored && !await FileExistsAsync(imagePath))
+        if (imagePath is not null && !stored && !await WorkOrderFiles.ExistsAsync(_services.GetService<IMediaFileStore>(), imagePath))
         {
             return WorkOrderResult.Fail(S["The signature image isn't in the media library."]);
         }
@@ -543,7 +536,7 @@ public sealed class WorkOrderService
 
         if (!workOrder.Attachments.Contains(path.Trim(), StringComparer.OrdinalIgnoreCase))
         {
-            if (!stored && !await FileExistsAsync(path.Trim()))
+            if (!stored && !await WorkOrderFiles.ExistsAsync(_services.GetService<IMediaFileStore>(), path.Trim()))
             {
                 return WorkOrderResult.Fail(S["The file isn't in the media library."]);
             }
@@ -642,7 +635,7 @@ public sealed class WorkOrderService
         workOrder.CompletedUtc = _clock.UtcNow;
 
         var amount = type is not null && (type.BillingMode != WorkOrderBillingMode.NotBillable || workOrder.AgreedPrice is not null) && string.IsNullOrEmpty(workOrder.InvoiceTransactionId)
-            ? BillableAmount(workOrder, type)
+            ? WorkOrderBillingRules.BillableAmount(workOrder, type)
             : 0;
 
         if (amount > 0)
@@ -653,10 +646,21 @@ public sealed class WorkOrderService
         await NoteAsync(workOrder, actor, S["Completed."]);
         await _store.UpdateAsync(workOrder, cancellationToken);
 
-        // The billing with the highest priority bills it: Invoicing's when it is on, else the debt Transactions posts.
-        if (amount > 0 && _billing.OrderByDescending(billing => billing.Priority).FirstOrDefault() is { } billing)
+        if (amount > 0 && _biller.Bills)
         {
-            workOrder = await BillAsync(workOrder, type, amount, billing, actor, cancellationToken);
+            var (billed, failed) = await _biller.BillAsync(workOrder, type, amount, cancellationToken);
+
+            // Billing saved the completion first, which detached what was loaded.
+            workOrder = await _store.FindByIdAsync(workOrder.ItemId, cancellationToken);
+            workOrder.InvoiceTransactionId = billed?.TransactionId;
+            workOrder.InvoiceId = billed?.InvoiceId;
+
+            if (failed)
+            {
+                await NoteAsync(workOrder, actor, S["It couldn't be invoiced."]);
+            }
+
+            await _store.UpdateAsync(workOrder, cancellationToken);
         }
 
         await NotifyAsync(workOrder, WorkOrdersConstants.Events.Completed, null, cancellationToken);
@@ -739,156 +743,7 @@ public sealed class WorkOrderService
     /// <returns>The work order, or <see langword="null"/>.</returns>
     public ValueTask<WorkOrder> FindAsync(string id, CancellationToken cancellationToken = default) => _store.FindByIdAsync(id, cancellationToken);
 
-    /// <summary>
-    /// Gives what a work order bills: its fixed price, or its billable lines at the quantities used (the estimate for
-    /// services, labor and expenses with nothing recorded yet). Pure.
-    /// </summary>
-    /// <param name="workOrder">The work order.</param>
-    /// <param name="type">Its type.</param>
-    /// <returns>The amount.</returns>
-    /// <summary>
-    /// What a completed work order bills: its billable lines when billed by time and materials, else one line at the
-    /// agreed or fixed price; owed by its account, else its customer user, else its contact.
-    /// </summary>
-    /// <param name="workOrder">The work order.</param>
-    /// <param name="type">Its type.</param>
-    /// <param name="amount">The amount billed.</param>
-    /// <returns>The billing request.</returns>
-    public static WorkOrderBillingRequest CreateBillingRequest(WorkOrder workOrder, WorkOrderType type, decimal amount)
-    {
-        ArgumentNullException.ThrowIfNull(workOrder);
-        ArgumentNullException.ThrowIfNull(type);
-
-        var request = new WorkOrderBillingRequest
-        {
-            WorkOrder = workOrder,
-            Amount = amount,
-            Currency = CurrencyOf(workOrder, type),
-            Payer = GetPayer(workOrder),
-        };
-
-        if (workOrder.AgreedPrice is null && type.BillingMode == WorkOrderBillingMode.TimeAndMaterials)
-        {
-            foreach (var line in workOrder.Lines.Where(line => line.Billable))
-            {
-                var quantity = line.QuantityUsed > 0 || line.Kind == WorkOrderLineKind.Product ? line.QuantityUsed : line.QuantityEstimated;
-
-                if (quantity <= 0m)
-                {
-                    continue;
-                }
-
-                request.Lines.Add(new WorkOrderBillingLine
-                {
-                    Kind = line.Kind,
-                    Description = line.Description,
-                    Quantity = quantity,
-                    UnitPrice = line.UnitPrice,
-                    ProductId = line.ProductId,
-                });
-            }
-        }
-        else
-        {
-            request.Lines.Add(new WorkOrderBillingLine
-            {
-                Kind = WorkOrderLineKind.Service,
-                Description = string.IsNullOrWhiteSpace(workOrder.Summary) ? workOrder.Number : workOrder.Summary,
-                Quantity = 1m,
-                UnitPrice = amount,
-            });
-        }
-
-        return request;
-    }
-
-    // Who owes the work order: its account, else its customer user, else its CRM contact.
-    private static PartyRef GetPayer(WorkOrder workOrder)
-    {
-        if (!string.IsNullOrEmpty(workOrder.AccountId))
-        {
-            return new PartyRef(PartyKinds.Account, workOrder.AccountId);
-        }
-
-        if (!string.IsNullOrEmpty(workOrder.CustomerId))
-        {
-            return new PartyRef(PartyKinds.User, workOrder.CustomerId);
-        }
-
-        return string.IsNullOrEmpty(workOrder.ContactId)
-            ? default
-            : new PartyRef(PartyKinds.Contact, workOrder.ContactId);
-    }
-
-    /// <summary>
-    /// Gets the currency a work order is billed in: the one its price was agreed in, else its type's. Pure.
-    /// </summary>
-    /// <param name="workOrder">The work order.</param>
-    /// <param name="type">Its type; <see langword="null"/> when it has none.</param>
-    /// <returns>The ISO code.</returns>
-    public static string CurrencyOf(WorkOrder workOrder, WorkOrderType type)
-    {
-        ArgumentNullException.ThrowIfNull(workOrder);
-
-        return workOrder.AgreedPrice is not null && !string.IsNullOrWhiteSpace(workOrder.AgreedCurrency)
-            ? workOrder.AgreedCurrency
-            : type?.Currency ?? "USD";
-    }
-
     // A visit made before work orders kept the currency of their agreed price takes the agreement's when it is billed.
-    // Billing makes documents of its own, and may commit or cancel the session to do so. The completion is saved first, so
-    // the work order stays completed, and is stored once, whatever billing does.
-    private async Task<WorkOrder> BillAsync(WorkOrder workOrder, WorkOrderType type, decimal amount, IWorkOrderBilling billing, string actor, CancellationToken cancellationToken)
-    {
-        await _session.SaveChangesAsync(cancellationToken);
-
-        WorkOrderBillingResult billed = null;
-        var failed = false;
-
-        try
-        {
-            billed = await billing.InvoiceAsync(CreateBillingRequest(workOrder, type, amount), cancellationToken);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            failed = true;
-            _logger.LogError(exception, "Work order '{WorkOrderId}' was completed, but it couldn't be invoiced.", workOrder.ItemId);
-        }
-
-        // Saving detached what was loaded, so it is read again before it is changed.
-        workOrder = await _store.FindByIdAsync(workOrder.ItemId, cancellationToken);
-        workOrder.InvoiceTransactionId = billed?.TransactionId;
-        workOrder.InvoiceId = billed?.InvoiceId;
-
-        if (failed)
-        {
-            await NoteAsync(workOrder, actor, S["It couldn't be invoiced."]);
-        }
-
-        await _store.UpdateAsync(workOrder, cancellationToken);
-
-        return workOrder;
-    }
-
-    // A path that names nothing in the media library is refused.
-    private async Task<bool> FileExistsAsync(string path)
-    {
-        // Asked for only here: Media is another feature, which may be off.
-        if (_services.GetService<IMediaFileStore>() is not { } files)
-        {
-            return true;
-        }
-
-        try
-        {
-            return await files.GetFileInfoAsync(path) is not null;
-        }
-        catch (Exception exception) when (exception is FileStoreException or ArgumentException or IOException)
-        {
-            return false;
-        }
-    }
-
     private async Task SetAgreedCurrencyAsync(WorkOrder workOrder, CancellationToken cancellationToken)
     {
         if (workOrder.AgreedPrice is null || !string.IsNullOrWhiteSpace(workOrder.AgreedCurrency) || string.IsNullOrEmpty(workOrder.AgreementId))
@@ -901,24 +756,6 @@ public sealed class WorkOrderService
         {
             workOrder.AgreedCurrency = agreement.Currency;
         }
-    }
-
-    public static decimal BillableAmount(WorkOrder workOrder, WorkOrderType type)
-    {
-        ArgumentNullException.ThrowIfNull(workOrder);
-        ArgumentNullException.ThrowIfNull(type);
-
-        if (workOrder.AgreedPrice is { } agreed)
-        {
-            return agreed;
-        }
-
-        return type.BillingMode switch
-        {
-            WorkOrderBillingMode.FixedPrice => type.FixedPrice ?? 0,
-            WorkOrderBillingMode.TimeAndMaterials => workOrder.Lines.Where(line => line.Billable).Sum(line => line.UnitPrice * (line.QuantityUsed > 0 || line.Kind == WorkOrderLineKind.Product ? line.QuantityUsed : line.QuantityEstimated)),
-            _ => 0,
-        };
     }
 
     /// <summary>

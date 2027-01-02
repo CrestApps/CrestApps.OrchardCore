@@ -142,13 +142,13 @@ public sealed class ServiceAgreementTests
         var type = new WorkOrderType { BillingMode = WorkOrderBillingMode.TimeAndMaterials };
         var workOrder = new WorkOrder { Lines = [new WorkOrderLine { Kind = WorkOrderLineKind.Labor, QuantityEstimated = 2, UnitPrice = 90, Billable = true }] };
 
-        Assert.Equal(180m, WorkOrderService.BillableAmount(workOrder, type));
+        Assert.Equal(180m, WorkOrderBillingRules.BillableAmount(workOrder, type));
 
         workOrder.AgreedPrice = 0m;
-        Assert.Equal(0m, WorkOrderService.BillableAmount(workOrder, type));
+        Assert.Equal(0m, WorkOrderBillingRules.BillableAmount(workOrder, type));
 
         workOrder.AgreedPrice = 120m;
-        Assert.Equal(120m, WorkOrderService.BillableAmount(workOrder, new WorkOrderType { BillingMode = WorkOrderBillingMode.NotBillable }));
+        Assert.Equal(120m, WorkOrderBillingRules.BillableAmount(workOrder, new WorkOrderType { BillingMode = WorkOrderBillingMode.NotBillable }));
     }
 
     [Fact]

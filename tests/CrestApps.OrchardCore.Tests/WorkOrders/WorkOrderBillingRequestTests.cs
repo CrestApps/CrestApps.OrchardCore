@@ -32,7 +32,7 @@ public sealed class WorkOrderBillingRequestTests
         var type = new WorkOrderType { BillingMode = WorkOrderBillingMode.TimeAndMaterials, Currency = "EUR" };
 
         // Act
-        var request = WorkOrderService.CreateBillingRequest(workOrder, type, WorkOrderService.BillableAmount(workOrder, type));
+        var request = WorkOrderBillingRules.CreateBillingRequest(workOrder, type, WorkOrderBillingRules.BillableAmount(workOrder, type));
 
         // Assert
         Assert.Equal((190m, "EUR", new PartyRef(PartyKinds.Account, "account-1")), (request.Amount, request.Currency, request.Payer));
@@ -50,7 +50,7 @@ public sealed class WorkOrderBillingRequestTests
         var type = new WorkOrderType { BillingMode = WorkOrderBillingMode.TimeAndMaterials };
 
         // Act
-        var request = WorkOrderService.CreateBillingRequest(workOrder, type, WorkOrderService.BillableAmount(workOrder, type));
+        var request = WorkOrderBillingRules.CreateBillingRequest(workOrder, type, WorkOrderBillingRules.BillableAmount(workOrder, type));
 
         // Assert
         var line = Assert.Single(request.Lines);
@@ -63,7 +63,7 @@ public sealed class WorkOrderBillingRequestTests
     public void WithoutAccountOrCustomer_TheContactOwesIt()
         => Assert.Equal(
             new PartyRef(PartyKinds.Contact, "contact-1"),
-            WorkOrderService.CreateBillingRequest(new WorkOrder { ContactId = "contact-1" }, new WorkOrderType { BillingMode = WorkOrderBillingMode.FixedPrice, FixedPrice = 90m }, 90m).Payer);
+            WorkOrderBillingRules.CreateBillingRequest(new WorkOrder { ContactId = "contact-1" }, new WorkOrderType { BillingMode = WorkOrderBillingMode.FixedPrice, FixedPrice = 90m }, 90m).Payer);
 
     /// <summary>
     /// A billing that only posts an amount still bills through the request.

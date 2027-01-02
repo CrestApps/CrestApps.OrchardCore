@@ -178,7 +178,7 @@ With Scheduling on, `DispatchCapacitySlotFilter` (an `IAppointmentSlotFilter`) n
 | Answered in time, resolved in time | Work orders answered by their response time, and completed by their resolution time, of those that have one. |
 | Time to repair | The mean hours from making a work order to completing it. |
 
-| Revenue per work order | What the completed work orders billed on average (`WorkOrderService.BillableAmount`), in the currency most of them bill in. |
+| Revenue per work order | What the completed work orders billed on average (`WorkOrderBillingRules.BillableAmount`), in the currency most of them bill in. |
 | Repeat work | Completed work orders with assets that had another work order on one of the assets within the days chosen (30 by default), made after they were completed. |
 
 Below the tiles, **Parts used by stock location** lists the parts the completed work orders used from each location, such as a van, with how many work orders used them.

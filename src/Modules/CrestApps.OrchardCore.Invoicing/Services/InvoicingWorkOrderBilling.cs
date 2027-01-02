@@ -21,18 +21,18 @@ public sealed class InvoicingWorkOrderBilling : IWorkOrderBilling
 {
     private readonly IInvoiceManager _invoices;
     private readonly ISession _session;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger _logger;
 
     public InvoicingWorkOrderBilling(
         IInvoiceManager invoices,
         ISession session,
-        IServiceProvider serviceProvider,
+        IServiceScopeFactory scopeFactory,
         ILogger<InvoicingWorkOrderBilling> logger)
     {
         _invoices = invoices;
         _session = session;
-        _serviceProvider = serviceProvider;
+        _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
@@ -103,7 +103,7 @@ public sealed class InvoicingWorkOrderBilling : IWorkOrderBilling
         // whatever the caller hasn't saved yet.
         await _session.SaveChangesAsync(cancellationToken);
 
-        await using var scope = _serviceProvider.CreateAsyncScope();
+        await using var scope = _scopeFactory.CreateAsyncScope();
         var issued = await scope.ServiceProvider.GetRequiredService<IInvoiceCommandService>().IssueAsync(invoice.ItemId, cancellationToken);
 
         // The command saves the invoice and then tells the observers. What they write, such as a webhook to send, is saved
