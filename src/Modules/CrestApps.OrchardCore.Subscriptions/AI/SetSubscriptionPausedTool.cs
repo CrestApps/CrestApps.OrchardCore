@@ -10,8 +10,8 @@ namespace CrestApps.OrchardCore.Subscriptions.AI;
 /// <summary>
 /// Pauses billing on an agreement or resumes it, through the lifecycle service the agreement's page uses
 /// (<see cref="ISubscriptionLifecycleService.PauseAsync"/> and <see cref="ISubscriptionLifecycleService.ResumeAsync"/>).
-/// Both return without an error when nothing changed, and the page reports success anyway; the tool checks the status
-/// first and says when there is nothing to do.
+/// Both return without an error when nothing changed, so the tool checks the status before and after, as the page does,
+/// and says when there is nothing to do.
 /// </summary>
 internal sealed class SetSubscriptionPausedTool : SubscriptionAgreementToolBase
 {
@@ -92,9 +92,12 @@ internal sealed class SetSubscriptionPausedTool : SubscriptionAgreementToolBase
 
         changed ??= subscription;
 
-        var expected = paused ? SubscriptionStatus.Paused : SubscriptionStatus.Active;
+        // One resumed while its trial runs goes back to its trial.
+        var applied = paused
+            ? changed.Status == SubscriptionStatus.Paused
+            : changed.Status is SubscriptionStatus.Active or SubscriptionStatus.Trialing;
 
-        if (changed.Status != expected)
+        if (!applied)
         {
             return $"Nothing was changed: agreement '{subscription.Title}' is {ToCamel(changed.Status.ToString())}. Read it again with getSubscription.";
         }
@@ -104,7 +107,7 @@ internal sealed class SetSubscriptionPausedTool : SubscriptionAgreementToolBase
         result["previousStatus"] = ToCamel(before.ToString());
         result["message"] = paused
             ? $"Billing on agreement '{changed.Title}' is suspended."
-            : $"Agreement '{changed.Title}' is active again and will be billed from its next billing date.";
+            : $"Agreement '{changed.Title}' {(changed.Status == SubscriptionStatus.Trialing ? "is in its trial again" : "is active again")} and will be billed from its next billing date.";
         result["provider"] = DescribeProvider(changed);
         result["adminPath"] = GetAgreementPath(services, changed);
 

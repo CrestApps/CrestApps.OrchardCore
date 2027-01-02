@@ -1,3 +1,4 @@
+@using CrestApps.OrchardCore.Accounts.B2B.Services
 @using CrestApps.OrchardCore.Products.Core.Services
 @model BusinessAccountViewModel
 @inject OrchardCore.Modules.ILocalClock LocalClock
@@ -27,7 +28,8 @@
                         </div>
                         <form method="post" action="@Url.RouteUrl("BusinessAccountDecide", new { orderId = waiting.ItemId })" class="d-flex flex-wrap align-items-start gap-2 no-multisubmit">
                             @Html.AntiForgeryToken()
-                            <input name="note" class="form-control form-control-sm" style="max-width: 16rem;" maxlength="1000" placeholder="@T["Note to the buyer (optional)"]" aria-label="@T["Note to the buyer"]" />
+                            @* Several lines: in a one-line field, Enter would press Approve. *@
+                            <textarea name="note" class="form-control form-control-sm" style="max-width: 16rem;" rows="2" maxlength="1000" placeholder="@T["Note to the buyer (optional)"]" aria-label="@T["Note to the buyer"]"></textarea>
                             <button type="submit" name="approve" value="true" class="btn btn-sm btn-success">@T["Approve"]</button>
                             <button type="submit" name="approve" value="false" class="btn btn-sm btn-outline-danger">@T["Reject"]</button>
                         </form>
@@ -50,7 +52,11 @@
                 }
                 @if (Model.Account.MonthlyBudget is { } budget)
                 {
-                    <div class="small text-body-secondary">@T["Monthly budget: {0}, {1} spent or committed this month.", ProductPriceFormatter.Format(budget, Model.Currency), ProductPriceFormatter.Format(Model.SpentThisMonth ?? 0m, Model.Currency)]</div>
+                    <div class="small text-body-secondary">@T["Monthly budget: {0}, {1} spent or committed this month.", ProductPriceFormatter.Format(budget, Model.Currency), ProductPriceFormatter.Format(Model.SpentThisMonth?.Amount ?? 0m, Model.Currency)]</div>
+                    @if (Model.SpentThisMonth is { NotConverted.Count: > 0 } spending)
+                    {
+                        <div class="small text-body-secondary">@T["Also spent or committed: {0}. It can't be converted to {1}, so buyers' orders need an admin's approval this month.", B2BApprovalService.FormatNotConverted(spending), Model.Currency]</div>
+                    }
                 }
                 @if (!string.IsNullOrEmpty(Model.Account.TaxId))
                 {

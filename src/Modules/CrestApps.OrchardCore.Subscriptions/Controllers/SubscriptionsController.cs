@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Core.Throttling;
@@ -8,6 +9,8 @@ using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
 using CrestApps.OrchardCore.Throttling;
 using CrestApps.OrchardCore.Users;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Logging;
@@ -98,19 +101,7 @@ public sealed class SubscriptionsController : Controller
             return await UnavailableAsync(plan, pricing);
         }
 
-        // A named shape, so a theme can replace the page's content with its own SubscriptionSignupConfirm template.
-        return View(await _shapeFactory.CreateAsync<SubscriptionSignupConfirmViewModel>("SubscriptionSignupConfirm", model =>
-        {
-            model.ContentItemId = plan.ContentItemId;
-            model.Title = plan.DisplayText;
-            model.PriceId = selection.PriceId;
-            model.Quantity = selection.Quantity;
-            model.CustomAmount = selection.CustomAmount;
-            model.Amount = pricing.Price.Subtotal;
-            model.Currency = pricing.Price.Currency;
-            model.BillingDuration = pricing.Recurrence.BillingDuration;
-            model.DurationType = pricing.Recurrence.DurationType;
-        }));
+        return await ConfirmAsync(plan, selection, pricing);
     }
 
     /// <summary>
@@ -155,9 +146,13 @@ public sealed class SubscriptionsController : Controller
         // an order's pay link takes.
         if (await _limiter.AcquireForShopperAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, HttpContext, cancellationToken: HttpContext.RequestAborted) is { Allowed: false } refused)
         {
-            await ThrottlingServiceCollectionExtensions.WriteTooManyRequestsAsync(HttpContext, refused.RetryAfter, HttpContext.RequestAborted);
+            ThrottlingServiceCollectionExtensions.SetTooManyRequests(HttpContext, refused.RetryAfter);
 
-            return new EmptyResult();
+            // The plan's own form posts the choice, not to an address that has it. The market picker of the site's header
+            // reads the address the buyer returns to from the request, and the page there has to show the same choice.
+            Request.QueryString = GetChoice(selection);
+
+            return await ConfirmAsync(plan, selection, pricing, ThrottlingServiceCollectionExtensions.GetMinutesToWait(refused.RetryAfter));
         }
 
         var session = await _engine.StartAsync(new StartCheckoutRequest
@@ -173,6 +168,44 @@ public sealed class SubscriptionsController : Controller
             sessionId = session.SessionId,
             step = session.CurrentStep,
         });
+    }
+
+    private static QueryString GetChoice(CheckoutPriceSelection selection)
+    {
+        var choice = new QueryBuilder();
+
+        if (!string.IsNullOrEmpty(selection.PriceId))
+        {
+            choice.Add("priceId", selection.PriceId);
+        }
+
+        choice.Add("quantity", selection.Quantity.ToString(CultureInfo.InvariantCulture));
+
+        if (selection.CustomAmount is { } amount)
+        {
+            choice.Add("customAmount", amount.ToString(CultureInfo.InvariantCulture));
+        }
+
+        return choice.ToQueryString();
+    }
+
+    // The plan with the button that starts its checkout, which posts back what the buyer chose.
+    private async Task<ViewResult> ConfirmAsync(ContentItem plan, CheckoutPriceSelection selection, SubscriptionPlanPrice pricing, int? minutesToWait = null)
+    {
+        // A named shape, so a theme can replace the page's content with its own SubscriptionSignupConfirm template.
+        return View(nameof(Signup), await _shapeFactory.CreateAsync<SubscriptionSignupConfirmViewModel>("SubscriptionSignupConfirm", model =>
+        {
+            model.ContentItemId = plan.ContentItemId;
+            model.Title = plan.DisplayText;
+            model.PriceId = selection.PriceId;
+            model.Quantity = selection.Quantity;
+            model.CustomAmount = selection.CustomAmount;
+            model.Amount = pricing.Price.Subtotal;
+            model.Currency = pricing.Price.Currency;
+            model.BillingDuration = pricing.Recurrence.BillingDuration;
+            model.DurationType = pricing.Recurrence.DurationType;
+            model.MinutesToWait = minutesToWait;
+        }));
     }
 
     // The plan, what the buyer chose from it, and its price; no plan when it isn't a published subscription plan.

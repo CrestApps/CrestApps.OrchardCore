@@ -1,74 +1,65 @@
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Staff;
+using CrestApps.OrchardCore.Staff.Core.Indexes;
 using CrestApps.OrchardCore.Staff.Models;
-using CrestApps.OrchardCore.Workforce.Core.Indexes;
 using CrestApps.OrchardCore.Workforce.Models;
+using CrestApps.OrchardCore.YesSql.Core.Migrations;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Logging;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Workforce.Core.Services;
 
 /// <summary>
 /// Gives every worker whose feed secret was stored before secrets were hashed its hash and its protected copy. The plain
-/// secret is kept for one release, so the previous release still opens the feed if it is rolled back. It reads and
-/// commits a page of workers at a time, and does nothing to a worker that has its hash, so it can run again: from the
-/// portal's migration, and once more when workers move to the Staff collection, which also upgrades each worker it moves.
+/// secret is kept for one release, so the previous release still opens the feed if it is rolled back. The portal's
+/// migration asks for it, and it does nothing to a worker that has its hash. A worker it misses is upgraded when it moves
+/// to the Staff collection or when its feed address is shown. Until then its feed address opens as before.
 /// </summary>
-public sealed class WorkerFeedTokenBackfill
+public sealed class WorkerFeedTokenBackfill : IResumableStep
 {
+    /// <summary>
+    /// The step's name.
+    /// </summary>
+    public const string StepName = "Workforce.WorkerFeedTokens";
+
     private readonly ISession _session;
     private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorkerFeedTokenBackfill"/> class.
     /// </summary>
-    public WorkerFeedTokenBackfill(ISession session, IDataProtectionProvider dataProtectionProvider)
+    /// <param name="session">The YesSql session.</param>
+    /// <param name="dataProtectionProvider">The tenant's data protection provider.</param>
+    /// <param name="logger">The logger a worker that can't be upgraded is logged to.</param>
+    public WorkerFeedTokenBackfill(ISession session, IDataProtectionProvider dataProtectionProvider, ILogger<WorkerFeedTokenBackfill> logger)
     {
         _session = session;
         _dataProtectionProvider = dataProtectionProvider;
+        _logger = logger;
     }
 
-    /// <summary>
-    /// Gets or sets how many workers are read and committed at a time.
-    /// </summary>
-    internal int BatchSize { get; set; } = 100;
+    /// <inheritdoc/>
+    public string Name => StepName;
 
     /// <summary>
-    /// Runs the backfill.
+    /// Gets how many workers one run visits.
     /// </summary>
-    /// <returns>How many workers changed.</returns>
-    public async Task<int> RunAsync()
-    {
-        var changed = 0;
+    internal int BatchSize { get; init; } = CatalogIndexBackfill.DefaultBatchSize;
 
-        // Every worker with a feed keeps its index row (the hash of a plain secret is the hash it gets), so the pages
-        // don't shift as workers are upgraded.
-        for (var skip = 0; ; skip += BatchSize)
-        {
-            var workers = (await _session.Query<StaffMember, WorkerFeedIndex>(collection: StaffConstants.CollectionName)
-                .OrderBy(index => index.WorkerId)
-                .Skip(skip)
-                .Take(BatchSize)
-                .ListAsync()).ToList();
-
-            foreach (var worker in workers)
-            {
-                if (Upgrade(worker, _dataProtectionProvider))
-                {
-                    await _session.SaveAsync(worker, false, StaffConstants.CollectionName);
-                    changed++;
-                }
-            }
-
-            await _session.SaveChangesAsync();
-
-            if (workers.Count < BatchSize)
-            {
-                return changed;
-            }
-        }
-    }
+    /// <inheritdoc/>
+    public Task<bool> RunAsync(ResumableStepContext context, CancellationToken cancellationToken = default)
+        => CatalogIndexBackfill.RunBatchAsync<StaffMember, StaffMemberIndex>(
+            _session,
+            StaffConstants.CollectionName,
+            context,
+            worker => Upgrade(worker, _dataProtectionProvider),
+            _logger,
+            batchSize: BatchSize,
+            cancellationToken: cancellationToken);
 
     /// <summary>
     /// Gives a worker whose feed secret is stored in plain text its hash and its protected copy.

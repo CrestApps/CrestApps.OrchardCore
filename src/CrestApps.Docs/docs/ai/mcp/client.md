@@ -92,7 +92,7 @@ Configure the following:
 - **Certificate password**: Optional password for the PFX certificate file.
 - **Scopes**: Optional space-separated list of scopes.
 
-The module authenticates to the token endpoint using the client certificate for mutual TLS authentication.
+The module authenticates to the token endpoint using the client certificate for mutual TLS authentication. A token endpoint that gives no complete answer within 100 seconds fails the call, as it does with the other OAuth 2.0 variants.
 
 In the admin editor, **Token endpoint**, **Client ID**, and **Scopes** are shared across the OAuth 2.0 auth variants so the saved SSE connection keeps the values you enter when switching between OAuth-based authentication methods.
 

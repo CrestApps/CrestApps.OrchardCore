@@ -189,7 +189,12 @@ public sealed class AIChatSessionCloseJob : ExclusiveJob
             }
 
             var prompts = await promptStore.GetPromptsAsync(chatSession.SessionId);
-            await postCloseProcessor.ProcessAsync(profile, chatSession, prompts, cancellationToken);
+
+            using (AIAgentUsageScope.Begin(profile))
+            {
+                await postCloseProcessor.ProcessAsync(profile, chatSession, prompts, cancellationToken);
+            }
+
             await sessionStore.SaveAsync(chatSession, cancellationToken);
             run.AddItems(1, "post_processing_retried");
 

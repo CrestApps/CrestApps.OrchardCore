@@ -97,8 +97,20 @@ A watchdog checks each run so that one row that never finishes cannot hold the i
 - A row still running after 10 minutes, or a run past 28 minutes, is abandoned. Its lock is released, and the import
   resumes from its last saved row on the next run of the background job.
 - A run that was abandoned cannot save progress if it wakes up later.
-- A row that stops two runs is skipped. It is recorded in the error file as a row that stopped responding, so it can
-  be fixed and imported again.
+- A row that stops two runs is skipped, also in the first batch. It is recorded in the error file as a row that
+  stopped responding, so it can be fixed and imported again.
+- When the first batch stops the runs as a whole, because its rows are saved or checked together (a mailing list's
+  members, or a do-not-call lookup), no row is skipped for it. After three such runs the import is marked as failed
+  and names the rows. **Resume import** tries them again.
+
+A batch is saved as a whole. When a row fails after it began to change its item, or the batch stops for another reason,
+the batch is rolled back, and its rows then run again one at a time. The run goes on with the file still open: the row
+that failed is skipped and recorded in the error file, and each other row is saved on its own. A rollback takes back
+what is in the database only. What a content handler, an event or a workflow did outside it for a row before the
+failure, such as an email or a call to another system, happens again when the row runs again. That is once more at most
+for a row that imports, however many rows of the batch fail. A site that stops in the middle of a batch repeats that
+batch too. A target that imports its rows itself (`IContentTransferRecordImporter`), such as agreements, always gets
+whole batches, because it may make one record of several rows.
 
 Each run logs the row it starts from and where it stops. A run that finds the import's lock taken logs a warning
 once the import has gone 10 minutes without saving progress. **Resume import** on an import that a run is still
@@ -245,7 +257,9 @@ Configure the module in `appsettings.json` under the `OrchardCore:CrestApps:Cont
         "ExportQueueThreshold": 500,
         "MaxUploadFileSize": 1073741824,
         "MaxUploadChunkSize": 26214400,
-        "TemporaryFileLifetime": "01:00:00"
+        "TemporaryFileLifetime": "01:00:00",
+        "MaxColumns": 1000,
+        "MaxCsvRows": 0
       }
     }
   }
@@ -260,6 +274,8 @@ Configure the module in `appsettings.json` under the `OrchardCore:CrestApps:Cont
 | `MaxUploadFileSize` | `1073741824` (1 GB) | Maximum size, in bytes, of a file that can be uploaded for bulk import. Set to `0` to disable the size check. |
 | `MaxUploadChunkSize` | `26214400` (25 MB) | Size, in bytes, of each chunk when an upload is streamed to the server. The default stays below the common pre-application request-body limit (about 28.6 MB / `30000000` bytes) so uploads work out of the box on IIS and most reverse proxies. Set to `0` to disable chunked uploads. |
 | `TemporaryFileLifetime` | `"01:00:00"` (1 hour) | How long an in-progress chunked upload's temporary file is kept before a background task purges it. Uses the `d.hh:mm:ss` time-span format. |
+| `MaxColumns` | `1000` | The most columns an imported file may have, CSV or Excel. A file with more fails before its first row is imported, and its failed rows can't be downloaded. Empty columns at the end of a CSV file don't count, and neither do the **Errors** columns that a downloaded file of failed rows has: one more each time its rows fail again, up to 20. |
+| `MaxCsvRows` | `0` (no limit) | The most rows a CSV file may have. A file with more fails before its first row is imported. Excel files have a limit of their own, `MaxRows` (`1048576`, Excel's own limit). |
 | `RequireEditPermissionPerItem` | `true` | A row that names an existing item is imported only if the uploader holds `EditContent` on that item (and `PublishContent` when the import publishes), checked against the uploader's own roles, so an import can't change someone else's item or one restricted to roles the uploader isn't in, such as an item Content Access Control restricts. A refused row is recorded in the error file. Set it to `false` to let the import permission of a type update every item of that type, as an import role that updates items its holders don't own needs. Either way, an import that publishes needs the uploader to hold `PublishContent` for each row it saves, and the upload is refused when the uploader can't publish the type. |
 
 All values are read from the tenant's shell configuration, so they can be set globally for every tenant or overridden for a single tenant. See [Overriding the upload limits](#overriding-the-upload-limits).

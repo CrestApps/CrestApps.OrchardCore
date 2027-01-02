@@ -2,16 +2,20 @@
 // instead of a copy per module that each behaved a little differently. Require the resource and use them:
 //
 //   crestapps.html.escape(value)                 & < > " '
+//   crestapps.html.groupedOptions(items, groupOf)
+//                                                the grouped, escaped <option> list of a <select>
 //   crestapps.text.format(template, ...args)     '{0} of {1}'
 //   crestapps.text.slug(title)                   'My Agent' -> 'my-agent'
 //   crestapps.http.request(url, { method, json, form, signal })
 //   crestapps.confirm(title, message)            the admin theme's dialog in the admin, the browser's confirm elsewhere
 //
 // It also binds <form data-confirm="..."> and <button type="submit" data-confirm="..."> (asks before submitting, with
-// data-confirm-title, data-confirm-ok and data-confirm-cancel optional), <form data-once> (submits once), and gives the
-// admin theme's dialog the data-confirm question of a [data-url-af~="RemoveUrl"] link or button escaped.
+// data-confirm-title, data-confirm-ok and data-confirm-cancel optional), <form data-once> (submits once) and
+// <div data-enter-box> (Enter in its field presses its own submit button, not the form's first one), and gives the admin
+// theme's dialog the data-confirm question of a [data-url-af~="RemoveUrl"] link or button escaped.
 import { bindForms, bindRemoveLinks, confirmAction } from './confirm.js';
-import { escapeHtml } from './html.js';
+import { bindEnterBoxes } from './enter.js';
+import { escapeHtml, groupedOptions } from './html.js';
 import { antiforgeryToken, HttpError, request } from './http.js';
 import { format, slug } from './text.js';
 
@@ -24,7 +28,7 @@ import { format, slug } from './text.js';
     }
 
     window.crestapps = Object.assign(window.crestapps || {}, {
-        html: { escape: escapeHtml },
+        html: { escape: escapeHtml, groupedOptions },
         text: { format, slug },
         http: { request, HttpError, antiforgeryToken },
         confirm: confirmAction,
@@ -32,4 +36,5 @@ import { format, slug } from './text.js';
 
     bindForms(document);
     bindRemoveLinks(document);
+    bindEnterBoxes(document);
 })(window, document);

@@ -19,6 +19,7 @@ using OrchardCore.Modules.Manifest;
     [
         OrchardCoreFeatureIds.Users,
         OrchardCoreFeatureIds.Roles,
+        OrchardCoreFeatureIds.Jobs,
         ResourcesConstants.Feature.Area,
     ]
 )]

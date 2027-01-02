@@ -56,6 +56,11 @@ public static class SchedulingConstants
         /// The public booking page's booking post.
         /// </summary>
         public const string Booking = "scheduling-booking";
+
+        /// <summary>
+        /// The posts for a booking a customer has: confirm it, and move or cancel it from the manage link.
+        /// </summary>
+        public const string ManageBooking = "scheduling-booking-manage";
     }
 
     /// <summary>
@@ -65,8 +70,17 @@ public static class SchedulingConstants
     public static class AttemptPolicies
     {
         /// <summary>
-        /// Bookings from the public booking page, per network.
+        /// Bookings customers make on the public booking page and through the AI tools, per network, or per phone call or
+        /// sender of a text or an e-mail. From a private or loopback address, or from none, which can be a proxy's that every
+        /// visitor shares, only signed-in customers are counted, each by their account.
         /// </summary>
         public const string BookingNetwork = "scheduling-booking-network";
+
+        /// <summary>
+        /// The same bookings, per private or loopback address, or from no address: everybody's behind a proxy whose forwarded
+        /// address no one applied. Also per address of a client that speaks for many customers: MCP, A2A, a
+        /// server API key or a workflow's AI task.
+        /// </summary>
+        public const string BookingProxy = "scheduling-booking-proxy";
     }
 }

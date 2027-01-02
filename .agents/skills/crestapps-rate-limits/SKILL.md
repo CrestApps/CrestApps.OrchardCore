@@ -79,6 +79,42 @@ Keys: `ClientNetworkKey.NetworkOnly(httpContext)` (IPv4, or the /64 of IPv6), `C
 user, else the network), or an id such as a checkout's or a user's. `ClientNetworkKey` is the only place an address
 becomes a key; never log or store a raw address, e-mail or code.
 
+What a guest starts (a checkout, a quote, a booking) is counted with `limiter.AcquireForShopperAsync(policy, httpContext)`:
+by network, or, behind a private proxy whose forwarded address no one applied, by account for a signed-in shopper and not
+at all for a guest. When nobody may go without a limit, as on a form that takes a time or sends an e-mail, use
+`limiter.AcquireForShopperAndSharedNetworkAsync(policy, sharedNetworkPolicy, httpContext)`: the second policy also counts
+the address those visitors share (a loopback or private one, or none over a Unix socket). That can be the whole site, so
+give it a much higher limit, and document both. The group limit of such a route is
+`AddNetworkGroupRateLimit(group, permitLimit, sharedNetworkPermitLimit, window)`.
+
+When something tells those guests apart, count it too. Make the key with
+`ClientNetworkKey.ForShopperOrSharedNetwork(httpContext, guestKey)`: it names the shopper (their account, or what
+`guestKey` says, such as `ClientNetworkKey.ForCheckoutId(checkoutId)`) and the shared address. Pass the key on to a service
+as it is, and count with it:
+
+- Attempts: `limiter.AcquireForShopperAndSharedNetworkAsync(policy, sharedNetworkPolicy, key)`.
+- Failures only, such as wrong codes: `PeekForShopperAndSharedNetworkAsync` before the lookup and
+  `RecordFailureForShopperAndSharedNetworkAsync` on a miss, under the lock of `TryAcquireAttemptLockAsync(policy, key)`
+  (`CheckoutCouponService.FindCodeAsync`).
+- `signedInByUser: true` counts a signed-in customer by their account alone, so guests never use up what they have.
+
+Register the second policy with `AddSharedNetworkAttemptPolicy(name, shopperPolicy, permitLimit, window)`, and with
+`countsFailures: true` for wrong codes: a store that raised or turned off the first one isn't refused by the second. Its
+refusal lasts until its window ends and hits everybody there, so the window is no longer than the first policy holds one
+back for.
+
+For a group limit use `AddShopperGroupRateLimit(group, permitLimit, sharedNetworkPermitLimit, window, getKey)`, and never
+give it a `guestKey` from the route: nothing was looked up yet, so a made-up id would get a limit, and memory, of its own.
+
+A page that a person posts answers an attempt policy's refusal with the page, never with JSON: call
+`ThrottlingServiceCollectionExtensions.SetTooManyRequests(httpContext, retryAfter)` (the 429 status and `Retry-After`), add
+an error that says when to try again (`GetMinutesToWait(retryAfter)`, with `S.Plural` or `T.Plural`), and show the form again
+with what was typed (`BookingPagesController`, `QuotesController`). Draw the message in the MVC view around a shape a theme can
+override, not in the shape. A post from another module's page asks that module for it (`ICartPageBuilder`). When a script
+sends the form, `WriteTooManyRequestsAsync(httpContext, retryAfter, message)` gives it the sentence to show. A group limit
+refuses before the action runs: the route's rejection handler answers, or else Orchard Core's own `429` page when its
+Diagnostics feature is on, and an empty `429` without it.
+
 ## Payments
 
 - A payment provider where the buyer types a card online sets `PaymentProviderCapabilities.IsCardNotPresent = true`;

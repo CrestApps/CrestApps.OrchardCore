@@ -1,0 +1,14 @@
+@model ShapeViewModel<VendorPayout>
+
+@switch (Model.Value.Status)
+{
+    case VendorPayoutStatus.Paid:
+        <span class="badge ta-badge bg-success-subtle text-success-emphasis fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="fa-solid fa-circle-check text-success" aria-hidden="true"></i><span class="visually-hidden">@T["Status"]</span> @T["Sent to Stripe"]</span>
+        break;
+    case VendorPayoutStatus.Pending:
+        <span class="badge ta-badge bg-warning-subtle text-warning-emphasis fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="fa-solid fa-clock text-warning" aria-hidden="true"></i><span class="visually-hidden">@T["Status"]</span> @(Model.Value.UnconfirmedSinceUtc is null ? T["Being sent"] : T["Being confirmed with the payout provider"])</span>
+        break;
+    default:
+        <span class="badge ta-badge bg-danger-subtle text-danger-emphasis fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="fa-solid fa-circle-xmark text-danger" aria-hidden="true"></i><span class="visually-hidden">@T["Status"]</span> @T["Failed"]</span>
+        break;
+}

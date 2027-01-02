@@ -1,11 +1,15 @@
 using System.Security.Claims;
+using System.Text.Json;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Carts.Core.Models;
+using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.AI;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
+using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Agent.Indexing;
@@ -16,6 +20,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Locking.Distributed;
@@ -506,6 +511,79 @@ public sealed class OrderToolTests
         Assert.Contains("is not a draft the store put together", result, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// The saved lines' quoted prices are in the order's currency, so naming another without giving the lines would save them
+    /// as the same number of it.
+    /// </summary>
+    [Fact]
+    public async Task SaveDraftOrder_MovedToAnotherCurrency_NeedsItsLines()
+    {
+        // Arrange
+        _order.Status = OrderStatus.Draft;
+        _order.Currency = "EUR";
+        _order.Invoice = new OrderInvoice { CreatedBy = "admin" };
+
+        // Act
+        var result = await InvokeAsync(SaveDraftOrderTool.TheName, Build(), new() { ["orderId"] = "order-1", ["currency"] = "USD", ["note"] = "Thanks" });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: to move the order to another currency, give its lines too", result, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A line priced in another currency than the order's is refused; it used to be added to the subtotal as if it were in it.
+    /// </summary>
+    [Fact]
+    public async Task SaveDraftOrder_PricingOnly_LeavesALineInAnotherCurrencyOutOfTheSubtotal()
+    {
+        // Arrange: a map at 12.50 USD, quoted at 10, a mug at 4 USD, and a blanket at 20 EUR.
+        var carts = new Mock<ICartService>();
+        carts
+            .Setup(service => service.PriceAsync(It.IsAny<Cart>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Cart cart, CancellationToken _) => new CartPricing
+            {
+                Cart = cart,
+                Currency = "USD",
+                Lines =
+                [
+                    Priced(cart.Lines[0], 12.5m, "USD"),
+                    Priced(cart.Lines[1], 4m, "USD"),
+                    Priced(cart.Lines[2], 20m, "EUR", "The blanket is priced in EUR."),
+                ],
+            });
+        var drafts = new DraftOrderService(carts.Object, null, null, null, null, null, null, Mock.Of<IClock>(), new PassThroughStringLocalizer<DraftOrderService>(), null);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(SaveDraftOrderTool.TheName, Build(drafts: drafts), new()
+        {
+            ["priceOnly"] = true,
+            ["currency"] = "EUR",
+            ["lines"] = JsonElement.Parse("""[{ "productId": "map", "quantity": 2, "unitPrice": 10 }, { "productId": "mug", "quantity": 1 }, { "productId": "blanket", "quantity": 1, "unitPrice": 15 }]"""),
+        }));
+
+        // Assert
+        var lines = json.GetProperty("lines").EnumerateArray().ToArray();
+
+        Assert.Equal("USD", json.GetProperty("currency").GetString());
+        Assert.Equal(24m, json.GetProperty("subtotal").GetDecimal());
+        Assert.Equal(20m, lines[0].GetProperty("lineTotal").GetDecimal());
+        Assert.Equal(4m, lines[1].GetProperty("lineTotal").GetDecimal());
+        Assert.False(lines[2].TryGetProperty("lineTotal", out var refused) && refused.ValueKind != JsonValueKind.Null);
+        Assert.Equal("The blanket is priced in EUR.", lines[2].GetProperty("problem").GetString());
+        Assert.StartsWith("This order was in EUR and is now in USD.", json.GetProperty("currencyProblem").GetString(), StringComparison.Ordinal);
+
+        static CartLinePricing Priced(CartLine line, decimal unitPrice, string currency, string problem = null)
+            => new()
+            {
+                Line = line,
+                Title = line.ContentItemId,
+                Price = new PriceResult(unitPrice, currency, line.Quantity),
+                UnitPrice = unitPrice,
+                LineTotal = unitPrice * line.Quantity,
+                Problem = problem is null ? null : new LocalizedString(problem, problem),
+            };
+    }
+
     [Fact]
     public async Task RefundOrder_RefusesASecondPreviewOfTheSameRefund_OnceTheFirstWasUsed()
     {
@@ -619,7 +697,8 @@ public sealed class OrderToolTests
         Func<Permission, object, bool> authorize = null,
         IClock clock = null,
         ClaimsPrincipal user = null,
-        IOrderRefundPlanner planner = null)
+        IOrderRefundPlanner planner = null,
+        DraftOrderService drafts = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
@@ -641,6 +720,11 @@ public sealed class OrderToolTests
         if (planner is not null)
         {
             services.AddSingleton<IOrderRefundPlanner>(planner);
+        }
+
+        if (drafts is not null)
+        {
+            services.AddSingleton(drafts);
         }
 
         services.AddSingleton(_orders.Object);

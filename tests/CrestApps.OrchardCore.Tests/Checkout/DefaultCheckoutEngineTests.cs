@@ -605,6 +605,94 @@ public sealed class DefaultCheckoutEngineTests
         Assert.Equal(["changed my mind"], handler.CanceledReasons);
     }
 
+    /// <summary>
+    /// Issue 1794: a payment that succeeded is left as it is when its checkout is canceled, so the handlers hear of the
+    /// cancellation while it can still be saved with what they record.
+    /// </summary>
+    [Fact]
+    public async Task CancelAsync_TellsTheHandlersBeforeTheCheckoutIsCanceled_AndLeavesASucceededPaymentAlone()
+    {
+        // Arrange: the payment succeeded, and the checkout never completed.
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var provider = ConfirmingProvider();
+        var refunds = new RecordingRefundService();
+        var handler = new RecordingHandler();
+        var (engine, sessionStore) = CreateEngine(attemptStore, provider, handler, refunds);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        var attempt = Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+        attempt.State = PaymentAttemptState.Succeeded;
+
+        // Act
+        var result = await engine.CancelAsync("session-1", "abandoned", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(CheckoutCompletionStatus.Canceled, result.Status);
+        Assert.Equal([("abandoned", CheckoutSessionStatus.AwaitingProvider)], handler.Canceling);
+        Assert.Equal(["abandoned"], handler.CanceledReasons);
+        Assert.Equal(PaymentAttemptState.Succeeded, attempt.State);
+        Assert.Equal(0, provider.CancelCallCount);
+        Assert.Empty(refunds.Requests);
+    }
+
+    [Fact]
+    public async Task CancelAsync_WhenAHandlerCannotRecordTheCancellation_LeavesTheCheckoutAndItsPaymentOpen()
+    {
+        // Arrange
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var provider = new RecordingProvider(ProviderKey);
+        var handler = new RecordingHandler { OnCanceling = () => throw new InvalidOperationException("The database is down.") };
+        var (engine, sessionStore) = CreateEngine(attemptStore, provider, handler);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+
+        // Act
+        await Assert.ThrowsAsync<InvalidOperationException>(() => engine.CancelAsync("session-1", "abandoned", TestContext.Current.CancellationToken));
+
+        // Assert: nothing was canceled or given back at the provider either, which the open checkout wouldn't know of.
+        Assert.Equal(CheckoutSessionStatus.AwaitingProvider, (await sessionStore.GetAsync("session-1", TestContext.Current.CancellationToken)).Status);
+        Assert.Equal(PaymentAttemptState.Pending, Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken)).State);
+        Assert.Equal(0, provider.CancelCallCount);
+        Assert.Empty(handler.CanceledReasons);
+    }
+
+    /// <summary>
+    /// What replaces a checkout must not have the buyer pay twice. Only the provider knows of a payment the buyer just made, and
+    /// it refuses to void one that was taken or is on its way. One that was turned off is never waited for.
+    /// </summary>
+    [Theory]
+    [InlineData(PaymentAttemptState.Succeeded, false, ProviderKey, true, false)]
+    [InlineData(PaymentAttemptState.Pending, true, ProviderKey, true, false)]
+    [InlineData(PaymentAttemptState.Pending, false, ProviderKey, false, false)]
+    [InlineData(PaymentAttemptState.Pending, false, ProviderKey, true, true)]
+    [InlineData(PaymentAttemptState.Pending, false, "turned-off", true, true)]
+    [InlineData(PaymentAttemptState.Failed, false, ProviderKey, true, true)]
+    public async Task CancelUnlessPaidAsync_KeepsACheckoutThatWasPaid_AndNoOther(PaymentAttemptState state, bool isSettling, string providerKey, bool canBeVoided, bool cancels)
+    {
+        // Arrange
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var provider = new RecordingProvider(ProviderKey) { CancelSucceeds = canBeVoided };
+        var handler = new RecordingHandler();
+        var (engine, sessionStore) = CreateEngine(attemptStore, provider, handler);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        var attempt = Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+        attempt.State = state;
+        attempt.SettlingUtc = isSettling ? DateTime.UtcNow : null;
+        attempt.ProviderKey = providerKey;
+
+        // Act
+        var result = await engine.CancelUnlessPaidAsync("session-1", "replaced", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(cancels ? CheckoutCompletionStatus.Canceled : CheckoutCompletionStatus.Pending, result.Status);
+        Assert.Equal(cancels ? CheckoutSessionStatus.Canceled : CheckoutSessionStatus.AwaitingProvider, (await sessionStore.GetAsync("session-1", TestContext.Current.CancellationToken)).Status);
+        Assert.Equal(cancels ? ["replaced"] : [], handler.CanceledReasons);
+
+        // Never more than voided: money that was taken isn't given back without somebody deciding it.
+        Assert.All(provider.Cancels, cancel => Assert.True(cancel.VoidOnly));
+    }
+
     [Fact]
     public async Task ExpireAsync_TellsTheHandlers_ButNotForACompletedCheckout()
     {
@@ -980,6 +1068,292 @@ public sealed class DefaultCheckoutEngineTests
         Assert.Equal(networkIsProxy, client.NetworkIsProxy);
     }
 
+    /// <summary>
+    /// Issue 1798, item 1: a payment declined when it was begun leaves a failed attempt, and the next completion check (a
+    /// status poll sent before the buyer paid again) failed the whole checkout. Nothing new was declined and nothing was
+    /// paid, so the buyer is asked to pay again, and the next payment completes the checkout.
+    /// </summary>
+    [Fact]
+    public async Task TryCompleteAsync_AfterAPaymentWasDeclinedAtBegin_AsksTheBuyerToPayAgain()
+    {
+        // Arrange
+        var handler = new RecordingHandler();
+        var provider = ConfirmingProvider();
+        provider.BeginResult = () => PaymentBeginResult.Decline("The card was declined.");
+
+        var (engine, sessionStore) = CreateEngine(new InMemoryPaymentAttemptStore(), provider, handler);
+        var session = CreateSession(oneTimeAmount: 30m);
+        sessionStore.Seed(session);
+
+        // Act
+        var declined = await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        var polled = await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+        var statusAfterThePoll = session.Status;
+
+        provider.BeginResult = null;
+        var paid = await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        var completed = await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(declined.Declined);
+        Assert.Equal((CheckoutCompletionStatus.Blocked, CheckoutConstants.PaymentStepKey), (polled.Status, polled.BlockingStepKey));
+        Assert.Contains("declined", polled.ErrorMessage, StringComparison.Ordinal);
+        Assert.Equal(CheckoutSessionStatus.Pending, statusAfterThePoll);
+        Assert.False(handler.FailedCalled);
+        Assert.True(paid.Succeeded);
+        Assert.Equal(CheckoutCompletionStatus.Completed, completed.Status);
+    }
+
+    /// <summary>
+    /// A check the sweep or a page makes isn't something the buyer did, so it doesn't give a declined checkout, and what it
+    /// holds, another whole lifetime: it expires as long after the buyer's last change as any other.
+    /// </summary>
+    [Fact]
+    public async Task TryCompleteAsync_AfterAnEarlierDecline_DoesNotKeepTheCheckoutOpenLonger()
+    {
+        // Arrange
+        var now = new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
+        var attempts = new InMemoryPaymentAttemptStore();
+        var declined = SucceededAttempt("attempt-1", "txn-1", 30m, now.AddHours(-23));
+        declined.State = PaymentAttemptState.Failed;
+        await attempts.CreateAsync(declined, TestContext.Current.CancellationToken);
+
+        var (engine, sessionStore) = CreateEngine(attempts, ConfirmingProvider(), clock: new TestClock(now));
+        var session = CreateSession(oneTimeAmount: 30m);
+        session.Status = CheckoutSessionStatus.PaymentPending;
+        session.ModifiedUtc = now.AddHours(-23);
+        sessionStore.Seed(session);
+
+        // Act
+        var checkedAgain = await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(CheckoutCompletionStatus.Blocked, checkedAgain.Status);
+        Assert.Equal((CheckoutSessionStatus.Pending, now.AddHours(-23)), (session.Status, session.ModifiedUtc));
+    }
+
+    /// <summary>
+    /// Issue 1798, item 1: after a declined card the buyer covers everything with a gift card or a code. The invoice asks for
+    /// no card any more, so the old decline asks nobody to pay again, and the checkout completes.
+    /// </summary>
+    [Fact]
+    public async Task TryCompleteAsync_AfterADecline_WhenNothingIsOwedAnyMore_Completes()
+    {
+        // Arrange
+        var provider = ConfirmingProvider();
+        provider.BeginResult = () => PaymentBeginResult.Decline("The card was declined.");
+
+        var (engine, sessionStore) = CreateEngine(new InMemoryPaymentAttemptStore(), provider, new RecordingHandler());
+        var session = CreateSession(oneTimeAmount: 30m);
+        sessionStore.Seed(session);
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+
+        // Act
+        session.Put(CreateSession(oneTimeAmount: 0m).GetOrCreate<CheckoutInvoice>());
+        var result = await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((CheckoutCompletionStatus.Completed, null), (result.Status, result.ErrorMessage));
+    }
+
+    /// <summary>
+    /// Issue 1798, item 1: the same for a payment the card-testing protection ended after too many declined cards, while
+    /// the checkout waited for its provider. It goes back to being the buyer's, and further polls leave its time alone, so an
+    /// abandoned one still expires.
+    /// </summary>
+    [Fact]
+    public async Task TryCompleteAsync_AfterThePaymentWasEndedByDeclines_GivesTheCheckoutBackToTheBuyer()
+    {
+        // Arrange
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var handler = new RecordingHandler();
+        var clock = new TestClock(DateTime.UtcNow);
+        var (engine, sessionStore) = CreateEngine(attemptStore, new RecordingProvider(ProviderKey), handler, clock: clock);
+        var session = CreateSession(oneTimeAmount: 30m);
+        sessionStore.Seed(session);
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken)).State = PaymentAttemptState.Failed;
+
+        // Act
+        var first = await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+        var modified = session.ModifiedUtc;
+        clock.UtcNow = clock.UtcNow.AddMinutes(5);
+        var second = await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(CheckoutCompletionStatus.Blocked, first.Status);
+        Assert.Equal(CheckoutCompletionStatus.Blocked, second.Status);
+        Assert.Equal(CheckoutSessionStatus.Pending, session.Status);
+        Assert.Equal(modified, session.ModifiedUtc);
+        Assert.False(handler.FailedCalled);
+    }
+
+    /// <summary>
+    /// Issue 1798, item 1: a checkout can take two payments. While the bank settles one, nobody is asked to pay again for the
+    /// other that was declined: what becomes of the checkout is only known once the first is. That goes for one its provider
+    /// can't vouch for too. A payment that only waits for the buyer waits for nobody else, so they are asked.
+    /// </summary>
+    [Theory]
+    [InlineData(PaymentStatus.Processing, false, CheckoutCompletionStatus.Pending, CheckoutSessionStatus.PaymentPending)]
+    [InlineData(PaymentStatus.Unknown, false, CheckoutCompletionStatus.Pending, CheckoutSessionStatus.PaymentPending)]
+    [InlineData(PaymentStatus.Unknown, true, CheckoutCompletionStatus.Blocked, CheckoutSessionStatus.Pending)]
+    public async Task TryCompleteAsync_AfterADecline_AsksTheBuyerOnlyWhenNoOtherPaymentIsOnItsWay(PaymentStatus other, bool awaitsPayer, CheckoutCompletionStatus expected, CheckoutSessionStatus expectedSession)
+    {
+        // Arrange
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var handler = new RecordingHandler();
+        var provider = new RecordingProvider(ProviderKey) { Verification = _ => new PaymentVerificationResult { Status = other, AwaitsPayer = awaitsPayer } };
+        var (engine, sessionStore) = CreateEngine(attemptStore, provider, handler);
+        var session = CreateSession(oneTimeAmount: 30m, recurringAmount: 10m);
+        sessionStore.Seed(session);
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken), attempt => attempt.ObligationId != CheckoutObligations.OneTime).State = PaymentAttemptState.Failed;
+
+        // Act
+        var result = await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((expected, expectedSession), (result.Status, session.Status));
+        Assert.False(handler.FailedCalled);
+    }
+
+    /// <summary>
+    /// A charge the server made without the payer has no buyer to pay again, so its checkout still ends.
+    /// </summary>
+    [Fact]
+    public async Task TryCompleteAsync_AfterAChargeWithoutThePayerFailed_StillFailsTheCheckout()
+    {
+        // Arrange
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var handler = new RecordingHandler();
+        var (engine, sessionStore) = CreateEngine(attemptStore, new RecordingProvider(ProviderKey), handler);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+
+        var attempt = Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+        attempt.IsOffSession = true;
+        attempt.State = PaymentAttemptState.Failed;
+
+        // Act
+        var result = await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(CheckoutCompletionStatus.Failed, result.Status);
+        Assert.True(handler.FailedCalled);
+    }
+
+    /// <summary>
+    /// A checkout that collected one of its two payments and had the other declined earlier still gives the first one back:
+    /// only a checkout nothing was paid for is left open.
+    /// </summary>
+    [Fact]
+    public async Task TryCompleteAsync_WhenOneObligationWasDeclinedEarlierAndAnotherSettled_StillRefundsAndFails()
+    {
+        // Arrange
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var refunds = new RecordingRefundService();
+        var (engine, sessionStore) = CreateEngine(attemptStore, ConfirmingProvider(), handler: null, refunds);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m, recurringAmount: 10m));
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        (await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken))
+            .Single(attempt => attempt.ObligationId != CheckoutObligations.OneTime).State = PaymentAttemptState.Failed;
+
+        // Act
+        var result = await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(CheckoutCompletionStatus.Failed, result.Status);
+        Assert.Single(refunds.Requests);
+    }
+
+    /// <summary>
+    /// Issue 1798, item 7: undoing a checkout asked for a refund of a promise to pay later (Pay Later, a bank transfer,
+    /// cash on delivery). No money moved, so there is nothing to give back, and the refund it recorded waited for an
+    /// operator to return money nobody had paid.
+    /// </summary>
+    [Fact]
+    public async Task TryCompleteAsync_WhenTheCheckoutIsUndone_NeverRefundsAPaymentThatWasOnlyPromised()
+    {
+        // Arrange
+        var refunds = new RecordingRefundService();
+        var issues = new RecordingIssueRecorder();
+        var provider = new RecordingProvider(ProviderKey)
+        {
+            Capabilities = new PaymentProviderCapabilities { SupportsOneTimePayments = true, DefersPayment = true },
+            Verification = context => new PaymentVerificationResult
+            {
+                Status = PaymentStatus.Succeeded,
+                TransactionId = "promise-1",
+                Amount = context.Attempt.ExpectedAmount,
+                Currency = Currency,
+            },
+        };
+
+        var (engine, sessionStore) = CreateEngine(new InMemoryPaymentAttemptStore(), provider, handler: null, refunds, paymentIssues: issues);
+        var session = CreateSession(oneTimeAmount: 30m);
+        sessionStore.Seed(session);
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        GrowInvoice(session, 45m);
+
+        // Act
+        var result = await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(CheckoutCompletionStatus.Failed, result.Status);
+        Assert.Empty(refunds.Requests);
+        Assert.DoesNotContain("refunded", result.ErrorMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain(issues.Issues, issue => issue.Message.Contains("was refunded", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Issue 1798, item 7: a refund the provider answered with "failed" throws nothing, so it counted as money given back
+    /// and nobody was told. Staff now see it as a payment issue, as they do when the refund throws.
+    /// </summary>
+    [Theory]
+    [InlineData(RefundStatus.Failed, 1)]
+    [InlineData(RefundStatus.Canceled, 1)]
+    [InlineData(RefundStatus.Pending, 0)]
+    [InlineData(RefundStatus.Succeeded, 0)]
+    public async Task TryCompleteAsync_WhenTheRefundOfAnUndoneCheckoutEnds_RecordsAnIssueOnlyWhenItFailed(RefundStatus status, int expectedIssues)
+    {
+        // Arrange
+        var issues = new RecordingIssueRecorder();
+        var (engine, sessionStore) = CreateEngine(
+            new InMemoryPaymentAttemptStore(),
+            ConfirmingProvider(),
+            handler: null,
+            new RecordingRefundService { Status = status, FailureReason = "The card was closed." },
+            paymentIssues: issues);
+        var session = CreateSession(oneTimeAmount: 30m);
+        sessionStore.Seed(session);
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        GrowInvoice(session, 45m);
+
+        // Act
+        await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        var failed = issues.Issues.Where(issue => issue.Kind == PaymentIssueKinds.RefundFailed).ToArray();
+        Assert.Equal(expectedIssues, failed.Length);
+        Assert.All(failed, issue => Assert.Equal((30m, "The card was closed."), (issue.Amount, issue.Error)));
+    }
+
+    // The buyer changes the checkout after paying for less, which undoes it.
+    private static void GrowInvoice(CheckoutSession session, decimal total)
+    {
+        var invoice = session.GetOrCreate<CheckoutInvoice>();
+        invoice.InitialPaymentAmount = total;
+        invoice.DueNow = total;
+        invoice.GrandTotal = total;
+        session.Put(invoice);
+    }
+
     private static PaymentAttempt SucceededAttempt(string attemptId, string transactionId, decimal amount, DateTime createdUtc)
         => new()
         {
@@ -1122,7 +1496,10 @@ public sealed class DefaultCheckoutEngineTests
 
         public int BeginCallCount { get; private set; }
 
-        public int CancelCallCount { get; private set; }
+        public int CancelCallCount
+            => Cancels.Count;
+
+        public List<CancelPaymentContext> Cancels { get; } = [];
 
         public async Task<PaymentBeginResult> BeginAsync(BeginPaymentContext context, CancellationToken cancellationToken = default)
         {
@@ -1143,7 +1520,7 @@ public sealed class DefaultCheckoutEngineTests
 
         public Task<PaymentCancelResult> CancelAsync(CancelPaymentContext context, CancellationToken cancellationToken = default)
         {
-            CancelCallCount++;
+            Cancels.Add(context);
 
             return Task.FromResult(CancelSucceeds ? PaymentCancelResult.Success() : PaymentCancelResult.Failure("can't cancel"));
         }
@@ -1180,7 +1557,19 @@ public sealed class DefaultCheckoutEngineTests
 
         public List<string> CanceledReasons { get; } = [];
 
+        public List<(string Reason, CheckoutSessionStatus Status)> Canceling { get; } = [];
+
+        public Action OnCanceling { get; set; }
+
         public int ExpiredCount { get; private set; }
+
+        public override Task CancelingAsync(CheckoutFlowCancelingContext context, CancellationToken cancellationToken = default)
+        {
+            Canceling.Add((context.Reason, ((CheckoutSession)context.Flow.Session).Status));
+            OnCanceling?.Invoke();
+
+            return Task.CompletedTask;
+        }
 
         public override Task CanceledAsync(CheckoutFlowCanceledContext context)
         {
@@ -1239,6 +1628,10 @@ public sealed class DefaultCheckoutEngineTests
 
         public bool Throws { get; set; }
 
+        public RefundStatus Status { get; set; } = RefundStatus.Succeeded;
+
+        public string FailureReason { get; set; }
+
         public Task<PaymentRefund> RequestRefundAsync(RequestPaymentRefundContext context, CancellationToken cancellationToken = default)
         {
             Requests.Add(context);
@@ -1253,7 +1646,8 @@ public sealed class DefaultCheckoutEngineTests
                 ItemId = "refund-" + Requests.Count,
                 SessionId = context.SessionId,
                 OriginalTransactionId = context.OriginalTransactionId,
-                Status = RefundStatus.Succeeded,
+                Status = Status,
+                FailureReason = FailureReason,
             });
         }
     }

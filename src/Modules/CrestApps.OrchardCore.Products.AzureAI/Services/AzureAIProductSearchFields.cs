@@ -129,6 +129,11 @@ public static class AzureAIProductSearchFields
             conditions.Add(In(ProductSearchIndexFields.Culture, indexQuery.Cultures));
         }
 
+        if (indexQuery.ExcludedContentItemIds.Count > 0)
+        {
+            conditions.Add($"not ({In(ProductSearchIndexFields.ContentItemId, indexQuery.ExcludedContentItemIds)})");
+        }
+
         var filters = excludedFacetKey is null ? indexQuery.Filters : indexQuery.FiltersExcept(excludedFacetKey);
 
         foreach (var filter in filters)

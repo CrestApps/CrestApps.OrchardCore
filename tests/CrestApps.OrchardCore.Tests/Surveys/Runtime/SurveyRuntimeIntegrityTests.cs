@@ -318,6 +318,69 @@ public sealed class SurveyRuntimeIntegrityTests
     }
 
     [Fact]
+    public async Task Check_InASurveyThatIsNotScored_SaysNeitherRightNorWrong()
+    {
+        // Arrange: nothing says which choice is right, so the scorer finds every pick wrong.
+        await using var harness = await RuntimeTestHarness.CreateAsync(services =>
+        {
+            services.AddSingleton<ISurveyReviewPolicy, SurveyReviewPolicy>();
+            services.AddSurveyControlScorer<KeyedChoiceScorer>();
+        });
+
+        var definition = RuntimeSurveys.Definition(RuntimeSurveys.Page("p1", RuntimeSurveys.Choice("q1", "a", "b")), RuntimeSurveys.Page("p2", RuntimeSurveys.Text("q2")));
+        definition.Scoring.FeedbackMode = FeedbackMode.Immediate;
+        definition.Review.During = ReviewShows.Score | ReviewShows.RightAnswers | ReviewShows.Feedback | ReviewShows.GeneralFeedback;
+
+        var survey = await harness.PublishAsync(definition);
+        var identity = new SurveyRespondentIdentity { UserId = "u1" };
+        var response = (await harness.StartAsync(survey, "u1")).Response;
+
+        // Act
+        var check = await CheckAsync(harness, response, identity, "q1", ("q1", "b"));
+
+        // Assert
+        Assert.True(check.Succeeded);
+        Assert.Null(check.Feedback.Correct);
+        Assert.Null(check.Points);
+    }
+
+    [Fact]
+    public async Task Finish_ByABranchToAnEnding_AfterGoingBack_DropsTheAnswersOfThePagesItSkips()
+    {
+        // Arrange: page 2 is refused (its required question is empty) with its other answer kept, so it can be corrected.
+        await using var harness = await RuntimeTestHarness.CreateAsync();
+        var page1 = RuntimeSurveys.Page("p1", RuntimeSurveys.Choice("q1", "yes", "no"));
+        page1.Branches.Add(new SurveyBranch { Id = "b1", TargetKind = BranchTargetKind.Ending, TargetId = "out", Rule = RuntimeSurveys.ShowWhen("q1", ConditionOperator.Is, "no").Rule });
+
+        var definition = RuntimeSurveys.Definition(page1, RuntimeSurveys.Page("p2", RuntimeSurveys.Text("q2"), RuntimeSurveys.Text("q3", required: true)));
+        definition.Endings.Add(new SurveyEnding { Id = "out", Name = "out", Title = "Not today", Outcome = EndingOutcome.ScreenedOut });
+        definition.Variables.Add(new SurveyVariable { Name = "why", Kind = VariableKind.Calculated, Formula = "[q2]" });
+
+        var survey = await harness.PublishAsync(definition);
+        var identity = new SurveyRespondentIdentity { UserId = "u1" };
+        var response = (await harness.StartAsync(survey, "u1")).Response;
+        var onPage2 = (await harness.PostAsync(response, identity, SurveyPageDirection.Next, ("q1", "yes"))).Response;
+        var refused = await harness.PostAsync(onPage2, identity, SurveyPageDirection.Finish, ("q2", "left behind"));
+        var kept = await harness.FindAsync(response.ItemId);
+        var back = await harness.PostAsync(refused.Response, identity, SurveyPageDirection.Back, ("q2", "left behind"));
+
+        // Act
+        var ended = await harness.PostAsync(back.Response, identity, SurveyPageDirection.Next, ("q1", "no"));
+
+        // Assert
+        Assert.Equal(SurveyErrorCode.InvalidAnswer, refused.Error);
+        Assert.Equal("left behind", kept.Answers["q2"].Values[0]);
+        Assert.True(ended.Ended);
+
+        var stored = await harness.FindAsync(response.ItemId);
+
+        Assert.Equal(SurveyResponseStatus.ScreenedOut, stored.Status);
+        Assert.Equal(["q1"], stored.Answers.Keys);
+        Assert.Equal("p1", Assert.Single(stored.PagePath));
+        Assert.True(string.IsNullOrEmpty(stored.Variables.GetValueOrDefault("why")?.ToString()), "The variable still holds an answer of a skipped page.");
+    }
+
+    [Fact]
     public async Task Reopen_ThenCompleteAgain_CountsParticipationAndQuotasOnce()
     {
         // Arrange

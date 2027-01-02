@@ -6,6 +6,12 @@
     var sectionId = authenticationId + "_Section";
 }
 
+@if (!Model.AllowHostIdentity && SqlServerHostIdentity.IsHostIdentity(Model.Authentication))
+{
+    @* The saved way to sign in isn't in the list below, which shows its first entry instead. *@
+    <div class="alert alert-warning">@T["This connection signs in as the site's host, which is only available on the default tenant, or where the host allows it. It can't read data here. Choose another way to sign in and save the connection."]</div>
+}
+
 <div id="@sectionId">
     <div class="ocat-wrapper">
         <label asp-for="Authentication" class="ocat-label">@T["Sign in with"]</label>

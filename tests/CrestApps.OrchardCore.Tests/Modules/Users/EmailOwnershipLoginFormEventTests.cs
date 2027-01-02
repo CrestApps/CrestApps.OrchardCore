@@ -108,11 +108,14 @@ public sealed class EmailOwnershipLoginFormEventTests
             EmailOwnershipLoginFormEvent.MarkCodeSignIn(httpContext);
         }
 
+        var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null).Object;
         var loginFormEvent = new EmailOwnershipLoginFormEvent(
             page.Object,
-            new EmailSignInEligibility(new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null).Object, EmailSignInHarness.SystemRoles(), Microsoft.Extensions.Options.Options.Create(new EmailSignInOptions())),
+            new EmailSignInEligibility(users, EmailSignInHarness.SystemRoles(), Microsoft.Extensions.Options.Options.Create(new EmailSignInOptions())),
             EmailSignInHarness.CreateSiteService(),
             notifier.Object,
+            EmailSignInHarness.CreatePasswordResetPage(EmailSignInHarness.CreateSiteService()),
+            EmailSignInHarness.CreateSignInManagerWithoutExternalLogin(users),
             new HttpContextAccessor { HttpContext = httpContext },
             new PassThroughHtmlLocalizer<EmailOwnershipLoginFormEvent>(),
             NullLogger<EmailOwnershipLoginFormEvent>.Instance);

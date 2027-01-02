@@ -1,12 +1,15 @@
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Jobs;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Jobs;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Subscriptions.Jobs;
 
@@ -34,14 +37,25 @@ public sealed class ProvisionTenantsJob : ExclusiveJob
     // One site at a time per sweep. Setup is heavy, and a burst of purchases must not saturate the host.
     private const int MaxJobsPerRun = 3;
 
+    // Finished jobs whose workflow event is still to be raised, or whose suspended site is looked at again.
+    private const int MaxFinishedJobsPerRun = 50;
+
+    // How often the abandoned jobs are looked through for sites that exist.
+    private static readonly TimeSpan _unrecordedSitesInterval = TimeSpan.FromHours(1);
+
+    private readonly UnrecordedSitesSchedule _unrecordedSites;
     private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ProvisionTenantsJob"/> class.
     /// </summary>
+    /// <param name="unrecordedSites">When the abandoned jobs are looked through next.</param>
     /// <param name="logger">The logger.</param>
-    public ProvisionTenantsJob(ILogger<ProvisionTenantsJob> logger)
-        => _logger = logger;
+    public ProvisionTenantsJob(UnrecordedSitesSchedule unrecordedSites, ILogger<ProvisionTenantsJob> logger)
+    {
+        _unrecordedSites = unrecordedSites;
+        _logger = logger;
+    }
 
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
@@ -62,6 +76,8 @@ public sealed class ProvisionTenantsJob : ExclusiveJob
         var provisioningService = serviceProvider.GetRequiredService<ITenantProvisioningService>();
         var clock = serviceProvider.GetRequiredService<IClock>();
 
+        await QueueUnrecordedSitesAsync(clock.UtcNow, run, cancellationToken);
+
         var due = await jobStore.GetDueAsync(clock.UtcNow, cancellationToken);
 
         if (due.Count == 0)
@@ -71,13 +87,17 @@ public sealed class ProvisionTenantsJob : ExclusiveJob
             return;
         }
 
-        if (due.Count > MaxJobsPerRun)
+        // The sites to build come first. A finished job is due only for its workflow event, which takes no setup.
+        var toBuild = due.Where(job => !job.IsTerminal).ToArray();
+        var finished = due.Where(job => job.IsTerminal);
+
+        if (toBuild.Length > MaxJobsPerRun)
         {
             // The rest wait for the next run, a minute away.
             run.BudgetExceeded();
         }
 
-        foreach (var job in due.Take(MaxJobsPerRun))
+        foreach (var job in toBuild.Take(MaxJobsPerRun).Concat(finished.Take(MaxFinishedJobsPerRun)))
         {
             if (cancellationToken.IsCancellationRequested)
             {
@@ -88,7 +108,7 @@ public sealed class ProvisionTenantsJob : ExclusiveJob
             {
                 var status = await provisioningService.ProvisionAsync(job.ItemId, cancellationToken);
 
-                run.AddItems(1, status switch
+                run.AddItems(1, job.IsTerminal ? "finished" : status switch
                 {
                     TenantProvisioningStatus.Succeeded => "succeeded",
                     TenantProvisioningStatus.Abandoned => "abandoned",
@@ -103,6 +123,32 @@ public sealed class ProvisionTenantsJob : ExclusiveJob
                 _logger.LogError(exception, "The provisioning sweep failed on job '{JobId}'.", job.ItemId);
                 run.ReportError(exception);
             }
+        }
+    }
+
+    // An abandoned job whose site exists is queued, so this run records it. It works in a scope of its own: a failure is
+    // tried again on the next run and never stops the sites that are waiting.
+    private async Task QueueUnrecordedSitesAsync(DateTime utcNow, MeasuredTaskRun run, CancellationToken cancellationToken)
+    {
+        if (utcNow < _unrecordedSites.NextUtc)
+        {
+            return;
+        }
+
+        try
+        {
+            await ShellScope.UsingChildScopeAsync(scope => UnrecordedSites.QueueAbandonedAsync(
+                scope.ServiceProvider.GetRequiredService<ISession>(),
+                scope.ServiceProvider.GetRequiredService<ITenantProvisioningJobStore>(),
+                scope.ServiceProvider.GetRequiredService<TenantProvisioningFollowUp>(),
+                cancellationToken));
+
+            _unrecordedSites.NextUtc = utcNow + _unrecordedSitesInterval;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogError(exception, "The abandoned provisioning jobs could not be checked for sites that exist. They are checked again on the next run.");
+            run.ReportError(exception);
         }
     }
 }

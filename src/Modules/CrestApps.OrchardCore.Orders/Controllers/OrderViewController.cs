@@ -71,14 +71,17 @@ public sealed class OrderViewController : Controller
         var order = string.IsNullOrEmpty(orderId) ? null : await _orderStore.FindByIdAsync(orderId);
 
         // A link that was altered, expired or names an order that was never placed shows nothing about any order. An
-        // order the store sent the buyer to pay shows before it's paid.
-        if (order is null || order.Status == OrderStatus.Canceled || (order.Status == OrderStatus.Draft && order.Invoice?.SentUtc is null))
+        // order the store sent the buyer to pay shows before it's paid, also one whose pay link staff sent by hand, or that
+        // waits for an approval.
+        if (order is null || order.Status == OrderStatus.Canceled ||
+            (order.Status == OrderStatus.Draft && order.Invoice?.SentUtc is null && order.GetOwnApproval() is null && !payLinks.IsWaitingForPayment(order)))
         {
             return View("Invalid", await _shapeFactory.CreateAsync("GuestOrderInvalid"));
         }
 
         var sections = await displayManager.BuildDisplayAsync(order, updateModelAccessor.ModelUpdater, OrderConstants.DisplayTypes.Detail);
         var payUrl = await payLinks.GetPayUrlAsync(order, Url.RouteUrl("GuestOrderPay", new { token }));
+        var waitsForStore = await payLinks.WaitsForStoreAsync(order);
         var registerUrl = order.UserId is null && User.Identity?.IsAuthenticated != true
             ? Url.Action("Register", "Registration", new { area = "OrchardCore.Users" })
             : null;
@@ -88,6 +91,7 @@ public sealed class OrderViewController : Controller
             model.Order = order;
             model.Sections = sections;
             model.PayUrl = payUrl;
+            model.WaitsForStore = waitsForStore;
             model.RegisterUrl = registerUrl;
             model.InvoiceUrl = Url.RouteUrl("GuestOrderInvoice", new { token });
         }));

@@ -90,6 +90,12 @@ public sealed class Order : CatalogItem
     public string AccountId { get; set; }
 
     /// <summary>
+    /// Gets or sets what the order was before <see cref="AccountId"/> became the account of who pays it, when it was placed for
+    /// no account, or <see langword="null"/>. Until it is paid, the order is that account's only while one of its buyers pays it.
+    /// </summary>
+    public OrderPayersAccount PayersAccount { get; set; }
+
+    /// <summary>
     /// Gets or sets the quote the order started as, when a buyer asked the store for one: what they asked, and whether
     /// it was sent, accepted or turned down.
     /// </summary>
@@ -324,6 +330,10 @@ public sealed class Order : CatalogItem
         BillingAddress = BillingAddress is null ? null : new Address { Country = BillingAddress.Country, Region = BillingAddress.Region };
         ShippingAddress = ShippingAddress is null ? null : new Address { Country = ShippingAddress.Country, Region = ShippingAddress.Region };
         CheckoutDetails = null;
+
+        // It can name the buyer whose limit the order is over.
+        Approval?.Reason = null;
+
         AnonymizedUtc ??= now;
         ModifiedUtc = now;
     }
@@ -509,6 +519,12 @@ public sealed class OrderInvoice
     /// <see langword="null"/> for the order's own e-mail.
     /// </summary>
     public string SentAs { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the store didn't make it: the order has it because someone was asked to approve it, so that it
+    /// outlives its checkout.
+    /// </summary>
+    public bool IsForApproval { get; set; }
 
     /// <summary>
     /// Gets or sets the order this one adds to, such as items added after that one was paid.
@@ -750,55 +766,6 @@ public sealed class OrderQuote
     /// </summary>
     public bool CanAccept(DateTime utcNow)
         => Status == OrderQuoteStatus.Sent && (ExpiresUtc is null || ExpiresUtc > utcNow);
-}
-
-/// <summary>
-/// Someone's approval an order needs before it's paid: why, who asked, and what they decided.
-/// </summary>
-public sealed class OrderApproval
-{
-    public OrderApprovalStatus Status { get; set; }
-
-    /// <summary>
-    /// Gets or sets why the order needs it, such as being over the buyer's limit.
-    /// </summary>
-    public string Reason { get; set; }
-
-    /// <summary>
-    /// Gets or sets the total asked about, in <see cref="Currency"/>; an order that grows past it needs approval again.
-    /// </summary>
-    public decimal Amount { get; set; }
-
-    public string Currency { get; set; }
-
-    public DateTime RequestedUtc { get; set; }
-
-    public string RequestedBy { get; set; }
-
-    public DateTime? DecidedUtc { get; set; }
-
-    public string DecidedBy { get; set; }
-
-    /// <summary>
-    /// Gets or sets what the approver said, such as why they rejected it.
-    /// </summary>
-    public string Note { get; set; }
-
-    /// <summary>
-    /// Returns whether it was approved for a total of at least <paramref name="total"/>.
-    /// </summary>
-    public bool Covers(decimal total, string currency)
-        => Status == OrderApprovalStatus.Approved && total <= Amount &&
-            string.Equals(currency, Currency, StringComparison.OrdinalIgnoreCase);
-}
-
-public enum OrderApprovalStatus
-{
-    Pending,
-
-    Approved,
-
-    Rejected,
 }
 
 public enum OrderQuoteStatus

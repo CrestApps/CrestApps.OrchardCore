@@ -1,0 +1,3 @@
+@model ShapeViewModel<VendorPayout>
+
+<span>@(string.IsNullOrEmpty(Model.Value.OrderNumber) ? T["Payout"] : T["Order {0}", Model.Value.OrderNumber])</span>

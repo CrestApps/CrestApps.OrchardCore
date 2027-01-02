@@ -13,11 +13,17 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 /// </summary>
 public sealed partial class BackgroundTaskConventionTests
 {
+    // The key of the one entry below, which writes it out because ./tests/lower-ratchets.ps1 finds an entry by its text.
+    private const string EveryMinuteSchedules = "jobs and tasks that run every minute";
+
     /// <summary>
     /// The number of jobs and background tasks scheduled every minute. Lower it when one moves to a slower schedule or
     /// merges into another; never raise it.
     /// </summary>
-    private const int KnownEveryMinuteSchedules = 51;
+    private static readonly Dictionary<string, int> _knownEveryMinuteSchedules = new(StringComparer.Ordinal)
+    {
+        ["jobs and tasks that run every minute"] = 51,
+    };
 
     private static readonly Lazy<List<BackgroundTaskDeclaration>> _tasks = new(ScanSources);
 
@@ -44,13 +50,17 @@ public sealed partial class BackgroundTaskConventionTests
         var everyMinute = _tasks.Value.Where(task => task.RunsEveryMinute).Select(task => $"{task.RelativePath}: {task.Name}")
             .Concat(ScanJobSchedules())
             .ToList();
+        var known = _knownEveryMinuteSchedules.GetValueOrDefault(EveryMinuteSchedules);
 
         // Assert
-        Assert.True(everyMinute.Count <= KnownEveryMinuteSchedules, Ratchet.BuildMessage(
-            $"{everyMinute.Count} jobs and background tasks run every minute, more than the {KnownEveryMinuteSchedules} recorded. Run the new one less often, or merge it into a job that already runs:",
+        Assert.True(everyMinute.Count <= known, Ratchet.BuildMessage(
+            $"{everyMinute.Count} jobs and background tasks run every minute, more than the {known} recorded. Run the new one less often, or merge it into a job that already runs:",
             everyMinute));
-        Assert.True(everyMinute.Count >= KnownEveryMinuteSchedules,
-            $"{everyMinute.Count} jobs and background tasks run every minute, fewer than the {KnownEveryMinuteSchedules} recorded. Lower {nameof(KnownEveryMinuteSchedules)} to {everyMinute.Count} so the gain is kept.");
+
+        Ratchet.AssertNothingStale(
+            new Dictionary<string, int> { [EveryMinuteSchedules] = everyMinute.Count },
+            _knownEveryMinuteSchedules,
+            $"{nameof(BackgroundTaskConventionTests)}.{nameof(_knownEveryMinuteSchedules)}");
     }
 
     [Theory]

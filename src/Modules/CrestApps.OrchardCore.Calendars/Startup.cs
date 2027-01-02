@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Calendars.Core;
 using CrestApps.OrchardCore.Calendars.Core.Indexes;
+using CrestApps.OrchardCore.Calendars.Core.Services;
 using CrestApps.OrchardCore.Calendars.Drivers;
 using CrestApps.OrchardCore.Calendars.Endpoints;
 using CrestApps.OrchardCore.Calendars.Migrations;
@@ -8,6 +9,7 @@ using CrestApps.OrchardCore.Calendars.Navigation;
 using CrestApps.OrchardCore.Calendars.Services;
 using CrestApps.OrchardCore.Calendars.ViewModels;
 using CrestApps.OrchardCore.Users.Core;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -38,6 +40,7 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<CalendarIndexProvider>()
             .AddIndexProvider<CalendarEventIndexProvider>()
             .AddIndexProvider<CalendarCategoryIndexProvider>();
+        services.AddResumableStep<CalendarFeedTokenBackfill>();
 
         services.AddCalendarsCore();
         services.AddScoped<CalendarEventEditor>();

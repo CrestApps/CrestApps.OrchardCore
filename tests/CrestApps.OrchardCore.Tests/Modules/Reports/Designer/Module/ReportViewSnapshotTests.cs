@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Reports;
+using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Indexes;
 using CrestApps.OrchardCore.Reports.Designer.Jobs;
@@ -12,6 +13,7 @@ using CrestApps.OrchardCore.Reports.Designer.ViewModels;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -30,6 +32,7 @@ using YesSql.Provider.Sqlite;
 using YesSql.Sql;
 using static CrestApps.OrchardCore.Tests.Modules.Reports.Designer.Module.ReportDesignerPrincipals;
 using static CrestApps.OrchardCore.Tests.Modules.Reports.Designer.ReportDesignerTestServices;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Reports.Designer.Module;
 
@@ -45,10 +48,21 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"report-view-snapshots-{Guid.NewGuid():N}.db");
     private readonly InMemoryReportDataSource _sales = SalesData();
     private readonly FlakyReportDataSource _flaky = new();
-    private readonly ScopedReportDataSource _scoped = new();
+    private readonly ScopedReportDataSource _scoped = new(ReportRowScope.MarkRestricted);
+    private readonly ScopedReportDataSource _narrowed = new(ReportRowScope.MarkNarrowed);
+    private readonly HttpContextAccessor _httpContextAccessor = new();
+    private readonly List<string> _requestUsers = [];
+    private readonly List<string> _timeZoneUsers = [];
+    private readonly ScopedReportDataSource _orchard;
     private DateTime _now = _start;
     private bool _locked = true;
     private IStore _store;
+
+    public ReportViewSnapshotTests()
+    {
+        // Records the user of the request at each read.
+        _orchard = new ScopedReportDataSource(_ => _requestUsers.Add(RequestUserId()));
+    }
 
     public async ValueTask InitializeAsync()
     {
@@ -162,6 +176,201 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
         // Assert
         Assert.Equal(0, _scoped.Reads);
         Assert.Equal(2, table.Rows.Count);
+    }
+
+    // A data set that leaves out the same rows for everybody, such as drafts, says so of its own rows only.
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("narrowed", true)]
+    [InlineData("Memory", false)]
+    [InlineData(ReportsConstants.ContentsDataSource, false)]
+    [InlineData("contents", false)]
+    public async Task QueryAsync_ScheduledViewOverDataNarrowedForEverybody_IsShared_UnlessItReadsAnotherSource(string joinedSource, bool isShared)
+    {
+        // Arrange
+        await using var services = Services(NarrowedView("v1", joinedSource));
+        await RefreshAsync(services, "v1");
+
+        // Act
+        var table = await QueryAsync(services, "v1");
+
+        // Assert: the stored rows are the two the owner reads, and a run of the view gives the reader their own.
+        string[] expected = isShared ? ["owner", "designer"] : ["designer"];
+        Assert.Equal(expected, table.Rows.Select(row => (string)row[0]));
+    }
+
+    [Theory]
+    [InlineData(ReportsConstants.ViewsDataSource, ReportsConstants.ContentsDataSource)]
+    [InlineData(ReportsConstants.ViewsDataSource, null)]
+    [InlineData("reportviews", null)]
+    public async Task Refresh_ViewOverAnotherScheduledView_KnowsThatItsDataIsNarrowed(string viewsSource, string joinedSource)
+    {
+        // Arrange: the inner view is shared, and the outer one reads it, alone or joined to content items.
+        var outer = NarrowedView("v2", joinedSource);
+        outer.Query.DataSets[0] = new ReportDataSetReference { Alias = "t", Source = viewsSource, DataSet = "v1" };
+
+        if (joinedSource is not null)
+        {
+            outer.Query.Joins[0].Conditions[0].LeftField = "t.seenBy";
+        }
+
+        outer.Query.Columns = [Column("seenBy", "t.seenBy")];
+        await using var services = Services(NarrowedView("v1", joinedSource: null), outer);
+        await RefreshAsync(services, "v1");
+        await RefreshAsync(services, "v2");
+
+        // Act
+        var inner = await SnapshotAsync(services, "v1");
+        var joined = await SnapshotAsync(services, "v2");
+
+        // Assert: the outer view read the inner one's stored result, once.
+        Assert.Equal(1, _narrowed.Reads);
+        Assert.False(inner.RowsRestricted);
+        Assert.True(joined.RowsNarrowed);
+        Assert.True(joined.RowsRestricted);
+    }
+
+    [Theory]
+    [InlineData(ReportsConstants.ContentsDataSource, false)]
+    [InlineData("contents", false)]
+    [InlineData("Queries", false)]
+    [InlineData("queries", false)]
+    [InlineData(ReportsConstants.UsersDataSource, true)]
+    public async Task QueryAsync_ScheduledViewOverOrchardCoreData_IsShared_OnlyForUsers(string source, bool isShared)
+    {
+        // Arrange
+        await using var services = Services(OrchardView("v1", source, ReportViewRefreshIntervals.Hourly));
+        await RefreshAsync(services, "v1");
+
+        // Act
+        var table = await QueryAsync(services, "v1");
+
+        // Assert
+        string[] expected = isShared ? ["owner", "designer"] : ["designer"];
+        Assert.Equal(expected, table.Rows.Select(row => (string)row[0]));
+        Assert.Equal(!isShared, (await SnapshotAsync(services, "v1")).RowsRestricted);
+    }
+
+    [Theory]
+    [InlineData(ReportsConstants.ContentsDataSource)]
+    [InlineData("Queries")]
+    public async Task QueryAsync_ScheduledViewOverOrchardCoreData_ServesTheOwnerTheStoredRows(string source)
+    {
+        // Arrange
+        await using var services = Services(OrchardView("v1", source, ReportViewRefreshIntervals.Hourly));
+        await RefreshAsync(services, "v1");
+        var reads = _orchard.Reads;
+
+        // Act
+        var table = await QueryAsync(services, "v1", reader: User("owner", "Owner"));
+
+        // Assert
+        Assert.Equal(reads, _orchard.Reads);
+        Assert.Equal(["owner", "designer"], table.Rows.Select(row => (string)row[0]));
+    }
+
+    [Theory]
+    [InlineData("v1", ReportsConstants.ContentsDataSource, false)]
+    [InlineData("v1", "Queries", false)]
+    [InlineData("v1", ReportsConstants.UsersDataSource, true)]
+    [InlineData("v2", ReportsConstants.ContentsDataSource, false)]
+    [InlineData("v2", "Queries", false)]
+    public async Task QueryAsync_StoredResultThatDoesNotSayWhoseRowsItHolds_FollowsWhatTheViewReads(string viewId, string source, bool isShared)
+    {
+        // Arrange: v1 reads the source, and v2 reads v1.
+        await using var services = Services(OrchardView("v1", source, ReportViewRefreshIntervals.Hourly), ViewOverView("v2", "v1"));
+        await RefreshAsync(services, viewId);
+        await using (var scope = services.CreateAsyncScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<ReportViewSnapshotStore>();
+            var snapshot = await store.FindAsync(viewId);
+            snapshot.RowsRestricted = false;
+            snapshot.RowsNarrowed = null;
+            await store.SaveAsync(snapshot, TestContext.Current.CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        var table = await QueryAsync(services, viewId);
+
+        // Assert
+        string[] expected = isShared ? ["owner", "designer"] : ["designer"];
+        Assert.Equal(expected, table.Rows.Select(row => (string)row[0]));
+    }
+
+    [Fact]
+    public async Task QueryAsync_ScheduledViewOverAViewOfUsers_IsShared()
+    {
+        // Arrange
+        await using var services = Services(OrchardView("v1", ReportsConstants.UsersDataSource, ReportViewRefreshIntervals.Live), ViewOverView("v2", "v1"));
+        await RefreshAsync(services, "v2");
+
+        // Act
+        var table = await QueryAsync(services, "v2");
+
+        // Assert
+        Assert.Equal(["owner", "designer"], table.Rows.Select(row => (string)row[0]));
+    }
+
+    [Theory]
+    [InlineData(ReportsConstants.ContentsDataSource, ReportViewRefreshIntervals.Live)]
+    [InlineData(ReportsConstants.ContentsDataSource, ReportViewRefreshIntervals.Hourly)]
+    [InlineData("Queries", ReportViewRefreshIntervals.Live)]
+    [InlineData("Queries", ReportViewRefreshIntervals.Hourly)]
+    public async Task QueryAsync_ScheduledViewOverAViewOfOrchardCoreData_RunsForAnotherReader(string source, int innerInterval)
+    {
+        // Arrange
+        await using var services = Services(OrchardView("v1", source, innerInterval), ViewOverView("v2", "v1"));
+
+        if (innerInterval > ReportViewRefreshIntervals.Live)
+        {
+            await RefreshAsync(services, "v1");
+        }
+
+        await RefreshAsync(services, "v2");
+
+        // Act
+        var table = await QueryAsync(services, "v2");
+
+        // Assert
+        Assert.True((await SnapshotAsync(services, "v2")).RowsRestricted);
+        Assert.Equal(["designer"], table.Rows.Select(row => (string)row[0]));
+    }
+
+    // A saved query looks at the user of the request.
+    [Fact]
+    public async Task Refresh_ReadsTheDataWithTheOwnerAsTheUserOfTheRequest_ButKeepsTheTimeZone()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext { User = _designer };
+        _httpContextAccessor.HttpContext = httpContext;
+        await using var services = Services(OrchardView("v1", "Queries", ReportViewRefreshIntervals.Hourly));
+
+        // Act
+        var result = await RefreshAsync(services, "v1");
+
+        // Assert
+        Assert.Equal(ReportViewRefreshStatus.Refreshed, result.Status);
+        Assert.Equal(["owner"], _requestUsers);
+        Assert.Equal(["designer"], _timeZoneUsers);
+        Assert.Same(_designer, httpContext.User);
+    }
+
+    [Fact]
+    public async Task Refresh_ThatFails_KeepsTheUserOfTheRequest()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext { User = _designer };
+        _httpContextAccessor.HttpContext = httpContext;
+        await using var services = Services(FlakyView("v1", ReportViewRefreshIntervals.Hourly));
+        _flaky.Fail = true;
+
+        // Act
+        var result = await RefreshAsync(services, "v1");
+
+        // Assert
+        Assert.Equal(ReportViewRefreshStatus.Failed, result.Status);
+        Assert.Same(_designer, httpContext.User);
     }
 
     [Fact]
@@ -463,6 +672,9 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
         Assert.Equal(expected, ReportViewRefreshIntervals.Normalize(requested));
     }
 
+    private string RequestUserId()
+        => _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
     // Orchard runs a background task with a scoped service provider of the tenant.
     private static async Task RunBackgroundAsync(ServiceProvider services)
     {
@@ -479,7 +691,7 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
             .RefreshAsync(viewId, onlyWhenDue: false, TestContext.Current.CancellationToken);
     }
 
-    private static async Task<DataRowSet> QueryAsync(ServiceProvider services, string viewId, string[] fields = null, int maxRows = 1000)
+    private static async Task<DataRowSet> QueryAsync(ServiceProvider services, string viewId, string[] fields = null, int maxRows = 1000, ClaimsPrincipal reader = null)
     {
         await using var scope = services.CreateAsyncScope();
         var source = scope.ServiceProvider.GetRequiredService<ReportViewsDataSource>();
@@ -489,7 +701,7 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
             DataSet = viewId,
             Fields = new HashSet<string>(fields ?? [], StringComparer.Ordinal),
             MaxRows = maxRows,
-            Context = new DataSourceContext { User = _designer },
+            Context = new DataSourceContext { User = reader ?? _designer },
         }, TestContext.Current.CancellationToken);
     }
 
@@ -549,9 +761,16 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
 
         var timeZone = new Mock<ITimeZone>();
         timeZone.SetupGet(value => value.TimeZoneId).Returns("UTC");
+        clock.Setup(value => value.GetTimeZone("UTC")).Returns(timeZone.Object);
 
-        var localClock = new Mock<ILocalClock>();
-        localClock.Setup(value => value.GetLocalTimeZoneAsync()).ReturnsAsync(timeZone.Object);
+        // Records whose time zone the local clock looks for.
+        var timeZoneSelector = new Mock<ITimeZoneSelector>();
+        timeZoneSelector.Setup(value => value.GetTimeZoneAsync()).ReturnsAsync(() =>
+        {
+            _timeZoneUsers.Add(RequestUserId());
+
+            return new TimeZoneSelectorResult { Priority = 100, TimeZoneId = () => Task.FromResult("UTC") };
+        });
 
         var distributedLock = new Mock<IDistributedLock>();
         distributedLock
@@ -566,11 +785,13 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
         principalFactory.Setup(factory => factory.CreateAsync(owner)).ReturnsAsync(User("owner", "Owner"));
 
         services.AddSingleton(clock.Object);
-        services.AddSingleton(localClock.Object);
+        services.AddSingleton(timeZoneSelector.Object);
+        services.AddScoped<ILocalClock, LocalClock>();
         services.AddSingleton(distributedLock.Object);
         services.AddSingleton(userManager.Object);
         services.AddSingleton(principalFactory.Object);
         services.AddSingleton<IAuthorizationService>(new DesignersOnly("designer", "owner"));
+        services.AddSingleton<IHttpContextAccessor>(_httpContextAccessor);
         services.AddSingleton(_store);
         services.AddScoped(_ => _store.CreateSession());
         services.AddSingleton<ICatalog<ReportView>>(views);
@@ -585,6 +806,10 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
                 new TestDataSourceEntry(_sales.SourceName, _sales),
                 new TestDataSourceEntry(FlakyReportDataSource.SourceName, _flaky),
                 new TestDataSourceEntry(ScopedReportDataSource.SourceName, _scoped),
+                new TestDataSourceEntry("Narrowed", _narrowed),
+                new TestDataSourceEntry(ReportsConstants.ContentsDataSource, _orchard),
+                new TestDataSourceEntry(ReportsConstants.UsersDataSource, _orchard),
+                new TestDataSourceEntry("Queries", _orchard),
                 new TestDataSourceEntry(ReportsConstants.ViewsDataSource, typeof(ReportViewsDataSource), sp.GetRequiredService<ReportViewsDataSource>),
             ]))
             .AddScoped<ReportQueryPlanner>()
@@ -649,12 +874,68 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
         };
     }
 
+    // A view over one of Orchard Core's own data sources.
+    private static ReportView OrchardView(string id, string source, int refreshIntervalMinutes)
+    {
+        var view = ScopedView(id, refreshIntervalMinutes);
+        view.Query.DataSets[0].Source = source;
+
+        return view;
+    }
+
+    // A scheduled view over another view.
+    private static ReportView ViewOverView(string id, string innerId)
+    {
+        var view = OrchardView(id, ReportsConstants.ViewsDataSource, ReportViewRefreshIntervals.Hourly);
+        view.Query.DataSets[0].DataSet = innerId;
+        view.Query.Columns = [Column("seenBy", "t.seenBy")];
+
+        return view;
+    }
+
+    // A view over the narrowed data, joined to the data of another source when one is given.
+    private static ReportView NarrowedView(string id, string joinedSource)
+    {
+        var view = ScopedView(id, ReportViewRefreshIntervals.Hourly);
+        view.Query.DataSets[0].Source = "Narrowed";
+
+        if (joinedSource is not null)
+        {
+            var isSales = string.Equals(joinedSource, "Memory", StringComparison.OrdinalIgnoreCase);
+
+            view.Query.DataSets.Add(new ReportDataSetReference { Alias = "c", Source = joinedSource, DataSet = isSales ? "Customer" : "Rows" });
+            view.Query.Joins.Add(new ReportJoinDefinition
+            {
+                Alias = "c",
+                Type = DataJoinType.Left,
+                Conditions = [new ReportJoinCondition { LeftField = "t.SeenBy", RightField = isSales ? "c.Region" : "c.SeenBy" }],
+            });
+        }
+
+        return view;
+    }
+
+    private static async Task<ReportViewSnapshot> SnapshotAsync(ServiceProvider services, string viewId)
+    {
+        await using var scope = services.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<ReportViewSnapshotStore>().FindAsync(viewId);
+    }
+
     /// <summary>
-    /// A data source that returns only the rows its reader may see, as a data set with row restrictions does.
+    /// A data source that returns only the rows its reader may see, as a data set with row restrictions does, and says of
+    /// them what it is told to.
     /// </summary>
     private sealed class ScopedReportDataSource : IDataSource
     {
         public const string SourceName = "Scoped";
+
+        private readonly Action<DataSourceContext> _mark;
+
+        public ScopedReportDataSource(Action<DataSourceContext> mark)
+        {
+            _mark = mark;
+        }
 
         private static readonly DataSetSchema _schema = new()
         {
@@ -681,7 +962,7 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
             await Task.Yield();
 
             Reads++;
-            CrestApps.OrchardCore.Reports.DataSources.ReportRowScope.MarkRestricted(query.Context);
+            _mark(query.Context);
 
             var userId = query.Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
             object[][] rows = userId == "owner" ? [["owner"], ["designer"]] : [[userId]];

@@ -47,6 +47,7 @@ public sealed class Startup : StartupBase
         services.TryAddScoped<GuestSessionTokenManager>();
         services.AddScoped<ICartStore, CartStore>();
         services.AddScoped<ICartService, CartService>();
+        services.AddScoped<ICartPageBuilder, CartPageBuilder>();
         services.AddScoped<ExpiredCartCleaner>();
         services.AddJob<ExpiredCartsJob>(ExpiredCartsJob.Name, ExpiredCartsJob.Describe)
             .ReplaceBackgroundTask(ExpiredCartsJob.Name, "CrestApps.OrchardCore.Carts.Tasks.ExpiredCartsBackgroundTask");

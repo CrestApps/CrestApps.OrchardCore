@@ -194,7 +194,7 @@ Type-specific data goes in the `Properties` bag of `Calendar` or `CalendarEvent`
 
 ### Calendar
 
-`Calendar` (`CatalogItem`): `Name`, `Description`, `Type`, `Color`, `TimeZoneId` (IANA), `OwnerKind`, `OwnerId`, `Visibility`, `Shares` (`CalendarShare`: `PrincipalKind` `User` or `Role`, `PrincipalId`, `DisplayName`, `Access`), `ConflictPolicy`, `Capacity`, `ParentCalendarId`, `BookingVersion`, `Enabled`, `Source`, `SourceId`, `FeedToken`, and created/modified stamps. A disabled calendar keeps its events and takes no new ones. `ParentCalendarId` makes a resource calendar a part of another resource calendar (see [Resource hierarchy](#resource-hierarchy)).
+`Calendar` (`CatalogItem`): `Name`, `Description`, `Type`, `Color`, `TimeZoneId` (IANA), `OwnerKind`, `OwnerId`, `Visibility`, `Shares` (`CalendarShare`: `PrincipalKind` `User` or `Role`, `PrincipalId`, `DisplayName`, `Access`), `ConflictPolicy`, `Capacity`, `ParentCalendarId`, `BookingVersion`, `Enabled`, `Source`, `SourceId`, `FeedTokenHash`, `ProtectedFeedToken`, and created/modified stamps. A disabled calendar keeps its events and takes no new ones. `ParentCalendarId` makes a resource calendar a part of another resource calendar (see [Resource hierarchy](#resource-hierarchy)).
 
 ### Event
 
@@ -229,7 +229,7 @@ Type-specific data goes in the `Properties` bag of `Calendar` or `CalendarEvent`
 
 | Index | Rows |
 | --- | --- |
-| `CalendarIndex` | One per calendar: name, type, owner kind and id, visibility, source and source id, feed token, enabled. |
+| `CalendarIndex` | One per calendar: name, type, owner kind and id, visibility, source and source id, the feed token's hash, enabled. |
 | `CalendarShareIndex` | One per sharing entry: calendar, user or role, access level. Finds the calendars shared with a user without loading them all. |
 | `CalendarEventIndex` | One per event: calendar, event type, status, transparency, `StartUtc`, `EndUtc`, `RangeEndUtc` (the end for a single event, the recurrence end or max for a series), recurring, series, original start, source and source id, UID. |
 | `CalendarEventAttendeeIndex` | One per attendee: event, calendar, user, resource calendar, email, response, status, start and range end. "Everything a user attends" and resource bookings are found without loading every event. |
@@ -310,11 +310,15 @@ With Calendar Invitations on, `CalendarInvitationObserver` emails each attendee 
 
 Calendar Feeds adds:
 
-- **Feed:** `GET /calendars/feed/{token}.ics`, anonymous, the calendar's events as `text/calendar`. The token is `Calendar.FeedToken`, made, replaced or removed on the calendar's **Subscription address** page. Private events are written as busy time only.
+- **Feed:** `GET /calendars/feed/{token}.ics`, anonymous, the calendar's events as `text/calendar`. The token is made, replaced or removed on the calendar's **Subscription address** page. The calendar keeps its hash (`FeedTokenHash`), which the feed is found by, and the token protected with the tenant's data protection keys (`ProtectedFeedToken`), so the page can show the address again. `FeedToken` holds only a token made before tokens were hashed. Private events are written as busy time only.
 - **Export:** `calendars/{id}/export` in the admin downloads the calendar as an `.ics` file.
 - **Import:** `calendars/{id}/import` reads an `.ics` file with `ICalendarReader` (VEVENTs with `RRULE`, `EXDATE`, `RECURRENCE-ID` and `TZID`, up to 10,000 events) and `ICalendarImporter` matches events by UID, so importing the same file again updates instead of duplicating. A `RECURRENCE-ID` becomes an override of its series.
 
 `ICalendarWriter` writes calendars and events as RFC 5545 with the product id `-//CrestApps//Orchard Core Calendars//EN`.
+
+A site that lost its data protection keys, such as in a move without them, can't show a subscription address any more, but the address still opens the feed. `CalendarFeedTokens.Read` tells the three cases apart (`StoredTokenStatus`: `None`, `Readable` or `Unreadable`), so the page says that there is an address and still offers to replace or remove it.
+
+Making a new address saves the calendar, so the page shows what is wrong when the calendar can't be saved. Removing one always works; the calendar handlers (`ICalendarHandler`) are called when the calendar passes its validation.
 
 ## External calendars
 

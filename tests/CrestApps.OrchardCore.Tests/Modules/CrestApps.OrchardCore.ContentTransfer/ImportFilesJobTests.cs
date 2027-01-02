@@ -32,7 +32,7 @@ public sealed class ImportFilesJobTests
 
         var filter = new SkipRowFilter(skippedRowIndex: 2);
         var newRecords = new Dictionary<int, DataRow>();
-        var existingRows = new Dictionary<string, KeyValuePair<int, DataRow>>(StringComparer.OrdinalIgnoreCase);
+        var existingRows = new ImportItemRows();
 
         // Act
         await ImportFilesJob.FilterPendingRowsAsync(

@@ -53,6 +53,8 @@ else
     </div>
 
     <script asp-name="list-management-ui" at="Foot"></script>
+    @* Sends each change once (data-once). *@
+    <script asp-name="crestapps-browser" at="Foot"></script>
     <script at="Foot">
         // Changing a feature restarts the site for a few seconds; show that the request is on its way.
         document.querySelectorAll('[data-th-busy]').forEach((button) => button.addEventListener('click', () => {

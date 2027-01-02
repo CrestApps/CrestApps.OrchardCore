@@ -16,6 +16,10 @@ public abstract class SurveyControlScorerBase : ISurveyControlScorer
     public virtual bool AnswerKeyIsOrder => false;
 
     /// <inheritdoc />
+    public virtual bool HasKeyInSettings(SurveyQuestion question)
+        => false;
+
+    /// <inheritdoc />
     public abstract SurveyScoreResult Score(SurveyQuestion question, SurveyAnswer answer, SurveyScoringContext context);
 
     /// <inheritdoc />

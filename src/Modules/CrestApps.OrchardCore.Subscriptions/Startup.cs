@@ -31,6 +31,7 @@ using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -87,6 +88,7 @@ public sealed class Startup : StartupBase
             .UseDisplayDriver<SubscriptionSummaryPartDisplayDriver>();
 
         services.AddScoped<IContentTypePartDefinitionDisplayDriver, SubscriptionPartSettingsDisplayDriver>();
+        services.AddResourceConfiguration<SubscriptionResourceManagementOptionsConfiguration>();
 
         services.AddScoped<IAuthorizationHandler, SubscriptionsPermissionsHandler>();
 
@@ -259,6 +261,7 @@ public sealed class TenantProvisioningStartup : StartupBase
             .UseDisplayDriver<TenantOnboardingPartDisplayDriver>();
 
         services.AddDataMigration<TenantOnboardingMigrations>();
+        services.AddResumableStep<OnboardingSettingsStep>();
         services.AddSiteDisplayDriver<SubscriptionOnboardingSettingsDisplayDriver>();
 
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(SubscriptionConstants.TenantProvisioningCollectionName));
@@ -281,6 +284,7 @@ public sealed class TenantProvisioningStartup : StartupBase
 
         // A site bought with a promise to pay is created once its transaction is paid.
         services.AddScoped<TenantProvisioningPaymentRelease>();
+        services.AddScoped<SoldSitePayments>();
         services.AddScoped<ITransactionEventHandler, TenantProvisioningPaymentReceivedHandler>();
 
         // One whose subscription ended first is given up, which frees the name, prefix and hosts held for it.
@@ -291,6 +295,7 @@ public sealed class TenantProvisioningStartup : StartupBase
         // the site's state follows the subscription's.
         services.AddScoped<ISubscriptionEntitlementApplier, TenantSubscriptionEntitlementApplier>();
 
+        services.AddSingleton<UnrecordedSitesSchedule>();
         services.AddJob<ProvisionTenantsJob>(ProvisionTenantsJob.Name, ProvisionTenantsJob.Describe)
             .ReplaceBackgroundTask(ProvisionTenantsJob.Name, "CrestApps.OrchardCore.Subscriptions.Tasks.TenantProvisioningBackgroundTask");
         services.AddNavigationProvider<TenantProvisioningAdminMenu>();

@@ -98,7 +98,9 @@ public sealed class OrderAccountController : Controller
             return LocalRedirect(back);
         }
 
-        if (!(await _limiter.AcquireAsync(OrderConstants.AttemptPolicies.OrderCreateAccount, ClientNetworkKey.NetworkOnly(HttpContext))).Allowed)
+        // By the address on the order, not by the order: anyone can type somebody else's on as many orders as they like, and
+        // each attempt can send it an e-mail.
+        if (!await TryCountAsync("email:" + order.CustomerEmail.Trim().ToUpperInvariant()))
         {
             await _notifier.ErrorAsync(H["Too many attempts. Wait a few minutes, then try again."]);
 
@@ -205,14 +207,18 @@ public sealed class OrderAccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Activate(OrderAccountActivateViewModel model)
     {
-        if (!(await _limiter.AcquireAsync(OrderConstants.AttemptPolicies.OrderCreateAccount, ClientNetworkKey.NetworkOnly(HttpContext))).Allowed)
+        var user = await FindPendingAsync(model?.UserId);
+
+        // A request can name any account. Those that name none that waits for its link count as one shopper, so that they don't
+        // use up what everybody on a network shares.
+        if (!await TryCountAsync("account:" + user?.UserId))
         {
             ModelState.AddModelError(string.Empty, S["Too many attempts. Wait a few minutes, then try again."]);
 
             return await ActivatePageAsync(model);
         }
 
-        if (await FindPendingAsync(model?.UserId) is not { } user || string.IsNullOrEmpty(model.Code))
+        if (user is null || string.IsNullOrEmpty(model.Code))
         {
             await _notifier.ErrorAsync(H["This link no longer works. Sign in, or use \"Forgot password\"."]);
 
@@ -283,6 +289,14 @@ public sealed class OrderAccountController : Controller
 
         return LocalRedirect(Url.Content("~/"));
     }
+
+    // Counts by network. On a network every visitor may share, a guest counts by the address or the account the request is
+    // for, and everybody there together against a much higher limit.
+    private async Task<bool> TryCountAsync(string guestKey)
+        => (await _limiter.AcquireForShopperAndSharedNetworkAsync(
+            OrderConstants.AttemptPolicies.OrderCreateAccount,
+            OrderConstants.AttemptPolicies.OrderCreateAccountProxy,
+            ClientNetworkKey.ForShopperOrSharedNetwork(HttpContext, guestKey))).Allowed;
 
     // The page is a shape, so a theme can replace it. The password is never sent back to the browser.
     private async Task<IActionResult> ActivatePageAsync(OrderAccountActivateViewModel model)

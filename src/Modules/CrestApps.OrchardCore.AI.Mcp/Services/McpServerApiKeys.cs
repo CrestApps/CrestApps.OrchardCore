@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.Core.Security;
@@ -142,13 +143,32 @@ internal static class McpServerApiKeys
         ArgumentNullException.ThrowIfNull(siteService);
 
         var site = await siteService.LoadSiteSettingsAsync();
+        var renamed = UseSettingsName(site.Properties);
         var changed = false;
 
         site.Alter<McpServerSettings>(settings => changed = Protect(settings, dataProtectionProvider, logger));
 
-        if (changed)
+        if (changed || renamed)
         {
             await siteService.UpdateSiteSettingsAsync(site);
         }
+    }
+
+    // While a site is set up, its settings aren't stored yet and are found by the exact name only. A recipe may write the name
+    // in another letter case, and the settings would then be added a second time.
+    private static bool UseSettingsName(JsonObject properties)
+    {
+        const string name = nameof(McpServerSettings);
+
+        if (properties?.Select(property => property.Key).FirstOrDefault(key => key != name && string.Equals(key, name, StringComparison.OrdinalIgnoreCase)) is not { } written)
+        {
+            return false;
+        }
+
+        var settings = properties[written];
+        properties.Remove(written);
+        properties[name] = settings;
+
+        return true;
     }
 }

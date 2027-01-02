@@ -144,6 +144,20 @@ public sealed class CheckoutRecoveryServiceTests
         Assert.Empty(_sent);
     }
 
+    /// <summary>
+    /// An order stored without a currency can't be paid before staff checked it, and its amounts can't be shown.
+    /// </summary>
+    [Fact]
+    public async Task SkipsAnOrderWithoutACurrency()
+    {
+        var order = LeftOrder("order-1", "session-1");
+        order.Currency = null;
+        AddSession("session-1", "Jordan Guest", "jordan@example.test");
+
+        Assert.Equal(0, await RunJobAsync(CreateService()));
+        Assert.Empty(_sent);
+    }
+
     [Fact]
     public async Task SkipsAnOrderWithNoWayToReachTheBuyer()
     {

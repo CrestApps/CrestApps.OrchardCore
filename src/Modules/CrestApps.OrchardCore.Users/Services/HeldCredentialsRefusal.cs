@@ -12,7 +12,8 @@ internal enum HeldCredentialsRefusal
     SignInWithCode,
 
     /// <summary>
-    /// A code can't sign in either. The owner resets the password from the mailbox, or asks an administrator.
+    /// A code can't sign in either. The owner resets the password from the mailbox, on a site where a reset lets
+    /// them sign in (<see cref="PasswordResetPage"/>), or contacts an administrator.
     /// </summary>
     ResetPassword,
 }

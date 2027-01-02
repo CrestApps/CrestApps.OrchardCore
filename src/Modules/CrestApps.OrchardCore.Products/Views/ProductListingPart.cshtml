@@ -43,6 +43,8 @@
         <div class="@(listing.ShowFilters ? "col-lg-9" : "col-12")">
             @await DisplayAsync(listing.ToolbarShape)
             @await DisplayAsync(listing.ActiveFiltersShape)
+            @* The cards' titles are third-level headings, and on a phone the filters and their heading are hidden. *@
+            <h2 class="visually-hidden">@T["Products"]</h2>
             @await DisplayAsync(listing.ResultsShape)
             @await DisplayAsync(listing.PagerShape)
         </div>

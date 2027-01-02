@@ -58,7 +58,7 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
 
         await using var session = _store.CreateSession();
         var transaction = await session.BeginTransactionAsync(cancellationToken);
-        await new AgenticCommerceMigrations { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
+        await new AgenticCommerceMigrations(steps: null) { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
         await transaction.CommitAsync(cancellationToken);
     }
 
@@ -251,6 +251,64 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
 
         // Assert
         Assert.True(seen?.OwnsUnitOfWork);
+
+        // It only reads for the page: a store checkout it starts belongs to the buyer of the one before (#1787).
+        Assert.False(seen.IsBuyersBrowser);
+    }
+
+    [Fact]
+    public async Task TheStoreAssistantsCheckouts_AreCountedForEachShopper()
+    {
+        // Arrange: each shopper may have a tenth of the allowance, and eleven of them use theirs.
+        var settings = new AgenticCommerceSettings { MaxOpenCheckoutsPerPlatform = 120 };
+
+        for (var shopper = 1; shopper <= 11; shopper++)
+        {
+            await OpenByAssistantAsync("198.51.100." + shopper, count: 12, settings);
+        }
+
+        // Act and Assert
+        Assert.True(await IsFullForAssistantAsync("198.51.100.1", settings));
+        Assert.False(await IsFullForAssistantAsync("198.51.100.99", settings));
+        Assert.False(await IsFullForAssistantAsync("user-1", settings));
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(5, 5)]
+    [InlineData(30, 10)]
+    [InlineData(120, 12)]
+    public async Task TheStoreAssistant_LeavesEachShopperTenCheckouts_WhenTheAllowanceIsLow(int allowance, int expected)
+    {
+        // Arrange
+        var settings = new AgenticCommerceSettings { MaxOpenCheckoutsPerPlatform = allowance };
+
+        await OpenByAssistantAsync("198.51.100.1", count: expected - 1, settings);
+
+        // Act and Assert
+        Assert.False(await IsFullForAssistantAsync("198.51.100.1", settings));
+
+        await OpenByAssistantAsync("198.51.100.1", count: 1, settings);
+
+        Assert.True(await IsFullForAssistantAsync("198.51.100.1", settings));
+    }
+
+    [Fact]
+    public async Task TheStoreAssistantsCheckouts_OfShoppersWhoCannotBeToldApart_ShareTheAllowance()
+    {
+        // Arrange: known shoppers don't count toward it.
+        var settings = new AgenticCommerceSettings { MaxOpenCheckoutsPerPlatform = 20 };
+
+        await OpenByAssistantAsync("198.51.100.1", count: 2, settings);
+        await OpenByAssistantAsync(shopper: null, count: 19, settings);
+
+        // Act and Assert
+        Assert.False(await IsFullForAssistantAsync(shopper: null, settings));
+
+        await OpenByAssistantAsync(shopper: null, count: 1, settings);
+
+        Assert.True(await IsFullForAssistantAsync(shopper: null, settings));
+        Assert.False(await IsFullForAssistantAsync("198.51.100.2", settings));
     }
 
     /// <summary>
@@ -264,9 +322,17 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
     [InlineData(false)]
     public async Task WhenAnotherBuyerTookTheLastUnits_AnOwnerOfItsUnitOfWorkIsToldAtOnce(bool ownsUnitOfWork)
     {
-        // Arrange: the first commit, the new order's stock hold, loses to another buyer's.
+        // Arrange: the commit of the new order's stock hold loses to another buyer's. An owner of its unit of work commits
+        // once before that, to read the checkout as it is now.
         var session = new Mock<ISession>();
-        session.SetupSequence(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()))
+        var commits = session.SetupSequence(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()));
+
+        if (ownsUnitOfWork)
+        {
+            commits.Returns(Task.CompletedTask);
+        }
+
+        commits
             .ThrowsAsync(new ConcurrencyException(new Document()))
             .Returns(Task.CompletedTask)
             .Returns(Task.CompletedTask);
@@ -293,13 +359,107 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
         // Assert
         if (ownsUnitOfWork)
         {
-            Assert.Contains((await get).View.Messages, message => message.Code == AgentMessageCodes.OutOfStock && message.Content.Contains("Someone else is buying"));
+            var result = await get;
+
+            Assert.Contains(result.View.Messages, message => message.Code == AgentMessageCodes.OutOfStock && message.Content.Contains("Someone else is buying"));
+            Assert.Null(result.Checkout.OrderId);
         }
         else
         {
             await Assert.ThrowsAsync<ConcurrencyException>(() => get);
         }
     }
+
+    [Fact]
+    public async Task ANewCheckout_MakesNoOrder_WhenTheAgentStoppedWaitingWhileItWasPriced()
+    {
+        // Arrange
+        using var agent = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var items = new Mock<IAgentItemResolver>();
+        items.Setup(resolver => resolver.ResolveAsync("mug", It.IsAny<CancellationToken>()))
+            .Callback(agent.Cancel)
+            .ReturnsAsync(new AgentItem("mug", "mug-item", null));
+
+        var services = CreateServices(Mock.Of<IAgentCheckoutStore>(), Mock.Of<ISession>(), new LocalLock(NullLogger<LocalLock>.Instance), items.Object, StartsStoreCheckouts);
+
+        // Act
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => services.GetRequiredService<AgentCheckoutService>().CreateAsync(
+            new AgentCheckoutContext { PlatformId = PlatformId, Protocol = AgenticCommerceConstants.Protocols.Ucp, OwnsUnitOfWork = true },
+            new AgentCheckoutInput { Lines = [new AgentCheckoutLineInput { ItemId = "mug", Quantity = 1 }] },
+            agent.Token));
+
+        // Assert
+        Mock.Get(services.GetRequiredService<global::CrestApps.OrchardCore.Orders.Core.Services.IOrderService>()).VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACheckoutThatEnds_DoesNotKeepWhoItWasCountedFor(bool isCanceled)
+    {
+        // Arrange
+        var checkout = new AgentCheckout
+        {
+            ItemId = "checkout-1",
+            PlatformId = AgentCommerceToolBase.AssistantPlatformId,
+            Status = AgentCheckoutStatus.Incomplete,
+            Lines = [],
+            Signals = new() { ["ip"] = "203.0.113.7" },
+            ExpiresUtc = _now.AddHours(isCanceled ? 1 : -1),
+        };
+        checkout.SetProperty(AgentCheckout.ShopperProperty, AgentCheckoutAllowance.GetShopperKey(CreateAssistantContext("203.0.113.7")));
+
+        var store = new Mock<IAgentCheckoutStore>();
+        store.Setup(value => value.FindByIdAsync("checkout-1", It.IsAny<CancellationToken>())).ReturnsAsync(checkout);
+
+        var service = CreateServices(store.Object, Mock.Of<ISession>(), new LocalLock(NullLogger<LocalLock>.Instance), Mock.Of<IAgentItemResolver>()).GetRequiredService<AgentCheckoutService>();
+        var context = CreateAssistantContext("203.0.113.7");
+
+        // Act
+        var result = isCanceled
+            ? await service.CancelAsync(context, "checkout-1", intentTrace: null, TestContext.Current.CancellationToken)
+            : await service.GetAsync(context, "checkout-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Checkout.IsTerminal);
+        Assert.Empty(result.Checkout.Signals);
+        Assert.Null(result.Checkout.GetProperty(AgentCheckout.ShopperProperty));
+    }
+
+    private async Task OpenByAssistantAsync(string shopper, int count, AgenticCommerceSettings settings)
+    {
+        await using var session = _store.CreateSession();
+        var service = CreateServices(new AgentCheckoutStore(session), session, new LocalLock(NullLogger<LocalLock>.Instance), Mock.Of<IAgentItemResolver>()).GetRequiredService<AgentCheckoutService>();
+
+        for (var i = 0; i < count; i++)
+        {
+            var context = CreateAssistantContext(shopper);
+
+            Assert.True((await service.OpenWithinAllowanceAsync(
+                new AgentCheckout { ItemId = $"{shopper ?? "nobody"}-{Guid.NewGuid():N}"[..26], PlatformId = context.PlatformId, Protocol = context.Protocol, Lines = [], ExpiresUtc = _now.AddHours(1) },
+                new AgentCheckoutView(),
+                context,
+                settings,
+                TestContext.Current.CancellationToken)).Succeeded);
+        }
+
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<bool> IsFullForAssistantAsync(string shopper, AgenticCommerceSettings settings)
+    {
+        await using var session = _store.CreateSession();
+
+        return await new AgentCheckoutStore(session).IsFullAsync(CreateAssistantContext(shopper), settings, TestContext.Current.CancellationToken);
+    }
+
+    private static AgentCheckoutContext CreateAssistantContext(string shopper)
+        => new()
+        {
+            PlatformId = AgentCommerceToolBase.AssistantPlatformId,
+            Protocol = AgenticCommerceConstants.Protocols.Assistant,
+            ClientAddress = shopper,
+        };
 
     private static IAgentItemResolver SellsMugs()
     {

@@ -6,11 +6,13 @@ using CrestApps.OrchardCore.AI.Agent.Communications;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.AI.Agents;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -104,6 +106,46 @@ public sealed class OrchardCoreToolRegistryTests
         Assert.True(read.RequiresApproval);
     }
 
+    [Fact]
+    public async Task AnAgent_RunsWithItsUsageCountedAsItsOwn_AndTheCallersUsageStaysTheCallers()
+    {
+        // Arrange
+        await using var services = CreateServices("user");
+        AIAgentUsage whileRunning = null;
+        var agent = AgentEntry("research", "agent-1", AIFunctionFactory.Create(async (string prompt) =>
+        {
+            // The agent's model call finishes after an await, so the scope has to flow through one.
+            await Task.Yield();
+            whileRunning = AIAgentUsageScope.Current;
+
+            return "Found it.";
+        }, "research"));
+
+        // Act
+        var entry = Assert.Single(await Registry(services, agent).GetAllAsync(new AICompletionContext(), TestContext.Current.CancellationToken));
+        var function = Assert.IsAssignableFrom<AIFunction>(await entry.CreateAsync(services));
+        AIAgentUsage afterwards;
+        object answer;
+
+        using (AIAgentUsageScope.Begin(new AIProfile { ItemId = "caller", Name = "sales" }))
+        {
+            answer = await function.InvokeAsync(new AIFunctionArguments { ["prompt"] = "Look it up." }, TestContext.Current.CancellationToken);
+            afterwards = AIAgentUsageScope.Current;
+        }
+
+        // Assert
+        Assert.Equal("Found it.", answer?.ToString());
+        Assert.Equal("agent-1", whileRunning?.ProfileId);
+        Assert.Equal("research", whileRunning?.Name);
+        Assert.Equal("caller", afterwards?.ProfileId);
+        Assert.Null(AIAgentUsageScope.Current);
+
+        // The gate reads who may call the agent from the entry, and the registry's own entry is left as it was.
+        Assert.Same(agent.AccessSubject, entry.AccessSubject);
+        Assert.Equal(ToolRegistryEntrySource.Agent, entry.Source);
+        Assert.NotSame(agent, entry);
+    }
+
     /// <summary>
     /// Verifies that the tools the model reads come through this registry on a site, not only in this test.
     /// </summary>
@@ -149,6 +191,17 @@ public sealed class OrchardCoreToolRegistryTests
 
         return provider;
     }
+
+    private static ToolRegistryEntry AgentEntry(string name, string profileId, AITool tool)
+        => new()
+        {
+            Id = "agent:" + name,
+            Name = name,
+            Source = ToolRegistryEntrySource.Agent,
+            SourceId = profileId,
+            AccessSubject = AIToolAccessSubject.ForAgentProfile(new AIProfile { ItemId = profileId, Name = name, Type = AIProfileType.Agent }),
+            CreateAsync = _ => ValueTask.FromResult(tool),
+        };
 
     private static ToolRegistryEntry Entry(string name, AIToolKind kind)
     {

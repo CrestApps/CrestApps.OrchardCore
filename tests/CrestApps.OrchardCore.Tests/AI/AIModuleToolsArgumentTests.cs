@@ -1,0 +1,65 @@
+using System.Text.Json;
+using CrestApps.OrchardCore.AI.Core;
+using Microsoft.Extensions.AI;
+
+namespace CrestApps.OrchardCore.Tests.AI;
+
+/// <summary>
+/// A model sends true, false and numbers as JSON values, and some send them as text. The shared readers of the AI tools
+/// take both, and say when a value is something else instead of treating it as not given.
+/// </summary>
+public sealed class AIModuleToolsArgumentTests
+{
+    [Theory]
+    [InlineData("true", true, true)]
+    [InlineData("false", true, false)]
+    [InlineData("\"true\"", true, true)]
+    [InlineData("\"False\"", true, false)]
+    [InlineData("null", true, null)]
+    [InlineData("\"yes\"", false, null)]
+    [InlineData("1", false, null)]
+    [InlineData("{}", false, null)]
+    public void TryReadBool_ReadsJsonValuesAndText(string json, bool read, bool? expected)
+    {
+        // Arrange
+        var arguments = new AIFunctionArguments { ["flag"] = JsonSerializer.Deserialize<JsonElement>(json) };
+
+        // Act & Assert
+        Assert.Equal(read, AIModuleTools.TryReadBool(arguments, "flag", out var value));
+        Assert.Equal(expected, value);
+    }
+
+    [Theory]
+    [InlineData("5", true, 5)]
+    [InlineData("\"5\"", true, 5)]
+    [InlineData("null", true, null)]
+    [InlineData("\"many\"", false, null)]
+    [InlineData("2.5", false, null)]
+    [InlineData("true", false, null)]
+    public void TryReadInt_ReadsJsonValuesAndText(string json, bool read, int? expected)
+    {
+        // Arrange
+        var arguments = new AIFunctionArguments { ["take"] = JsonSerializer.Deserialize<JsonElement>(json) };
+
+        // Act & Assert
+        Assert.Equal(read, AIModuleTools.TryReadInt(arguments, "take", out var value));
+        Assert.Equal(expected, value);
+    }
+
+    [Fact]
+    public void AMissingArgument_IsReadAsNotGiven_AndAPlainValueAsItself()
+    {
+        // Arrange
+        var arguments = new AIFunctionArguments { ["flag"] = true, ["flagText"] = "true", ["take"] = 7, ["takeText"] = "7", ["empty"] = null };
+
+        // Act & Assert
+        Assert.True(AIModuleTools.TryReadBool(arguments, "missing", out var missing));
+        Assert.Null(missing);
+        Assert.True(AIModuleTools.TryReadInt(arguments, "empty", out var empty));
+        Assert.Null(empty);
+        Assert.True(AIModuleTools.TryReadBool(arguments, "flag", out var flag) && flag == true);
+        Assert.True(AIModuleTools.TryReadBool(arguments, "flagText", out var flagText) && flagText == true);
+        Assert.True(AIModuleTools.TryReadInt(arguments, "take", out var take) && take == 7);
+        Assert.True(AIModuleTools.TryReadInt(arguments, "takeText", out var takeText) && takeText == 7);
+    }
+}

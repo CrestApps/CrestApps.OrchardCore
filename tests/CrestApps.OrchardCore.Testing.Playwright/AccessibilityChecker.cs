@@ -164,13 +164,18 @@ public static class AccessibilityChecker
             new Promise(resolve => setTimeout(resolve, 1000)),
           ]);
           const style = getComputedStyle(el);
-          const shown = (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || (style.boxShadow && style.boxShadow !== 'none');
+          const outlined = outline => outline.outlineStyle !== 'none' && parseFloat(outline.outlineWidth) > 0;
+          // A stretched link, such as the title of a card that is one link, draws its outline around the box it stretches to.
+          const stretched = getComputedStyle(el, '::after');
+          const shown = outlined(style) || (style.boxShadow && style.boxShadow !== 'none') || (stretched.content !== 'none' && outlined(stretched));
           let text = el.tagName.toLowerCase();
           if (el.id) text += '#' + el.id;
           const label = (el.innerText || el.value || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
           return { element: label ? text + ' "' + label + '"' : text, shown };
         }
         """;
+
+    private const string OpenDialog = ".modal.show";
 
     /// <summary>
     /// The starts of findings in Orchard Core's markup and in third-party scripts, not in this repository: the admin
@@ -187,7 +192,8 @@ public static class AccessibilityChecker
     ];
 
     /// <summary>
-    /// Checks the page as it is now, then presses Tab to check that the first controls show where the focus is.
+    /// Checks the page as it is now, then presses Tab to check that the first controls show where the focus is: those of the
+    /// page, or of a dialog that is open.
     /// </summary>
     /// <param name="page">The page, loaded.</param>
     /// <param name="tabPresses">How many controls to reach with the Tab key.</param>
@@ -198,7 +204,11 @@ public static class AccessibilityChecker
 
         var findings = (await page.EvaluateAsync<string[]>(CheckScript)).ToList();
 
-        await page.Locator("body").ClickAsync(new LocatorClickOptions { Position = new Position { X = 1, Y = 1 } });
+        // A click beside an open dialog closes it, and the Tab key then goes through the page behind it instead of the dialog.
+        if (await page.Locator(OpenDialog).CountAsync() == 0)
+        {
+            await page.Locator("body").ClickAsync(new LocatorClickOptions { Position = new Position { X = 1, Y = 1 } });
+        }
 
         for (var press = 0; press < tabPresses; press++)
         {

@@ -8,3 +8,20 @@ export function escapeHtml(value) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 }
+
+// The escaped <optgroup> and <option> markup of a list for a <select>: one group for each name groupOf(item) returns, in
+// alphabetical order, with the items in the order they came. Each item has an id, and a name to show if it has one.
+export function groupedOptions(items, groupOf) {
+    const groups = new Map();
+
+    items.forEach(item => {
+        const group = groupOf(item);
+        groups.set(group, [...(groups.get(group) || []), item]);
+    });
+
+    return [...groups.keys()].sort().map(group => {
+        const options = groups.get(group).map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name || item.id)}</option>`);
+
+        return `<optgroup label="${escapeHtml(group)}">${options.join('')}</optgroup>`;
+    }).join('');
+}

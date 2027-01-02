@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core.Handlers;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -12,6 +13,8 @@ using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -441,6 +444,43 @@ public sealed class OrderCheckoutTests
         listening.Verify(h => h.OversoldAsync(It.IsAny<OrderOversoldContext>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    /// <summary>
+    /// An account that only meant to pay an order has it when its own buyer paid, and not when someone else did: what hears of
+    /// the sale, such as what hands the order's goods to its account, already finds it so.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "account-1", "PO-123")]
+    [InlineData(true, null, "OWN-1")]
+    public async Task AnOrderAnAccountMeantToPay_IsItsWhenItsSaleIsTold_OnlyIfItsBuyerPaid(bool isPaidByAnother, string accountId, string number)
+    {
+        // Arrange
+        var cart = CreateCart(("mug", 1, 12m));
+        _carts.Carts.Add(cart);
+
+        var order = (await CreateService().CreateFromCartAsync(CreatePricing(cart), TestContext.Current.CancellationToken)).Order;
+        order.AccountId = "account-1";
+        order.PurchaseOrderNumber = "PO-123";
+        order.PayersAccount = new OrderPayersAccount { PurchaseOrderNumber = "OWN-1", IsPaidByAnother = isPaidByAnother };
+
+        var session = await StartCheckoutAsync(order);
+        session.Put(new CheckoutInvoice { Currency = "USD", GrandTotal = 12m, LineItems = [new CheckoutLineItem { ItemId = "mug", Quantity = 1, UnitPrice = 12m }] });
+
+        (string AccountId, string Number)? told = null;
+        var listening = new Mock<IOrderEventHandler>();
+        listening
+            .Setup(handler => handler.PaidAsync(It.IsAny<OrderPaidContext>(), It.IsAny<CancellationToken>()))
+            .Callback<OrderPaidContext, CancellationToken>((context, _) => told = (context.Order.AccountId, context.Order.PurchaseOrderNumber))
+            .Returns(Task.CompletedTask);
+
+        var handler = new OrderCheckoutHandler(_orders, CreateService(), [listening.Object], _carts, Mock.Of<CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentProviderResolver>(), Clock(), NullLogger<OrderCheckoutHandler>.Instance, new PassThroughStringLocalizer<OrderCheckoutHandler>());
+
+        // Act
+        await handler.CompletingAsync(new CheckoutFlowCompletingContext(new CheckoutFlow(session)));
+
+        // Assert
+        Assert.Equal((accountId, number), told);
+    }
+
     private async Task<CheckoutSession> StartCheckoutAsync(Order order)
     {
         var session = new CheckoutSession { SessionId = "session-" + order.ItemId, ReferenceType = CheckoutReferenceTypes.Order, ReferenceId = order.ItemId };
@@ -641,6 +681,330 @@ public sealed class OrderCheckoutTests
         Assert.Equal("txn-b", issue.ProviderReference);
         Assert.Equal(40m, issue.Amount);
         Assert.Contains("canceled", issue.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Issue 1794: a checkout whose payment succeeded without completing was canceled, and its money was kept with nothing to
+    /// show for it. It is recorded for a refund, saying where the order stands.
+    /// </summary>
+    [Theory]
+    [InlineData(OrderStatus.Canceled, "had been canceled")]
+    [InlineData(OrderStatus.Paid, "had already been paid through another checkout")]
+    [InlineData(OrderStatus.AwaitingPayment, "was still unpaid when its checkout was canceled")]
+    [InlineData(null, "no longer exists")]
+    public async Task ACanceledCheckoutWhosePaymentSucceeded_RecordsItForARefund(OrderStatus? status, string why)
+    {
+        // Arrange
+        if (status is not null)
+        {
+            _orders.Orders.Add(new Order { ItemId = "order-1", OrderNumber = "261013-AAAAAA", Status = status.Value, CheckoutSessionId = "session-a", Currency = "USD" });
+        }
+
+        var issues = new List<PaymentIssue>();
+
+        // Act
+        await CancelCheckoutAsync(issues, [Payment("txn-b", 36m, 4m)]);
+
+        // Assert
+        var issue = Assert.Single(issues);
+        Assert.Equal((PaymentIssueKinds.PaymentNotApplied, "session-b", "txn-b", 40m), (issue.Kind, issue.ReferenceId, issue.ProviderReference, issue.Amount));
+        Assert.Equal($"Refund this payment, or apply it by hand: order {(status is null ? "order-1" : "261013-AAAAAA")} {why}, so this payment was not applied to it.", issue.Message);
+    }
+
+    /// <summary>
+    /// The order's page can still refund the checkout the order names, and knows what was given back since, so the issue sends
+    /// staff there: two people working from two places could each give the money back. An order the store sent to be paid
+    /// goes back to a draft that names no checkout, so its page can't.
+    /// </summary>
+    [Theory]
+    [InlineData(OrderStatus.Canceled, "session-b", true, true)]
+    [InlineData(OrderStatus.AwaitingPayment, "session-b", false, true)]
+    [InlineData(OrderStatus.AwaitingPayment, "session-b", true, false)]
+    [InlineData(OrderStatus.Canceled, "session-a", true, false)]
+    public async Task TheIssue_SendsStaffToTheOrdersPage_OnlyWhenItCanRefundThePayment(OrderStatus status, string ordersCheckout, bool sentByTheStore, bool toTheOrder)
+    {
+        // Arrange
+        _orders.Orders.Add(new Order { ItemId = "order-1", OrderNumber = "261013-AAAAAA", Status = status, CheckoutSessionId = ordersCheckout, Invoice = sentByTheStore ? new OrderInvoice() : null, Currency = "USD" });
+        var issues = new List<PaymentIssue>();
+
+        // Act
+        await CancelCheckoutAsync(issues, [Payment("txn-b", 40m)]);
+
+        // Assert
+        Assert.StartsWith(toTheOrder ? "Refund this payment from the order's page, or apply" : "Refund this payment, or apply", Assert.Single(issues).Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The order's page looks refunds up by transaction id only, so it takes off one of another sale with the same id, such as
+    /// an approval code, and one made at the provider. It can't refund a payment without a transaction id either.
+    /// </summary>
+    [Theory]
+    [InlineData("txn-b", null, null, true)]
+    [InlineData("txn-b", "attempt-of-another-sale", RefundStatus.Succeeded, false)]
+    [InlineData("txn-b", "attempt-of-another-sale", RefundStatus.Failed, true)]
+    [InlineData("txn-b", null, RefundStatus.Succeeded, false)]
+    [InlineData(null, null, null, false)]
+    public async Task TheIssue_DoesNotSendStaffToTheOrdersPage_WhenItCountsAnotherRefund(string transactionId, string refundOf, RefundStatus? refund, bool toTheOrder)
+    {
+        // Arrange
+        _orders.Orders.Add(new Order { ItemId = "order-1", OrderNumber = "261013-AAAAAA", Status = OrderStatus.Canceled, CheckoutSessionId = "session-b", Currency = "USD" });
+        var refunds = new CrestApps.OrchardCore.Tests.Checkout.InMemoryPaymentRefundStore();
+        var issues = new List<PaymentIssue>();
+
+        if (refund is { } status)
+        {
+            await refunds.CreateAsync(new PaymentRefund { OriginalTransactionId = transactionId, OriginalAttemptId = refundOf, RefundGrossAmount = 40m, Status = status, Currency = "USD" }, TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        await CancelCheckoutAsync(issues, [Payment(transactionId, 40m)], refunds);
+
+        // Assert
+        var issue = Assert.Single(issues);
+        Assert.Equal(40m, issue.Amount);
+        Assert.StartsWith(toTheOrder ? "Refund this payment from the order's page, or apply" : "Refund this payment, or apply", issue.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// What was given back, or waits for staff to give it back by hand, isn't asked for again. A refund the provider hasn't
+    /// confirmed can still fail, and then nobody would look for the money, so the payment is listed and the issue says so.
+    /// </summary>
+    [Theory]
+    [InlineData(RefundStatus.Succeeded, 40, null, false)]
+    [InlineData(RefundStatus.PendingManualReview, 40, null, false)]
+    [InlineData(RefundStatus.Succeeded, 15, 25, false)]
+    [InlineData(RefundStatus.Failed, 40, 40, false)]
+    [InlineData(RefundStatus.Canceled, 40, 40, false)]
+    [InlineData(RefundStatus.Requested, 40, 40, true)]
+    [InlineData(RefundStatus.Pending, 40, 40, true)]
+    public async Task ACanceledCheckoutWhosePaymentWasRefunded_RecordsWhatIsNotBackForCertain(RefundStatus status, int refunded, int? expected, bool saysItIsOpen)
+    {
+        // Arrange
+        _orders.Orders.Add(new Order { ItemId = "order-1", OrderNumber = "261013-AAAAAA", Status = OrderStatus.Canceled, CheckoutSessionId = "session-b", Currency = "USD" });
+        var refunds = new CrestApps.OrchardCore.Tests.Checkout.InMemoryPaymentRefundStore();
+        await refunds.CreateAsync(new PaymentRefund { OriginalTransactionId = "txn-b", OriginalAttemptId = "attempt-txn-b", RefundGrossAmount = refunded, Status = status, Currency = "USD" }, TestContext.Current.CancellationToken);
+        var issues = new List<PaymentIssue>();
+
+        // Act
+        await CancelCheckoutAsync(issues, [Payment("txn-b", 40m)], refunds);
+
+        // Assert
+        Assert.Equal(expected is null ? [] : [(decimal?)expected], issues.Select(issue => issue.Amount));
+        Assert.Equal(saysItIsOpen, issues.Exists(issue => issue.Message.Contains("A refund of it is still open under Refunds", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// A refund made at the provider names no payment of this store, and can be a refunded total that covers the refunds made
+    /// here too. It isn't taken off, which could hide money the payment still holds; the issue says to look at the provider,
+    /// whether or not staff have settled it.
+    /// </summary>
+    [Theory]
+    [InlineData(RefundStatus.PendingManualReview, null, true)]
+    [InlineData(RefundStatus.Succeeded, null, true)]
+    [InlineData(RefundStatus.Succeeded, "re_1", true)]
+    [InlineData(RefundStatus.Canceled, null, false)]
+    public async Task ARefundMadeAtTheProvider_IsNamedInTheIssue_AndNotTakenOff(RefundStatus status, string reference, bool saysSo)
+    {
+        // Arrange: 20 of 40 was refunded here, and the provider reported a refunded total of 20.
+        _orders.Orders.Add(new Order { ItemId = "order-1", OrderNumber = "261013-AAAAAA", Status = OrderStatus.Canceled, Currency = "USD" });
+        var refunds = new CrestApps.OrchardCore.Tests.Checkout.InMemoryPaymentRefundStore();
+        await refunds.CreateAsync(new PaymentRefund { OriginalTransactionId = "txn-b", OriginalAttemptId = "attempt-txn-b", RefundGrossAmount = 20m, Status = RefundStatus.Succeeded, ProviderRefundReference = "re_1", Currency = "USD" }, TestContext.Current.CancellationToken);
+        await refunds.CreateAsync(new PaymentRefund { OriginalTransactionId = "txn-b", RefundGrossAmount = 20m, Status = status, ProviderRefundReference = reference, Currency = "USD" }, TestContext.Current.CancellationToken);
+        var issues = new List<PaymentIssue>();
+
+        // Act
+        await CancelCheckoutAsync(issues, [Payment("txn-b", 40m)], refunds);
+
+        // Assert
+        var issue = Assert.Single(issues);
+        Assert.Equal(20m, issue.Amount);
+        Assert.Equal(saysSo, issue.Message.EndsWith(" The payment provider reported a refund of it that wasn't made here: check there how much is left.", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A counter card's transaction id is the approval code staff typed, which another sale can have too.
+    /// </summary>
+    [Fact]
+    public async Task ARefundOfAnotherSaleWithTheSameTransactionId_IsNotTakenOff()
+    {
+        // Arrange
+        _orders.Orders.Add(new Order { ItemId = "order-1", OrderNumber = "261013-AAAAAA", Status = OrderStatus.Canceled, Currency = "USD" });
+        var refunds = new CrestApps.OrchardCore.Tests.Checkout.InMemoryPaymentRefundStore();
+        await refunds.CreateAsync(new PaymentRefund { OriginalTransactionId = "pos_card_123456", OriginalAttemptId = "another-sale", RefundGrossAmount = 40m, Status = RefundStatus.Succeeded, Currency = "USD" }, TestContext.Current.CancellationToken);
+        var issues = new List<PaymentIssue>();
+
+        // Act
+        await CancelCheckoutAsync(issues, [Payment("pos_card_123456", 40m)], refunds);
+
+        // Assert
+        var issue = Assert.Single(issues);
+        Assert.Equal(40m, issue.Amount);
+        Assert.EndsWith("so this payment was not applied to it.", issue.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Store credit refunds no payment, and the order may name another checkout by now than the one it was given for, so the
+    /// payment stays listed in full and the issue says what was given.
+    /// </summary>
+    [Theory]
+    [InlineData("session-a")]
+    [InlineData("session-b")]
+    public async Task ACanceledCheckoutOfAnOrderGivenStoreCredit_SaysSoInTheIssue(string ordersCheckout)
+    {
+        // Arrange
+        _orders.Orders.Add(new Order
+        {
+            ItemId = "order-1",
+            OrderNumber = "261013-AAAAAA",
+            Status = OrderStatus.Canceled,
+            CheckoutSessionId = ordersCheckout,
+            Currency = "USD",
+            Refunds = [new OrderRefund { RefundId = "store-credit:1", Amount = 40m, Currency = "USD" }, new OrderRefund { RefundId = "refund-1", Amount = 9m, Currency = "USD" }],
+        });
+        var issues = new List<PaymentIssue>();
+
+        // Act
+        await CancelCheckoutAsync(issues, [Payment("txn-b", 40m)]);
+
+        // Assert
+        var issue = Assert.Single(issues);
+        Assert.Equal(40m, issue.Amount);
+        Assert.EndsWith(" USD 40.00 was given back for this order as store credit: take that into account.", issue.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The recorder answers instead of throwing when it can't save. Nothing looks at a canceled checkout again, so the checkout
+    /// then stays open, and its money is found by the next try or the sweep.
+    /// </summary>
+    [Fact]
+    public async Task ACanceledCheckoutWhoseMoneyCantBeRecorded_IsNotCanceled()
+    {
+        // Arrange
+        _orders.Orders.Add(new Order { ItemId = "order-1", OrderNumber = "261013-AAAAAA", Status = OrderStatus.Canceled, Currency = "USD" });
+
+        // Act and assert
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CancelCheckoutAsync([], [Payment("txn-b", 40m)], records: false));
+        await CancelCheckoutAsync([], [], records: false);
+    }
+
+    [Fact]
+    public async Task ACanceledCheckoutThatTookNoMoney_RecordsNothing()
+    {
+        // Arrange: a promise to pay later, a payment that failed, one that was free, and one of something else than an order.
+        _orders.Orders.Add(new Order { ItemId = "order-1", OrderNumber = "261013-AAAAAA", Status = OrderStatus.Canceled, Currency = "USD" });
+        var failed = Payment("txn-failed", 40m);
+        failed.State = PaymentAttemptState.Failed;
+        var promised = Payment("txn-later", 40m);
+        promised.ProviderKey = "pay-later";
+        var issues = new List<PaymentIssue>();
+
+        // Act
+        await CancelCheckoutAsync(issues, [failed, promised, Payment("txn-free", 0m)]);
+        await CancelCheckoutAsync(issues, [Payment("txn-b", 40m)], referenceType: "Transaction");
+
+        // Assert
+        Assert.Empty(issues);
+    }
+
+    /// <summary>
+    /// A promise to pay later isn't listed, but only its payment method says that it is one. With that method turned off the
+    /// money may have been taken or not, so the issue has staff find out before they refund it.
+    /// </summary>
+    [Theory]
+    [InlineData("card", false)]
+    [InlineData("turned-off", true)]
+    public async Task ThePaymentOfAMethodThatIsTurnedOff_IsListedToBeCheckedFirst(string providerKey, bool checkFirst)
+    {
+        // Arrange
+        _orders.Orders.Add(new Order { ItemId = "order-1", OrderNumber = "261013-AAAAAA", Status = OrderStatus.Canceled, Currency = "USD" });
+        var payment = Payment("txn-b", 40m);
+        payment.ProviderKey = providerKey;
+        var issues = new List<PaymentIssue>();
+
+        // Act
+        await CancelCheckoutAsync(issues, [payment]);
+
+        // Assert
+        Assert.Equal(checkFirst, Assert.Single(issues).Message.EndsWith(" The payment method is turned off now, so check first whether the money was taken: it may have been a promise to pay later.", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A checkout that fails asks for its payments back, and lists one it couldn't ask for. Canceled afterwards, it lists only
+    /// what nothing names yet: a payment whose refund was turned down, or that has no transaction to refund.
+    /// </summary>
+    [Theory]
+    [InlineData("txn-b", null, false)]
+    [InlineData("txn-b", RefundStatus.Succeeded, false)]
+    [InlineData("txn-b", RefundStatus.PendingManualReview, false)]
+    [InlineData("txn-b", RefundStatus.Requested, false)]
+    [InlineData("txn-b", RefundStatus.Pending, false)]
+    [InlineData("txn-b", RefundStatus.Failed, true)]
+    [InlineData("txn-b", RefundStatus.Canceled, true)]
+    [InlineData(null, null, true)]
+    public async Task ACanceledCheckoutThatHadFailed_ListsOnlyMoneyNothingNamesYet(string transactionId, RefundStatus? refund, bool listed)
+    {
+        // Arrange
+        _orders.Orders.Add(new Order { ItemId = "order-1", OrderNumber = "261013-AAAAAA", Status = OrderStatus.Canceled, Currency = "USD" });
+        var refunds = new CrestApps.OrchardCore.Tests.Checkout.InMemoryPaymentRefundStore();
+        var issues = new List<PaymentIssue>();
+
+        if (refund is { } status)
+        {
+            await refunds.CreateAsync(new PaymentRefund { OriginalTransactionId = transactionId, OriginalAttemptId = "attempt-" + transactionId, RefundGrossAmount = 40m, Status = status, Currency = "USD" }, TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        await CancelCheckoutAsync(issues, [Payment(transactionId, 40m)], refunds, status: CheckoutSessionStatus.Failed);
+
+        // Assert
+        Assert.Equal(listed ? [(decimal?)40m] : [], issues.Select(issue => issue.Amount));
+    }
+
+    private static PaymentAttempt Payment(string transactionId, decimal amount, decimal taxAmount = 0m)
+        => new()
+        {
+            ItemId = "attempt-" + transactionId,
+            SessionId = "session-b",
+            ProviderKey = "card",
+            State = PaymentAttemptState.Succeeded,
+            ConfirmedAmount = amount,
+            ConfirmedTaxAmount = taxAmount,
+            TransactionId = transactionId,
+            Currency = "USD",
+        };
+
+    // Tells the order's checkout handler that the checkout 'session-b' with these payments is being canceled.
+    private async Task CancelCheckoutAsync(List<PaymentIssue> issues, PaymentAttempt[] payments, IPaymentRefundStore refunds = null, string referenceType = CheckoutReferenceTypes.Order, bool records = true, CheckoutSessionStatus status = CheckoutSessionStatus.PaymentPending)
+    {
+        var recorder = new Mock<IPaymentIssueRecorder>();
+        recorder
+            .Setup(value => value.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
+            .Callback<PaymentIssue, CancellationToken>((issue, _) => issues.Add(issue))
+            .ReturnsAsync(records);
+
+        var payLater = new Mock<ICheckoutPaymentProvider>();
+        payLater.Setup(value => value.Capabilities).Returns(new PaymentProviderCapabilities { DefersPayment = true });
+
+        var providers = new Mock<ICheckoutPaymentProviderResolver>();
+        providers.Setup(value => value.GetProvider("pay-later")).Returns(payLater.Object);
+        providers.Setup(value => value.GetProvider("card")).Returns(Mock.Of<ICheckoutPaymentProvider>());
+
+        var handler = new OrderCheckoutHandler(
+            _orders,
+            CreateService(),
+            [],
+            _carts,
+            providers.Object,
+            Clock(),
+            NullLogger<OrderCheckoutHandler>.Instance,
+            new PassThroughStringLocalizer<OrderCheckoutHandler>(),
+            new CrestApps.OrchardCore.Tests.Checkout.InMemoryPaymentAttemptStore(payments),
+            recorder.Object,
+            refunds ?? new CrestApps.OrchardCore.Tests.Checkout.InMemoryPaymentRefundStore());
+
+        var session = new CheckoutSession { SessionId = "session-b", ReferenceType = referenceType, ReferenceId = "order-1", Status = status, Currency = "USD" };
+
+        await handler.CancelingAsync(new CheckoutFlowCancelingContext(new CheckoutFlow(session), "abandoned"), TestContext.Current.CancellationToken);
     }
 
     private OrderCheckoutHandler CreateHandler()

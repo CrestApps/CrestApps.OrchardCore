@@ -1077,77 +1077,18 @@ public sealed partial class AdminController : Controller, IUpdateModel
             return RedirectToAction(nameof(List));
         }
 
-        await using var sourceStream = await _contentTransferFileStore.OpenSeekableReadStreamAsync(fileInfo, HttpContext.RequestAborted);
-        var outputStream = new MemoryStream();
-        statsPart.ErrorMessages ??= [];
-
-        var categoryByRow = new Dictionary<int, string>();
-
-        if (statsPart.ErrorCategories != null)
+        try
         {
-            foreach (var (category, rows) in statsPart.ErrorCategories)
-            {
-                foreach (var row in rows)
-                {
-                    categoryByRow[row] = category;
-                }
-            }
+            return await ReadFailedRowsAsync(entry, statsPart, fileInfo, formatProvider, errorsFormat);
         }
-
-        // Read as the import read it, so a reshaped file's failed rows are the rows that failed. Only content types are
-        // reshaped.
-        var isRecordImport = await FindRecordImporterAsync(entry.ContentType) is not null;
-        var contentTypeDefinition = isRecordImport ? null : await _contentDefinitionManager.GetTypeDefinitionAsync(entry.ContentType);
-
-        using (var reader = await ContentTransferFileReaders.TransformAsync(
-            isRecordImport ? [] : HttpContext.RequestServices.GetServices<IContentTransferFileReaderTransformer>(),
-            () =>
-            {
-                sourceStream.Position = 0;
-
-                return formatProvider.CreateReader(sourceStream);
-            },
-            contentTypeDefinition,
-            HttpContext.RequestAborted))
-        using (var writer = errorsFormat.CreateWriter(outputStream, entry.ContentType))
+        catch (InvalidOperationException ex)
         {
-            var columnNames = reader.GetColumnNames().ToList();
-            columnNames.Add(S["Errors"]);
-            writer.WriteHeader(columnNames);
+            // The file can't be read any more, such as one with more columns than the site allows now.
+            _logger.LogWarning(ex, "The failed rows of the import of entry '{EntryId}' could not be read from its file.", entry.EntryId);
+            await _notifier.ErrorAsync(H["The failed rows can't be read from the import's file any more. The file may be over a limit this site has now, such as its number of columns."]);
 
-            var rowIndex = 1;
-
-            foreach (var rowValues in reader.ReadRows())
-            {
-                if (!statsPart.Errors.Contains(rowIndex))
-                {
-                    rowIndex++;
-                    continue;
-                }
-
-                if (!statsPart.ErrorMessages.TryGetValue(rowIndex, out var errorMessage))
-                {
-                    // Past the stored messages, the row's reason is the kind of error it was recorded with.
-                    errorMessage = categoryByRow.TryGetValue(rowIndex, out var category)
-                        ? category
-                        : S["The row failed to import. Error details are kept for the first {0} failed rows only.", ImportFileProcessStatsPart.MaxStoredErrorMessages];
-                }
-
-                var values = rowValues.ToList();
-                values.Add(errorMessage);
-                writer.WriteRow(values);
-                rowIndex++;
-            }
-
-            writer.Flush();
+            return RedirectToAction(nameof(List));
         }
-
-        outputStream.Position = 0;
-
-        return new FileStreamResult(outputStream, errorsFormat.ContentType)
-        {
-            FileDownloadName = $"{entry.ContentType}_Errors{errorsFormat.FileExtension}",
-        };
     }
 
     private async Task PopulateListOptionsAsync(ListContentTransferEntryOptions options, ContentTransferDirection direction, string owner = null)

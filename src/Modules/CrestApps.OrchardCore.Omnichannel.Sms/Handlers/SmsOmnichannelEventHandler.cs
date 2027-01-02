@@ -159,7 +159,7 @@ internal sealed partial class SmsOmnichannelEventHandler : IOmnichannelEventHand
         ILocalLock localLock,
         IEnumerable<IMessagingAIConversationStarter> aiConversationStarters,
         IOptions<DocumentJsonSerializerOptions> jsonSerializerOptions,
-        IRedactorProvider redactorProvider,
+        [FromKeyedServices(LogDataClassifications.RedactorProviderKey)] IRedactorProvider redactorProvider,
         IToolRegistry toolRegistry,
         IAIToolAccessGate accessGate,
         IOptions<AIToolDefinitionOptions> toolDefinitions,
@@ -366,6 +366,7 @@ internal sealed partial class SmsOmnichannelEventHandler : IOmnichannelEventHand
 
         // One span and one result per customer turn. Ids go on the span only; the metrics carry the channel and the result.
         using var turn = MessagingTelemetry.StartAITurn(OmnichannelConstants.Channels.Sms);
+        using var agentScope = AIAgentUsageScope.Begin(profile);
         turn.SetSpanTag(MessagingTelemetry.ActivityIdSpanTag, activity.ItemId);
         turn.SetSpanTag(MessagingTelemetry.AISessionIdSpanTag, chatSession.SessionId);
 
@@ -769,6 +770,7 @@ internal sealed partial class SmsOmnichannelEventHandler : IOmnichannelEventHand
                         }
 
                         await using var conclusionLockScope = conclusionLocker;
+                        using var conclusionAgentScope = AIAgentUsageScope.Begin(profile);
 
                         var store = scope.ServiceProvider.GetRequiredService<IOmnichannelActivityStore>();
                         var actionCatalog = scope.ServiceProvider.GetRequiredService<ISourceCatalog<SubjectAction>>();
@@ -795,9 +797,7 @@ internal sealed partial class SmsOmnichannelEventHandler : IOmnichannelEventHand
                             context.DisableTools = true;
                         });
 
-                        var deployment = await deploymentManager.ResolveSlotAsync(
-                            AIDeploymentSlotNames.Chat,
-                            deploymentName: conclusionContext.ChatDeploymentName);
+                        var deployment = await deploymentManager.ResolveSlotAsync(AIDeploymentSlotNames.Chat, deploymentName: conclusionContext.ChatDeploymentName);
 
                         if (deployment == null)
                         {

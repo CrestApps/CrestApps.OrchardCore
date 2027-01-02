@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore.Asterisk.Models;
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.Compliance.Redaction;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -32,7 +34,7 @@ internal sealed class DefaultAsteriskTelephonyProvider : AsteriskTelephonyProvid
         ShellSettings shellSettings,
         IHttpClientFactory httpClientFactory,
         IClock clock,
-        IRedactorProvider redactorProvider,
+        [FromKeyedServices(LogDataClassifications.RedactorProviderKey)] IRedactorProvider redactorProvider,
         ILogger<DefaultAsteriskTelephonyProvider> logger,
         IStringLocalizer<DefaultAsteriskTelephonyProvider> stringLocalizer)
         : base(httpClientFactory, clock, redactorProvider, logger, stringLocalizer)

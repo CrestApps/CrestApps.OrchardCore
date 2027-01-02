@@ -67,9 +67,10 @@ public sealed class GatewayBillingSubscriptionLifecycleHandler : SubscriptionLif
             return;
         }
 
-        // Resuming is only meaningful when the agreement was actually suspended here. Returning a past-due
-        // agreement to active is a dunning decision, and the gateway is already retrying that one itself.
-        var resuming = subscription.Status == SubscriptionStatus.Active &&
+        // Resuming is only meaningful when the agreement was actually suspended here, whether it goes back to active or
+        // to a trial that still runs. Returning a past-due agreement to active is a dunning decision, and the gateway is
+        // already retrying that one itself.
+        var resuming = subscription.Status is SubscriptionStatus.Active or SubscriptionStatus.Trialing &&
             context.PreviousStatus == SubscriptionStatus.Paused;
 
         if (subscription.Status is not (SubscriptionStatus.Canceled or SubscriptionStatus.Paused) && !resuming)

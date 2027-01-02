@@ -46,6 +46,7 @@ namespace CrestApps.OrchardCore.Checkout
             public const string CheckoutStartNetwork = "checkout-start-network";
             public const string CouponCode = "coupon-code";
             public const string CouponCodeAgentPlatform = "coupon-code-agent-platform";
+            public const string CouponCodeProxy = "coupon-code-proxy";
             public const string PaymentBeginCheckout = "payment-begin-checkout";
             public const string PaymentBeginNetwork = "payment-begin-network";
             public const string PaymentBeginProxy = "payment-begin-proxy";
@@ -130,6 +131,11 @@ namespace CrestApps.OrchardCore.Checkout
     public sealed class CheckoutFlowCanceledContext : CrestApps.OrchardCore.Checkout.CheckoutFlowContextBase
     {
         public CheckoutFlowCanceledContext(CrestApps.OrchardCore.Checkout.CheckoutFlow flow, string reason) { }
+        public string Reason { get; }
+    }
+    public sealed class CheckoutFlowCancelingContext : CrestApps.OrchardCore.Checkout.CheckoutFlowContextBase
+    {
+        public CheckoutFlowCancelingContext(CrestApps.OrchardCore.Checkout.CheckoutFlow flow, string reason) { }
         public string Reason { get; }
     }
     public sealed class CheckoutFlowCompletedContext : CrestApps.OrchardCore.Checkout.CheckoutFlowContextBase
@@ -361,6 +367,7 @@ namespace CrestApps.OrchardCore.Checkout
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Checkout.CheckoutSession>> GetByCustomerAsync(string ownerId, string email, int skip, int take, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.CheckoutSession> GetByReferenceAsync(string referenceType, string referenceId, string referenceVersionId = null, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Checkout.CheckoutSession>> GetManyAsync(System.Collections.Generic.IEnumerable<string> sessionIds, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Checkout.CheckoutSession>> GetNextStaleAsync(string cursor, CrestApps.OrchardCore.Checkout.CheckoutSessionStatus status, System.DateTime modifiedBeforeUtc, int take, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Checkout.CheckoutSession>> GetStaleAsync(CrestApps.OrchardCore.Checkout.CheckoutSessionStatus status, System.DateTime modifiedBeforeUtc, int take, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Checkout.CheckoutSession>> ListByReferenceAsync(string referenceType, string referenceId, int skip, int take, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.CheckoutSession> NewAsync(string referenceType, string referenceId, string referenceVersionId = null, System.Action<CrestApps.OrchardCore.Checkout.CheckoutSession> configure = null, System.Threading.CancellationToken cancellationToken = default);
@@ -409,6 +416,7 @@ namespace CrestApps.OrchardCore.Checkout.Handlers
         public virtual System.Threading.Tasks.Task ActivatedAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowActivatedContext context) { }
         public virtual System.Threading.Tasks.Task ActivatingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowActivatingContext context) { }
         public virtual System.Threading.Tasks.Task CanceledAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCanceledContext context) { }
+        public virtual System.Threading.Tasks.Task CancelingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCancelingContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task CompletedAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCompletedContext context) { }
         public virtual System.Threading.Tasks.Task CompletingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCompletingContext context) { }
         public virtual System.Threading.Tasks.Task ExpiredAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowExpiredContext context) { }
@@ -423,6 +431,7 @@ namespace CrestApps.OrchardCore.Checkout.Handlers
         System.Threading.Tasks.Task ActivatedAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowActivatedContext context);
         System.Threading.Tasks.Task ActivatingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowActivatingContext context);
         System.Threading.Tasks.Task CanceledAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCanceledContext context);
+        System.Threading.Tasks.Task CancelingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCancelingContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task CompletedAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCompletedContext context);
         System.Threading.Tasks.Task CompletingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCompletingContext context);
         System.Threading.Tasks.Task ExpiredAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowExpiredContext context);
@@ -912,12 +921,14 @@ namespace CrestApps.OrchardCore.Checkout.Services
     public sealed class CheckoutPaymentBeginningContext
     {
         public CheckoutPaymentBeginningContext(CrestApps.OrchardCore.Checkout.CheckoutFlow flow, string providerKey) { }
+        public bool CheckoutChanged { get; set; }
         public string ErrorMessage { get; }
         public CrestApps.OrchardCore.Checkout.CheckoutFlow Flow { get; }
         public bool InvoiceChanged { get; set; }
         public bool IsOffSession { get; init; }
         public bool IsRefused { get; }
         public string ProviderKey { get; }
+        public bool RequiresNewCheckout { get; set; }
         public void Refuse(string message) { }
     }
     public static class CheckoutPaymentDataKeys
@@ -953,12 +964,15 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         Released = 0,
         PaymentInProgress = 1,
+        ProviderUnavailable = 2,
     }
     public sealed class CheckoutReconciliationResult
     {
         public CheckoutReconciliationResult() { }
         public System.Collections.Generic.IList<string> FailedObligationIds { get; }
         public bool HasAttempts { get; set; }
+        public bool HasOnlyEarlierDeclines { get; set; }
+        public bool HasPaymentUnderWay { get; set; }
         public bool IsFullySettled { get; set; }
         public System.Collections.Generic.IList<string> OutstandingObligationIds { get; }
         public System.Collections.Generic.IList<string> SettledObligationIds { get; }
@@ -1051,6 +1065,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.PaymentBeginOutcome> BeginPaymentAsync(string sessionId, CrestApps.OrchardCore.Checkout.Services.BeginPaymentOptions options, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutCompletionResult> CancelAsync(string sessionId, string reason, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutCompletionResult> CancelUnlessPaidAsync(string sessionId, string reason, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutCompletionResult> CloseUnpaidAsync(string sessionId, string reason, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutCompletionResult> ExpireAsync(string sessionId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.CheckoutSession> StartAsync(CrestApps.OrchardCore.Checkout.Services.StartCheckoutRequest request, System.Threading.CancellationToken cancellationToken = default);
@@ -1079,6 +1094,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
         CrestApps.OrchardCore.Checkout.CheckoutSession Session { get; }
         System.Threading.Tasks.Task CommitAsync(System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutPaymentReleaseResult> ReleaseAsync(System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<bool> SaveReleaseAsync(System.Threading.CancellationToken cancellationToken = default);
     }
     public interface ICheckoutPaymentGate
     {
@@ -1192,6 +1208,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
     }
     public interface ICheckoutTenderProvider
     {
+        bool DefersPayment { get; }
         string Key { get; }
         bool PaysWithSavedPaymentMethod { get; }
         System.Threading.Tasks.Task CreditAsync(string reference, decimal amount, string currency, string reason, System.Threading.CancellationToken cancellationToken = default);
@@ -1303,6 +1320,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public string ProviderErrorMessage { get; set; }
         public bool RequiresAction { get; }
         public bool RequiresAuthentication { get; set; }
+        public bool RequiresNewCheckout { get; set; }
         public System.Collections.Generic.IList<CrestApps.OrchardCore.Checkout.Services.PaymentBeginStep> Steps { get; init; }
         public bool Succeeded { get; set; }
         public static CrestApps.OrchardCore.Checkout.Services.PaymentBeginOutcome Failure(string errorMessage) { }
@@ -1437,8 +1455,10 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         public PaymentVerificationResult() { }
         public decimal Amount { get; set; }
+        public bool AwaitsPayer { get; set; }
         public bool CouldNotCheck { get; set; }
         public string Currency { get; set; }
+        public bool EndedWithoutDecline { get; set; }
         public string FailureKind { get; set; }
         public string FailureReason { get; set; }
         public CrestApps.OrchardCore.Payments.GatewayMode GatewayMode { get; set; }

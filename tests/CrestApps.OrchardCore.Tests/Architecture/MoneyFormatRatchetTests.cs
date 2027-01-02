@@ -126,15 +126,9 @@ public sealed partial class MoneyFormatRatchetTests
             }
         }
 
-        foreach (var (file, known) in _known)
-        {
-            if (actual.GetValueOrDefault(file) < known)
-            {
-                problems.Add($"{file} has fewer fixed formats now; lower or remove its entry.");
-            }
-        }
-
         Assert.True(problems.Count == 0, new StringBuilder().AppendLine().AppendJoin(Environment.NewLine, problems.Order(StringComparer.Ordinal)).ToString());
+
+        Ratchet.AssertNothingStale(actual, _known, $"{nameof(MoneyFormatRatchetTests)}.{nameof(_known)}");
     }
 
     private static string FindRepositoryRoot()

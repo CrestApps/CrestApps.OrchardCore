@@ -57,7 +57,7 @@ public sealed class TestPaymentReturnJob : ExclusiveJob
 
         foreach (var attempt in cleared.Entries.Where(provider.IsReturnedByTheBank).ToArray())
         {
-            await resolution.ReturnedAsync(new PaymentResolutionContext
+            var result = await resolution.ReturnedAsync(new PaymentResolutionContext
             {
                 PaymentAttemptId = attempt.ItemId,
                 ProviderKey = TestCheckoutPaymentProvider.ProviderKey,
@@ -66,7 +66,11 @@ public sealed class TestPaymentReturnJob : ExclusiveJob
                 Reason = "Insufficient funds",
             }, cancellationToken);
 
-            run.AddItems(1, "returned");
+            // One that wasn't recorded is still a cleared payment, so the next run returns it again.
+            if (result.IsHandled)
+            {
+                run.AddItems(1, "returned");
+            }
         }
     }
 }

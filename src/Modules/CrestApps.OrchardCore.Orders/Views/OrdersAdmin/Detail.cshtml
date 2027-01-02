@@ -82,6 +82,10 @@
             {
                 @T["Invoice emailed to {0} {1:g}. Waiting for payment.", order.CustomerEmail, await LocalAsync(sent)]
             }
+            else if (order.Invoice.IsForApproval)
+            {
+                @T["Kept since its buyer asked for an approval. The store hasn't sent it."]
+            }
             else
             {
                 @T["A draft made by {0}, not sent to the buyer yet.", order.Invoice.CreatedBy ?? T["the store"].Value]
@@ -97,6 +101,10 @@
                     <input id="order-pay-link" class="form-control" value="@Model.PayUrl" readonly onfocus="this.select()" />
                 </span>
                 <span class="d-block small text-body-secondary">@T["Send it to the buyer yourself, such as in a chat, if you don't email the invoice."]</span>
+            }
+            else if (Model.WaitsForStore)
+            {
+                <span class="d-block small mt-1">@(order.Status == OrderStatus.Draft ? T["This order has no currency, so the buyer can't pay it. Edit it, check its prices and save it."] : T["This order has no currency, so the buyer can't pay it. You can edit it once the buyer's checkout has ended, or cancel it and make a new one."])</span>
             }
         </span>
         @if (Model.CanManage)
@@ -184,7 +192,7 @@
                             @T["Canceled {0:g}: {1} rejected it.", await LocalAsync(order.CanceledUtc ?? order.ModifiedUtc), order.Approval?.DecidedBy ?? T["the approver"].Value]
                             @if (!string.IsNullOrEmpty(order.Approval?.Note))
                             {
-                                <span>@order.Approval.Note</span>
+                                <span style="white-space: pre-line">@order.Approval.Note</span>
                             }
                             break;
                         default:

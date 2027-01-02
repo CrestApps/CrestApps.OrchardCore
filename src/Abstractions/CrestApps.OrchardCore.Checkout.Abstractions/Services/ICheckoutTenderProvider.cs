@@ -26,6 +26,13 @@ public interface ICheckoutTenderProvider
         => false;
 
     /// <summary>
+    /// Gets whether the provider's balances are owed later instead of holding money the buyer paid before, such as an account
+    /// the buyer is invoiced for. Nothing was paid with one until its invoice is.
+    /// </summary>
+    bool DefersPayment
+        => false;
+
+    /// <summary>
     /// Returns a line for each of the provider's balances the buyer chose for the checkout, with
     /// <see cref="TenderLine.Amount"/> set to everything on it. A balance in another currency, or one that can't pay
     /// this checkout, is left out.

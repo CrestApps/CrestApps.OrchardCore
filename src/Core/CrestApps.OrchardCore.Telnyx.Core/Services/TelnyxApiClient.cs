@@ -130,6 +130,7 @@ public sealed partial class TelnyxApiClient
             Succeeded = result.Succeeded,
             StatusCode = result.StatusCode,
             ErrorBody = result.ErrorBody,
+            Unanswered = result.Unanswered,
             CallControlId = callControlId,
         };
     }
@@ -352,6 +353,7 @@ public sealed partial class TelnyxApiClient
             Succeeded = result.Succeeded,
             StatusCode = result.StatusCode,
             ErrorBody = result.ErrorBody,
+            Unanswered = result.Unanswered,
             Calls = calls,
             NextPageToken = nextPageToken,
         };
@@ -388,6 +390,7 @@ public sealed partial class TelnyxApiClient
             Succeeded = result.Succeeded,
             StatusCode = result.StatusCode,
             ErrorBody = result.ErrorBody,
+            Unanswered = result.Unanswered,
             ConferenceId = ReadDataString(json, "id"),
         };
     }
@@ -411,6 +414,7 @@ public sealed partial class TelnyxApiClient
             Succeeded = result.Succeeded,
             StatusCode = result.StatusCode,
             ErrorBody = result.ErrorBody,
+            Unanswered = result.Unanswered,
             ConferenceId = ReadFirstArrayItemString(json, "id"),
         };
     }
@@ -486,6 +490,7 @@ public sealed partial class TelnyxApiClient
             Succeeded = result.Succeeded,
             StatusCode = result.StatusCode,
             ErrorBody = result.ErrorBody,
+            Unanswered = result.Unanswered,
             CredentialId = ReadDataString(json, "id"),
             SipUsername = ReadDataString(json, "sip_username"),
             SipPassword = ReadDataString(json, "sip_password"),

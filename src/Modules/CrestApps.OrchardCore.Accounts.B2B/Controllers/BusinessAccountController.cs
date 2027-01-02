@@ -58,14 +58,10 @@ public sealed class BusinessAccountController : Controller
             return NotFound();
         }
 
-        var (_, orders) = await _orders.PageAsync(new OrderQuery
-        {
-            AccountId = account.AccountId,
-            UserId = buyer.Role == AccountMemberRole.Admin ? null : buyer.UserId,
-        }, 0, RecentOrders, HttpContext.RequestAborted);
+        var orders = await ListRecentAsync(account, buyer);
         var (owed, currency) = await _terms.GetOwedAsync(account, HttpContext.RequestAborted);
         var approvals = buyer.Role == AccountMemberRole.Admin ? await ListApprovalsAsync(_orders, account.AccountId, HttpContext.RequestAborted) : [];
-        decimal? spent = account.MonthlyBudget is null ? null : await _approvals.GetSpentThisMonthAsync(account, currency, cancellationToken: HttpContext.RequestAborted);
+        var spent = account.MonthlyBudget is null ? null : await _approvals.GetSpentThisMonthAsync(account, currency, cancellationToken: HttpContext.RequestAborted);
 
         return View(await _shapeFactory.CreateAsync<BusinessAccountViewModel>("BusinessAccount", model =>
         {
@@ -91,7 +87,7 @@ public sealed class BusinessAccountController : Controller
             return NotFound();
         }
 
-        if (await _approvals.DecideAsync(order, approve, buyer.UserName ?? buyer.Email, note, HttpContext.RequestAborted))
+        if (await _approvals.DecideAsync(account, order, approve, buyer.UserName ?? buyer.Email, note, HttpContext.RequestAborted))
         {
             await _notifier.SuccessAsync(approve ? H["You approved order {0}. The buyer can pay it now.", order.OrderNumber] : H["You rejected order {0}.", order.OrderNumber]);
         }
@@ -99,16 +95,42 @@ public sealed class BusinessAccountController : Controller
         return RedirectToRoute("BusinessAccount");
     }
 
+    // Someone else's order that a buyer only began to pay isn't the account's. One it was asked to approve is listed.
+    private async Task<IReadOnlyList<Order>> ListRecentAsync(B2BAccount account, AccountBuyer buyer)
+    {
+        var recent = new List<Order>();
+        var query = new OrderQuery
+        {
+            AccountId = account.AccountId,
+            UserId = buyer.Role == AccountMemberRole.Admin ? null : buyer.UserId,
+        };
+
+        for (var skip = 0; recent.Count < RecentOrders; skip += RecentOrders)
+        {
+            var (_, page) = await _orders.PageAsync(query, skip, RecentOrders, HttpContext.RequestAborted);
+
+            recent.AddRange(page.Where(order => !order.IsHeldForPayer() || order.Approval is not null));
+
+            if (page.Count < RecentOrders)
+            {
+                break;
+            }
+        }
+
+        return [.. recent.Take(RecentOrders)];
+    }
+
     /// <summary>
     /// Returns an account's orders waiting for an admin's approval, oldest first.
     /// </summary>
     internal static async Task<IReadOnlyList<Order>> ListApprovalsAsync(IOrderStore orders, string accountId, CancellationToken cancellationToken)
     {
+        // An order can wait behind any number of newer checkouts, so they are all read.
         var (_, open) = await orders.PageAsync(new OrderQuery
         {
             AccountId = accountId,
             Statuses = [OrderStatus.Draft, OrderStatus.AwaitingPayment],
-        }, 0, 200, cancellationToken);
+        }, 0, int.MaxValue, cancellationToken);
 
         return [.. open.Where(order => order.Approval?.Status == OrderApprovalStatus.Pending).OrderBy(order => order.Approval.RequestedUtc)];
     }

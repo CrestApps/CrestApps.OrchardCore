@@ -1736,7 +1736,8 @@ for the full list.
 
 Keys: `ImportBatchSize` (default `100`), `ExportBatchSize` (`200`), `ExportQueueThreshold` (`500`),
 `MaxUploadFileSize` (`1073741824`), `MaxUploadChunkSize` (`26214400`), `TemporaryFileLifetime`
-(`01:00:00`), `RequireEditPermissionPerItem` (`true`: a row that updates an existing item also needs the uploader's
+(`01:00:00`), `MaxColumns` (`1000`: the most columns of a CSV or Excel file), `MaxCsvRows` (`0`, no limit: the most rows
+of a CSV file), `RequireEditPermissionPerItem` (`true`: a row that updates an existing item also needs the uploader's
 `EditContent` on it, and `PublishContent` when the import publishes; `false` lets the type's import permission update
 every item of the type). Which content types can be imported and exported is not set here: it is the **Allow bulk import** and **Allow bulk export** setting of each content type.
 
@@ -1755,6 +1756,7 @@ every item of the type). Which content types can be imported and exported is not
 ```text
 OrchardCore__CrestApps__ContentTransfer__MaxUploadFileSize=5368709120
 OrchardCore__Default__CrestApps__ContentTransfer__ImportBatchSize=50
+OrchardCore__CrestApps__ContentTransfer__MaxCsvRows=500000
 ```
 
 See [Content Transfer](modules/content-transfer.md).
@@ -2058,14 +2060,21 @@ A parent's policy is set on the platform's **Policy** screen and stored in the p
 
 The egress guard keeps the calls made to addresses an administrator, a workflow or a request supplies off the site's own
 network: webhooks, web push, calendar feeds, MCP and A2A connections, the web crawler, OAuth2 token requests, OSRM, UCP
-and agent feeds, and recording downloads. It checks the address it connects to, so by default it never goes through a
-proxy, where it would see the proxy's address instead of the destination's.
+and agent feeds, recording downloads, Plaid, the certificates and confirmations of Amazon SNS messages, LTI tools,
+IndexNow, the attachments of incoming messages, the HTTP API Request tool, the documentation sources, the HTTP clients
+of the AI model and speech providers, and Elasticsearch and Azure AI Search data sources with a URL, Cloud ID or endpoint
+of their own. The SEO audit goes through the guard too, but may reach the site's own host on a private network. The guard
+checks the address it connects to, so by default it never goes through a proxy, where it would see the proxy's address
+instead of the destination's.
 
 On a host whose only way out is an HTTP proxy, set `UseSystemProxy` to `true` (default `false`). The guarded clients then
 go through the system proxy (`HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`, or the system's settings on Windows), connect
 to the proxy whatever its address, and check each destination's own DNS answer before the proxy is asked to reach it,
 on every request and every redirect. For an https destination that is the host the client asks the proxy to tunnel to
 (the `Host` of its `CONNECT` request).
+
+One guarded client ignores this setting: the AI Agent's media import tool. It checks addresses too, but always connects
+directly, so it can't import files on such a host.
 
 :::warning[Known limit: the proxy resolves the name again]
 

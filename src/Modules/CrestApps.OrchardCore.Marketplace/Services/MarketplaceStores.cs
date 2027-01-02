@@ -94,6 +94,15 @@ public sealed class VendorEarningStore : DocumentCatalog<VendorEarning, VendorEa
 public interface IVendorPayoutStore : ICatalog<VendorPayout>
 {
     Task<IReadOnlyList<VendorPayout>> ListByVendorAsync(string vendorId, int take, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns one page of a vendor's payouts, the latest first, and how many it has.
+    /// </summary>
+    /// <param name="vendorId">The vendor.</param>
+    /// <param name="skip">How many payouts to skip.</param>
+    /// <param name="take">How many payouts to return.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    Task<(int Count, IReadOnlyList<VendorPayout> Payouts)> PageByVendorAsync(string vendorId, int skip, int take, CancellationToken cancellationToken = default);
 }
 
 public sealed class VendorPayoutStore : DocumentCatalog<VendorPayout, VendorPayoutIndex>, IVendorPayoutStore
@@ -109,4 +118,21 @@ public sealed class VendorPayoutStore : DocumentCatalog<VendorPayout, VendorPayo
             .OrderByDescending(index => index.CreatedUtc)
             .Take(take)
             .ListAsync(cancellationToken)];
+
+    /// <inheritdoc/>
+    public async Task<(int Count, IReadOnlyList<VendorPayout> Payouts)> PageByVendorAsync(string vendorId, int skip, int take, CancellationToken cancellationToken = default)
+    {
+        var query = Session.Query<VendorPayout, VendorPayoutIndex>(index => index.VendorId == vendorId, collection: CollectionName);
+        var count = await query.CountAsync(cancellationToken);
+
+        // A run records several payouts at one time, so their ids keep each on one page.
+        var payouts = await query
+            .OrderByDescending(index => index.CreatedUtc)
+            .ThenByDescending(index => index.Id)
+            .Skip(skip)
+            .Take(take)
+            .ListAsync(cancellationToken);
+
+        return (count, [.. payouts]);
+    }
 }

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
@@ -139,7 +140,8 @@ public sealed class AIProviderConnectionHandler : CatalogEntryAuditHandlerBase<A
             connection.Author = author;
         }
 
-        var createdUtc = data[nameof(AIProviderConnection.CreatedUtc)]?.GetValue<DateTime?>();
+        // In a recipe that Orchard Core runs, a date arrives as a string that GetValue doesn't turn into a date.
+        var createdUtc = data[nameof(AIProviderConnection.CreatedUtc)]?.Deserialize<DateTime?>();
 
         if (createdUtc.HasValue)
         {

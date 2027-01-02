@@ -68,6 +68,9 @@ internal sealed class CreateShipmentTool : ShippingAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
+    protected override bool ChangesShipments => true;
+
+    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         if (!TryReadLines(arguments, out var lines))
@@ -106,7 +109,7 @@ internal sealed class CreateShipmentTool : ShippingAIToolBase
             return Explain(result.Error);
         }
 
-        if (await CommitAsync(services, cancellationToken) is { } commitError)
+        if (await CommitAsync(services, result.Shipment) is { } commitError)
         {
             return commitError;
         }

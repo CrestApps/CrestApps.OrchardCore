@@ -1,8 +1,10 @@
+using CrestApps.Core;
 using CrestApps.OrchardCore.Accounts.B2B;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce.Emails;
@@ -11,6 +13,7 @@ using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,7 +51,7 @@ public sealed class B2BBudgetTests
         harness.Add(new Order { ItemId = "rejected", Status = OrderStatus.Canceled, Subtotal = 70m, Approval = Approval(OrderApprovalStatus.Rejected, 70m) });
 
         // Act
-        var spent = await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken);
+        var spent = (await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken)).Amount;
 
         // Assert
         Assert.Equal(90m, spent);
@@ -63,7 +66,7 @@ public sealed class B2BBudgetTests
         harness.Add(new Order { ItemId = "waiting", Status = OrderStatus.AwaitingPayment, Subtotal = 30m, Approval = Approval(OrderApprovalStatus.Pending, 30m) });
 
         // Act
-        var spent = await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", excludeOrderId: "waiting", cancellationToken: TestContext.Current.CancellationToken);
+        var spent = (await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", excludeOrderId: "waiting", cancellationToken: TestContext.Current.CancellationToken)).Amount;
 
         // Assert
         Assert.Equal(0m, spent);
@@ -95,7 +98,7 @@ public sealed class B2BBudgetTests
 
         // Act
         var began = await harness.BeginPaymentAsync(first);
-        var spent = await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken);
+        var spent = (await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken)).Amount;
         var refused = await harness.BeginPaymentAsync(second);
 
         harness.Order("order-a").Status = OrderStatus.Canceled;
@@ -104,9 +107,35 @@ public sealed class B2BBudgetTests
 
         // Assert
         Assert.False(began.IsRefused);
+        Assert.Equal(first.SessionId, harness.Order("order-a").BudgetHold.CheckoutSessionId);
         Assert.Equal(60m, spent);
         Assert.True(refused.IsRefused);
         Assert.False(afterCancel.IsRefused);
+    }
+
+    /// <summary>
+    /// An order whose payment failed is opened again after the budget was spent by others. Its new payment is refused, so nothing
+    /// is being paid for it, and what its ended checkout held must not count again.
+    /// </summary>
+    [Fact]
+    public async Task AnOrderOpenedAgainAndRefused_HoldsNothingOfTheBudget()
+    {
+        // Arrange
+        var harness = new Harness();
+        var first = harness.Checkout("order-a", "buyer-a", 60m);
+
+        Assert.False((await harness.BeginPaymentAsync(first)).IsRefused);
+
+        harness.EndedCheckouts.Add(first.SessionId);
+        harness.Add(new Order { ItemId = "paid", Status = OrderStatus.Paid, Subtotal = 50m, Total = 50m });
+
+        // Act
+        var refused = await harness.BeginPaymentAsync(harness.OpenAgain(first, "session-again"));
+        var spent = (await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken)).Amount;
+
+        // Assert
+        Assert.True(refused.IsRefused);
+        Assert.Equal(50m, spent);
     }
 
     private static OrderApproval Approval(OrderApprovalStatus status, decimal amount)
@@ -153,6 +182,10 @@ public sealed class B2BBudgetTests
             orders.Setup(store => store.PageAsync(It.IsAny<OrderQuery>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
                 .Returns((OrderQuery query, int _, int _, CancellationToken _) => PageAsync(query));
 
+            var checkouts = new Mock<ILiveCheckoutLookup>();
+            checkouts.Setup(lookup => lookup.ListEndedSessionIdsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((IEnumerable<string> ids, CancellationToken _) => [.. ids.Intersect(EndedCheckouts)]);
+
             var orderService = new Mock<IOrderService>();
             var site = new Mock<ISite>();
             site.Setup(value => value.GetOrCreate<CheckoutSettings>()).Returns(new CheckoutSettings { Currency = "USD" });
@@ -161,7 +194,13 @@ public sealed class B2BBudgetTests
 
             _services = new ServiceCollection()
                 .AddSingleton(orders.Object)
+                .AddSingleton(checkouts.Object)
                 .AddSingleton(orderService.Object)
+                .AddSingleton(Mock.Of<ITransactionStore>())
+                .AddSingleton(Mock.Of<IPaymentAttemptStore>())
+                .AddSingleton(Mock.Of<ICheckoutTenderLedger>())
+                .AddSingleton<KeptOrderMoneyService>()
+                .AddSingleton(Mock.Of<IOrderLinkService>())
                 .AddSingleton(siteService.Object)
                 .AddSingleton<ICommerceEmailSender>(CommerceEmailSenders.Create(new ServiceCollection().BuildServiceProvider()))
                 .AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == DateTime.UtcNow))
@@ -178,6 +217,8 @@ public sealed class B2BBudgetTests
         }
 
         public B2BAccount Account { get; }
+
+        public List<string> EndedCheckouts { get; } = [];
 
         public B2BApprovalService Approvals
             => _services.GetRequiredService<B2BApprovalService>();
@@ -215,6 +256,25 @@ public sealed class B2BBudgetTests
             };
 
             session.Put(new CheckoutInvoice { Currency = "USD", GrandTotal = total });
+
+            return session;
+        }
+
+        // Opens the order in another checkout, whose payment the order's own gate, which runs first, has let through.
+        public CheckoutSession OpenAgain(CheckoutSession earlier, string sessionId)
+        {
+            var order = Order(earlier.ReferenceId);
+            var session = new CheckoutSession
+            {
+                SessionId = sessionId,
+                OwnerId = earlier.OwnerId,
+                ReferenceType = earlier.ReferenceType,
+                ReferenceId = earlier.ReferenceId,
+            };
+
+            session.Put(earlier.GetOrCreate<CheckoutInvoice>());
+            order.CheckoutSessionId = sessionId;
+            order.Put(new CheckoutPaymentHold { SessionId = sessionId, HeldUtc = DateTime.UtcNow });
 
             return session;
         }

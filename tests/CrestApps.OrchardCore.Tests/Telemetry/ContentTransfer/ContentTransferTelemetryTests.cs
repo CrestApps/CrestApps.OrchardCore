@@ -88,7 +88,7 @@ public sealed class ContentTransferTelemetryTests
             progressPart,
             indexOfKeyColumn: -1,
             new Dictionary<int, DataRow>(),
-            new Dictionary<string, KeyValuePair<int, DataRow>>(StringComparer.OrdinalIgnoreCase),
+            new ImportItemRows(),
             monitor: null,
             TestContext.Current.CancellationToken,
             runTelemetry);

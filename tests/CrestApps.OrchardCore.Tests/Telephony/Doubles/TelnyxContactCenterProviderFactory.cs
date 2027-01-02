@@ -18,7 +18,7 @@ namespace CrestApps.OrchardCore.Tests.Telephony.Doubles;
 /// </summary>
 internal static class TelnyxContactCenterProviderFactory
 {
-    public static TelnyxContactCenterVoiceProvider Create(HttpMessageHandler handler, ITelnyxAgentEndpointResolver resolver = null)
+    public static TelnyxContactCenterVoiceProvider Create(HttpMessageHandler handler, ITelnyxAgentEndpointResolver resolver = null, ITelephonyProvider telephony = null)
     {
         var options = new TelnyxOptions
         {
@@ -46,8 +46,11 @@ internal static class TelnyxContactCenterProviderFactory
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
             NullLogger<TelnyxApiClient>.Instance);
 
+        var telephonyResolver = new Mock<ITelephonyProviderResolver>();
+        telephonyResolver.Setup(value => value.GetAsync(TelnyxConstants.ProviderTechnicalName)).ReturnsAsync(telephony);
+
         return new TelnyxContactCenterVoiceProvider(
-            new Mock<ITelephonyProviderResolver>().Object,
+            telephonyResolver.Object,
             workManager.Object,
             new Mock<ITelnyxAgentCredentialStore>().Object,
             resolver ?? new Mock<ITelnyxAgentEndpointResolver>().Object,

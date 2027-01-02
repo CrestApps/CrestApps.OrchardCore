@@ -5,13 +5,18 @@
     var feature = item.Feature;
 }
 
-@* Posts with the antiforgery token of the page (data-url-af="UnsafeUrl"). Changing a feature restarts the child
-   tenant for a few seconds, so the button says the request is on its way (data-th-busy). *@
-@if (feature.IsEnabled)
-{
-    <a class="btn btn-danger btn-sm" asp-controller="ChildTenants" asp-action="Features" asp-route-id="@item.EntryId" asp-route-featureIds="@feature.Id" asp-route-enable="false" data-url-af="UnsafeUrl" data-th-busy="@T["Disabling…"]">@T["Disable"]</a>
-}
-else
-{
-    <a class="btn btn-primary btn-sm" asp-controller="ChildTenants" asp-action="Features" asp-route-id="@item.EntryId" asp-route-featureIds="@feature.Id" asp-route-enable="true" data-url-af="UnsafeUrl" data-th-busy="@T["Enabling…"]">@T["Enable"]</a>
-}
+@* A form, not a posting link (data-url-af="UnsafeUrl"): changing a feature restarts the child tenant, and data-once turns the
+   button off after the first press, however long that takes (no-multisubmit takes another press after five seconds). The
+   button says the request is on its way (data-th-busy). *@
+<form method="post" asp-controller="ChildTenants" asp-action="Features" asp-route-id="@item.EntryId" class="d-inline" data-once>
+    <input type="hidden" name="featureIds" value="@feature.Id" />
+    <input type="hidden" name="enable" value="@(feature.IsEnabled ? "false" : "true")" />
+    @if (feature.IsEnabled)
+    {
+        <button type="submit" class="btn btn-danger btn-sm" data-th-busy="@T["Disabling…"]">@T["Disable"]</button>
+    }
+    else
+    {
+        <button type="submit" class="btn btn-primary btn-sm" data-th-busy="@T["Enabling…"]">@T["Enable"]</button>
+    }
+</form>

@@ -300,6 +300,44 @@ public sealed class DefaultSubscriptionLifecycleServiceTests
         Assert.Null(subscription.GraceEndsUtc);
     }
 
+    /// <summary>
+    /// A subscription restored while its trial still ran became active, though nothing was billed yet: the store counted a
+    /// paying subscriber, and the customer no longer saw the trial they were in.
+    /// </summary>
+    [Theory]
+    [InlineData(SubscriptionStatus.Paused, 5, 0, SubscriptionStatus.Trialing)]
+    [InlineData(SubscriptionStatus.PastDue, 5, 0, SubscriptionStatus.Trialing)]
+    [InlineData(SubscriptionStatus.Expired, 5, 0, SubscriptionStatus.Trialing)]
+    [InlineData(SubscriptionStatus.Paused, -5, 0, SubscriptionStatus.Active)]
+    [InlineData(SubscriptionStatus.PastDue, -5, 0, SubscriptionStatus.Active)]
+    [InlineData(SubscriptionStatus.Expired, -5, 0, SubscriptionStatus.Active)]
+    [InlineData(SubscriptionStatus.Paused, 5, 1, SubscriptionStatus.Active)]
+    public async Task ResumeAsync_ReturnsToTheTrialOnlyWhileItRunsAndNothingWasBilled(SubscriptionStatus status, int trialEndsInDays, int cyclesBilled, SubscriptionStatus expected)
+    {
+        // Arrange
+        var trialEnds = _now.AddDays(trialEndsInDays);
+        var seed = CreateSubscription();
+        seed.ProviderKey = "PayLater";
+        seed.Status = status;
+        seed.CyclesBilled = cyclesBilled;
+        seed.CurrentPeriodStartUtc = trialEnds.AddDays(-14);
+        seed.TrialEndsUtc = trialEnds;
+        seed.CurrentPeriodEndUtc = status == SubscriptionStatus.Expired && trialEndsInDays > 0 ? _now : trialEnds;
+        seed.NextBillingUtc = null;
+        var (service, _) = CreateService(seed);
+
+        // Act
+        var subscription = await service.ResumeAsync("sub-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, subscription.Status);
+
+        if (expected == SubscriptionStatus.Trialing)
+        {
+            Assert.Equal((trialEnds, trialEnds), (subscription.CurrentPeriodEndUtc, subscription.NextBillingUtc));
+        }
+    }
+
     [Fact]
     public async Task MutatingAnUnknownSubscription_ReturnsNull()
     {

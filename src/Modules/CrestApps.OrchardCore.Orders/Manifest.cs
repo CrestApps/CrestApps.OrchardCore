@@ -54,6 +54,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         OrderConstants.Features.Orders,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

@@ -25,6 +25,52 @@ public sealed class SurveyDraftAssistantTests
         Assert.Equal("Yes", definition.Pages[0].Questions[0].Choices[0].Text);
     }
 
+    [Fact]
+    public void Read_WithNullWhereAListBelongs_ReadsWhatIsLeftOut()
+    {
+        // Arrange: models write null for what a survey doesn't have.
+        var schema = new SurveyDefinitionSchemaBuilder(AuthoringSurveyHarness.CreateRegistry(), []).BuildDefinition().Build();
+        var output = """
+            {"Title": "Event feedback", "Endings": null, "Variables": null, "Quotas": null, "ScoreCategories": null, "ScoreBands": null, "Translations": null, "Scoring": null,
+             "Pages": [null, {"Id": "p1", "Name": "page_1", "Branches": null, "Pools": null, "Visibility": null,
+               "Questions": [{"Id": "q1", "Name": "q_enjoy", "ControlType": "SingleChoice", "Title": "Did you enjoy it?", "Rows": null, "Scoring": null, "Choices": [{"Id": "c1", "Value": null, "Text": "Yes"}, null]}]}]}
+            """;
+
+        // Act
+        var definition = SurveyDraftAssistant.Read(output, schema);
+
+        // Assert
+        Assert.NotNull(definition);
+        Assert.Empty(definition.Endings);
+        Assert.Empty(definition.Variables);
+        Assert.Empty(definition.Quotas);
+        Assert.NotNull(definition.Scoring);
+
+        var page = Assert.Single(definition.Pages);
+        Assert.Empty(page.Branches);
+
+        var question = Assert.Single(page.Questions);
+        Assert.Empty(question.Rows);
+        Assert.Equal("c1", Assert.Single(question.Choices).Id);
+    }
+
+    [Fact]
+    public void Read_WithAPropertyNamedTwice_TakesTheLastValue()
+    {
+        // Arrange
+        var schema = new SurveyDefinitionSchemaBuilder(AuthoringSurveyHarness.CreateRegistry(), []).BuildDefinition().Build();
+        var output = """
+            {"Title": "Event feedback", "Endings": null,
+             "Pages": [{"Id": "p1", "Name": "page_1", "Questions": [{"Id": "q1", "Title": "Did you like it?", "Name": "q_enjoy", "ControlType": "SingleChoice", "Title": "Did you enjoy it?", "Choices": [{"Id": "c1", "Text": "Yes"}]}]}]}
+            """;
+
+        // Act
+        var definition = SurveyDraftAssistant.Read(output, schema);
+
+        // Assert
+        Assert.Equal("Did you enjoy it?", Assert.Single(Assert.Single(definition.Pages).Questions).Title);
+    }
+
     // R11-M1: the AI tool's kind argument is checked on the server; the schema's enum only asks the model.
     [Theory]
     [InlineData("Quiz", "Quiz")]

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { escapeHtml } from '../../../src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/html.js';
+import { escapeHtml, groupedOptions } from '../../../src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/html.js';
 import { format, slug } from '../../../src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/text.js';
 import { HttpError, request } from '../../../src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/http.js';
 import { bindForms, bindRemoveLinks, confirmAction } from '../../../src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/confirm.js';
@@ -18,6 +18,33 @@ describe('crestapps.html.escape', () => {
         expect(escapeHtml(null)).toBe('');
         expect(escapeHtml(undefined)).toBe('');
         expect(escapeHtml(0)).toBe('0');
+    });
+});
+
+// The voice lists of the AI profile and AI persona editors are built with it.
+describe('crestapps.html.groupedOptions', () => {
+    it('writes one group for each name, sorted, with the items in the order they came', () => {
+        const voices = [
+            { id: 'marin', name: 'Marin', gender: 'Female' },
+            { id: 'cedar', name: 'Cedar', gender: 'Male' },
+            { id: 'coral', gender: 'Female' },
+            { id: 'verse', name: 'Verse' },
+        ];
+
+        expect(groupedOptions(voices, voice => voice.gender || 'Any')).toBe(
+            '<optgroup label="Any"><option value="verse">Verse</option></optgroup>'
+            + '<optgroup label="Female"><option value="marin">Marin</option><option value="coral">coral</option></optgroup>'
+            + '<optgroup label="Male"><option value="cedar">Cedar</option></optgroup>');
+    });
+
+    it('escapes the group, the value and the name', () => {
+        expect(groupedOptions([{ id: '"a"', name: '<b>' }], () => `R&D's`)).toBe(
+            '<optgroup label="R&amp;D&#39;s"><option value="&quot;a&quot;">&lt;b&gt;</option></optgroup>');
+    });
+
+    it('writes nothing for an empty list, and keeps a group whose name is a member of every object', () => {
+        expect(groupedOptions([], () => 'Any')).toBe('');
+        expect(groupedOptions([{ id: '1' }], () => 'constructor')).toBe('<optgroup label="constructor"><option value="1">1</option></optgroup>');
     });
 });
 

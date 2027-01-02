@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using OrchardCore.Settings;
 using YesSql;
-using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Shipping.Endpoints;
 
@@ -39,8 +38,7 @@ internal static class EasyPostWebhookEndpoint
         HttpContext httpContext,
         ISiteService siteService,
         EasyPostCarrierProvider carrier,
-        EasyPostTrackingUpdater updater,
-        ISession session)
+        EasyPostTrackingUpdater updater)
     {
         using var reader = new StreamReader(httpContext.Request.Body);
         var body = await reader.ReadToEndAsync(httpContext.RequestAborted);
@@ -70,9 +68,10 @@ internal static class EasyPostWebhookEndpoint
 
         try
         {
-            if (await updater.ApplyAsync(update, httpContext.RequestAborted))
+            if (!await updater.TryApplyAndSaveAsync(update, httpContext.RequestAborted))
             {
-                await session.SaveChangesAsync(httpContext.RequestAborted);
+                // EasyPost retries what isn't acknowledged.
+                return Results.StatusCode(StatusCodes.Status409Conflict);
             }
         }
         catch (ConcurrencyException)

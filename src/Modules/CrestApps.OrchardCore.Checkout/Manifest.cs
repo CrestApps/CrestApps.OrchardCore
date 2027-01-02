@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Commerce;
+using CrestApps.OrchardCore.Resources;
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
@@ -19,6 +20,9 @@ using OrchardCore.Modules.Manifest;
     [
         CommerceConstants.Features.Area,
         OrchardCoreFeatureIds.Jobs,
+
+        // The crestapps-browser helpers that press Apply when the shopper presses Enter in the box of a code.
+        ResourcesConstants.Feature.Area,
     ]
 )]
 

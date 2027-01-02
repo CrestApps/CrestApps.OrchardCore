@@ -73,6 +73,7 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
                 context.Profile,
                 async token =>
                 {
+                    using var agentScope = AIAgentUsageScope.Begin(context.Profile);
                     var (completionService, completionContext, deployment) = await PrepareCompletionAsync(services, context.Profile, token);
 
                     var completion = await completionService.CompleteAsync(
@@ -235,6 +236,7 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
                 context.Profile,
                 async token =>
                 {
+                    using var agentScope = AIAgentUsageScope.Begin(context.Profile);
                     var (completionService, completionContext, deployment) = await PrepareCompletionAsync(services, context.Profile, token);
                     var responseText = new System.Text.StringBuilder();
 

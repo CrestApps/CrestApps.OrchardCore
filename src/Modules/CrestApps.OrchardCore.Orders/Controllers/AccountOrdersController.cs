@@ -79,7 +79,7 @@ public sealed class AccountOrdersController : Controller
         return View(await _shapeFactory.CreateAsync<AccountOrdersViewModel>("AccountOrders", model =>
         {
             model.Orders = orders;
-            model.Open = [.. drafts.Where(draft => draft.Quote is not null || draft.Approval is not null || draft.Invoice?.SentUtc is not null)];
+            model.Open = [.. drafts.Where(draft => draft.IsOpenToBuyer())];
             model.OwedOrderIds = owed;
             model.Pager = pagerShape;
         }));
@@ -96,7 +96,7 @@ public sealed class AccountOrdersController : Controller
         // Only the customer's own placed orders open here, and orders the store sent them to pay; anything else reads
         // as not found.
         if (order is null ||
-            (order.Status == OrderStatus.Draft && order.Invoice?.SentUtc is null && order.Quote is null && order.Approval is null) ||
+            (order.Status == OrderStatus.Draft && !order.IsOpenToBuyer()) ||
             !string.Equals(order.UserId, User.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal) ||
             !await _authorizationService.AuthorizeAsync(User, OrderPermissions.ViewOwnOrders))
         {
@@ -105,12 +105,14 @@ public sealed class AccountOrdersController : Controller
 
         var sections = await displayManager.BuildDisplayAsync(order, updateModelAccessor.ModelUpdater, OrderConstants.DisplayTypes.Detail);
         var payUrl = await _payLinks.GetPayUrlAsync(order, Url.RouteUrl("AccountOrderPay", new { orderId = order.ItemId }));
+        var waitsForStore = await _payLinks.WaitsForStoreAsync(order);
 
         return View(await _shapeFactory.CreateAsync<OrderViewViewModel>("AccountOrder", model =>
         {
             model.Order = order;
             model.Sections = sections;
             model.PayUrl = payUrl;
+            model.WaitsForStore = waitsForStore;
             model.InAccount = true;
             model.DeclineQuoteUrl = QuoteService.CanDecline(order) ? Url.RouteUrl("AccountQuoteDecline", new { orderId = order.ItemId }) : null;
             model.InvoiceUrl = Url.RouteUrl("AccountOrderInvoice", new { orderId = order.ItemId });

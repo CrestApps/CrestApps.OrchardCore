@@ -56,7 +56,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<IBookingStore, BookingStore>();
         services.AddScoped<IBookingBalanceStore, BookingBalanceStore>();
         services.AddScoped<IBookingWaitlistStore, BookingWaitlistStore>();
-        services.AddAttemptPolicy(BookingsConstants.WaitlistJoinAttemptPolicy, 60, TimeSpan.FromHours(1));
+        services.AddAttemptPolicy(BookingsConstants.WaitlistJoinAttemptPolicy, 60, TimeSpan.FromHours(1))
+            .AddSharedNetworkAttemptPolicy(BookingsConstants.WaitlistJoinProxyAttemptPolicy, BookingsConstants.WaitlistJoinAttemptPolicy, 300, TimeSpan.FromHours(1));
 
         // A full departure's waitlist: offers e-mailed with a signed link that books the places kept for the person.
         services.AddScoped<BookingWaitlistService>();

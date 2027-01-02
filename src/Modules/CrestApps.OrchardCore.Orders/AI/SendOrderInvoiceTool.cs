@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,6 +52,12 @@ internal sealed class SendOrderInvoiceTool : OrdersAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
+        // Before the order is read: the session forgets what it read when it commits, and wouldn't see that a buyer changed it.
+        if (await WriteEarlierWorkAsync(services, cancellationToken) is { } earlierError)
+        {
+            return earlierError;
+        }
+
         var (order, error) = await FindOrderAsync(services, arguments, cancellationToken);
 
         if (order is null)
@@ -68,9 +75,16 @@ internal sealed class SendOrderInvoiceTool : OrdersAIToolBase
             return $"Nothing was sent: order {order.OrderNumber} is {ToCamel(order.Status.ToString())}, and only an unpaid order's invoice can be sent.";
         }
 
-        if (await WriteEarlierWorkAsync(services, cancellationToken) is { } earlierError)
+        // An order the update hasn't reached yet gets its currency first. It's committed, since a module that sends the order may
+        // work in a unit of work of its own.
+        if (OrderCurrencyService.IsOnHold(order) && await services.GetRequiredService<OrderCurrencyService>().EnsureAsync(order, cancellationToken))
         {
-            return earlierError;
+            if (await CommitAsync(services, cancellationToken) is { } conflict)
+            {
+                return conflict;
+            }
+
+            order = await services.GetRequiredService<IOrderStore>().FindByIdAsync(order.ItemId, cancellationToken) ?? order;
         }
 
         // Sent as the order page's Send button sends it: as another module's document when one sends it (an invoicing

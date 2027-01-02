@@ -91,7 +91,7 @@ public sealed class JobsArchitectureTests
             .ToHashSet(StringComparer.Ordinal);
 
         // Assert
-        Assert.True(replacements.Count >= 148, $"Only {replacements.Count} jobs name the background task they replaced. Without it, a task that a site had turned off runs again after the upgrade.");
+        Assert.True(replacements.Count >= 149, $"Only {replacements.Count} jobs name the background task they replaced. Without it, a task that a site had turned off runs again after the upgrade.");
         Assert.Equal(replacements.Count, replacements.Select(replacement => replacement.Job).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(replacements.Count, replacements.Select(replacement => replacement.Task).Distinct(StringComparer.Ordinal).Count());
         Assert.DoesNotContain(replacements, replacement => tasks.Contains(replacement.Task));
@@ -122,7 +122,7 @@ public sealed class JobsArchitectureTests
     public void JobsThatChangeTheSameRecords_ShareALock()
     {
         // Arrange
-        Type[] orders = [typeof(MembershipsJob), typeof(SubscriptionLifecycleJob), typeof(CheckoutReconciliationJob), typeof(AbandonedOrdersJob), typeof(BookingsJob), typeof(MarketingJob), typeof(ClassifiedsJob)];
+        Type[] orders = [typeof(MembershipsJob), typeof(SubscriptionLifecycleJob), typeof(CheckoutReconciliationJob), typeof(AbandonedOrdersJob), typeof(PaidOrdersJob), typeof(BookingsJob), typeof(MarketingJob), typeof(ClassifiedsJob)];
         Type[] visits = [typeof(VisitRiskJob), typeof(VisitReminderJob)];
         Type[] aiConversations =
         [

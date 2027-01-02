@@ -28,6 +28,7 @@ Each runs per tenant, on the schedule shown, while its feature is on.
 | Checkout Payment Reconciliation | Checkout | Every 5 minutes | Asks the provider about payment attempts still pending, so a payment whose webhook never arrived is still confirmed or failed. |
 | Expired Carts Cleanup | Carts | Hourly | Deletes carts nobody changed within their lifetime. |
 | Abandoned orders | Orders | Every 15 minutes | Cancels unpaid orders whose checkout was canceled, failed, expired or never started, |
+| Paid orders not delivered | Orders, with Transactions on | Every 15 minutes | Delivers what an order paid later held back, when it was paid in the last three days and its delivery was missed, such as by a restart. |
 | Expired stock holds | Inventory | Every 5 minutes | Releases stock held for orders not paid before the hold expired. |
 | Customer data retention | Customers | Daily at 03:30 | Erases inactive guests' personal data and anonymizes old guest orders, per **Settings** → **Commerce** → **Customers**. |
 | Product Search Indexing | Products | Every 5 minutes | Rebuilds the product search records when product types or their attributes change. |

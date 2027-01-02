@@ -63,7 +63,8 @@ public static class IngestionSourceSecrets
         switch (node)
         {
             case JsonObject json:
-                foreach (var name in json.Where(member => IsSecretValue(member.Key, member.Value)).Select(member => member.Key).ToArray())
+                // The site's configuration reads a key of digits as a number.
+                foreach (var name in json.Where(member => IsSecretValue(member.Key, member.Value) || (IsSecret(member.Key) && member.Value?.GetValueKind() == JsonValueKind.Number)).Select(member => member.Key).ToArray())
                 {
                     json.Remove(name);
                 }

@@ -118,6 +118,7 @@ namespace CrestApps.OrchardCore.Transactions.Models
         public string ResolvedBy { get; set; }
         public System.DateTime? ResolvedUtc { get; set; }
         public CrestApps.OrchardCore.Transactions.Models.PaymentIssueStatus Status { get; set; }
+        public string Title { get; set; }
     }
     public static class PaymentIssueKinds
     {
@@ -127,7 +128,9 @@ namespace CrestApps.OrchardCore.Transactions.Models
         public const string DeclineSpike = "DeclineSpike";
         public const string DiscountRedemptionFailed = "DiscountRedemptionFailed";
         public const string GatewaySubscriptionChangeFailed = "GatewaySubscriptionChangeFailed";
+        public const string OrderChargedInAnotherCurrency = "OrderChargedInAnotherCurrency";
         public const string OrderNotDelivered = "OrderNotDelivered";
+        public const string OrderWithoutCurrency = "OrderWithoutCurrency";
         public const string PayerNotTold = "PayerNotTold";
         public const string PaymentNotApplied = "PaymentNotApplied";
         public const string PaymentNotConfirmed = "PaymentNotConfirmed";
@@ -716,6 +719,8 @@ namespace CrestApps.OrchardCore.Transactions.Services
         public string Search { get; set; }
         public string Source { get; set; }
         public CrestApps.OrchardCore.Transactions.Models.TransactionStatus? Status { get; set; }
+        public System.DateTime? UpdatedBeforeUtc { get; set; }
+        public System.DateTime? UpdatedFromUtc { get; set; }
     }
     public enum TransactionRenewalDecision
     {

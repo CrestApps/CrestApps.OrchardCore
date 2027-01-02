@@ -133,7 +133,7 @@ public sealed class EmailSignInController : Controller
     [HttpPost("sign-in/email/code")]
     [ValidateAntiForgeryToken]
     [RateLimitGroup(EmailSignInCodes.RateLimitGroup)]
-    public async Task<IActionResult> Code(EmailSignInViewModel model)
+    public async Task<IActionResult> Code(EmailSignInViewModel model, [FromServices] PasswordResetPage passwordResetPage)
     {
         if (!await EmailSignInAvailability.IsAvailableAsync(_siteService))
         {
@@ -188,7 +188,7 @@ public sealed class EmailSignInController : Controller
             return CodeRefused(model);
         }
 
-        return await SignInWithRightCodeAsync(user, model);
+        return await SignInWithRightCodeAsync(user, model, passwordResetPage);
     }
 
     // K4: the choice the code page offers an account without a password that signs in only through external logins or
@@ -228,7 +228,7 @@ public sealed class EmailSignInController : Controller
             return TakeBackChoice(account, model, renewed);
         }
 
-        var providers = LoginProviderNames(account);
+        var providers = EmailOwnershipProof.LoginProviderNames(account);
         // A5: the login policies (Tenant Hierarchy's linked users, for one) are asked first, for the account as it will be
         // once proved, so a refusal leaves its logins, passkeys and sessions as they were.
         if (await EmailOwnershipProof.ValidateLoginAsProvedAsync(account, _loginFormEvents) is { } refusal)
@@ -241,9 +241,15 @@ public sealed class EmailSignInController : Controller
 
         if (proof == EmailProofResult.Failed)
         {
-            ModelState.AddModelError(nameof(model.Email), S["That didn't work. Ask for a new code and try again."]);
+            // Nothing changed, and the code opened this page, so the choice is shown again, as the account is saved.
+            if (await _userManager.FindByIdAsync(userId) is not User saved || !IsTakeBack(saved))
+            {
+                return TakeBackRefused(model);
+            }
 
-            return View(nameof(Index), new EmailSignInViewModel { ReturnUrl = model.ReturnUrl });
+            ModelState.AddModelError(string.Empty, S["That didn't work. Try again."]);
+
+            return TakeBackChoice(saved, model, model.Token);
         }
 
         if (!string.IsNullOrEmpty(providers))
@@ -258,13 +264,13 @@ public sealed class EmailSignInController : Controller
                 : H["This account's passkeys were removed too. You can add a passkey again from your account's security settings."]);
         }
 
-        return await CompleteSignInAsync(account, credentialsInDoubt: false, model.ReturnUrl, validated: true);
+        return await CompleteSignInAsync(account, credentialsInDoubt: false, model, validated: true);
     }
 
     // The code proves the email is theirs, by a round trip, which is what lets a user claim what belongs to the address.
     // The login policies are asked first, as the account will be once proved (Orchard's check that the email is confirmed
     // sees it confirmed), and only then is the proof recorded, so a refusal changes nothing (A5).
-    private async Task<IActionResult> SignInWithRightCodeAsync(IUser user, EmailSignInViewModel model)
+    private async Task<IActionResult> SignInWithRightCodeAsync(IUser user, EmailSignInViewModel model, PasswordResetPage passwordResetPage)
     {
         var credentialsInDoubt = false;
 
@@ -303,12 +309,14 @@ public sealed class EmailSignInController : Controller
 
             if (proof == EmailProofResult.Failed)
             {
-                return CodeRefused(model);
+                return await NotSavedAsync(proved, model);
             }
 
             if (proof == EmailProofResult.CredentialsRemoved)
             {
-                await _notifier.InformationAsync(H["Your email address is confirmed. The password and other sign-ins added to this account before it was confirmed were removed, because they may not have been yours. Sign in with a code next time, or set a new password with \"Forgot your password?\"."]);
+                await _notifier.InformationAsync(await passwordResetPage.GetUrlAsync(HttpContext) is not null
+                    ? H["Your email address is confirmed. The password and other sign-ins added to this account before it was confirmed were removed, because they may not have been yours. Sign in with a code next time, or set a new password with \"Forgot your password?\"."]
+                    : H["Your email address is confirmed. The password and other sign-ins added to this account before it was confirmed were removed, because they may not have been yours. Sign in with a code next time, or contact an administrator."]);
             }
 
             if (hadPasskeys)
@@ -316,14 +324,14 @@ public sealed class EmailSignInController : Controller
                 await _notifier.InformationAsync(H["This account's passkeys were removed too. You can add a passkey again from your account's security settings."]);
             }
 
-            return await CompleteSignInAsync(user, credentialsInDoubt: false, model.ReturnUrl, validated: true);
+            return await CompleteSignInAsync(user, credentialsInDoubt: false, model, validated: true);
         }
 
-        return await CompleteSignInAsync(user, credentialsInDoubt, model.ReturnUrl);
+        return await CompleteSignInAsync(user, credentialsInDoubt, model);
     }
 
     // validated: the login policies were already asked, before the proof was recorded.
-    private async Task<IActionResult> CompleteSignInAsync(IUser user, bool credentialsInDoubt, string returnUrl, bool validated = false)
+    private async Task<IActionResult> CompleteSignInAsync(IUser user, bool credentialsInDoubt, EmailSignInViewModel model, bool validated = false)
     {
         // Held credentials (C10) don't stop a sign-in with the code itself.
         EmailOwnershipLoginFormEvent.MarkEmailedCodeSignIn(HttpContext);
@@ -344,9 +352,7 @@ public sealed class EmailSignInController : Controller
             // token of the account ends now; theirs too, and the owner's on other devices, who sign in again.
             if (!await _proof.EndOtherSignInsAsync((User)user, HttpContext.RequestAborted))
             {
-                ModelState.AddModelError(nameof(EmailSignInViewModel.Email), S["That didn't work. Ask for a new code and try again."]);
-
-                return View(nameof(Index), new EmailSignInViewModel { ReturnUrl = returnUrl });
+                return await NotSavedAsync((User)user, model);
             }
 
             // What the account's credentials were at this sign-in goes with the session, so a login linked or removed from
@@ -365,8 +371,8 @@ public sealed class EmailSignInController : Controller
 
         await _loginFormEvents.InvokeAsync((handler, signedIn) => handler.LoggedInAsync(signedIn), user, _logger);
 
-        return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
-            ? LocalRedirect(returnUrl)
+        return !string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl)
+            ? LocalRedirect(model.ReturnUrl)
             : LocalRedirect(Url.Content("~/"));
     }
 
@@ -386,7 +392,7 @@ public sealed class EmailSignInController : Controller
             Email = model.Email,
             ReturnUrl = model.ReturnUrl,
             Token = token,
-            LoginProviders = LoginProviderNames(account),
+            LoginProviders = EmailOwnershipProof.LoginProviderNames(account),
             Passkeys = account.Passkeys?.Count ?? 0,
             SignInMethods = SignInMethodNames(account),
         });
@@ -398,13 +404,10 @@ public sealed class EmailSignInController : Controller
         return View(nameof(Index), new EmailSignInViewModel { ReturnUrl = model.ReturnUrl });
     }
 
-    private static string LoginProviderNames(User account)
-        => string.Join(", ", (account.LoginInfos ?? []).Select(login => login.ProviderDisplayName ?? login.LoginProvider).Distinct(StringComparer.Ordinal));
-
     // What the take-back page names: the providers, then the passkeys ("GitHub", "a passkey", "GitHub and 2 passkeys").
     private string SignInMethodNames(User account)
     {
-        var providers = LoginProviderNames(account);
+        var providers = EmailOwnershipProof.LoginProviderNames(account);
         var count = account.Passkeys?.Count ?? 0;
 
         if (count == 0)
@@ -425,6 +428,17 @@ public sealed class EmailSignInController : Controller
         ModelState.AddModelError(nameof(model.Code), S["That code isn't right or has expired. Check the latest email, or ask for a new code."]);
 
         return View(model);
+    }
+
+    // The code was right, but what it proves could not be saved, so nothing changed. The code page again with the code given
+    // back, so posting the same one works once the save does, unless that was its last try; a new one works as well.
+    private async Task<ViewResult> NotSavedAsync(User account, EmailSignInViewModel model)
+    {
+        ModelState.AddModelError(nameof(model.Code), await _codes.GiveBackAsync(account.UserId, account.Email, model.Code, HttpContext.RequestAborted)
+            ? S["That didn't work. Try the same code again, or ask for a new one."]
+            : S["That didn't work. Ask for a new code and try again."]);
+
+        return View(nameof(Code), model);
     }
 
     // The account whose own address was typed, and whether a code may sign in to it (see EmailSignInEligibility). It is

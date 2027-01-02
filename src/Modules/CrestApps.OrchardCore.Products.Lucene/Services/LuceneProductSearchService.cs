@@ -124,6 +124,20 @@ public sealed class LuceneProductSearchService : IProductIndexSearchService
             }
         }
 
+        if (indexQuery.ExcludedContentItemIds.Count > 0)
+        {
+            // A query that only leaves products out matches none.
+            if (root.Clauses.Count == 0)
+            {
+                root.Add(new MatchAllDocsQuery(), Occur.MUST);
+            }
+
+            // One filter for every id: a query can't have more than 1,024 clauses.
+            var excluded = new FieldCacheTermsFilter(ProductSearchIndexFields.ContentItemId, [.. indexQuery.ExcludedContentItemIds]);
+
+            root.Add(new ConstantScoreQuery(excluded), Occur.MUST_NOT);
+        }
+
         return root.Clauses.Count == 0 ? new MatchAllDocsQuery() : root;
     }
 

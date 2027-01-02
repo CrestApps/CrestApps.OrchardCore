@@ -42,7 +42,6 @@ using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
-using OrchardCore.Recipes.Events;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Workflows.Helpers;
 
@@ -222,9 +221,6 @@ public sealed class McpServerStartup : StartupBase
             .AddNavigationProvider<AISiteSettingsAdminMenu>();
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, McpServerPermissionsProvider.ManageMcpServerSettings);
 
-        // A recipe may carry the API key in plain text; the site keeps only its hash.
-        services.AddTransient<IRecipeEventHandler, McpServerApiKeyRecipeEvents>();
-
         // A recipe that changes who may use the server is recorded as the settings page records it.
         services
             .AddAIToolAccessSettingsRecipeEvents<CrestApps.OrchardCore.AI.Mcp.Models.McpServerSettings>("McpServer", "MCP server", McpServerSettingsDisplayDriver.GetAccessSettings)
@@ -293,7 +289,8 @@ public sealed class McpServerStartup : StartupBase
             };
         })
         .WithHttpTransport()
-        .WithCrestAppsHandlers();
+        .WithCrestAppsHandlers()
+        .WithShellScopes();
 
         // Keep sessions for initialize-handshake clients so GET and DELETE /mcp are mapped.
         services.AddTransient<IConfigureOptions<HttpServerTransportOptions>, McpHttpTransportOptionsConfiguration>();
@@ -319,6 +316,7 @@ public sealed class McpServerStartup : StartupBase
         // The origin check refuses web pages from origins that are not allowed and hosts that are not listed, which
         // stops DNS rebinding.
         routes.MapMcp(McpProtectedResource.EndpointPath)
+            .WaitForMcpRequests()
             .RequireMcpOriginCheck()
             .RequireAuthorization(McpServerPolicyName)
             .WithRateLimitGroup(AIConstants.RateLimitGroups.McpServer);
@@ -427,7 +425,7 @@ public sealed class McpContentResourceStartup : StartupBase
             entry.SupportedVariables =
             [
                 new McpResourceVariable("contentType") { Description = S["The content type to query."] },
-                new McpResourceVariable("page") { Description = S["The page to list, starting at 1."] },
+                new McpResourceVariable("page") { Description = S["The page to list, starting at 1. You can leave it out when the path ends with the content type: an app then adds ?page=2 to the address to read page 2."] },
             ];
         });
     }

@@ -4,10 +4,13 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Subscriptions.AI;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
+using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.Indexing;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.AI;
@@ -49,6 +52,9 @@ public sealed class SubscriptionAIToolTests
         GuestContactEmail = "guest@example.com",
     };
 
+    private ShellSettings _site;
+    private ShellSettings[] _tenants = [];
+
     private readonly TenantProvisioningJob _abandoned = new()
     {
         ItemId = "job-1",
@@ -84,6 +90,7 @@ public sealed class SubscriptionAIToolTests
     private readonly Mock<ISubscriptionManager> _subscriptions = new();
     private readonly Mock<ISubscriptionLifecycleService> _lifecycle = new();
     private readonly Mock<ITenantProvisioningJobStore> _jobs = new();
+    private readonly Mock<YesSqlSession> _session = new();
     private readonly Mock<IInstallmentPlanStore> _plans = new();
     private readonly Mock<IInstallmentPlanService> _planService = new();
     private readonly Mock<ITransactionManager> _transactions = new();
@@ -226,6 +233,31 @@ public sealed class SubscriptionAIToolTests
         Assert.Empty(_lifecycle.Invocations);
     }
 
+    /// <summary>
+    /// An agreement resumed while its trial runs goes back to its trial, which the tool read as nothing having changed.
+    /// </summary>
+    [Theory]
+    [InlineData(SubscriptionStatus.Active, "is active again")]
+    [InlineData(SubscriptionStatus.Trialing, "is in its trial again")]
+    public async Task SetSubscriptionPaused_SaysWhatAResumedAgreementWentBackTo(SubscriptionStatus resumedTo, string expected)
+    {
+        // Arrange
+        _subscription.Status = SubscriptionStatus.Paused;
+        _lifecycle.Setup(lifecycle => lifecycle.ResumeAsync("sub-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                _subscription.Status = resumedTo;
+
+                return _subscription;
+            });
+
+        // Act
+        var result = await InvokeAsync(SetSubscriptionPausedTool.TheName, Build(), new() { ["subscriptionId"] = "sub-1", ["paused"] = false });
+
+        // Assert
+        Assert.Contains(expected, result, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task SetSubscriptionPaused_RefusesToResumeAnActiveAgreement()
     {
@@ -235,6 +267,26 @@ public sealed class SubscriptionAIToolTests
         // Assert
         Assert.StartsWith("Nothing was changed", result, StringComparison.Ordinal);
         Assert.Empty(_lifecycle.Invocations);
+    }
+
+    /// <summary>
+    /// A finished job keeps a next time until its workflow event was raised. Nothing is attempted then.
+    /// </summary>
+    [Theory]
+    [InlineData(TenantProvisioningStatus.Abandoned, false)]
+    [InlineData(TenantProvisioningStatus.Failed, true)]
+    public async Task ListSiteProvisioningJobs_NamesTheNextAttemptOnlyOfAJobThatHasOne(TenantProvisioningStatus status, bool hasOne)
+    {
+        // Arrange
+        _abandoned.Status = status;
+        _abandoned.NextAttemptUtc = new DateTime(2026, 11, 19, 13, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ListSiteProvisioningJobsTool.TheName, Build(), []));
+
+        // Assert
+        var job = Assert.Single(json.GetProperty("items").EnumerateArray().ToArray());
+        Assert.Equal(hasOne, job.TryGetProperty("nextAttempt", out var next) && next.ValueKind != System.Text.Json.JsonValueKind.Null);
     }
 
     [Fact]
@@ -284,6 +336,76 @@ public sealed class SubscriptionAIToolTests
         Assert.Null(_abandoned.LastError);
     }
 
+    /// <summary>
+    /// Issue 1799: a site that was refused waits for a person, who can close its job when they created the site by hand. The
+    /// job still held the administrator's password.
+    /// </summary>
+    [Fact]
+    public async Task ARefusedSiteProvisioningJob_SaysSinceWhenItNeedsAttention_AndCanBeMarkedAsCreated()
+    {
+        // Arrange
+        _abandoned.Status = TenantProvisioningStatus.Failed;
+        _abandoned.WaitingForPersonSinceUtc = new DateTime(2026, 11, 19, 8, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        var item = Assert.Single(AgentToolTestContext.ReadJson(await InvokeAsync(ListSiteProvisioningJobsTool.TheName, Build(), new() { ["status"] = "failed" })).GetProperty("items").EnumerateArray());
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ResolveSiteProvisioningJobTool.TheName, Build(), new()
+        {
+            ["jobId"] = "job-1",
+            ["action"] = "markCreated",
+            ["siteUrl"] = "https://bluebird.example.com",
+        }));
+
+        // Assert
+        Assert.Contains("2026", item.GetProperty("needsAttentionSince").GetString(), StringComparison.Ordinal);
+        Assert.True(item.GetProperty("canMarkCreated").GetBoolean());
+        Assert.Equal("succeeded", json.GetProperty("status").GetString());
+        Assert.Null(_abandoned.ProtectedAdminPassword);
+        Assert.Null(_abandoned.WaitingForPersonSinceUtc);
+    }
+
+    /// <summary>
+    /// A site the job didn't create is connected to the purchase by those who may manage tenants, as on the page.
+    /// </summary>
+    [Fact]
+    public async Task ResolveSiteProvisioningJob_MarkCreated_LeavesASiteMadeByHandToThoseWhoManageTenants()
+    {
+        // Arrange
+        _tenants = [new ShellSettings { Name = "bluebird", RequestUrlHost = "bluebird.example.com" }.AsRunning()];
+
+        // Act
+        var result = await InvokeAsync(ResolveSiteProvisioningJobTool.TheName, Build(), new()
+        {
+            ["jobId"] = "job-1",
+            ["action"] = "markCreated",
+            ["siteUrl"] = "https://bluebird.example.com",
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was done: the site at that address was not created by this job.", result, StringComparison.Ordinal);
+        Assert.Equal(TenantProvisioningStatus.Abandoned, _abandoned.Status);
+    }
+
+    [Fact]
+    public async Task ResolveSiteProvisioningJob_MarkCreated_SaysThatTheJobCouldNotBeSaved()
+    {
+        // Arrange
+        _session.Setup(session => session.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("The database refused it."));
+
+        // Act
+        var result = await InvokeAsync(ResolveSiteProvisioningJobTool.TheName, Build(), new()
+        {
+            ["jobId"] = "job-1",
+            ["action"] = "markCreated",
+            ["siteUrl"] = "https://bluebird.example.com",
+        });
+
+        // Assert
+        Assert.Contains("could not be saved, so it is still abandoned", result, StringComparison.Ordinal);
+        Assert.Contains("Retry in your next message.", result, StringComparison.Ordinal);
+        _session.Verify(session => session.CancelAsync(), Times.Once);
+    }
+
     [Fact]
     public async Task ResolveSiteProvisioningJob_RefusesARetryWithoutThePassword()
     {
@@ -296,6 +418,28 @@ public sealed class SubscriptionAIToolTests
         // Assert
         Assert.Contains("no longer holds the administrator password", result, StringComparison.Ordinal);
         _jobs.Verify(store => store.UpdateAsync(It.IsAny<TenantProvisioningJob>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// The job stopped although its site is there. Told to create it by hand, the assistant would set up a second, empty one.
+    /// </summary>
+    [Fact]
+    public async Task ResolveSiteProvisioningJob_WhenTheSiteExists_NeverSaysToCreateIt()
+    {
+        // Arrange
+        _abandoned.ProtectedAdminPassword = null;
+        _abandoned.LastError = "The site was created, but it could not be recorded with its subscription.";
+        _site = new ShellSettings { Name = _abandoned.TenantName }.AsRunning();
+        _site[SubscriptionConstants.ProvisioningJobSetting] = _abandoned.ItemId;
+
+        // Act
+        var result = await InvokeAsync(ResolveSiteProvisioningJobTool.TheName, Build(), new() { ["jobId"] = "job-1", ["action"] = "retry" });
+
+        // Assert
+        Assert.Contains("don't create it again", result, StringComparison.Ordinal);
+        Assert.Contains(_abandoned.LastError, result, StringComparison.Ordinal);
+        Assert.Contains("markCreated", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("create it by hand", result, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -501,8 +645,12 @@ public sealed class SubscriptionAIToolTests
         services.AddSingleton(_transactions.Object);
         services.AddSingleton(_cards.Object);
         services.AddSingleton(clock.Object);
-        services.AddSingleton(Mock.Of<YesSqlSession>());
-        services.AddSingleton(Mock.Of<IShellHost>(host => host.GetAllSettings() == Array.Empty<ShellSettings>()));
+        services.AddSingleton(_session.Object);
+        services.AddSingleton(Mock.Of<IShellHost>(host => host.GetAllSettings() == _tenants && host.TryGetSettings(_abandoned.TenantName, out _site) == (_site != null)));
+        services.AddSingleton(Mock.Of<IShellSettingsManager>());
+        services.AddSingleton(TestSecurity.Granting(SubscriptionPermissions.ManageSubscriptions));
+        services.AddSingleton(provider => TestPaymentRelease.Create(_jobs.Object, Mock.Of<ISubscriptionManager>(), provider.GetRequiredService<IShellHost>(), clock.Object));
+        services.AddSingleton(TestSiteSettings.WithBaseUrl(null));
         services.AddSingleton<TenantProvisioningFollowUp>();
         services.AddSingleton<IDistributedCache>(_cache);
         services.AddSingleton<IDistributedLock>(new FakeDistributedLock());

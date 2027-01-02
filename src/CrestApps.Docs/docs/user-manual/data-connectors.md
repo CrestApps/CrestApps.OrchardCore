@@ -49,6 +49,8 @@ To check a saved connection again, open **Actions** on its row and click **Test*
 
 Ask your database administrator for a login that can only read what you need: a data set reads with the rights of its connection.
 
+The three ways to sign in as the site's own server (**The site's windows account**, **The managed identity of the site's host** and **The default Microsoft Entra credential of the site's host**) are listed only where your host allows them. If a saved connection uses one that isn't allowed, its page says so at the top of the **Authentication** card, and the connection can't read data. Choose another way to sign in and save the connection.
+
 ### HTTP API
 
 | Field | What it does |

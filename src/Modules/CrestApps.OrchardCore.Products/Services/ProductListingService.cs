@@ -35,7 +35,7 @@ namespace CrestApps.OrchardCore.Products.Services;
 public sealed class ProductListingService
 {
     private readonly ProductAttributeCatalog _attributeCatalog;
-    private readonly IProductSearchService _searchService;
+    private readonly ProductListingSearch _searchService;
     private readonly ISession _session;
     private readonly IContentManager _contentManager;
     private readonly IContentDefinitionManager _contentDefinitionManager;
@@ -66,7 +66,7 @@ public sealed class ProductListingService
 
     public ProductListingService(
         ProductAttributeCatalog attributeCatalog,
-        IProductSearchService searchService,
+        ProductListingSearch searchService,
         ISession session,
         IContentManager contentManager,
         IContentDefinitionManager contentDefinitionManager,
@@ -450,7 +450,7 @@ public sealed class ProductListingService
 
         var result = types.Count == 0
             ? new ProductSearchResult()
-            : await _searchService.SearchAsync(query);
+            : await _searchService.SearchAsync(query, httpContext.User);
 
         var baseUrl = request.PathBase + request.Path;
         string UrlFor(ProductListingState target) => baseUrl + target.ToQueryString();
@@ -475,9 +475,9 @@ public sealed class ProductListingService
         model.PageSizes = pageSizes;
         model.PageSize = pageSize;
         model.DefaultPageSize = defaultPageSize;
-        model.Page = state.Page;
         model.Total = result.Total;
         model.TotalPages = Math.Max(1, (int)Math.Ceiling(result.Total / (double)pageSize));
+        model.Page = Math.Min((query.Skip / pageSize) + 1, model.TotalPages);
         model.ClearAllUrl = UrlFor(state.ClearFilters());
 
         var currency = await GetListingCurrencyAsync(types);

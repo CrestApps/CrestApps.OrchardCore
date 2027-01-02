@@ -6,7 +6,8 @@
 </zone>
 
 <div class="alert alert-warning" role="alert">
-    @T["A job marked <strong>Abandoned</strong> means a customer paid and did not get their site, and the site has stopped trying. Fix the cause so the next sale works, then create this site by hand under <strong>Tenants</strong> and mark the job as created, or refund the purchase."]
+    <p>@T["A job marked <strong>Needs attention</strong> was refused before anything was set up. Correct what its error says and the site is created within the hour, or at once with <strong>Retry now</strong>. You can also create it by hand and mark the job as created, or abandon it."]</p>
+    <p class="mb-0">@T["A job marked <strong>Abandoned</strong> means a customer paid and did not get their site, and the site has stopped trying. Fix the cause so the next sale works, then create this site by hand under <strong>Tenants</strong> and mark the job as created, or refund the purchase. If the job's error says that the site exists, don't create it again: do what the error says."]</p>
 </div>
 
 @* The filter renders in the list's toolbar, after this form, and names it with its form attribute. The list stays

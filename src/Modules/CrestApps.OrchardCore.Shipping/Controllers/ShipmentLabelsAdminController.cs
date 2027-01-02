@@ -10,13 +10,12 @@ using OrchardCore.Admin;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Settings;
-using YesSql;
 
 namespace CrestApps.OrchardCore.Shipping.Controllers;
 
 /// <summary>
 /// Buys a carrier's label for a shipment being packed: weigh it, compare the carriers' rates, buy one. The shipment is
-/// then shipped with the label's carrier and tracking number.
+/// then shipped with the label's carrier and tracking number; one that can't be shipped keeps its label.
 /// </summary>
 /// <remarks>
 /// A shipment gets one label: a purchase holds the shipment's lock from reading the shipment until the label is
@@ -26,14 +25,13 @@ namespace CrestApps.OrchardCore.Shipping.Controllers;
 public sealed class ShipmentLabelsAdminController : Controller
 {
     private readonly IShipmentStore _shipments;
-    private readonly IShipmentService _shipmentService;
+    private readonly ShipmentLabelRecorder _labelRecorder;
     private readonly IOrderStore _orders;
     private readonly ICarrierProviderResolver _carriers;
     private readonly ShippingOrderRateService _orderRates;
     private readonly ISiteService _siteService;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
-    private readonly ISession _session;
     private readonly IDistributedLock _distributedLock;
     private readonly SignedTokenService _tokens;
 
@@ -41,27 +39,25 @@ public sealed class ShipmentLabelsAdminController : Controller
 
     public ShipmentLabelsAdminController(
         IShipmentStore shipments,
-        IShipmentService shipmentService,
+        ShipmentLabelRecorder labelRecorder,
         IOrderStore orders,
         ICarrierProviderResolver carriers,
         ShippingOrderRateService orderRates,
         ISiteService siteService,
         IAuthorizationService authorizationService,
         INotifier notifier,
-        ISession session,
         IDistributedLock distributedLock,
         SignedTokenService tokens,
         IHtmlLocalizer<ShipmentLabelsAdminController> htmlLocalizer)
     {
         _shipments = shipments;
-        _shipmentService = shipmentService;
+        _labelRecorder = labelRecorder;
         _orders = orders;
         _carriers = carriers;
         _orderRates = orderRates;
         _siteService = siteService;
         _authorizationService = authorizationService;
         _notifier = notifier;
-        _session = session;
         _distributedLock = distributedLock;
         _tokens = tokens;
         H = htmlLocalizer;
@@ -195,30 +191,30 @@ public sealed class ShipmentLabelsAdminController : Controller
             return RedirectToAction(nameof(Label), new { shipmentId });
         }
 
-        shipment.LabelUrl = label.LabelUrl;
-        shipment.LabelCost = label.Amount;
-        shipment.LabelCurrency = label.Currency;
+        // Without a web address the shipment has no print button.
+        var hasLink = ShipmentLabels.GetWebLink(label.LabelUrl) is not null;
 
-        // Kept on the shipment even if it can't be shipped below, so the label isn't bought again.
-        await _shipments.UpdateAsync(shipment, CancellationToken.None);
-
-        // The label is paid for, so the shipment is on its way with the carrier's tracking.
-        var shipped = await _shipmentService.ShipAsync(shipment, new ShipmentDetails(label.Carrier, label.TrackingNumber, label.TrackingUrl), CancellationToken.None);
-
-        try
+        switch (await _labelRecorder.RecordAsync(shipment, label))
         {
-            await _session.SaveChangesAsync(CancellationToken.None);
+            case ShipmentLabelOutcome.Shipped:
+                await _notifier.SuccessAsync(hasLink
+                    ? H["Label bought: {0}, tracking number {1}. Print it from the shipment.", label.Carrier, label.TrackingNumber]
+                    : H["Label bought: {0}, tracking number {1}. Print it in the carrier account.", label.Carrier, label.TrackingNumber]);
+                break;
+            case ShipmentLabelOutcome.NotShipped:
+                await _notifier.WarningAsync(hasLink
+                    ? H["Label bought: {0}, tracking number {1}, but the shipment couldn't be marked shipped. Print the label from the shipment, then choose 'Mark shipped'. Don't buy another label.", label.Carrier, label.TrackingNumber]
+                    : H["Label bought: {0}, tracking number {1}, but the shipment couldn't be marked shipped. Print the label in the carrier account, then choose 'Mark shipped'. Don't buy another label.", label.Carrier, label.TrackingNumber]);
+                break;
+            case ShipmentLabelOutcome.AlreadyLeft:
+                await _notifier.WarningAsync(hasLink
+                    ? H["Label bought: {0}, tracking number {1}, but the shipment had left meanwhile. It keeps the tracking it left with, and the label can be printed from it. If you don't need the label, ask the carrier account for a refund.", label.Carrier, label.TrackingNumber]
+                    : H["Label bought: {0}, tracking number {1}, but the shipment had left meanwhile. It keeps the tracking it left with, and the label can be printed in the carrier account. If you don't need the label, ask there for a refund.", label.Carrier, label.TrackingNumber]);
+                break;
+            default:
+                await _notifier.ErrorAsync(H["The label was bought, but it couldn't be saved on the shipment. Its tracking number is {0}: enter it on the shipment, or on a new one if it was removed, and don't buy another label.", label.TrackingNumber]);
+                break;
         }
-        catch (ConcurrencyException)
-        {
-            await _notifier.ErrorAsync(H["The label was bought but the shipment changed at the same moment. Its tracking number is {0}; enter it on the shipment.", label.TrackingNumber]);
-
-            return RedirectToRoute("OrdersDetail", new { orderId = order.ItemId });
-        }
-
-        await _notifier.SuccessAsync(shipped.Succeeded
-            ? H["Label bought: {0}, tracking number {1}. Print it from the shipment.", label.Carrier, label.TrackingNumber]
-            : H["Label bought: {0}, tracking number {1}.", label.Carrier, label.TrackingNumber]);
 
         return RedirectToRoute("OrdersDetail", new { orderId = order.ItemId });
     }
@@ -245,9 +241,11 @@ public sealed class ShipmentLabelsAdminController : Controller
             return (null, null, null, RedirectToRoute("OrdersDetail", new { orderId = order.ItemId }));
         }
 
-        if (!string.IsNullOrEmpty(shipment.LabelUrl))
+        if (shipment.HasLabel)
         {
-            await _notifier.WarningAsync(H["This shipment already has its label. Print it from the shipment."]);
+            await _notifier.WarningAsync(string.IsNullOrEmpty(shipment.LabelUrl)
+                ? H["This shipment already has its label. Print it in the carrier account."]
+                : H["This shipment already has its label. Print it from the shipment."]);
 
             return (null, null, null, RedirectToRoute("OrdersDetail", new { orderId = order.ItemId }));
         }

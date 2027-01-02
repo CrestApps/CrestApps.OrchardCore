@@ -105,9 +105,27 @@ public sealed partial class ImportFilesJob
 
     private static async Task<ImportEntryRunOutcome> ProcessEntryInScopeAsync(IServiceProvider serviceProvider, string entryId, ImportRunMonitor monitor, CancellationToken cancellationToken)
     {
-        await using var scope = serviceProvider.CreateAsyncScope();
+        // The open file outlives the scopes the batches run in, so it is read with the services of a scope of its own.
+        await using var fileScope = serviceProvider.CreateAsyncScope();
+        await using var file = new ImportRunFile(
+            fileScope.ServiceProvider.GetRequiredService<IContentTransferFileStore>(),
+            fileScope.ServiceProvider.GetServices<IContentTransferFileFormatProvider>(),
+            fileScope.ServiceProvider.GetServices<IContentTransferFileReaderTransformer>(),
+            fileScope.ServiceProvider.GetRequiredService<IClock>().UtcNow + MaxRunDuration);
 
-        return await ProcessEntryAsync(scope.ServiceProvider, entryId, monitor, cancellationToken);
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            await using var scope = serviceProvider.CreateAsyncScope();
+
+            var outcome = await ProcessEntryAsync(scope.ServiceProvider, entryId, file, monitor, cancellationToken);
+
+            if (outcome != ImportEntryRunOutcome.ContinueInRun)
+            {
+                return outcome;
+            }
+        }
+
+        return ImportEntryRunOutcome.Stop;
     }
 
     /// <summary>
@@ -137,54 +155,6 @@ public sealed partial class ImportFilesJob
         if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug("The import of entry '{EntryId}' is already being processed by another run.", entry.EntryId);
-        }
-    }
-
-    /// <summary>
-    /// Remembers the row an abandoned run was stuck on, so a row that stops run after run is skipped instead of holding
-    /// the import at the same place forever. The entry is saved with a concurrency check: if the abandoned run managed
-    /// to save a batch after all, its progress stands and the row is not recorded.
-    /// </summary>
-    private static async Task RecordStalledRowAsync(IServiceProvider serviceProvider, string entryId, int rowIndex, ILogger logger, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await using var scope = serviceProvider.CreateAsyncScope();
-            var session = scope.ServiceProvider.GetRequiredService<ISession>();
-            var entry = await session.Query<ContentTransferEntry, ContentTransferEntryIndex>(x => x.EntryId == entryId).FirstOrDefaultAsync(cancellationToken);
-
-            if (entry == null || entry.Status.ShouldStopImport())
-            {
-                return;
-            }
-
-            var progressPart = entry.GetOrCreate<ImportFileProcessStatsPart>();
-            RecordStalledRow(progressPart, rowIndex);
-            entry.Put(progressPart);
-
-            await session.SaveAsync(entry, true, collection: null, cancellationToken);
-            await session.SaveChangesAsync(cancellationToken);
-
-            ContentTransferDiagnostics.Add(ContentTransferDiagnostics.ImportStalledRows, 1, CrestAppsOrchardCoreTelemetry.ResultTag, "recorded");
-
-            if (logger.IsEnabled(LogLevel.Warning))
-            {
-                logger.LogWarning(
-                    "Row {RowIndex} of the import of entry '{EntryId}' has now stopped {Attempts} of the {MaxAttempts} runs allowed before it is skipped.",
-                    rowIndex,
-                    entryId,
-                    progressPart.StalledRowAttempts,
-                    MaxStalledRowAttempts);
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            ContentTransferDiagnostics.Add(ContentTransferDiagnostics.ImportStalledRows, 1, CrestAppsOrchardCoreTelemetry.ResultTag, "unrecorded");
-
-            if (logger.IsEnabled(LogLevel.Warning))
-            {
-                logger.LogWarning(ex, "Could not record that the import of entry '{EntryId}' stopped on row {RowIndex}.", entryId, rowIndex);
-            }
         }
     }
 

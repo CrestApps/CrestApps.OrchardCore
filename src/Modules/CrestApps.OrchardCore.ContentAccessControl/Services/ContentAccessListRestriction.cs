@@ -31,6 +31,14 @@ internal sealed class ContentAccessListRestriction : IContentListRestriction
     public Task<Expression<Func<ContentItemIndex, bool>>> GetReadablePredicateAsync(ClaimsPrincipal reader, CancellationToken cancellationToken = default)
         => _filter.GetReadablePredicateAsync(reader, cancellationToken);
 
+    /// <summary>
+    /// The restricted types: only their items have roles of their own.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The names of the content types.</returns>
+    public async Task<IReadOnlyCollection<string>> GetContentTypesToCheckAsync(CancellationToken cancellationToken = default)
+        => await ContentAccessRestriction.GetRestrictedTypesAsync(_contentDefinitionManager);
+
     /// <inheritdoc/>
     public async Task<bool> IsReadableAsync(ContentItem contentItem, ClaimsPrincipal reader, CancellationToken cancellationToken = default)
     {
@@ -45,4 +53,8 @@ internal sealed class ContentAccessListRestriction : IContentListRestriction
 
         return roles.Count == 0 || ContentAccessRoles.IsInAnyRole(reader, roles);
     }
+
+    /// <inheritdoc/>
+    public Task<IReadOnlyCollection<string>> GetHiddenIdsAsync(IReadOnlyCollection<string> contentTypes, ClaimsPrincipal reader, CancellationToken cancellationToken = default)
+        => _filter.GetHiddenIdsAsync(contentTypes, reader, cancellationToken);
 }

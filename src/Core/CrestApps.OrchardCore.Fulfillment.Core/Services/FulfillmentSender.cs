@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Fulfillment.Core.Services;
 /// a pending Shipping shipment, saved together with the request's <see cref="FulfillmentRequestStatus.Sending"/> status
 /// before the partner is called; any outcome that is not clear goes to a person, and the shipment stays reserved.
 /// </summary>
-public sealed class FulfillmentSender
+public sealed partial class FulfillmentSender
 {
     /// <summary>
     /// The most times a request the partner asked to wait on is tried before a person is asked.
@@ -442,13 +442,16 @@ public sealed class FulfillmentSender
 
         if (blocked is not null)
         {
-            if (shipment?.Status == ShipmentStatus.Pending && request.Reason == FulfillmentReasons.RetryLater)
+            // The partner asked to wait, so it certainly does not have the order: free the units it held.
+            var release = shipment?.Status == ShipmentStatus.Pending && request.Reason == FulfillmentReasons.RetryLater;
+            var settled = await SettledAsync(request, blocked.NothingToSend ? FulfillmentRequestStatus.NothingToSend : FulfillmentRequestStatus.NeedsAttention, blocked.Reason, null, blocked.Arguments, cancellationToken);
+
+            if (release && !_sessionUnusable)
             {
-                // The partner asked to wait, so it certainly does not have the order: free the units it held.
-                await ReleaseAsync(request, shipment);
+                await ReleaseAsync(settled.Request, shipment);
             }
 
-            return await SettledAsync(request, blocked.NothingToSend ? FulfillmentRequestStatus.NothingToSend : FulfillmentRequestStatus.NeedsAttention, blocked.Reason, null, blocked.Arguments, cancellationToken);
+            return settled;
         }
 
         if (shipment?.Status is ShipmentStatus.Shipped or ShipmentStatus.Delivered)
@@ -561,7 +564,7 @@ public sealed class FulfillmentSender
         var created = await _shipments.CreateAsync(
             order,
             assignment.Lines.Select(line => new ShipmentLineRequest(line.Key, line.Value)),
-            new ShipmentDetails(Carrier: null, TrackingNumber: null, Note: $"Sent to {provider.DisplayName.Value}"),
+            new ShipmentDetails(Carrier: null, TrackingNumber: null, Note: DescribeReserved(provider)),
             ship: false,
             cancellationToken);
 
@@ -608,18 +611,11 @@ public sealed class FulfillmentSender
             case FulfillmentSubmitStatus.Sent:
                 request.ExternalOrderId = result.ExternalOrderId;
                 request.SentUtc = _clock.UtcNow;
-                shipment.Note = string.IsNullOrEmpty(result.ExternalOrderId)
-                    ? $"Sent to {provider.DisplayName.Value}"
-                    : $"Sent to {provider.DisplayName.Value}, order {result.ExternalOrderId}";
-                shipment.ModifiedUtc = _clock.UtcNow;
-                await _shipmentStore.UpdateAsync(shipment, token);
 
-                return await SettleAsync(request, FulfillmentRequestStatus.Sent, FulfillmentReasons.Sent, result.Message, [result.ExternalOrderId ?? string.Empty], token);
+                return await NoteSentAsync(await SettleAsync(request, FulfillmentRequestStatus.Sent, FulfillmentReasons.Sent, result.Message, [result.ExternalOrderId ?? string.Empty], token), shipment, provider);
 
             case FulfillmentSubmitStatus.NothingToSend:
-                await ReleaseAsync(request, shipment);
-
-                return await SettleAsync(request, FulfillmentRequestStatus.NothingToSend, FulfillmentReasons.PartnerNothingToSend, result.Message, [], token);
+                return await ReleaseAsync(await SettleAsync(request, FulfillmentRequestStatus.NothingToSend, FulfillmentReasons.PartnerNothingToSend, result.Message, [], token), shipment);
 
             case FulfillmentSubmitStatus.RetryLater when request.Attempts < MaxAttempts:
                 // The shipment stays reserved and is reused on the next attempt.
@@ -629,33 +625,14 @@ public sealed class FulfillmentSender
 
             case FulfillmentSubmitStatus.RetryLater:
                 // The partner certainly did not create the order: release the units so they can be shipped another way.
-                await ReleaseAsync(request, shipment);
-
-                return await SettleAsync(request, FulfillmentRequestStatus.NeedsAttention, FulfillmentReasons.GaveUp, result.Message, [request.Attempts.ToString(CultureInfo.InvariantCulture)], token);
+                return await ReleaseAsync(await SettleAsync(request, FulfillmentRequestStatus.NeedsAttention, FulfillmentReasons.GaveUp, result.Message, [request.Attempts.ToString(CultureInfo.InvariantCulture)], token), shipment);
 
             case FulfillmentSubmitStatus.Refused:
-                await ReleaseAsync(request, shipment);
-
-                return await SettleAsync(request, FulfillmentRequestStatus.NeedsAttention, FulfillmentReasons.Refused, result.Message, [], token);
+                return await ReleaseAsync(await SettleAsync(request, FulfillmentRequestStatus.NeedsAttention, FulfillmentReasons.Refused, result.Message, [], token), shipment);
 
             default:
                 // Unclear: the units stay reserved, so nobody ships them by hand until a person decides.
                 return await SettleAsync(request, FulfillmentRequestStatus.NeedsAttention, FulfillmentReasons.Unclear, result.Message, [], token);
-        }
-    }
-
-    private async Task ReleaseAsync(FulfillmentRequest request, Shipment shipment)
-    {
-        var deleted = await _shipments.DeleteAsync(shipment, CancellationToken.None);
-
-        if (deleted.Succeeded)
-        {
-            request.ShipmentId = null;
-        }
-        else if (_logger.IsEnabled(LogLevel.Warning))
-        {
-            // Shipped by hand meanwhile: it stays, and so does the link to it.
-            _logger.LogWarning("The shipment '{ShipmentId}' of order '{OrderNumber}' could not be released: {Error}.", shipment.ItemId, request.OrderNumber, deleted.Error);
         }
     }
 
