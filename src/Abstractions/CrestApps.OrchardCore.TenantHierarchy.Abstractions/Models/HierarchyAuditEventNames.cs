@@ -76,6 +76,21 @@ public static class HierarchyAuditEventNames
     public const string Restored = "Restored";
 
     /// <summary>
+    /// Somebody asked for a child tenant to be brought back to what it was at an earlier moment.
+    /// </summary>
+    public const string RestoreRequested = "RestoreRequested";
+
+    /// <summary>
+    /// Somebody let a child tenant that was brought back work by itself again.
+    /// </summary>
+    public const string WorkReleased = "WorkReleased";
+
+    /// <summary>
+    /// The copy of a child tenant from before it was brought back was removed.
+    /// </summary>
+    public const string KeptCopyRemoved = "KeptCopyRemoved";
+
+    /// <summary>
     /// A child tenant was removed.
     /// </summary>
     public const string Removed = "Removed";

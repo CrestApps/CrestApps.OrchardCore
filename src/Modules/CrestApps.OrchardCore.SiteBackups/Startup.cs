@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.SiteBackups;
 /// <summary>
 /// Registers the backups of child tenants, their page and their settings.
 /// </summary>
-[Feature(SiteBackupsConstants.Features.SiteBackups)]
+[Feature(SiteBackupsConstants.Feature)]
 public sealed class Startup : StartupBase
 {
     private readonly IShellConfiguration _shellConfiguration;
@@ -45,6 +45,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<ISiteRestoreTarget, ChildTenantRestoreTarget>();
         services.AddScoped<ChildTenantBackupConsole>();
         services.AddScoped<SiteBackupText>();
+        services.AddScoped<SiteRestorePages>();
+        services.AddScoped<SiteRestoreAudit>();
         services.AddDataMigration<SiteBackupsMigrations>();
         services.AddSingleton<IBackgroundTask, SiteBackupsBackgroundTask>();
         services.AddPermissionProvider<SiteBackupsPermissionProvider>();

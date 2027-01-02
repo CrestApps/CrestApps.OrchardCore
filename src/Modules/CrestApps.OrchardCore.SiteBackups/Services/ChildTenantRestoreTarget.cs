@@ -78,6 +78,7 @@ internal sealed class ChildTenantRestoreTarget : ISiteRestoreTarget
             {
                 HeldSinceUtc = child.RestorePointUtc,
                 IsRunning = child.State == ChildTenantRuntimeState.Running,
+                Address = child.Address,
                 Kept =
                 [
                     .. child.Entry.Replacements

@@ -186,6 +186,16 @@ A child can have a plan, a `ChildTenantPlan`: its name, the feature profile that
 - A child with a plan always has the [Site Limits](site-limits.md) feature on, so its administrators can't turn the limits off.
 - Every change is in the audit trail of the parent.
 
+### A second place for a child
+
+A child can be moved to another database and folder, which is how [Site Backups](site-backups.md) restores one. The broker does it in steps, and a caller fills the new place in between:
+
+- `CreateChildPlaceAsync` makes an empty database and a folder (`App_Data/SitePlaces/{tenant}/{place}`) beside those the child uses. The registry entry keeps it in `Replacements`.
+- `SwitchChildAsync` stops the child, lets running requests end, exchanges the folders, points the settings at the new database and starts the child. When it fails, everything is put back. When the application stops in between, calling it again finishes it. What the child had before is kept as a place of its own.
+- `RemoveChildPlaceAsync` removes a place the child doesn't use. Removing the child removes its places too.
+
+A child that was switched with a **restore point** runs no background tasks, because it would repeat what it did after that moment. `ReleaseChildWorkAsync` runs every `IRestoredSiteHandler` of the child and then turns them on again. A module reads the restore point with `ShellSettings.GetRestorePointUtc()`.
+
 ### The administrator of a child
 
 The people of a site need an administrator of their own. The parent invites one by e-mail from **Manage** → **Site administrator**, and never learns a password:
@@ -326,7 +336,7 @@ The platform writes the policy into the parent's shell settings from the **Polic
 | --- | --- | --- |
 | `SqlitePerChild` | Built in | A SQLite file in the child's own folder |
 | `DatabasePerChild` | SQL Server, PostgreSQL | A database and a login that owns it. On PostgreSQL, `CONNECT` on the database is revoked from `PUBLIC`. |
-| `SchemaPerChild` | SQL Server, PostgreSQL | A schema in the pool's database and a login that owns it |
+| `SchemaPerChild` | SQL Server, PostgreSQL | A schema in the pool's database and a login that owns it. On PostgreSQL the login may also connect to the database and create schemas in it, which YesSql asks for at every start. |
 | `TablePrefixPerChild` | Any provider | A random table prefix in the pool's database |
 
 Names are derived from the opaque tenant name (`th_u_...`) and checked to hold only letters, digits and underscores; passwords hold letters and digits only. Removing a child drops its schema, or renames or drops its database, and drops its login.

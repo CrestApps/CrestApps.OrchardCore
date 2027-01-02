@@ -31,7 +31,7 @@ public sealed class PostgreSqlSiteBackupProvider : ISiteBackupProvider
     }
 
     /// <inheritdoc/>
-    public string DatabaseProvider => SiteBackupsConstants.DatabaseProviders.PostgreSql;
+    public string DatabaseProvider => SiteBackupDatabaseProviders.PostgreSql;
 
     /// <inheritdoc/>
     public async Task<SiteDatabaseCopy> CopyAsync(SiteDatabase database, string folder, CancellationToken cancellationToken = default)

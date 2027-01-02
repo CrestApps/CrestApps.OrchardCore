@@ -68,7 +68,7 @@
 
                     @if (description.Status is not null)
                     {
-                        <p class="small text-success-emphasis"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>@description.Status</p>
+                        <p class="small @(step.IsDone ? "text-success-emphasis" : "text-warning-emphasis")"><i class="fa-solid @(step.IsDone ? "fa-check" : "fa-circle-info") me-1" aria-hidden="true"></i>@description.Status</p>
                     }
 
                     @if (description.ActionText is not null)

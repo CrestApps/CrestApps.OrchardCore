@@ -23,7 +23,7 @@ public sealed class SiteBackupsTests
         var manifest = await host.ReadAsync(backup);
 
         // Assert
-        Assert.Equal(SiteBackupsConstants.DatabaseProviders.Sqlite, manifest.Database.Provider);
+        Assert.Equal(SiteBackupDatabaseProviders.Sqlite, manifest.Database.Provider);
         AssertWhole(manifest, site);
     }
 
@@ -42,7 +42,7 @@ public sealed class SiteBackupsTests
         var manifest = await host.ReadAsync(await host.BackUpAsync(site.EntryId));
 
         // Assert
-        Assert.Equal(SiteBackupsConstants.DatabaseProviders.PostgreSql, manifest.Database.Provider);
+        Assert.Equal(SiteBackupDatabaseProviders.PostgreSql, manifest.Database.Provider);
         Assert.StartsWith("pg_dump-", manifest.Database.Format, StringComparison.Ordinal);
         Assert.Equal(strategy == ChildDatabaseStrategy.SchemaPerChild, !string.IsNullOrEmpty(manifest.Database.Schema));
         AssertWhole(manifest, site);

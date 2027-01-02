@@ -2,6 +2,21 @@
 
 @model SubscriptionPartViewModel
 
+@if (Model.HasPlaceholderPrice)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="alert alert-warning mb-2" role="status">
+                @T["The price of this plan is an example that came with the site. You can try it in test mode, but nobody can buy it with real money until you change the price, or tick the box below."]
+            </div>
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" asp-for="KeepsPlaceholderPrice" />
+                <label class="form-check-label" asp-for="KeepsPlaceholderPrice">@T["This is the price I sell it at"]</label>
+            </div>
+        </div>
+    </div>
+}
+
 <div class="ocat-wrapper" asp-validation-class-for="BillingDuration">
     <label asp-for="BillingDuration" class="ocat-label ocat-label-required">@T["Billing duration"]</label>
     <div class="ocat-end">

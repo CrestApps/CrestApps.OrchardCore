@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.SiteBackups.Controllers;
 /// Shows the backups of a child tenant, takes one and removes one.
 /// </summary>
 [Admin]
-[Feature(SiteBackupsConstants.Features.SiteBackups)]
+[Feature(SiteBackupsConstants.Feature)]
 public sealed class SiteBackupsController : Controller
 {
     private readonly ISiteBackupService _service;
@@ -87,8 +87,11 @@ public sealed class SiteBackupsController : Controller
     public async Task<IActionResult> Index(
         string id,
         PagerParameters pagerParameters,
+        bool catchUpFailed,
         [FromServices] IOptions<PagerOptions> pagerOptions,
-        [FromServices] IShapeFactory shapeFactory)
+        [FromServices] IShapeFactory shapeFactory,
+        [FromServices] ISiteRestoreService restoreService,
+        [FromServices] SiteRestorePages restorePages)
     {
         if (!await AuthorizeAsync())
         {
@@ -117,6 +120,8 @@ public sealed class SiteBackupsController : Controller
             Kept = _text.DescribeRetention(plan.Retention),
             IsFromPlan = subject.EveryHours is not null || subject.KeepDays is not null,
             IsOpen = states.GetValueOrDefault(id)?.Open is not null,
+            Restore = await restorePages.DescribeAsync(id, catchUpFailed, HttpContext.RequestAborted),
+            HasMoments = await restoreService.GetMomentsAsync(id, HttpContext.RequestAborted) is not null,
             List = new AdminListContext<SiteBackupRow>
             {
                 Source = [.. backups.Select(backup => new SiteBackupRow(backup, backup.Error is null ? null : _text.Describe(backup.Error).Value))],
@@ -132,10 +137,21 @@ public sealed class SiteBackupsController : Controller
     /// <returns>The state.</returns>
     [HttpGet]
     [Admin("children/{id}/backups/status", "SiteBackupsStatus")]
-    public async Task<IActionResult> Status(string id)
-        => await AuthorizeAsync()
-            ? Json(new { isOpen = (await _service.GetStatesAsync([id], HttpContext.RequestAborted)).GetValueOrDefault(id)?.Open is not null })
-            : Forbid();
+    public async Task<IActionResult> Status(string id, [FromServices] SiteRestorePages restorePages)
+    {
+        if (!await AuthorizeAsync())
+        {
+            return Forbid();
+        }
+
+        var restore = await restorePages.DescribeAsync(id, hasCatchUpFailed: false, HttpContext.RequestAborted);
+
+        return Json(new
+        {
+            isOpen = restore.Open is not null || (await _service.GetStatesAsync([id], HttpContext.RequestAborted)).GetValueOrDefault(id)?.Open is not null,
+            progress = restore.Progress,
+        });
+    }
 
     /// <summary>
     /// Takes a backup of a site in the background.

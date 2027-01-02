@@ -26,6 +26,10 @@ agreement** that outlives the checkout that created it, and one service that own
 - **Subscriptions - Site Terms** (`...SiteTerms`) — the buyers of a site accept your terms at checkout and again when a
   text changes. The texts are documents of Waivers, and live payments stay closed until they are approved.
 
+The **Site seller store** recipe (`SiteSellerStore`) makes a parent tenant into a store that sells sites, with three plans
+at example prices. A plan with an example price (`SubscriptionPart.PlaceholderPrice`) takes no payment for real money until
+somebody decides its price.
+
 This module owns no checkout of its own. Buying a plan runs through the **Checkout** module like any other
 purchase, so there is one path that takes money and one ledger that records it.
 

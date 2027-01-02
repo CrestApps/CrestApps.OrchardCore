@@ -76,7 +76,7 @@ internal sealed class SiteBackupDecryptingStream : Stream
 
     /// <inheritdoc/>
     public override int Read(byte[] buffer, int offset, int count)
-        => ReadAsync(buffer.AsMemory(offset, count)).AsTask().GetAwaiter().GetResult();
+        => throw new NotSupportedException("A backup is read without blocking: use ReadAsync.");
 
     /// <inheritdoc/>
     public override void Flush()

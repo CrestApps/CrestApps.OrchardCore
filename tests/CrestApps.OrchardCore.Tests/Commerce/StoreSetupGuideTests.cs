@@ -54,6 +54,23 @@ public sealed class StoreSetupGuideTests
     }
 
     /// <summary>
+    /// A step that the site has nothing for is left out.
+    /// </summary>
+    [Fact]
+    public async Task DescribeAsync_LeavesOutAStepThatHasNothingToSay()
+    {
+        // Arrange
+        var silent = new Mock<IStoreSetupStep>();
+        silent.Setup(step => step.DescribeAsync(It.IsAny<CancellationToken>())).ReturnsAsync((StoreSetupStepDescription)null);
+
+        // Act
+        var model = await StoreSetupGuide.DescribeAsync([silent.Object, new FakeStep("tax", 10, isDone: false)], _progress, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("tax", Assert.Single(model.Steps).Name);
+    }
+
+    /// <summary>
     /// The step to do now is the first required one left; when only optional ones are left, the first of those.
     /// </summary>
     [Fact]

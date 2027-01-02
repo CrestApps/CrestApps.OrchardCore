@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.SiteBackups;
 /// <summary>
 /// Describes the settings to CrestApps Recipes.
 /// </summary>
-[RequireFeatures(SiteBackupsConstants.Features.SiteBackups, CrestAppsRecipesConstants.Feature.Area)]
+[RequireFeatures(SiteBackupsConstants.Feature, CrestAppsRecipesConstants.Feature.Area)]
 public sealed class RecipeSchemasStartup : StartupBase
 {
     /// <inheritdoc/>

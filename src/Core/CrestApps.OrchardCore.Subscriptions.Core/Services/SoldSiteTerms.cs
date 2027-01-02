@@ -114,25 +114,17 @@ public sealed class SoldSiteTerms
         => await ListAsync(cancellationToken) is { Count: > 0 } documents && documents.All(IsApproved);
 
     /// <summary>
-    /// Returns whether a payment gateway of the site takes real money.
+    /// Gets whether the store takes payments for real money now.
     /// </summary>
     public bool TakesLivePayments()
-        => _gatewayModes.Any(gateway => gateway.Mode == GatewayMode.Live);
+        => _gatewayModes.TakesLivePayments();
 
     /// <summary>
-    /// Returns whether a payment with a provider is for real money. One that has no mode of its own, such as paying later,
-    /// is, unless the site's gateways are in test mode.
+    /// Gets whether a payment is for real money.
     /// </summary>
-    /// <param name="providerKey">The key of the payment provider.</param>
+    /// <param name="providerKey">The key of the payment provider the buyer pays with.</param>
     public bool IsLivePayment(string providerKey)
-    {
-        var modes = _gatewayModes.ToArray();
-        var own = modes.FirstOrDefault(gateway => string.Equals(gateway.Key, providerKey, StringComparison.OrdinalIgnoreCase));
-
-        return own is null
-            ? modes.Length == 0 || modes.Any(gateway => gateway.Mode == GatewayMode.Live)
-            : own.Mode == GatewayMode.Live;
-    }
+        => _gatewayModes.IsLivePayment(providerKey);
 
     /// <summary>
     /// Returns where a user stands with each document.

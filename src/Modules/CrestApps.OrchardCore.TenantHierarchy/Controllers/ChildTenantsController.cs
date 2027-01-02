@@ -34,37 +34,23 @@ namespace CrestApps.OrchardCore.TenantHierarchy.Controllers;
 public sealed partial class ChildTenantsController : Controller
 {
     private const string FilterSearchKey = "Options.Search";
-
     private const string FilterStateKey = "Options.State";
-
     private const string FilterOrderKey = "Options.OrderBy";
 
     private readonly ChildTenantManager _manager;
-
     private readonly ITenantHierarchyBroker _broker;
-
     private readonly DelegatedAccessIssuer _issuer;
-
     private readonly HierarchyLabelsProvider _labelsProvider;
-
     private readonly ChildTenantOwnerService _ownerService;
-
     private readonly IAuthorizationService _authorizationService;
-
     private readonly INotifier _notifier;
-
     private readonly ShellSettings _shellSettings;
-
     private readonly TenantHierarchyOptions _options;
-
     private readonly IWebHostEnvironment _environment;
-
     private readonly IDisplayManager<ChildTenantEditViewModel> _displayManager;
-
     private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
-
     internal readonly IStringLocalizer S;
 
     /// <summary>

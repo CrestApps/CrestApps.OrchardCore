@@ -31,7 +31,7 @@ public sealed class SqliteSiteBackupProvider : ISiteBackupProvider
     }
 
     /// <inheritdoc/>
-    public string DatabaseProvider => SiteBackupsConstants.DatabaseProviders.Sqlite;
+    public string DatabaseProvider => SiteBackupDatabaseProviders.Sqlite;
 
     /// <inheritdoc/>
     public async Task<SiteDatabaseCopy> CopyAsync(SiteDatabase database, string folder, CancellationToken cancellationToken = default)

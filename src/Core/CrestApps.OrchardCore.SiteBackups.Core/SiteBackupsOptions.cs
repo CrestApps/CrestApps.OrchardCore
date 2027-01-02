@@ -35,7 +35,12 @@ public sealed class SiteBackupsOptions
     public string[] PostgreSqlToolsFolders { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets how long one backup may take.
+    /// Gets or sets where the log of each PostgreSQL server is kept, for restoring a site to a moment between two backups.
+    /// </summary>
+    public PostgreSqlArchiveOptions[] PostgreSqlArchives { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets how long one backup or one restore may take.
     /// </summary>
     public TimeSpan TimeLimit { get; set; } = TimeSpan.FromHours(6);
 

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Hosting;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Provisioning;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
@@ -21,6 +22,7 @@ public sealed partial class TenantHierarchyBroker
 
     private const string PlaceIdAlphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
     private const int PlaceIdLength = 10;
+    private const string PlacePurpose = "CrestApps.TenantHierarchy.Place";
     private const string HostSettingsFile = "appsettings.json";
 
     // Requests that began before the switch end first.
@@ -95,7 +97,7 @@ public sealed partial class TenantHierarchyBroker
 
             connectionString = database.ConnectionString;
             entry = await ReloadEntryAsync(store, entryId);
-            entry.Replacements.Find(candidate => candidate.Id == replacement.Id).ProtectedConnectionString = GetPlaceProtector().Protect(connectionString);
+            entry.Replacements.Find(candidate => candidate.Id == replacement.Id).ProtectedConnectionString = ProtectPlace(connectionString);
             await store.SaveAsync(entry);
             await store.SaveChangesAsync();
         }
@@ -145,7 +147,7 @@ public sealed partial class TenantHierarchyBroker
                 DatabasePool = entry.DatabasePool,
                 ProvisionedResource = entry.ProvisionedResource,
                 RestorePointUtc = child.GetRestorePointUtc(),
-                ProtectedConnectionString = string.IsNullOrEmpty(child["ConnectionString"]) ? null : GetPlaceProtector().Protect(child["ConnectionString"]),
+                ProtectedConnectionString = ProtectPlace(child["ConnectionString"]),
             };
             place.State = ChildTenantReplacementState.Switching;
             place.WasRunning = child.IsRunning();
@@ -380,7 +382,7 @@ public sealed partial class TenantHierarchyBroker
         // A SQLite file is in the folder, which the settings don't name.
         if (!string.IsNullOrEmpty(place.ProtectedConnectionString))
         {
-            child["ConnectionString"] = GetPlaceProtector().Unprotect(place.ProtectedConnectionString);
+            child["ConnectionString"] = _serviceProvider.GetRequiredService<IDataProtectionProvider>().UnprotectSetting(PlacePurpose, place.ProtectedConnectionString);
         }
 
         child[TenantHierarchyConstants.SettingsKeys.RestorePoint] = place.RestorePointUtc?.ToString("O", CultureInfo.InvariantCulture);
@@ -423,8 +425,8 @@ public sealed partial class TenantHierarchyBroker
     private ShellOptions GetShellOptions()
         => _serviceProvider.GetRequiredService<IOptions<ShellOptions>>().Value;
 
-    private IDataProtector GetPlaceProtector()
-        => _serviceProvider.GetRequiredService<IDataProtectionProvider>().CreateProtector("CrestApps.TenantHierarchy.Place");
+    private string ProtectPlace(string connectionString)
+        => _serviceProvider.GetRequiredService<IDataProtectionProvider>().ProtectSetting(PlacePurpose, connectionString);
 
     private static string GetPlaceTenantName(ChildTenantEntry entry, string placeId)
         => $"{entry.TenantName}_{placeId}";

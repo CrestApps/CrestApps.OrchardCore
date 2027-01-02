@@ -31,6 +31,7 @@
     <ProjectReference Include="../../src/Targets/CrestApps.OrchardCore.Cms.Core.Targets/CrestApps.OrchardCore.Cms.Core.Targets.csproj" />
     <ProjectReference Include="../CrestApps.OrchardCore.Testing/CrestApps.OrchardCore.Testing.csproj" />
     <ProjectReference Include="../CrestApps.OrchardCore.Testing.Playwright/CrestApps.OrchardCore.Testing.Playwright.csproj" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.SiteBackups/CrestApps.OrchardCore.SiteBackups.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.TenantHierarchy/CrestApps.OrchardCore.TenantHierarchy.csproj" PrivateAssets="none" />
   </ItemGroup>
 
@@ -40,6 +41,7 @@
     <!-- The store that sells sites, as the site tests set it up. -->
     <Compile Include="../CrestApps.OrchardCore.Commerce.IntegrationTests/CheckoutBrowser.cs" Link="Subscriptions/CheckoutBrowser.cs" />
     <Compile Include="../CrestApps.OrchardCore.Commerce.IntegrationTests/ParentStoreFixture.cs" Link="Subscriptions/ParentStoreFixture.cs" />
+    <Compile Include="../CrestApps.OrchardCore.Commerce.IntegrationTests/SellerRecipeFixture.cs" Link="Subscriptions/SellerRecipeFixture.cs" />
     <Compile Include="../CrestApps.OrchardCore.Commerce.IntegrationTests/SoldSiteStore.cs" Link="Subscriptions/SoldSiteStore.cs" />
   </ItemGroup>
 

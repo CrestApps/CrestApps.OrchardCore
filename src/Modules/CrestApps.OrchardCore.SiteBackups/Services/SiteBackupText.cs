@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.SiteBackups.Core.Services;
+using CrestApps.OrchardCore.SiteBackups.Models;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.SiteBackups.Services;
@@ -40,8 +41,30 @@ public sealed class SiteBackupText
             SiteBackupErrors.NoDatabaseTools => S["The server has no PostgreSQL client tools that are as new as the database server."],
             SiteBackupErrors.TimedOut => S["It took longer than the configuration of the server allows."],
             SiteBackupErrors.BackupNotFound => S["The backup is no longer in its folder."],
+            SiteBackupErrors.DatabaseChanged => S["The site has another kind of database than when the backup was taken."],
+            SiteBackupErrors.NoPlace => S["The database server has no room for a second database of the site, or the configuration names no pool for it."],
+            SiteBackupErrors.SiteBusy => S["The site was busy for more than a minute, so it wasn't exchanged. Try again at a quieter time."],
+            SiteBackupErrors.SwitchFailed => S["The restored copy was complete, but the site couldn't be moved to it. The log of the server says more."],
+            SiteBackupErrors.ResumeFailed => S["The site was restored, but it couldn't be started. Resume it from the list."],
+            SiteBackupErrors.RunsAsRoot => S["The application runs as the user 'root'. PostgreSQL can recover a moment only under another user."],
+            SiteBackupErrors.MomentUnavailable => S["The log of the database server doesn't reach this moment. For one just now, try again in a few minutes."],
             SiteBackupErrors.BackupDamaged => S["A part of the backup is missing or was changed, or its key is no longer in the configuration of the server."],
             _ => S["Something unexpected went wrong. The log of the server says more."],
+        };
+
+    /// <summary>
+    /// Says how far a restore is.
+    /// </summary>
+    /// <param name="stage">The stage.</param>
+    /// <returns>The text.</returns>
+    public LocalizedString Describe(SiteRestoreStage stage)
+        => stage switch
+        {
+            SiteRestoreStage.Database => S["Bringing back the database"],
+            SiteRestoreStage.Files => S["Bringing back the files"],
+            SiteRestoreStage.Switching => S["Exchanging the site"],
+            SiteRestoreStage.Done => S["Done"],
+            _ => S["Waiting"],
         };
 
     /// <summary>

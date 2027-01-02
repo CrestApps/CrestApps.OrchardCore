@@ -1,0 +1,453 @@
+{
+  "name": "SiteSellerStore",
+  "displayName": "Site seller store",
+  "description": "Turns a new parent tenant into a store that sells sites: three monthly plans with example prices and limits, a Plans page that is also the home page, late-payment notices, backups of the sold sites, terms that buyers accept, and roles for the people who run it. Run it on a new site, because it replaces the home page and the theme. Then enter your Stripe keys, and decide your prices and texts before you take live payments.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "commerce"
+  ],
+  "tags": [
+    "commerce",
+    "subscriptions",
+    "sites",
+    "hosting"
+  ],
+  "steps": [
+    {
+      "name": "feature",
+      "enable": [
+        "OrchardCore.Admin",
+        "OrchardCore.Autoroute",
+        "OrchardCore.ContentFields",
+        "OrchardCore.ContentTypes",
+        "OrchardCore.Contents",
+        "OrchardCore.Email",
+        "OrchardCore.Features",
+        "OrchardCore.HomeRoute",
+        "OrchardCore.Html",
+        "OrchardCore.Liquid",
+        "OrchardCore.Navigation",
+        "OrchardCore.Notifications",
+        "OrchardCore.Notifications.Email",
+        "OrchardCore.Recipes",
+        "OrchardCore.Resources",
+        "OrchardCore.Roles",
+        "OrchardCore.Settings",
+        "OrchardCore.Themes",
+        "OrchardCore.Title",
+        "OrchardCore.Users",
+        "OrchardCore.Users.ResetPassword",
+        "TheAdmin",
+        "CrestApps.OrchardCore.CrestAppsTheme",
+        "CrestApps.OrchardCore.Products",
+        "CrestApps.OrchardCore.Products.Listing",
+        "CrestApps.OrchardCore.Checkout",
+        "CrestApps.OrchardCore.Checkout.RateLimits",
+        "CrestApps.OrchardCore.Transactions",
+        "CrestApps.OrchardCore.Receipts",
+        "CrestApps.OrchardCore.Customers",
+        "CrestApps.OrchardCore.Commerce.StoreProfile",
+        "CrestApps.OrchardCore.Stripe",
+        "CrestApps.OrchardCore.Subscriptions",
+        "CrestApps.OrchardCore.Subscriptions.Tenants",
+        "CrestApps.OrchardCore.Subscriptions.SiteTerms",
+        "CrestApps.OrchardCore.FollowUps",
+        "CrestApps.OrchardCore.SiteBackups"
+      ]
+    },
+    {
+      "name": "themes",
+      "admin": "TheAdmin",
+      "site": "CrestApps.OrchardCore.CrestAppsTheme"
+    },
+    {
+      "name": "settings",
+      "LoginSettings": {
+        "UseSiteTheme": true,
+        "AllowRememberMe": true
+      },
+      "ResetPasswordSettings": {
+        "AllowResetPassword": true,
+        "UseSiteTheme": true
+      },
+      "SubscriptionSettings": {
+        "AllowGuestSignup": false,
+        "DunningGraceDays": 14
+      }
+    },
+    {
+      "name": "Roles",
+      "Roles": [
+        {
+          "Name": "Site operator",
+          "Description": "Runs the sites that were sold: creates, suspends, backs up and restores them, and looks after their subscriptions.",
+          "Permissions": [
+            "AccessAdminPanel",
+            "ViewChildTenants",
+            "CreateChildTenants",
+            "ManageChildTenants",
+            "ManageSiteBackups",
+            "EnterChildTenants",
+            "ManageSubscriptions",
+            "ManageFollowUps",
+            "ViewWaiverSignatures"
+          ]
+        },
+        {
+          "Name": "Site support",
+          "Description": "Helps the people who bought a site: sees the sites, the subscriptions and the notices, and enters a site that an access grant covers.",
+          "Permissions": [
+            "AccessAdminPanel",
+            "ViewChildTenants",
+            "EnterChildTenants",
+            "ManageSubscriptions",
+            "ViewFollowUps",
+            "ViewWaiverSignatures"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ContentDefinition",
+      "ContentTypes": [
+        {
+          "Name": "SitePlan",
+          "DisplayName": "Site plan",
+          "Settings": {
+            "ContentTypeSettings": {
+              "Creatable": true,
+              "Listable": true,
+              "Draftable": true,
+              "Versionable": true,
+              "Securable": true,
+              "Stereotype": "Subscription"
+            },
+            "FullTextAspectSettings": {
+              "IncludeFullText": true
+            }
+          },
+          "ContentTypePartDefinitionRecords": [
+            {
+              "PartName": "TitlePart",
+              "Name": "TitlePart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "0"
+                }
+              }
+            },
+            {
+              "PartName": "AutoroutePart",
+              "Name": "AutoroutePart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "1"
+                },
+                "AutoroutePartSettings": {
+                  "AllowCustomPath": true,
+                  "Pattern": "plans/{{ ContentItem | display_text | slugify }}"
+                }
+              }
+            },
+            {
+              "PartName": "SubscriptionPart",
+              "Name": "SubscriptionPart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "2"
+                }
+              }
+            },
+            {
+              "PartName": "ProductPart",
+              "Name": "ProductPart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "3"
+                },
+                "ProductPageSettings": {
+                  "ShowDetails": true
+                }
+              }
+            },
+            {
+              "PartName": "SitePlan",
+              "Name": "SitePlan",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "4"
+                }
+              }
+            },
+            {
+              "PartName": "HtmlBodyPart",
+              "Name": "HtmlBodyPart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "5",
+                  "DisplayName": "Description"
+                }
+              }
+            },
+            {
+              "PartName": "TenantOnboardingPart",
+              "Name": "TenantOnboardingPart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "6"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "ContentParts": [
+        {
+          "Name": "SitePlan",
+          "Settings": {},
+          "ContentPartFieldDefinitionRecords": [
+            {
+              "FieldName": "TextField",
+              "Name": "Includes",
+              "Settings": {
+                "ContentPartFieldSettings": {
+                  "DisplayName": "Includes",
+                  "Position": "0"
+                },
+                "TextFieldSettings": {
+                  "Hint": "What a buyer compares on the 'Plans' page, in a few words."
+                },
+                "ProductAttributeSettings": {
+                  "ShowOnCard": true
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "WaiverDocuments",
+      "Documents": [
+        {
+          "ItemId": "s1teterms0fserv1ce00000000",
+          "Name": "Terms of service",
+          "Description": "What you agree to when you buy and use a site.",
+          "IsActive": true,
+          "SignatureMethods": "Click",
+          "AskOnlyWhereNeeded": true,
+          "Versions": [
+            {
+              "Number": 1,
+              "Body": "<p><strong>Draft. Not approved.</strong> The store has not written this text yet. Replace it, have someone who knows the law of your country and of your customers' countries approve it, and then tick 'The text above is approved for live sales' before you take live payments.</p><ul><li>Who the seller is.</li><li>What the plan includes, its limits, and what the site may be used for.</li><li>Prices, taxes, renewals, and what happens when a payment is late.</li><li>How a buyer cancels, what is refunded, and how long their data is kept after that.</li><li>What the seller answers for when the service is down.</li></ul>",
+              "RequiresResign": true
+            }
+          ],
+          "Properties": {
+            "SiteTermsMetadata": {
+              "AskBuyers": true
+            }
+          }
+        },
+        {
+          "ItemId": "s1tepr1vacyn0t1ce000000000",
+          "Name": "Privacy notice",
+          "Description": "What we keep about you, and why.",
+          "IsActive": true,
+          "SignatureMethods": "Click",
+          "AskOnlyWhereNeeded": true,
+          "Versions": [
+            {
+              "Number": 1,
+              "Body": "<p><strong>Draft. Not approved.</strong> The store has not written this text yet. Replace it, have someone who knows the law of your country and of your customers' countries approve it, and then tick 'The text above is approved for live sales' before you take live payments.</p><ul><li>Who the seller is and how people reach them about their data.</li><li>What is kept about buyers: their account, subscription, payments and the texts they accepted.</li><li>Why it is kept, for how long, and who else sees it, such as the payment provider.</li><li>How people ask for a copy of their data or for its removal.</li></ul>",
+              "RequiresResign": true
+            }
+          ],
+          "Properties": {
+            "SiteTermsMetadata": {
+              "AskBuyers": true
+            }
+          }
+        },
+        {
+          "ItemId": "s1tedatapr0cess1ng00000000",
+          "Name": "Data processing terms",
+          "Description": "How we look after the data of the people who use your site.",
+          "IsActive": true,
+          "SignatureMethods": "Click",
+          "AskOnlyWhereNeeded": true,
+          "Versions": [
+            {
+              "Number": 1,
+              "Body": "<p><strong>Draft. Not approved.</strong> The store has not written this text yet. Replace it, have someone who knows the law of your country and of your customers' countries approve it, and then tick 'The text above is approved for live sales' before you take live payments.</p><ul><li>What the seller does with the personal data in the buyer's site, and only on whose instructions.</li><li>Where the data is, how it is protected, and who else works on it.</li><li>How the buyer is told about a breach.</li><li>What happens to the data when the subscription ends.</li></ul>",
+              "RequiresResign": true
+            }
+          ],
+          "Properties": {
+            "SiteTermsMetadata": {
+              "AskBuyers": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "content",
+      "data": [
+        {
+          "ContentItemId": "step1anstarter000000000000",
+          "ContentItemVersionId": "step1anstarter0000000000v1",
+          "ContentType": "SitePlan",
+          "DisplayText": "Starter",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Starter"
+          },
+          "SitePlan": {
+            "Includes": {
+              "Text": "3 people on staff"
+            }
+          },
+          "AutoroutePart": {
+            "Path": "plans/starter"
+          },
+          "HtmlBodyPart": {
+            "Html": "<p>A site of your own, for a small team that is starting out. Backups are kept for 7 days.</p>"
+          },
+          "ProductPart": {
+            "Price": 49.0,
+            "Currency": "USD"
+          },
+          "SubscriptionPart": {
+            "BillingDuration": 1,
+            "DurationType": "Month",
+            "Sort": 1,
+            "PlaceholderPrice": 49.0
+          },
+          "TenantOnboardingPart": {
+            "RecipeName": "Blank",
+            "Limits": {
+              "Staff": 3,
+              "BackupKeepDays": 7
+            }
+          }
+        },
+        {
+          "ContentItemId": "step1anstandard00000000000",
+          "ContentItemVersionId": "step1anstandard000000000v1",
+          "ContentType": "SitePlan",
+          "DisplayText": "Standard",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Standard"
+          },
+          "SitePlan": {
+            "Includes": {
+              "Text": "10 people on staff"
+            }
+          },
+          "AutoroutePart": {
+            "Path": "plans/standard"
+          },
+          "HtmlBodyPart": {
+            "Html": "<p>More room for a team that works in its site every day. Backups are kept for 14 days.</p>"
+          },
+          "ProductPart": {
+            "Price": 99.0,
+            "Currency": "USD"
+          },
+          "SubscriptionPart": {
+            "BillingDuration": 1,
+            "DurationType": "Month",
+            "Sort": 2,
+            "PlaceholderPrice": 99.0
+          },
+          "TenantOnboardingPart": {
+            "RecipeName": "Blank",
+            "Limits": {
+              "Staff": 10,
+              "BackupKeepDays": 14
+            }
+          }
+        },
+        {
+          "ContentItemId": "step1anprem1vm000000000000",
+          "ContentItemVersionId": "step1anprem1vm0000000000v1",
+          "ContentType": "SitePlan",
+          "DisplayText": "Premium",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Premium"
+          },
+          "SitePlan": {
+            "Includes": {
+              "Text": "25 people on staff"
+            }
+          },
+          "AutoroutePart": {
+            "Path": "plans/premium"
+          },
+          "HtmlBodyPart": {
+            "Html": "<p>For a business that runs on its site. Backups are kept for 30 days.</p>"
+          },
+          "ProductPart": {
+            "Price": 199.0,
+            "Currency": "USD"
+          },
+          "SubscriptionPart": {
+            "BillingDuration": 1,
+            "DurationType": "Month",
+            "Sort": 3,
+            "PlaceholderPrice": 199.0
+          },
+          "TenantOnboardingPart": {
+            "RecipeName": "Blank",
+            "Limits": {
+              "Staff": 25,
+              "BackupKeepDays": 30
+            }
+          }
+        },
+        {
+          "ContentType": "ProductListing",
+          "ContentItemId": "s1tese11erp1ans00000000000",
+          "ContentItemVersionId": "s1tese11erp1ans000000000v1",
+          "DisplayText": "Plans",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Plans"
+          },
+          "AutoroutePart": {
+            "Path": "plans",
+            "SetHomepage": true
+          },
+          "ProductListingPart": {
+            "ContentTypes": [
+              "SitePlan"
+            ],
+            "ShowFilters": false,
+            "AutomaticFacets": true,
+            "ShowSorting": false,
+            "AutomaticSorts": true,
+            "DefaultSort": "recommended",
+            "DefaultView": "Grid",
+            "AllowViewSwitching": false,
+            "ImageAspectRatio": "None",
+            "PageSizes": [
+              12
+            ],
+            "DefaultPageSize": 12,
+            "EnableKeywordSearch": false
+          }
+        }
+      ]
+    }
+  ]
+}

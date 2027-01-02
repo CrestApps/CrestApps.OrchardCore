@@ -75,7 +75,7 @@ public sealed partial class PostgreSqlTools
     /// </summary>
     /// <param name="tool">The tool.</param>
     /// <param name="arguments">The arguments.</param>
-    /// <param name="connectionString">The database.</param>
+    /// <param name="connectionString">The database, or <see langword="null"/> for a tool that connects to none.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests. It ends the process.</param>
     /// <returns>A task that ends when the tool succeeded.</returns>
     public static async Task RunAsync(PostgreSqlTool tool, IEnumerable<string> arguments, string connectionString, CancellationToken cancellationToken = default)
@@ -84,7 +84,7 @@ public sealed partial class PostgreSqlTools
         ArgumentNullException.ThrowIfNull(arguments);
 
         var start = CreateStart(tool.FilePath, arguments);
-        Connect(start.Environment, new NpgsqlConnectionStringBuilder(connectionString));
+        Connect(start.Environment, new NpgsqlConnectionStringBuilder(connectionString ?? string.Empty));
 
         var (exitCode, error) = await RunAsync(start, cancellationToken);
 

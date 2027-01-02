@@ -448,6 +448,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 
 | Feature ID | Name | Docs |
 | --- | --- | --- |
+| `CrestApps.OrchardCore.SiteBackups` | Site Backups | [Site Backups](modules/site-backups.md) |
 | `CrestApps.OrchardCore.SiteLimits` | Site Limits | [Site Limits](modules/site-limits.md) |
 | `CrestApps.OrchardCore.TenantHierarchy.Platform` | Tenant Hierarchy Platform (Default tenant only) | [Tenant Hierarchy](modules/tenant-hierarchy.md) |
 | `CrestApps.OrchardCore.TenantHierarchy.Parent` | Parent Tenant (turned on by the platform) | [Tenant Hierarchy](modules/tenant-hierarchy.md) |

@@ -62,6 +62,10 @@ The **Product** part has the **Price**, its **Currency** (empty uses the default
 Both collect the subscriber's payment method today and start billing later. A plan in a free trial shows the status **Trial**, and the subscriber has full access during it. A trial does not use up a cycle: a plan limited to three cycles still bills three.
 :::
 
+### Decide an example price
+
+Plans that come with a ready-made store have an example price, and the list of plans marks them **Example price**. They can be bought in test mode only. Open the plan, then change the price or check **This is the price I sell it at**, and publish it.
+
 ### Offer more than one price
 
 Add the **Product prices** part to the plan type to sell the same plan several ways, for example monthly and yearly, per seat, or for an amount the buyer chooses. Each row under **Prices** is one way to buy, with its own **Name**, **Amount**, whether it is **Charged** once or **Recurring**, how often it renews (**Every** and **Interval**), its **Cycles**, **Trial days**, **Start after**, **Setup fee**, and whether it is **Offered**. Click **Add a price** for another row.

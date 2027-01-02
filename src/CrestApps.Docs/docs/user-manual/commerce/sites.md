@@ -80,6 +80,22 @@ Your site must be able to send e-mail, or nobody can be invited. If an invitatio
 
 Two buyers can't pay for the same address at the same time. The second one is told to choose another address, and isn't charged.
 
+### Start from a ready store
+
+A new parent site can be made into a store that sells sites in one step.
+
+1. Go to **Tools** → **Recipes**.
+2. Select **Run** next to **Site seller store**. If you sell training sites, choose **Training site seller store** instead.
+3. Open **Commerce** → **Set up your store** and follow its steps. Enter the keys of your payment provider first.
+4. Buy a site in test mode, as a customer would.
+
+Run it on a new site only: it replaces the home page and the theme.
+
+You get three monthly plans with a **Plans** page, late-payment notices, backups, and the roles **Site operator** and **Site support** for your people. Two things are only examples, and no site is sold for real money until you have decided them:
+
+- **The prices.** Plans with an example price are marked **Example price** in the list of plans. Open each one and change the price, or check **This is the price I sell it at**. Then publish it.
+- **The texts that buyers accept.** See [Ask buyers to accept your terms](#ask-buyers-to-accept-your-terms).
+
 ## Ask buyers to accept your terms
 
 Enable **Subscriptions - Site Terms** to have everybody who buys a site accept your terms of service, privacy notice and data processing terms.

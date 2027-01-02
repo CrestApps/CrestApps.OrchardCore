@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Payments.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
@@ -87,7 +88,11 @@ public sealed class SubscriptionPartDisplayDriver : ContentPartDisplayDriver<Sub
             .Location("Summary", "Footer")
 
             // The product listing shows a product's "ProductAction" display on its card and on its page.
-            .Location("ProductAction", "Actions")
+            .Location("ProductAction", "Actions"),
+
+            View("SubscriptionPartPlaceholderPrice_SummaryAdmin", part)
+                .Location("SummaryAdmin", "Tags:20")
+                .RenderWhen(() => Task.FromResult(part.ContentItem.HasPlaceholderPrice()))
         );
     }
 
@@ -125,6 +130,7 @@ public sealed class SubscriptionPartDisplayDriver : ContentPartDisplayDriver<Sub
             model.BillingCycleLimit = part.BillingCycleLimit;
             model.SubscriptionDayDelay = part.SubscriptionDayDelay;
             model.TrialDays = part.TrialDays;
+            model.HasPlaceholderPrice = part.ContentItem.HasPlaceholderPrice();
             model.DurationTypes =
             [
                 new SelectListItem(S["Year"], nameof(DurationType.Year)),
@@ -184,6 +190,11 @@ public sealed class SubscriptionPartDisplayDriver : ContentPartDisplayDriver<Sub
         part.BillingCycleLimit = model.BillingCycleLimit;
         part.SubscriptionDayDelay = model.SubscriptionDayDelay;
         part.TrialDays = model.TrialDays;
+
+        if (model.KeepsPlaceholderPrice)
+        {
+            part.PlaceholderPrice = null;
+        }
 
         return Edit(part, context);
     }

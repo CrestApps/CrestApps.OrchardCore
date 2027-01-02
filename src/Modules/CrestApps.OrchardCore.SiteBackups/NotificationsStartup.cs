@@ -8,7 +8,7 @@ namespace CrestApps.OrchardCore.SiteBackups;
 /// <summary>
 /// Tells administrators about backups that failed, when the site has notifications.
 /// </summary>
-[RequireFeatures(SiteBackupsConstants.Features.SiteBackups, OrchardCoreFeatureIds.Notifications)]
+[RequireFeatures(SiteBackupsConstants.Feature, OrchardCoreFeatureIds.Notifications)]
 public sealed class NotificationsStartup : StartupBase
 {
     /// <inheritdoc/>

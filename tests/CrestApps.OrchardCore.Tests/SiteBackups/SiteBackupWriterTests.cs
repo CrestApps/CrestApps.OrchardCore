@@ -75,6 +75,7 @@ public sealed class SiteBackupWriterTests
         await using var site = await CreateSiteAsync();
         await site.ExecuteAsync("PRAGMA journal_mode=WAL; CREATE TABLE Enrollment (Id INTEGER PRIMARY KEY); CREATE TABLE Progress (EnrollmentId INTEGER, Body TEXT);");
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using var committed = new SemaphoreSlim(0);
         var written = 0;
         var writing = Task.Run(async () =>
         {
@@ -90,6 +91,7 @@ public sealed class SiteBackupWriterTests
                 await command.ExecuteNonQueryAsync(CancellationToken.None);
                 await transaction.CommitAsync(CancellationToken.None);
                 Interlocked.Increment(ref written);
+                committed.Release();
             }
         }, TestContext.Current.CancellationToken);
         var counts = new List<long>();
@@ -97,7 +99,12 @@ public sealed class SiteBackupWriterTests
         // Act
         for (var index = 0; index < 5; index++)
         {
-            await Task.Delay(50, TestContext.Current.CancellationToken);
+            // The next backup starts after an enrollment that the one before can't have.
+            while (committed.Wait(0, TestContext.Current.CancellationToken))
+            {
+            }
+
+            await committed.WaitAsync(TestContext.Current.CancellationToken);
             var result = await site.WriteAsync($"4backup00000000000000000{index}a");
             site.Clock.UtcNow += TimeSpan.FromHours(1);
             var (_, database) = await ExtractAsync(site, result.Manifest.BackupId);

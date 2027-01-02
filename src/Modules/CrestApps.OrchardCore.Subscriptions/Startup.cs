@@ -5,6 +5,7 @@ using OrchardCore.RateLimits;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Commerce.Core;
 using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Customers.PersonalData;
@@ -79,7 +80,9 @@ public sealed class Startup : StartupBase
 
         services.AddDataMigration<SubscriptionPartMigrations>()
             .AddContentPart<SubscriptionPart>()
-            .UseDisplayDriver<SubscriptionPartDisplayDriver>();
+            .UseDisplayDriver<SubscriptionPartDisplayDriver>()
+            .AddHandler<PlaceholderPriceHandler>();
+        services.AddScoped<IStoreSetupStep, PlanPricesSetupStep>();
 
         // Automatically inject the SubscriptionPart and the ProductPart into any content type that uses the
         // Subscription stereotype, so administrators only need to set the stereotype.
@@ -191,6 +194,7 @@ public sealed class CheckoutStartup : StartupBase
         // Signing up asks which roles a purchase may give, also on a site without the Roles feature.
         services.AddRoleGrants();
         services.AddScoped<ICheckoutHandler, SubscriptionPlanCheckoutHandler>();
+        services.AddScoped<ICheckoutPaymentGate, PlaceholderPricePaymentGate>();
 
         // A subscription checkout's reference reads as the plan it bought.
         services.AddScoped<ICheckoutReferenceDescriber, SubscriptionCheckoutReferenceDescriber>();

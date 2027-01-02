@@ -65,6 +65,7 @@ public static class SiteBackupsCoreServiceCollectionExtensions
         services.TryAddSingleton<ISiteBackupStore, FolderSiteBackupStore>();
         services.AddSiteBackupProvider<SqliteSiteBackupProvider>();
         services.AddSiteBackupProvider<PostgreSqlSiteBackupProvider>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISiteMomentProvider, PostgreSqlMomentProvider>());
         services.AddScoped<SiteBackupReader>();
         services.AddScoped<SiteBackupWriter>();
         services.AddScoped<SiteBackupRecords>();

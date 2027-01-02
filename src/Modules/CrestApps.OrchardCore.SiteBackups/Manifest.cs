@@ -11,7 +11,7 @@ using OrchardCore.Modules.Manifest;
 )]
 
 [assembly: Feature(
-    Id = SiteBackupsConstants.Features.SiteBackups,
+    Id = SiteBackupsConstants.Feature,
     Name = "Site Backups",
     Description = "Backs up each child tenant by itself: its database, its files and the keys of its secrets, encrypted, in a folder outside the server. Turn it on in the parent tenant, after the folder and the key are in the host's configuration.",
     Category = "Infrastructure",

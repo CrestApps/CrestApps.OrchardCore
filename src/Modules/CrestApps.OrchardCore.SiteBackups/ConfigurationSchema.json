@@ -46,10 +46,37 @@
                     "type": "string"
                   }
                 },
+                "PostgreSqlArchives": {
+                  "type": "array",
+                  "default": [],
+                  "description": "Where the base backups and the log of each PostgreSQL server are kept, so its sites can be restored to any moment. This server needs the server programs of the same PostgreSQL version, room for a copy of the whole database server in the WorkFolder, and must not run as root.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "Server": {
+                        "type": "string",
+                        "description": "The server as the connection strings of its sites name it, with the port when it isn't 5432, such as db1.internal:5433."
+                      },
+                      "BaseBackupsFolder": {
+                        "type": "string",
+                        "description": "The full path of the folder with the base backups: one folder for each, as pg_basebackup writes it in the plain format."
+                      },
+                      "LogFolder": {
+                        "type": "string",
+                        "description": "The full path of the folder the archive_command of the server copies its log to."
+                      },
+                      "RestoreCommand": {
+                        "type": "string",
+                        "description": "The restore_command that gets a file of the log, when a tool keeps it in its own format. Empty copies it from the LogFolder."
+                      }
+                    }
+                  }
+                },
                 "TimeLimit": {
                   "type": "string",
                   "default": "06:00:00",
-                  "description": "How long one backup may take, as hours:minutes:seconds."
+                  "description": "How long one backup or one restore may take, as hours:minutes:seconds."
                 },
                 "Lease": {
                   "type": "string",

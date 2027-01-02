@@ -31,6 +31,11 @@ public static class SiteBackupErrors
     public const string ResumeFailed = "resume-failed";
 
     /// <summary>
+    /// The application runs as root, which PostgreSQL refuses for a server it starts.
+    /// </summary>
+    public const string RunsAsRoot = "runs-as-root";
+
+    /// <summary>
     /// The log of the database server doesn't reach the moment.
     /// </summary>
     public const string MomentUnavailable = "moment-unavailable";

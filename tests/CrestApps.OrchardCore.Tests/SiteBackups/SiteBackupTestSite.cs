@@ -61,7 +61,7 @@ internal sealed class SiteBackupTestSite : IAsyncDisposable
         Name = "Harbor Training",
         TenantName = "harbor",
         Folder = SiteFolder,
-        Database = new SiteDatabase { Provider = SiteBackupsConstants.DatabaseProviders.Sqlite, ConnectionString = $"Data Source={DatabaseFile}" },
+        Database = new SiteDatabase { Provider = SiteBackupDatabaseProviders.Sqlite, ConnectionString = $"Data Source={DatabaseFile}" },
     };
 
     public static async Task<SiteBackupTestSite> CreateAsync(Action<SiteBackupsOptions> configure = null, Action<IServiceCollection> configureServices = null)

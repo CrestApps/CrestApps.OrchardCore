@@ -23,6 +23,7 @@ public sealed class SiteRestoreHandler : ILeasedWorkHandler<SiteRestore>
 
     private readonly ILeasedWorkQueue<SiteRestore> _queue;
     private readonly SiteBackupRecords _backups;
+    private readonly ISiteBackupSubjects _subjects;
     private readonly ISiteRestoreTarget _target;
     private readonly SiteRestorer _restorer;
     private readonly SiteBackupWorkFolders _workFolders;
@@ -37,6 +38,7 @@ public sealed class SiteRestoreHandler : ILeasedWorkHandler<SiteRestore>
     /// </summary>
     /// <param name="queue">The queue.</param>
     /// <param name="backups">The records of backups.</param>
+    /// <param name="subjects">The sites.</param>
     /// <param name="target">Makes the places and moves the site.</param>
     /// <param name="restorer">Fills a place.</param>
     /// <param name="workFolders">Makes the folder the backup is decrypted in.</param>
@@ -48,6 +50,7 @@ public sealed class SiteRestoreHandler : ILeasedWorkHandler<SiteRestore>
     public SiteRestoreHandler(
         ILeasedWorkQueue<SiteRestore> queue,
         SiteBackupRecords backups,
+        ISiteBackupSubjects subjects,
         ISiteRestoreTarget target,
         SiteRestorer restorer,
         SiteBackupWorkFolders workFolders,
@@ -59,6 +62,7 @@ public sealed class SiteRestoreHandler : ILeasedWorkHandler<SiteRestore>
     {
         _queue = queue;
         _backups = backups;
+        _subjects = subjects;
         _target = target;
         _restorer = restorer;
         _workFolders = workFolders;
@@ -176,7 +180,9 @@ public sealed class SiteRestoreHandler : ILeasedWorkHandler<SiteRestore>
         await SetAsync(work, restore => restore.Stage = SiteRestoreStage.Database);
 
         using var folder = _workFolders.Create(work.ItemId);
-        var content = await _restorer.OpenBackupAsync(work.SiteId, work.BackupId, folder.Path, cancellationToken);
+        var content = work.Kind == SiteRestoreKind.Moment
+            ? await _restorer.OpenMomentAsync(await _subjects.GetSourceAsync(work.SiteId, cancellationToken), work.RestorePointUtc.Value, folder.Path, cancellationToken)
+            : await _restorer.OpenBackupAsync(work.SiteId, work.BackupId, folder.Path, cancellationToken);
         var place = await _target.CreatePlaceAsync(work.SiteId, cancellationToken);
 
         await _restorer.RestoreAsync(content, place, stage => SetAsync(work, restore => restore.Stage = stage), cancellationToken);

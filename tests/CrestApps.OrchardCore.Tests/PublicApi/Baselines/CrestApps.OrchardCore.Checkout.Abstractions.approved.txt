@@ -899,6 +899,11 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Checkout.Models.DiscountLine> Discounts { get; }
         public CrestApps.OrchardCore.Checkout.CheckoutFlow Flow { get; }
     }
+    public static class CheckoutGatewayModes
+    {
+        public static bool IsLivePayment(this System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Checkout.Services.ICheckoutGatewayModeProvider> providers, string providerKey) { }
+        public static bool TakesLivePayments(this System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Checkout.Services.ICheckoutGatewayModeProvider> providers) { }
+    }
     public static class CheckoutKeptPaymentMethods
     {
         public static System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.SavedPaymentMethod> ReadAsync(CrestApps.OrchardCore.Transactions.Services.IPaymentAttemptStore attemptStore, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Checkout.Services.ICheckoutSavedPaymentMethodProvider> providers, string sessionId, Microsoft.Extensions.Logging.ILogger logger, System.Threading.CancellationToken cancellationToken = default) { }

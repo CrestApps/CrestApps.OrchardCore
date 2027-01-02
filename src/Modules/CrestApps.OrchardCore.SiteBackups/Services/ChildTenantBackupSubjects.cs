@@ -31,8 +31,8 @@ internal sealed class ChildTenantBackupSubjects : ISiteBackupSubjects
             ? new SiteBackupSubject(
                 child.Entry.EntryId,
                 child.Entry.DisplayName,
-                GetLimit(child.Entry, SiteBackupsConstants.PlanLimits.BackupEveryHours),
-                GetLimit(child.Entry, SiteBackupsConstants.PlanLimits.BackupKeepDays))
+                GetLimit(child.Entry, SiteBackupPlanLimits.BackupEveryHours),
+                GetLimit(child.Entry, SiteBackupPlanLimits.BackupKeepDays))
             : null;
 
     /// <inheritdoc/>

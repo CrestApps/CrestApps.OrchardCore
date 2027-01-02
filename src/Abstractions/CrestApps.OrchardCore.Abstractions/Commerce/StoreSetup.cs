@@ -21,7 +21,8 @@ public interface IStoreSetupStep
     int Order { get; }
 
     /// <summary>
-    /// Describes the step as it stands: what it's for, whether it's done, and what to do next.
+    /// Describes the step as it stands: what it's for, whether it's done, and what to do next. Returns <see langword="null"/>
+    /// when the site has nothing for the step, and the guide leaves it out.
     /// </summary>
     Task<StoreSetupStepDescription> DescribeAsync(CancellationToken cancellationToken = default);
 

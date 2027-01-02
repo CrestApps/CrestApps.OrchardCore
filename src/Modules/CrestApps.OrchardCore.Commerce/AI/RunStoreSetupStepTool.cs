@@ -63,6 +63,11 @@ internal sealed class RunStoreSetupStepTool : CommerceAIToolBase
 
         var description = await step.DescribeAsync(cancellationToken);
 
+        if (description is null)
+        {
+            return $"Nothing was done: this site has nothing for the step '{step.Name}'.";
+        }
+
         if (description.ActionText is null)
         {
             return description.Url is null

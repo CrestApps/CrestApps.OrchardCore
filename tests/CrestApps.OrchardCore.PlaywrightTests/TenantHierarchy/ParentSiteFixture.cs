@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.SiteBackups;
 using CrestApps.OrchardCore.TenantHierarchy;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
@@ -29,6 +30,7 @@ public sealed class ParentSiteFixture : IAsyncLifetime
     private const string ClientType = "Client";
 
     private readonly SiteFixture _site;
+    private readonly string _backups = Directory.CreateTempSubdirectory("crestapps-playwright-backups-").FullName;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ParentSiteFixture"/> class.
@@ -68,6 +70,10 @@ public sealed class ParentSiteFixture : IAsyncLifetime
         options.Configuration["TenantHierarchy:Scheme"] = "http";
         options.Configuration["TenantHierarchy:PlatformDomain"] = "localhost";
 
+        options.Configuration["OrchardCore:CrestApps:SiteBackups:Folder"] = Path.Combine(_backups, "store");
+        options.Configuration["OrchardCore:CrestApps:SiteBackups:WorkFolder"] = Path.Combine(_backups, "work");
+        options.Configuration["OrchardCore:CrestApps:SiteBackups:EncryptionKey"] = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+
         Host = await OrchardTestHost.StartAsync(options);
         await Host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, TenantHierarchyConstants.Features.Platform);
         await Host.AddTenantAsync(Parent, null, $"{Parent}.localhost");
@@ -99,7 +105,8 @@ public sealed class ParentSiteFixture : IAsyncLifetime
             "OrchardCore.Workflows",
             OrchardCoreFeatureIds.EmailSmtp,
             "OrchardCore.Recipes.Core",
-            "CrestApps.OrchardCore.Transactions");
+            "CrestApps.OrchardCore.Transactions",
+            SiteBackupsConstants.Feature);
 
         // The mail goes into a folder, so nothing leaves the test.
         await Host.RunRecipeAsync(Parent, Recipe(new JsonObject
@@ -292,6 +299,8 @@ public sealed class ParentSiteFixture : IAsyncLifetime
         {
             await Host.DisposeAsync();
         }
+
+        Directory.Delete(_backups, recursive: true);
     }
 
     private static JsonObject Recipe(params JsonNode[] steps)

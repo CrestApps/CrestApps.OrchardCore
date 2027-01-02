@@ -23,6 +23,14 @@ public interface ISiteRestoreService
     Task<SiteRestore> RequestDueDrillAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets the moments a site can be restored to between its backups.
+    /// </summary>
+    /// <param name="siteId">The site.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The moments, or <see langword="null"/> when only its backups can be restored.</returns>
+    Task<SiteMomentRange> GetMomentsAsync(string siteId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets how the restores of a site stand.
     /// </summary>
     /// <param name="siteId">The site.</param>

@@ -53,4 +53,10 @@ public sealed class SubscriptionPart : ContentPart
     /// Gets or sets the sort position for displaying the subscription.
     /// </summary>
     public int? Sort { get; set; }
+
+    /// <summary>
+    /// Gets or sets the example price a recipe gave the plan, or <see langword="null"/>. While the plan still sells at it,
+    /// its price is not decided, and a payment for real money is refused.
+    /// </summary>
+    public decimal? PlaceholderPrice { get; set; }
 }

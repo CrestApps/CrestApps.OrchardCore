@@ -1,10 +1,12 @@
+using CrestApps.Core.Models;
 using CrestApps.OrchardCore.SiteBackups;
-using CrestApps.OrchardCore.SiteBackups.Core.Services;
 using CrestApps.OrchardCore.SiteBackups.Models;
 using CrestApps.OrchardCore.SiteBackups.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
+using CrestApps.OrchardCore.WorkQueues;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
@@ -19,8 +21,6 @@ namespace CrestApps.OrchardCore.TenantHierarchy.IntegrationTests;
 internal sealed class SiteBackupsHost : IAsyncDisposable
 {
     public const string Parent = "seller";
-
-    private static readonly TimeSpan _patience = TimeSpan.FromMinutes(2);
 
     private readonly string _folder;
 
@@ -56,7 +56,7 @@ internal sealed class SiteBackupsHost : IAsyncDisposable
 
         if (postgreSql is not null)
         {
-            configuration["TenantHierarchy:DatabasePools:pg:DatabaseProvider"] = SiteBackupsConstants.DatabaseProviders.PostgreSql;
+            configuration["TenantHierarchy:DatabasePools:pg:DatabaseProvider"] = SiteBackupDatabaseProviders.PostgreSql;
             configuration["TenantHierarchy:DatabasePools:pg:ConnectionString"] = postgreSql;
             configuration["TenantHierarchy:DatabasePools:pg:RetainRemovedDatabases"] = "false";
         }
@@ -78,7 +78,7 @@ internal sealed class SiteBackupsHost : IAsyncDisposable
 
             Assert.True(result.Succeeded, $"{result.Error} {string.Join(' ', errors.Values)}");
         });
-        await started.EnableAsync(Parent, SiteBackupsConstants.Features.SiteBackups);
+        await started.EnableAsync(Parent, SiteBackupsConstants.Feature);
 
         return started;
     }
@@ -132,30 +132,15 @@ internal sealed class SiteBackupsHost : IAsyncDisposable
     /// <returns>The backup.</returns>
     public async Task<SiteBackup> BackUpAsync(string siteId)
     {
-        var requested = await Host.InTenantAsync(Parent, async services =>
-        {
-            var backup = await services.GetRequiredService<ISiteBackupService>().RequestAsync(siteId, SiteBackupReason.Requested, "owner", Token);
-            services.GetRequiredService<SiteBackupWorker>().StartAfterScope();
-
-            return backup;
-        });
+        var requested = await Host.InTenantAsync(Parent, services => services.GetRequiredService<ISiteBackupService>().RequestAsync(siteId, SiteBackupReason.Requested, "owner", Token));
         Assert.NotNull(requested);
 
-        for (var started = DateTime.UtcNow; DateTime.UtcNow - started < _patience; await Task.Delay(200, Token))
-        {
-            var backup = await Host.InTenantAsync(Parent, services => services.GetRequiredService<ISiteBackupService>().FindAsync(requested.ItemId, Token));
+        await WorkAsync<SiteBackup>();
 
-            if (!backup.IsOpen || backup.Error is not null)
-            {
-                Assert.True(backup.IsComplete, $"The backup failed: {backup.Error} {backup.LastError}");
+        var ended = await Host.InTenantAsync(Parent, services => services.GetRequiredService<ISiteBackupService>().FindAsync(requested.ItemId, Token));
+        Assert.True(ended.IsComplete, $"The backup failed: {ended.Error} {ended.LastError}");
 
-                return backup;
-            }
-        }
-
-        Assert.Fail("The backup didn't end.");
-
-        return null;
+        return ended;
     }
 
     /// <summary>
@@ -165,35 +150,31 @@ internal sealed class SiteBackupsHost : IAsyncDisposable
     /// <returns>The restore.</returns>
     public async Task<SiteRestore> RestoreAsync(SiteRestoreRequest request)
     {
-        var requested = await Host.InTenantAsync(Parent, async services =>
-        {
-            var restore = await services.GetRequiredService<ISiteRestoreService>().RequestAsync(request, Token);
-            services.GetRequiredService<SiteBackupWorker>().StartAfterScope();
-
-            return restore;
-        });
+        var requested = await Host.InTenantAsync(Parent, services => services.GetRequiredService<ISiteRestoreService>().RequestAsync(request, Token));
         Assert.NotNull(requested);
 
-        for (var started = DateTime.UtcNow; DateTime.UtcNow - started < _patience; await Task.Delay(200, Token))
+        await WorkAsync<SiteRestore>();
+
+        return await Host.InTenantAsync(Parent, async services =>
         {
-            var restore = await Host.InTenantAsync(Parent, async services =>
-            {
-                var service = services.GetRequiredService<ISiteRestoreService>();
-                var state = await service.GetStateAsync(request.SiteId, Token);
+            var service = services.GetRequiredService<ISiteRestoreService>();
+            var state = await service.GetStateAsync(request.SiteId, Token);
 
-                return state.Open ?? (request.Kind == SiteRestoreKind.Drill ? await service.FindNewestDrillAsync(Token) : state.Newest);
-            });
-
-            if (!restore.IsOpen || restore.Error is not null)
-            {
-                return restore;
-            }
-        }
-
-        Assert.Fail("The restore didn't end.");
-
-        return null;
+            return state.Open ?? (request.Kind == SiteRestoreKind.Drill ? await service.FindNewestDrillAsync(Token) : state.Newest);
+        });
     }
+
+    // What the worker does after the request that asked for it, which a test can't wait for.
+    private Task WorkAsync<T>()
+        where T : CatalogItem, ILeasedWorkItem
+        => Host.InTenantAsync(Parent, async services =>
+        {
+            var runner = services.GetRequiredService<LeasedWorkRunner<T>>();
+
+            while (await runner.RunDueAsync(Token) is { Done: > 0 })
+            {
+            }
+        });
 
     /// <summary>
     /// Gets what is left to do for a child tenant after a restore.

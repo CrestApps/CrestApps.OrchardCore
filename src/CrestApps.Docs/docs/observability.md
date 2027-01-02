@@ -1055,6 +1055,7 @@ Each area has its own meter and activity source, named `CrestApps.OrchardCore.<A
 | `CrestApps.OrchardCore.Solver` (meter only) | `SolverTelemetry`, `SolverRun` | `src/Modules/CrestApps.OrchardCore.OrTools/Telemetry` (no `.Core`) |
 | `CrestApps.OrchardCore.TenantHierarchy` | `TenantHierarchyTelemetry` | `src/Core/CrestApps.OrchardCore.TenantHierarchy.Core/Telemetry` |
 | `CrestApps.OrchardCore.SiteLimits` (meter only) | `SiteLimitsTelemetry` | `src/Core/CrestApps.OrchardCore.SiteLimits.Core/Telemetry` |
+| `CrestApps.OrchardCore.SiteBackups` | `SiteBackupsTelemetry` | `src/Core/CrestApps.OrchardCore.SiteBackups.Core/Telemetry` |
 | `CrestApps.OrchardCore.Learning` | `LearningTelemetry` | `src/Core/CrestApps.OrchardCore.Learning.Core/Telemetry` |
 | `CrestApps.OrchardCore.NLWeb` (meter only) | `NLWebTelemetry` | `src/Modules/CrestApps.OrchardCore.NLWeb/Telemetry` (`NLWeb.Core` stays host-free) |
 
@@ -1069,6 +1070,9 @@ Ids (calendar, event, appointment, visit, work order, worker, timesheet, payroll
 | `crestapps.calendars.sync.events` | Counter | `{event}` | `provider`, `result` (`created`, `updated`, `removed`, `conflict`, `refused`) | Events a successful synchronization changed, in both directions. |
 | `crestapps.calendars.observer.failures` | Counter | `{failure}` | `observer`, `kind` (`CalendarEventChangeKind`) | Event changes an `ICalendarEventObserver` failed to handle (logged and swallowed). |
 | `crestapps.site_limits.checks` | Counter | `{check}` | `kind` (`Staff`, `Learners`, `PublishedCourses` or one a module adds), `outcome` (`allowed`, `refused`, `busy`, `unmeasured`) | Times a limit of a site's plan was asked for. `unmeasured` means that the meter failed and the limit was not applied. |
+| `crestapps.site_backups.backup.duration` | Histogram | `s` (long buckets) | `outcome`, `error.type`, `reason` when it failed (one of `SiteBackupErrors`, such as `disk-full`) | Backing up one site. |
+| `crestapps.site_backups.restore.duration` | Histogram | `s` (long buckets) | `kind` (`Backup`, `Moment`, `Previous`, `Drill`), `outcome` (`lost` when another server took it over), `error.type`, `reason` | Restoring one site, or trying one backup (`Drill`). |
+| `crestapps.site_backups.stored` | Counter | `By` | | What the store took for new backups. Files that were there already aren't counted. |
 | `crestapps.learning.enrollments` | Counter | `{enrollment}` | `source` (grant source: `Manual`, `Self`, `Key`, `Pipeline`, `Workflow` or one a module adds) | Enrollments created. |
 | `crestapps.learning.enrollment.status_changes` | Counter | `{change}` | `from`, `to` (`EnrollmentStatus`) | Enrollment status changes, by a person, a workflow or the upkeep. |
 | `crestapps.learning.items.completed` | Counter | `{item}` | `completed_by` (`learner`, `staff`) | Course items completed. |
@@ -1099,6 +1103,7 @@ Ids (calendar, event, appointment, visit, work order, worker, timesheet, payroll
 - `crestapps.calendars.sync` (`crestapps.calendars.calendar.id`)
 - `crestapps.workforce.payroll.export` (`crestapps.workforce.pay_period_calendar.id`, `crestapps.workforce.payroll_batch.id`)
 - `crestapps.tenanthierarchy.child.create`, `.setup`, `.update`, `.suspend`, `.resume`, `.reload`, `.remove`, `.set_features` (`crestapps.tenanthierarchy.entry.id`)
+- `crestapps.site_backups.backup`, `crestapps.site_backups.restore`
 - `crestapps.deferred.appointment_changes`, `crestapps.deferred.calendar_event_changes`, `crestapps.deferred.dispatch_board_notification` (platform source, linked to the request)
 
 ### Log EventIds

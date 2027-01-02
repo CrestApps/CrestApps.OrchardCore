@@ -48,6 +48,16 @@ public class SiteBackupsViewModel
     public bool IsOpen { get; set; }
 
     /// <summary>
+    /// Gets or sets what is said about restores.
+    /// </summary>
+    public SiteRestoreStateViewModel Restore { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the site can be restored to any moment.
+    /// </summary>
+    public bool HasMoments { get; set; }
+
+    /// <summary>
     /// Gets or sets the backups.
     /// </summary>
     public AdminListContext<SiteBackupRow> List { get; set; }

@@ -12,16 +12,19 @@ public sealed class SiteRestorer
 
     private readonly SiteBackupReader _reader;
     private readonly IEnumerable<ISiteBackupProvider> _providers;
+    private readonly IEnumerable<ISiteMomentProvider> _moments;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SiteRestorer"/> class.
     /// </summary>
     /// <param name="reader">Reads the backup.</param>
     /// <param name="providers">What brings each kind of database back.</param>
-    public SiteRestorer(SiteBackupReader reader, IEnumerable<ISiteBackupProvider> providers)
+    /// <param name="moments">What copies each kind of database as it was at a moment.</param>
+    public SiteRestorer(SiteBackupReader reader, IEnumerable<ISiteBackupProvider> providers, IEnumerable<ISiteMomentProvider> moments)
     {
         _reader = reader;
         _providers = providers;
+        _moments = moments;
     }
 
     /// <summary>
@@ -44,6 +47,69 @@ public sealed class SiteRestorer
             file,
             manifest.TakenUtc,
             (folder, token) => _reader.ExtractFilesAsync(manifest, folder, token));
+    }
+
+    /// <summary>
+    /// Gets the moments a site can be restored to.
+    /// </summary>
+    /// <param name="source">The site.</param>
+    /// <returns>The moments, or <see langword="null"/>.</returns>
+    public SiteMomentRange GetMoments(SiteBackupSource source)
+        => source is null ? null : FindMoments(source)?.GetRange(source.Database);
+
+    /// <summary>
+    /// Gets what a site was at a moment.
+    /// </summary>
+    /// <param name="source">The site.</param>
+    /// <param name="momentUtc">The UTC moment.</param>
+    /// <param name="workFolder">The folder the database is recovered in.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The content.</returns>
+    /// <exception cref="SiteBackupException">The moment can't be reached.</exception>
+    public async Task<SiteRestoreContent> OpenMomentAsync(SiteBackupSource source, DateTime momentUtc, string workFolder, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        var provider = FindMoments(source) ?? throw new SiteBackupException(SiteBackupErrors.MomentUnavailable, "Only backups of this kind of database can be restored.");
+        var backups = await _reader.ListAsync(source.SiteId, cancellationToken);
+        var before = await ReadAsync(backups.FirstOrDefault(backup => backup.TakenUtc <= momentUtc));
+        var after = await ReadAsync(backups.LastOrDefault(backup => backup.TakenUtc > momentUtc));
+        var copy = await provider.CopyAsync(source.Database, momentUtc, workFolder, cancellationToken);
+
+        return new SiteRestoreContent(
+            new SiteBackupDatabase
+            {
+                Provider = source.Database.Provider,
+                Format = copy.Format,
+                ServerVersion = copy.ServerVersion,
+                Schema = source.Database.Schema,
+                TablePrefix = source.Database.TablePrefix,
+                Rows = copy.Rows,
+            },
+            copy.FilePath,
+            momentUtc,
+            WriteFilesAsync);
+
+        async Task<SiteBackupManifest> ReadAsync(SiteBackupLocation backup)
+            => backup is null ? null : await _reader.ReadManifestAsync(source.SiteId, backup, cancellationToken);
+
+        async Task WriteFilesAsync(string folder, CancellationToken token)
+        {
+            var (stored, live) = SiteMomentFiles.Choose(
+                before,
+                after,
+                SiteFolderFiles.List(Path.GetFullPath(source.Folder), new HashSet<string>(), []),
+                momentUtc);
+            await _reader.ExtractFilesAsync(new SiteBackupManifest { SiteId = source.SiteId, Files = stored }, folder, token);
+
+            foreach (var (path, file) in live)
+            {
+                token.ThrowIfCancellationRequested();
+                var target = Path.Combine(folder, path);
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                file.CopyTo(target, overwrite: true);
+            }
+        }
     }
 
     /// <summary>
@@ -81,6 +147,9 @@ public sealed class SiteRestorer
         // Each file is compared with its hash while it is written.
         await content.WriteFilesAsync(place.Folder, cancellationToken);
     }
+
+    private ISiteMomentProvider FindMoments(SiteBackupSource source)
+        => _moments.LastOrDefault(provider => string.Equals(provider.DatabaseProvider, source.Database.Provider, StringComparison.OrdinalIgnoreCase));
 
     private static void Compare(Dictionary<string, long> expected, Dictionary<string, long> actual)
     {

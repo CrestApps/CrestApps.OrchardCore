@@ -16,6 +16,11 @@ public sealed class SiteRestoreTargetState
     public bool IsRunning { get; set; }
 
     /// <summary>
+    /// Gets or sets the address of the site, or <see langword="null"/>.
+    /// </summary>
+    public string Address { get; set; }
+
+    /// <summary>
     /// Gets the copies that were kept, newest first.
     /// </summary>
     public IReadOnlyList<SiteKeptCopy> Kept { get; init; } = [];

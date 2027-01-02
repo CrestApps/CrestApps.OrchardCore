@@ -457,7 +457,7 @@ public sealed class ProductListingService
 
         model.FormId = "product-listing-" + (part.ContentItem?.ContentItemId ?? "page");
         model.FormAction = baseUrl;
-        model.ImageAspectRatio = GetAspectRatio(part.ImageAspectRatio);
+        model.ImageAspectRatio = ProductImageShapes.GetAspectRatio(part.ImageAspectRatio);
         model.EnableKeywordSearch = part.EnableKeywordSearch;
         model.Paging = part.Paging;
         model.Keyword = state.Keyword;
@@ -908,24 +908,6 @@ public sealed class ProductListingService
     /// </summary>
     public const string ProductActionDisplayType = "ProductAction";
 
-    private static string GetAspectRatio(ProductImageAspectRatio ratio)
-        => ratio switch
-        {
-            ProductImageAspectRatio.Square => "1 / 1",
-            ProductImageAspectRatio.Portrait => "3 / 4",
-            ProductImageAspectRatio.Wide => "16 / 9",
-            _ => "4 / 3",
-        };
-
-    private static (int Width, int Height) GetCardImageSize(ProductImageAspectRatio ratio)
-        => ratio switch
-        {
-            ProductImageAspectRatio.Square => (640, 640),
-            ProductImageAspectRatio.Portrait => (480, 640),
-            ProductImageAspectRatio.Wide => (640, 360),
-            _ => (640, 480),
-        };
-
     /// <summary>
     /// Builds the specification rows of a product from its attribute values.
     /// </summary>
@@ -1058,7 +1040,7 @@ public sealed class ProductListingService
     /// </summary>
     public async Task<IList<IShape>> BuildCardsAsync(IReadOnlyList<string> contentItemIds, ProductImageAspectRatio ratio = ProductImageAspectRatio.Square, bool withSpecifications = false)
     {
-        var model = new ProductListingViewModel { ImageAspectRatio = GetAspectRatio(ratio) };
+        var model = new ProductListingViewModel { ImageAspectRatio = ProductImageShapes.GetAspectRatio(ratio) };
         var attributes = withSpecifications ? await _attributeCatalog.GetAttributesAsync([]) : [];
 
         await BuildProductsAsync(model, contentItemIds ?? [], attributes, ProductListingView.Grid, ratio);
@@ -1068,7 +1050,7 @@ public sealed class ProductListingService
 
     private async Task BuildProductsAsync(ProductListingViewModel model, IReadOnlyList<string> ids, IReadOnlyList<ProductAttributeDescriptor> attributes, ProductListingView view, ProductImageAspectRatio ratio)
     {
-        var (imageWidth, imageHeight) = GetCardImageSize(ratio);
+        var (imageWidth, imageHeight) = ProductImageShapes.GetCardSize(ratio);
         var salesModes = new Dictionary<string, ProductSalesMode>(StringComparer.Ordinal);
 
         if (ids.Count == 0)

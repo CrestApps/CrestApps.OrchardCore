@@ -22,7 +22,8 @@ internal sealed class SiteBackupSettingsSchema : SiteSettingsSchemaBase
                 (nameof(SiteBackupSettings.KeepAllDays), Number(2, "The days every backup is kept.")),
                 (nameof(SiteBackupSettings.KeepDays), Number(14, "The days one backup of each day is kept. The plan limit 'BackupKeepDays' goes first, and then no backup is kept longer.")),
                 (nameof(SiteBackupSettings.KeepWeeks), Number(8, "The weeks one backup of each week is kept.")),
-                (nameof(SiteBackupSettings.KeepMonths), Number(6, "The months one backup of each month is kept.")))
+                (nameof(SiteBackupSettings.KeepMonths), Number(6, "The months one backup of each month is kept.")),
+                (nameof(SiteBackupSettings.TryWeekly), new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true).Description("Whether the newest backup of one site is restored to a scratch place each week and compared.")))
             .AdditionalProperties(true);
 
     private static JsonSchemaBuilder Number(int standard, string description)

@@ -64,35 +64,33 @@ public sealed class SiteBackupWorker
 
     private void Start(Work work)
     {
-        if (Interlocked.CompareExchange(ref work.IsRunning, 1, 0) != 0)
+        lock (work)
         {
-            return;
-        }
+            if (work.Running is { IsCompleted: false })
+            {
+                return;
+            }
 
-        // The scope that starts it ends at once, and its context must not follow the work.
-        using (ExecutionContext.SuppressFlow())
-        {
-            _ = Task.Run(() => RunAsync(work));
+            // The scope that starts it ends at once, and its context must not follow the work.
+            using (ExecutionContext.SuppressFlow())
+            {
+                work.Running = Task.Run(() => RunAsync(work));
+            }
         }
     }
 
-    private async Task RunAsync(Work work)
-    {
-        try
-        {
-            _workFolders.Purge();
+    // It logs what fails, and what it leaves is due again later.
+    private Task RunAsync(Work work)
+        => AfterResponseWork.RunAsync(
+            _shellHost,
+            _shellSettings,
+            scope =>
+            {
+                _workFolders.Purge();
 
-            await AfterResponseWork.RunAsync(
-                _shellHost,
-                _shellSettings,
-                scope => DeferredWork.RunAsync(work.Name, traceParent: null, scope, shellScope => work.DrainAsync(shellScope, _lifetime.ApplicationStopping)),
-                _logger);
-        }
-        finally
-        {
-            Interlocked.Exchange(ref work.IsRunning, 0);
-        }
-    }
+                return DeferredWork.RunAsync(work.Name, traceParent: null, scope, shellScope => work.DrainAsync(shellScope, _lifetime.ApplicationStopping));
+            },
+            _logger);
 
     private static async Task DrainAsync<T>(ShellScope scope, CancellationToken stopping)
         where T : CatalogItem, ILeasedWorkItem
@@ -107,8 +105,7 @@ public sealed class SiteBackupWorker
 
     private sealed class Work(string name, Func<ShellScope, CancellationToken, Task> drainAsync)
     {
-        // A field, as it is exchanged in one step.
-        public int IsRunning;
+        public Task Running { get; set; }
 
         public string Name { get; } = name;
 

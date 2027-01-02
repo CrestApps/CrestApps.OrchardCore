@@ -24,6 +24,18 @@ user_manual:
 
 The recipe holds no course, price or key. What only the owner knows is asked by the setup guide. A migration never makes this content: on an existing site, turn the features on and follow the guide.
 
+## The Training site seller store recipe
+
+`training-seller-store.recipe.json` (`TrainingSellerStore`) is for a business that sells training sites to other businesses. Run it in a new [parent tenant](tenant-hierarchy.md). It runs [Site seller store](subscriptions.md#the-site-seller-store-recipe), and then changes the three plans: a site starts from `TrainingBusiness`, and the plans limit staff, learners and published courses.
+
+| Plan | Example price | Staff | Learners in a month | Published courses | Backups kept |
+| --- | --- | --- | --- | --- | --- |
+| Starter | 49 a month | 3 | 100 | 10 | 7 days |
+| Standard | 99 a month | 10 | 1,000 | 50 | 14 days |
+| Premium | 199 a month | 25 | 5,000 | No limit | 30 days |
+
+The policy of the parent tenant must allow the `TrainingBusiness` setup recipe.
+
 ## Setup guide steps
 
 The steps are `IStoreSetupStep` implementations in the module that owns what they change, so a site with only some of the features sees only those steps. [Store setup](store-setup.md#setup-steps) describes the guide.

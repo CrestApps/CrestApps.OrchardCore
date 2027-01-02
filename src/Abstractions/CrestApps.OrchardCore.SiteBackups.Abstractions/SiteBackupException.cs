@@ -40,5 +40,6 @@ public sealed class SiteBackupException : Exception
         SiteBackupErrors.SiteNotFound or
         SiteBackupErrors.DatabaseNotSupported or
         SiteBackupErrors.SharedTables or
-        SiteBackupErrors.NoDatabaseTools;
+        SiteBackupErrors.NoDatabaseTools or
+        SiteBackupErrors.RunsAsRoot;
 }

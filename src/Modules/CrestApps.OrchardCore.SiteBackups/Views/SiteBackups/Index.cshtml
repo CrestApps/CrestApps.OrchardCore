@@ -14,6 +14,8 @@
     </div>
 }
 
+<partial name="_Restore" model="Model.Restore" />
+
 <p class="text-body-secondary mb-3">
     @Model.Schedule @T["Kept: {0}.", Model.Kept]
     @(Model.IsFromPlan ? T["Its plan says so."] : null)
@@ -21,12 +23,18 @@
 </p>
 
 @* The form gives the button and the remove links their antiforgery token. *@
-<form asp-action="Create" asp-route-id="@Model.SiteId" method="post" class="no-multisubmit" data-site-backup-status="@(Model.IsOpen ? Url.Action("Status", new { id = Model.SiteId }) : null)">
+<form asp-action="Create" asp-route-id="@Model.SiteId" method="post" class="no-multisubmit" data-site-backup-status="@(Model.IsOpen || Model.Restore.Open is not null ? Url.Action("Status", new { id = Model.SiteId }) : null)">
     <div class="card text-bg-theme mb-3 position-sticky action-bar">
         <div class="card-body">
             <div class="row gx-2 justify-content-end">
+                @if (Model.HasMoments)
+                {
+                    <div class="col-auto">
+                        <a class="btn btn-secondary" asp-action="Create" asp-controller="SiteRestores" asp-route-id="@Model.SiteId">@T["Restore to a moment"]</a>
+                    </div>
+                }
                 <div class="col-auto">
-                    <button class="btn btn-secondary create" type="submit" disabled="@(Model.IsOpen || Model.Problem is not null)">@T["Back up now"]</button>
+                    <button class="btn btn-secondary create" type="submit" disabled="@(Model.IsOpen || Model.Restore.Open is not null || Model.Problem is not null)">@T["Back up now"]</button>
                 </div>
             </div>
         </div>

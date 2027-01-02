@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 /// <summary>
 /// A store in a parent tenant, whose plan sells child tenants. Background tasks run when a test runs them.
 /// </summary>
-public sealed class ParentStoreFixture : IAsyncLifetime
+public class ParentStoreFixture : IAsyncLifetime
 {
     /// <summary>
     /// The name and the first part of the address of the tenant that sells sites.
@@ -59,9 +59,17 @@ public sealed class ParentStoreFixture : IAsyncLifetime
             var (made, errors) = await services.GetRequiredService<TenantHierarchyPlatformService>().MakeParentAsync(Store, Store, "Seller", policy);
             Assert.True(made.Succeeded, $"{made.Error} {string.Join(' ', errors.Values)}");
         });
+        await FillStoreAsync();
+        await SetMailAsync(isOn: true);
+    }
+
+    /// <summary>
+    /// Turns on what the store needs, and gives it its plans.
+    /// </summary>
+    protected virtual async Task FillStoreAsync()
+    {
         await Host.EnableFeaturesAsync(Store, CheckoutConstants.Features.TestProvider, SubscriptionConstants.Features.Tenants, "CrestApps.OrchardCore.PayLater", "OrchardCore.Email.Smtp");
         await SoldSiteStore.SeedPlanAsync(Host, Store);
-        await SetMailAsync(isOn: true);
     }
 
     /// <summary>
@@ -108,11 +116,12 @@ public sealed class ParentStoreFixture : IAsyncLifetime
     /// </summary>
     /// <param name="customer">The customer's browser.</param>
     /// <param name="address">The first part of the site's address.</param>
+    /// <param name="planId">The id of the plan.</param>
     /// <returns>The id of the checkout, which is at its payment step.</returns>
-    public static async Task<string> ChooseSiteAsync(HttpClient customer, string address)
+    public static async Task<string> ChooseSiteAsync(HttpClient customer, string address, string planId = SoldSiteStore.PlanId)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var signup = await customer.GetStringAsync($"Subscription/Signup/{SoldSiteStore.PlanId}", cancellationToken);
+        var signup = await customer.GetStringAsync($"Subscription/Signup/{planId}", cancellationToken);
         var step = await CheckoutBrowser.PostAsync(customer, TestForm.Read(signup, "/Subscription/Signup/"));
         var form = TestForm.Read(await customer.GetStringAsync(step, cancellationToken), "/Checkout/");
 
@@ -122,6 +131,12 @@ public sealed class ParentStoreFixture : IAsyncLifetime
         CheckoutBrowser.Set(form.Fields, "Address", address);
         CheckoutBrowser.Set(form.Fields, "AdminName", "Ann Owner");
         CheckoutBrowser.Set(form.Fields, "AdminEmail", address + "@example.com");
+
+        if (form.Fields.Any(field => field.Key.EndsWith(".Accept", StringComparison.Ordinal)))
+        {
+            CheckoutBrowser.Set(form.Fields, "Accept", "true");
+        }
+
         var payment = await CheckoutBrowser.PostAsync(customer, form);
         Assert.EndsWith("/Payment", payment.ToString(), StringComparison.Ordinal);
 
@@ -222,5 +237,7 @@ public sealed class ParentStoreFixture : IAsyncLifetime
         {
             await Host.DisposeAsync();
         }
+
+        GC.SuppressFinalize(this);
     }
 }

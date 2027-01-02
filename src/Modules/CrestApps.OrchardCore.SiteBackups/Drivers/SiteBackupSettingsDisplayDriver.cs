@@ -33,8 +33,10 @@ internal sealed class SiteBackupSettingsDisplayDriver : SiteDisplayDriver<SiteBa
     private static readonly LocalizationSource _placeSource = LocalizationSource.Create<SiteBackupSettingsDisplayDriver>("Where backups are kept");
     private static readonly LocalizationSource _scheduleSource = LocalizationSource.Create<SiteBackupSettingsDisplayDriver>("Schedule");
     private static readonly LocalizationSource _retentionSource = LocalizationSource.Create<SiteBackupSettingsDisplayDriver>("How long backups are kept");
+    private static readonly LocalizationSource _drillSource = LocalizationSource.Create<SiteBackupSettingsDisplayDriver>("Weekly try");
 
     private readonly ISiteBackupService _service;
+    private readonly ISiteRestoreService _restoreService;
     private readonly SiteBackupText _text;
     private readonly SiteBackupsOptions _options;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -46,6 +48,7 @@ internal sealed class SiteBackupSettingsDisplayDriver : SiteDisplayDriver<SiteBa
     /// Initializes a new instance of the <see cref="SiteBackupSettingsDisplayDriver"/> class.
     /// </summary>
     /// <param name="service">Looks whether backups can be taken.</param>
+    /// <param name="restoreService">The restores.</param>
     /// <param name="text">Says why not.</param>
     /// <param name="options">The host's configuration.</param>
     /// <param name="httpContextAccessor">The request.</param>
@@ -53,6 +56,7 @@ internal sealed class SiteBackupSettingsDisplayDriver : SiteDisplayDriver<SiteBa
     /// <param name="stringLocalizer">The string localizer.</param>
     public SiteBackupSettingsDisplayDriver(
         ISiteBackupService service,
+        ISiteRestoreService restoreService,
         SiteBackupText text,
         IOptions<SiteBackupsOptions> options,
         IHttpContextAccessor httpContextAccessor,
@@ -60,6 +64,7 @@ internal sealed class SiteBackupSettingsDisplayDriver : SiteDisplayDriver<SiteBa
         IStringLocalizer<SiteBackupSettingsDisplayDriver> stringLocalizer)
     {
         _service = service;
+        _restoreService = restoreService;
         _text = text;
         _options = options.Value;
         _httpContextAccessor = httpContextAccessor;
@@ -90,6 +95,15 @@ internal sealed class SiteBackupSettingsDisplayDriver : SiteDisplayDriver<SiteBa
             })
                 .Location(l => l.Zone("Content", "3").Card(_retentionSource, "30"))
                 .RenderWhen(AuthorizeAsync)
+                .OnGroup(GroupId),
+            Initialize<SiteDrillSettingsViewModel>("SiteBackupSettingsDrill_Edit", async model =>
+            {
+                model.TryWeekly = settings.TryWeekly;
+                model.Newest = await _restoreService.FindNewestDrillAsync(_httpContextAccessor.HttpContext?.RequestAborted ?? default);
+                model.Problem = model.Newest?.Error is { } error ? _text.Describe(error).Value : null;
+            })
+                .Location(l => l.Zone("Content", "4").Card(_drillSource, "40"))
+                .RenderWhen(AuthorizeAsync)
                 .OnGroup(GroupId));
 
     /// <inheritdoc/>
@@ -108,6 +122,10 @@ internal sealed class SiteBackupSettingsDisplayDriver : SiteDisplayDriver<SiteBa
         settings.KeepDays = Read(model.KeepDays, settings.KeepDays, 0, MaxDays, nameof(model.KeepDays));
         settings.KeepWeeks = Read(model.KeepWeeks, settings.KeepWeeks, 0, MaxWeeks, nameof(model.KeepWeeks));
         settings.KeepMonths = Read(model.KeepMonths, settings.KeepMonths, 0, MaxMonths, nameof(model.KeepMonths));
+
+        var drill = new SiteDrillSettingsViewModel();
+        await context.Updater.TryUpdateModelAsync(drill, Prefix);
+        settings.TryWeekly = drill.TryWeekly;
 
         return Edit(site, settings, context);
 

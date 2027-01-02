@@ -285,6 +285,20 @@ monthly plan that grants the `Member` role, and publishes a **Plans** page at `/
 starting point to edit rather than a production configuration: pick your own currency, price, and roles before
 selling anything.
 
+To sell sites, run [Site seller store](#the-site-seller-store-recipe) instead.
+
+### Example prices
+
+A plan that comes with a recipe can have an example price: `SubscriptionPart.PlaceholderPrice` holds the same amount as the price. While both are equal (`HasPlaceholderPrice()`):
+
+- the plan can be bought in test mode, but `PlaceholderPricePaymentGate` refuses a payment for real money and says that nothing was charged
+- the plan's editor warns, with the box **This is the price I sell it at**, and the list of plans shows **Example price**
+- the **Decide the prices of your plans** step of the [setup guide](store-setup.md) stays open.
+
+Changing the price, adding named prices or ticking the box decides it. Publishing the plan then clears `PlaceholderPrice`, so going back to the same amount later is a decision too.
+
+A payment is for real money when the payment method charges in its live environment (`CheckoutGatewayModes.IsLivePayment`). One without a test mode, such as Pay Later, follows the others.
+
 ## Free trials
 
 A recurring plan can start with a free trial. Set **Free trial days** on the plan and the gateway is told about it, so the gateway holds the schedule and starts billing when the trial ends.
@@ -320,6 +334,21 @@ Instead the checkout only records a **provisioning job**, and a sweep builds the
 - A setup that stopped after it had begun to write its database (a crash, or a recipe that failed) can't be finished by a retry: Orchard Core refuses a database that already holds tables. The job is abandoned after its last attempt, and staff create the site by hand.
 
 - A failed setup leaves nothing open. The site is saved as uninitialized, with its prefix or host, a random setup secret and the plan's recipe, **before** Orchard's setup runs, so the tenant Orchard reloads after an error answers only on its own address and its setup screen asks for a token only the host has. The administrator's user name, e-mail address and password are held to the store's identity rules in the step, while the buyer can still change them.
+
+### The Site seller store recipe
+
+`site-seller-store.recipe.json` (`SiteSellerStore`) makes a new [parent tenant](tenant-hierarchy.md) into a store that sells sites. Make the tenant a parent first, then run the recipe under **Tools** → **Recipes**, because child tenants can't be sold anywhere else. It:
+
+- turns on subscriptions with **Sites** and **Site Terms**, the product listing, checkout with its rate limits, receipts, customers, Stripe, the store profile, [Follow-Ups](follow-ups.md) for the late-payment notices, and [Site Backups](site-backups.md)
+- adds the content type **Site plan** and three monthly plans, *Starter*, *Standard* and *Premium*, with [example prices](#example-prices), a limit on staff and the days their backups are kept. The plans start a site from the `Blank` recipe: choose another one on each plan under **Site starts from**
+- makes a **Plans** page at `/plans`, which is also the home page, and sets the [CrestApps Theme](theming.md)
+- gives a late payer 14 days before the site is suspended (**Grace days** in the subscription settings)
+- adds the three texts that [buyers accept](#terms-the-buyers-of-a-site-accept), as drafts that are not approved, so no site is sold for real money yet
+- adds two roles: **Site operator** (creates, suspends, backs up and restores sites, and looks after subscriptions) and **Site support** (sees sites and subscriptions, and enters a site that an access grant covers).
+
+Then enter the Stripe keys and try a purchase in test mode. Before live payments, decide the prices, replace the three texts and approve them, set up outgoing mail, and [set up the backups](site-backups.md).
+
+For training sites, [Training site seller store](learning-business.md#the-training-site-seller-store-recipe) runs this recipe and changes the plans.
 
 ### Limits of a sold site
 
@@ -583,7 +612,7 @@ Subscription plans are content items, so they are defined and imported through O
 
 When the **`CrestApps.OrchardCore.Recipes`** feature is enabled, JSON Schema is contributed for the module's content parts, giving editor validation and IntelliSense while authoring content-definition recipes:
 
-- **`SubscriptionPart`** — its billing payload (`InitialAmount`, `BillingDuration`, `DurationType`, `BillingCycleLimit`, `SubscriptionDayDelay`, `Sort`, and the initial-amount description) and the `SubscriptionPartSettings.ContentTypes` option.
+- **`SubscriptionPart`** — its billing payload (`InitialAmount`, `BillingDuration`, `DurationType`, `BillingCycleLimit`, `SubscriptionDayDelay`, `Sort`, `PlaceholderPrice`, and the initial-amount description) and the `SubscriptionPartSettings.ContentTypes` option.
 - **`SubscriptionSummaryPart`** — the dashboard-widget part. Its **Keep for (minutes)** option (30 by default, 0 for every visit) sets how long the widget keeps its figures before it counts the subscriptions again. For subscriptions by period, use the [report widgets](reports.md#dashboard-widgets).
 - **`TenantOnboardingPart`** — its `RecipeName` and `FeatureProfile` payload, contributed only when the **Subscriptions - Sites** feature is also enabled.
 

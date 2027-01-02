@@ -11,19 +11,25 @@ namespace CrestApps.OrchardCore.PlaywrightTests.Subscriptions;
 /// <summary>
 /// A store in a parent tenant that sells sites, with the CrestApps Theme.
 /// </summary>
-public sealed class SellerStoreFixture : IAsyncLifetime
+public class SellerStoreFixture : IAsyncLifetime
 {
     private readonly SiteFixture _site;
 
     public SellerStoreFixture(SiteFixture site)
+        : this(site, new ParentStoreFixture())
+    {
+    }
+
+    protected SellerStoreFixture(SiteFixture site, ParentStoreFixture store)
     {
         _site = site;
+        Store = store;
     }
 
     /// <summary>
     /// Gets the store.
     /// </summary>
-    public ParentStoreFixture Store { get; } = new();
+    public ParentStoreFixture Store { get; }
 
     /// <inheritdoc/>
     public async ValueTask InitializeAsync()
@@ -34,6 +40,14 @@ public sealed class SellerStoreFixture : IAsyncLifetime
         }
 
         await Store.InitializeAsync();
+        await DressStoreAsync();
+    }
+
+    /// <summary>
+    /// Gives the store its theme and its name.
+    /// </summary>
+    protected virtual async Task DressStoreAsync()
+    {
         await Store.Host.EnableFeaturesAsync(ParentStoreFixture.Store, ThemingConstants.CrestAppsThemeId, "OrchardCore.Contents", "OrchardCore.ContentTypes");
         await Store.Host.RunRecipeAsync(ParentStoreFixture.Store, new JsonObject
         {
@@ -68,6 +82,13 @@ public sealed class SellerStoreFixture : IAsyncLifetime
     }
 
     /// <summary>
+    /// Opens the store as somebody who isn't signed in.
+    /// </summary>
+    /// <param name="viewportName">The name of the viewport.</param>
+    public Task<SitePage> OpenAsVisitorAsync(string viewportName)
+        => _site.OpenAsync(Store.Address ?? _site.SiteUrl, Viewport.Named(viewportName));
+
+    /// <summary>
     /// Opens an address of a site that was sold.
     /// </summary>
     /// <param name="url">The address.</param>
@@ -98,6 +119,9 @@ public sealed class SellerStoreFixture : IAsyncLifetime
     }
 
     /// <inheritdoc/>
-    public ValueTask DisposeAsync()
-        => Store.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await Store.DisposeAsync();
+        GC.SuppressFinalize(this);
+    }
 }

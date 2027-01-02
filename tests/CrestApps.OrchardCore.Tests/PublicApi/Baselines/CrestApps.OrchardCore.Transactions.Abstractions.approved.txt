@@ -204,6 +204,21 @@ namespace CrestApps.OrchardCore.Transactions.Models
         Canceled = 4,
         PendingManualReview = 5,
     }
+    public sealed class RestoredPayment
+    {
+        public RestoredPayment() { }
+        public decimal Amount { get; init; }
+        public string Currency { get; init; }
+        public CrestApps.OrchardCore.Payments.GatewayMode GatewayMode { get; init; }
+        public bool IsOffSession { get; init; }
+        public System.DateTime PaidUtc { get; init; }
+        public string PaymentAttemptId { get; init; }
+        public string ProviderKey { get; init; }
+        public string ProviderReference { get; init; }
+        public string ReferenceId { get; init; }
+        public string ReferenceType { get; init; }
+        public string SessionId { get; init; }
+    }
     public sealed class Transaction : CrestApps.Core.Models.CatalogItem, CrestApps.OrchardCore.Models.ITimestampedModel
     {
         public Transaction() { }
@@ -444,6 +459,10 @@ namespace CrestApps.OrchardCore.Transactions.Services
     {
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Models.PaymentAttempt> FindAsync(string transactionId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string, CrestApps.OrchardCore.Transactions.Models.PaymentAttempt>> ListAsync(System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IRestoredPaymentRecorder
+    {
+        System.Threading.Tasks.Task<bool> RecordAsync(CrestApps.OrchardCore.Transactions.Models.RestoredPayment payment, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface ISavedPaymentMethodChargeService
     {

@@ -20,6 +20,7 @@ public sealed class SiteRestoreService : ISiteRestoreService
     private readonly ILeasedWorkQueue<SiteRestore> _queue;
     private readonly SiteRestoreRecords _records;
     private readonly SiteBackupRecords _backups;
+    private readonly SiteRestorer _restorer;
     private readonly ISiteBackupService _service;
     private readonly ISiteBackupSubjects _subjects;
     private readonly ISiteService _siteService;
@@ -32,6 +33,7 @@ public sealed class SiteRestoreService : ISiteRestoreService
     /// <param name="queue">The queue.</param>
     /// <param name="records">The records of restores.</param>
     /// <param name="backups">The records of backups.</param>
+    /// <param name="restorer">Knows the moments a site can be restored to.</param>
     /// <param name="service">Looks whether backups can be read.</param>
     /// <param name="subjects">The sites.</param>
     /// <param name="siteService">The settings.</param>
@@ -41,6 +43,7 @@ public sealed class SiteRestoreService : ISiteRestoreService
         ILeasedWorkQueue<SiteRestore> queue,
         SiteRestoreRecords records,
         SiteBackupRecords backups,
+        SiteRestorer restorer,
         ISiteBackupService service,
         ISiteBackupSubjects subjects,
         ISiteService siteService,
@@ -50,6 +53,7 @@ public sealed class SiteRestoreService : ISiteRestoreService
         _queue = queue;
         _records = records;
         _backups = backups;
+        _restorer = restorer;
         _service = service;
         _subjects = subjects;
         _siteService = siteService;
@@ -132,6 +136,10 @@ public sealed class SiteRestoreService : ISiteRestoreService
 
         return await RequestAsync(new SiteRestoreRequest { SiteId = backup.SiteId, Kind = SiteRestoreKind.Drill, BackupId = backup.ItemId }, cancellationToken);
     }
+
+    /// <inheritdoc/>
+    public async Task<SiteMomentRange> GetMomentsAsync(string siteId, CancellationToken cancellationToken = default)
+        => _restorer.GetMoments(await _subjects.GetSourceAsync(siteId, cancellationToken));
 
     /// <inheritdoc/>
     public async Task<SiteRestoreState> GetStateAsync(string siteId, CancellationToken cancellationToken = default)

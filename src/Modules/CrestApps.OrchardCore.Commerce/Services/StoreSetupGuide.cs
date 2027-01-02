@@ -45,6 +45,12 @@ internal static class StoreSetupGuide
         foreach (var step in Order(steps))
         {
             var description = await step.DescribeAsync(cancellationToken);
+
+            if (description is null)
+            {
+                continue;
+            }
+
             var done = description.IsDone ?? progress.Completed.Contains(step.Name, StringComparer.Ordinal);
 
             model.Steps.Add(new StoreSetupStepViewModel
