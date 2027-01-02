@@ -54,9 +54,16 @@ internal sealed class WorkforceCallDescriber : IAIToolCallDescriber
     {
         // Time off and the time clock are separate features, so each is asked for only by its own tools.
         var requests = arguments.Services.GetRequiredService<ITimeOffRequestService>();
+        var ids = WorkforceAdminTools.ReadList(arguments, "requestIds");
         var asked = new List<string>();
 
-        foreach (var id in WorkforceAdminTools.ReadList(arguments, "requestIds"))
+        // The access rule only looks at the teams of a list the tool takes, so a longer one names nobody.
+        if (ids.Count > WorkforceAdminTools.MaxBulk)
+        {
+            return S["This will be refused: at most {0} requests are decided at a time.", WorkforceAdminTools.MaxBulk];
+        }
+
+        foreach (var id in ids)
         {
             if (await requests.FindAsync(id, cancellationToken) is { } request)
             {
@@ -82,10 +89,17 @@ internal sealed class WorkforceCallDescriber : IAIToolCallDescriber
 
     private async Task<string> DescribeTimesheetsAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
-        var timesheets = arguments.Services.GetRequiredService<ITimesheetService>();
+        var ids = WorkforceAdminTools.ReadList(arguments, "timesheetIds");
         var asked = new List<string>();
 
-        foreach (var id in WorkforceAdminTools.ReadList(arguments, "timesheetIds"))
+        if (ids.Count > WorkforceAdminTools.MaxBulk)
+        {
+            return S["This will be refused: at most {0} timesheets are decided at a time.", WorkforceAdminTools.MaxBulk];
+        }
+
+        var timesheets = arguments.Services.GetRequiredService<ITimesheetService>();
+
+        foreach (var id in ids)
         {
             if (await timesheets.FindAsync(id, cancellationToken) is { } timesheet)
             {
@@ -239,6 +253,14 @@ internal sealed class WorkforceCallDescriber : IAIToolCallDescriber
 
         var type = string.IsNullOrEmpty(policy.TypeId) ? null : await arguments.Services.GetRequiredService<ITimeOffTypeManager>().FindByIdAsync(policy.TypeId, cancellationToken);
         var size = type?.Unit == TimeOffUnit.Days ? S["{0} days", Hours(Math.Abs(amount))].Value : S["{0} hours", Hours(Math.Abs(amount))].Value;
+
+        // A payout is taken away, whatever the sign of its amount.
+        var isPayout = WorkforceAdminTools.TryReadEnum<TimeOffLedgerKind>(arguments, "kind", out var kind) && kind == TimeOffLedgerKind.Payout;
+
+        if (isPayout)
+        {
+            return S["Take {0} from the balance '{1}' of {2}, as time off that was paid out.", size, policy.Name, worker.DisplayName];
+        }
 
         return amount > 0
             ? S["Add {0} to the balance '{1}' of {2}.", size, policy.Name, worker.DisplayName]

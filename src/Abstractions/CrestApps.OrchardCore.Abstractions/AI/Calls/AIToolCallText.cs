@@ -17,6 +17,12 @@ public static class AIToolCallText
     /// </summary>
     public const int MaxNames = 5;
 
+    // An item cut shorter than this no longer says which record it is.
+    private const int MinItemLength = 16;
+
+    // How long an item may be when there are too many to name them all anyway.
+    private const int MaxItemLength = 48;
+
     /// <summary>
     /// Formats an amount as the site's pages do, followed by the code of its currency: the person who approves a payment
     /// has to see which dollars are meant.
@@ -65,8 +71,9 @@ public static class AIToolCallText
     }
 
     /// <summary>
-    /// Adds the records a call is about to the sentence that sums it up, one after the other. Those that don't fit on the
-    /// card are left out and the list ends with an ellipsis, so the sentence has to say how many there are.
+    /// Adds the records a call is about to the sentence that sums it up, one after the other. When they don't
+    /// all fit on the card, each is cut to an equal part of the room, so that a long one never hides the others. When there are
+    /// too many for that, the last are left out and the list ends with an ellipsis, so the sentence has to say how many there are.
     /// </summary>
     /// <param name="sentence">The sentence, such as <c>E-mail 3 reminders</c>.</param>
     /// <param name="items">What to say about each record.</param>
@@ -76,18 +83,35 @@ public static class AIToolCallText
         ArgumentNullException.ThrowIfNull(sentence);
         ArgumentNullException.ThrowIfNull(items);
 
+        const string separator = " • ";
         const string more = " …";
 
+        var lines = items.ToArray();
         var text = new StringBuilder(sentence);
+        var room = ToolApprovalRequests.MaxSummaryLength - sentence.Length;
 
-        foreach (var item in items)
+        // Every item is named before any is told in full: when they don't fit, each is cut to an equal part of the room.
+        var longest = int.MaxValue;
+
+        if (lines.Sum(line => separator.Length + line.Length) > room)
         {
-            if (text.Length + 3 + item.Length + more.Length > ToolApprovalRequests.MaxSummaryLength)
+            var part = ((room - more.Length) / lines.Length) - separator.Length;
+
+            longest = part >= MinItemLength ? part : MaxItemLength;
+        }
+
+        foreach (var line in lines)
+        {
+            var item = line.Length <= longest
+                ? line
+                : string.Concat(line.AsSpan(0, longest - 1).TrimEnd(), "…");
+
+            if (text.Length + separator.Length + item.Length + more.Length > ToolApprovalRequests.MaxSummaryLength + (longest == int.MaxValue ? more.Length : 0))
             {
                 return text.Append(more).ToString();
             }
 
-            text.Append(" • ").Append(item);
+            text.Append(separator).Append(item);
         }
 
         return text.ToString();

@@ -46,26 +46,13 @@ internal sealed class GetPayProfileTool : PayRunAIToolBase
         }
 
         var names = services.GetRequiredService<PayrollNames>();
-        var matches = PayrollAIRecords.FindPeople(await ListViewedPeopleAsync(arguments, services, user, cancellationToken), text);
+        var (person, error) = await FindViewedPersonAsync(text, arguments, services, user, cancellationToken);
 
-        if (matches.Count != 1)
+        if (error is not null)
         {
-            if (matches.Count == 0)
-            {
-                return $"Nobody called '{text}' has a pay profile the user may see. Use listPayProfiles to find the person.";
-            }
-
-            var choices = new List<string>();
-
-            foreach (var match in matches)
-            {
-                choices.Add($"{match.Name}, employee number {match.Staff?.EmployeeNumber ?? "none"}, paid by {await names.EmployerAsync(match.Profile.EmployerId)}");
-            }
-
-            return $"'{text}' fits more than one pay profile. Ask which one, then give the employee number and the employer: {string.Join("; ", choices)}.";
+            return error;
         }
 
-        var person = matches[0];
         var profile = person.Profile;
         var codes = await services.GetRequiredService<PayrollAIRecords>().ListCodesAsync(cancellationToken);
         var items = await services.GetRequiredService<IPayItemManager>().ListByProfileAsync(profile.ItemId, cancellationToken);

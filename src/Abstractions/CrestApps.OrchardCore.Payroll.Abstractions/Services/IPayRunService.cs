@@ -174,6 +174,12 @@ public sealed class PayRunResult
     /// </summary>
     public PayStatement Statement { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the run was processed by this move. A run can be processed and still have
+    /// errors: the payments that could not be made.
+    /// </summary>
+    public bool Processed { get; set; }
+
     /// <summary>Gets the errors; none when the move succeeded.</summary>
     public IList<string> Errors { get; } = [];
 

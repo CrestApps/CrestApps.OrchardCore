@@ -65,6 +65,7 @@
 | `cancelMarketingCampaign` | Marketing | Write | Permission `ManageMarketing` |
 | `cancelOpenShift` | Workforce | Write | Policy `TeamShiftExchangePolicy` |
 | `cancelOrder` | Orders | Destructive | Permission `ManageOrders` |
+| `cancelPayRun` | Payroll | Destructive | Policy `PreparePayRunPolicy`, and the person's password again |
 | `cancelPurchaseOrder` | Inventory | Destructive | Permission `ManageInventory` |
 | `cancelRecurringPlan` | Invoicing | Destructive | Permission `ManageRecurringInvoices` |
 | `cancelSubscription` | Subscriptions | Destructive | Permission `ManageSubscriptions` |
@@ -195,6 +196,7 @@
 | `deleteMedia` | AI.Agent | Destructive | Policy `ManageMediaPathPolicy` |
 | `deleteMenuItem` | AI.Agent | Destructive | Policy `EditMenuPolicy` |
 | `deleteOmnichannelRecord` | Omnichannel.Managements | Destructive | Policy `DeleteOmnichannelRecordPolicy` |
+| `deletePayRunInput` | Payroll | Destructive | Policy `DeletePayRunInputPolicy`, and the person's password again |
 | `deletePriceList` | Accounts.B2B | Destructive | Permission `ManageB2BAccounts` |
 | `deleteProductReview` | Reviews | Destructive | Permission `ManageProductReviews` |
 | `deletePurchaseOrder` | Inventory | Destructive | Permission `ManageInventory` |
@@ -501,6 +503,7 @@
 | `listDataConnections` | DataConnectors | Read | Permission `ManageDataConnections` |
 | `listDataPipelineStepTypes` | AI.Agent | Read | Permission `ViewDataPipelines` |
 | `listDeploymentPlans` | AI.Agent | Read | Policy `ListDeploymentPlansPolicy` |
+| `listDisbursements` | Banking | Read | Policy `ListDisbursementsPolicy` |
 | `listDynamicTranslations` | AI.Agent | Read | Permission `ViewDynamicTranslations` |
 | `listEnrollments` | Learning | Read | Policy `ListEnrollmentsPolicy` |
 | `listForecasts` | Workforce.ContactCenter | Read | Permission `ManageWorkforceForecasts` |
@@ -640,6 +643,7 @@
 | `previewConnectedDataSet` | DataConnectors | Read | Policy `PreviewConnectedDataSetPolicy` |
 | `previewCreditNote` | Invoicing | Write | Permission `ManageCreditNotes` |
 | `previewInvoiceAction` | Invoicing | Read | Policy `PreviewInvoiceActionPolicy` |
+| `previewPay` | Payroll | Read | Policy `ViewPayProfilesPolicy`, and the person's password again |
 | `previewRecurringPlan` | Invoicing | Read | Permission `ManageRecurringInvoices` |
 | `previewRefund` | Orders | Read | Permission `ManageOrders` |
 | `previewRequiredLearning` | Learning.Programs | Read | Permission `ManageRequiredLearning` |
@@ -648,6 +652,7 @@
 | `preview_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
 | `preview_tabular_data` | CrestApps.Core.AI.Documents | - | Anyone |
 | `preview_word` | CrestApps.Core.AI.Documents.Word | - | Anyone |
+| `processPayRun` | Payroll | External | Policy `ProcessPayRunPolicy`, and the person's password again |
 | `proposeContentEdit` | Seo | Write | Policy `EditSeoContentItemPolicy` |
 | `protect_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `publishContentItem` | AI.Agent | Write | Policy `PublishContentItemDraftPolicy` |
@@ -675,6 +680,7 @@
 | `refundOrder` | Orders | External | Permission `ManageOrders` |
 | `refundPayment` | Transactions | External | Permission `ManageRefunds` |
 | `regenerateProductFeedKey` | Products | Security | Permission `ManageProductFeeds` |
+| `reissuePayStatementPayment` | Payroll | External | Policy `VoidPayStatementPolicy`, and the person's password again |
 | `reloadTenant` | AI.Agent | Write | Permission `ManageTenants` |
 | `removeChildTenant` | TenantHierarchy | Security | Permission `RemoveChildTenants` |
 | `removeContentPartDefinition` | AI.Agent | Destructive | Permission `EditContentTypes` |
@@ -936,6 +942,7 @@
 | `viewAIProfile` | AI.Agent | Read | Permission `ManageAIProfiles` |
 | `view_document_figure` | CrestApps.Core.AI.Documents | - | Anyone |
 | `voidInvoice` | Invoicing | Destructive | Permission `VoidInvoices` |
+| `voidPayStatement` | Payroll | Destructive | Policy `VoidPayStatementPolicy`, and the person's password again |
 | `workOrderCreate` | Dispatch | Write | Permission `ManageWorkOrders` |
 | `workOrderStatus` | Dispatch | Read | Permission `ViewWorkOrders` |
 | `workOrderSummarize` | Dispatch | Read | Permission `ViewWorkOrders` |

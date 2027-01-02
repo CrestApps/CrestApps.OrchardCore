@@ -70,7 +70,7 @@ internal sealed class TicketCallDescriber : IAIToolCallDescriber
 
         return AIToolCallText.WithItems(
             S.Plural(batch.Lines.Count, "Send a public reply on 1 ticket. It can't be taken back.", "Send public replies on {0} tickets. They can't be taken back."),
-            batch.Lines.Select(line => S["{0} '{1}', to {2}: {3}", line.Number, line.Title, line.Requester ?? S["the requester"], line.Body].Value));
+            batch.Lines.Select(line => S["{0} to {1}, '{2}': {3}", line.Number, line.Requester ?? S["the requester"], line.Title, line.Body].Value));
     }
 
     private async Task<string> DescribeReplyAsync(AIFunctionArguments arguments, ContentItem ticket, CancellationToken cancellationToken)

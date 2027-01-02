@@ -107,7 +107,8 @@ internal sealed class FindPartyTool : UsersAIToolBase
         var provided = _knownKinds.Where(known => directory?.Kinds.Contains(known, StringComparer.Ordinal) == true).ToList();
 
         // The access rule left out the kinds the user may not search.
-        var allowed = arguments.GetAuthorizedRecord<SearchablePartyKinds>()?.Kinds;
+        var access = arguments.GetAuthorizedRecord<SearchablePartyKinds>();
+        var allowed = access?.Kinds;
         var available = allowed is null ? provided : provided.Where(known => allowed.Contains(known, StringComparer.Ordinal)).ToList();
         var kinds = requested is not null ? new[] { requested } : _knownKinds;
         var items = new List<object>();
@@ -167,7 +168,7 @@ internal sealed class FindPartyTool : UsersAIToolBase
 
                 searched.Add(partyKind);
 
-                var found = await directory.SearchAsync(partyKind, query, limit + 1, cancellationToken);
+                var found = await directory.SearchAsync(partyKind, query, limit + 1, access?.User, cancellationToken);
 
                 if (found.Count > limit)
                 {

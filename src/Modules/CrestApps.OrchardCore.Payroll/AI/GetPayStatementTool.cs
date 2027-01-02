@@ -104,7 +104,7 @@ internal sealed class GetPayStatementTool : PayRunAIToolBase
                 gross = statement.Gross,
                 net = statement.Net,
                 lines = PayStatementAnswers.Lines(statement, codes),
-                payments = PayStatementAnswers.Payments(statement),
+                payments = PayStatementAnswers.NumberedPayments(statement),
                 balances = PayStatementAnswers.Balances(statement),
                 warnings = statement.Warnings,
             }),

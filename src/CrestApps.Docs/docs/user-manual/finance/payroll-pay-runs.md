@@ -68,7 +68,9 @@ If your site uses the time clock, a person paid by the hour blocks the run while
 
 ## Prepare a run with an assistant
 
-If your site has an AI assistant with the **Payroll agent**, such as the **Office assistant**, ask it to prepare the run: "Prepare the pay run for the two weeks that ended on Saturday, add a bonus of 200 for Jordan Smith, and tell me who can't be paid yet". It opens the run, adds the amounts, calculates it and names everyone who blocks it. It submits the run only when you ask for that, and it can't approve, process, pay or cancel one.
+If your site has an AI assistant with the **Payroll agent**, such as the **Office assistant**, ask it to prepare the run: "Prepare the pay run for the two weeks that ended on Saturday, add a bonus of 200 for Jordan Smith, and tell me who can't be paid yet". It opens the run, adds the amounts, calculates it and names everyone who blocks it. It submits the run only when you ask for that. It can't approve one: someone who didn't prepare the run does that on its page.
+
+Once the run is approved, ask "Process pay run 12". If it isn't approved yet, the assistant tells you who can approve it. You can also ask it to cancel a run, take a wrong bonus out of it, void a pay statement, or pay a lost check again. Before each of these it asks **Allow this action?** with the people and the amounts. Read them, then select **Allow** or **Deny**.
 
 Before it shows pay, it gives you a link to **Confirm your password**. Open it, enter your password there, never in the chat, and tell the assistant that you confirmed it. It can then show pay for 10 minutes. The assistant can only see and do what your own permissions allow.
 

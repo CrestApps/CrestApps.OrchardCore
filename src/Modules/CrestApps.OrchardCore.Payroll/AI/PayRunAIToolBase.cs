@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Payroll.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -24,13 +25,29 @@ internal abstract class PayRunAIToolBase : PayrollAIToolBase
     /// <param name="services">The services.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The run, or <see langword="null"/>.</returns>
-    protected static async Task<PayRun> FindRunAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
+    protected internal static async Task<PayRun> FindRunAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var runs = Read(arguments, "run") is { } number
             ? await services.GetRequiredService<PayrollAIRecords>().ListRunsAsync(number, cancellationToken)
             : [];
 
         return runs.Count > 0 ? runs[0] : null;
+    }
+
+    /// <summary>
+    /// Finds the pay statement whose number the call gives.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <param name="services">The services.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The statement, or <see langword="null"/>.</returns>
+    protected internal static async Task<PayStatement> FindStatementAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var statements = Read(arguments, "statement") is { } number
+            ? await services.GetRequiredService<PayrollAIRecords>().ListStatementsAsync(number, cancellationToken)
+            : [];
+
+        return statements.Count > 0 ? statements[0] : null;
     }
 
     /// <summary>
@@ -86,6 +103,40 @@ internal abstract class PayRunAIToolBase : PayrollAIToolBase
         }
 
         return await records.ListPeopleAsync([.. employers.Select(employer => employer.ItemId)], cancellationToken);
+    }
+
+    /// <summary>
+    /// Finds the one person a call names among those whose pay profile the user may see.
+    /// </summary>
+    /// <param name="text">The name or employee number.</param>
+    /// <param name="arguments">The arguments, whose employer narrows the search.</param>
+    /// <param name="services">The services.</param>
+    /// <param name="user">The user.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The person, or what to ask when nobody or more than one fits.</returns>
+    protected static async Task<(PayrollAIPerson Person, string Error)> FindViewedPersonAsync(string text, AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var matches = PayrollAIRecords.FindPeople(await ListViewedPeopleAsync(arguments, services, user, cancellationToken), text);
+
+        if (matches.Count == 1)
+        {
+            return (matches[0], null);
+        }
+
+        if (matches.Count == 0)
+        {
+            return (null, $"Nobody called '{text}' has a pay profile the user may see. Use listPayProfiles to find the person.");
+        }
+
+        var names = services.GetRequiredService<PayrollNames>();
+        var choices = new List<string>();
+
+        foreach (var match in matches)
+        {
+            choices.Add($"{match.Name}, employee number {match.Staff?.EmployeeNumber ?? "none"}, paid by {await names.EmployerAsync(match.Profile.EmployerId)}");
+        }
+
+        return (null, $"'{text}' fits more than one pay profile. Ask which one, then give the employee number and the employer: {string.Join("; ", choices)}.");
     }
 
     /// <summary>

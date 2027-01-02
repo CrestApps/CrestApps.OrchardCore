@@ -86,7 +86,7 @@
                     {
                         <div class="text-danger small mt-1">@payment.Problem</div>
                     }
-                    @if (final && Model.CanVoid && !string.IsNullOrEmpty(payment.ReferenceId))
+                    @if (final && Model.CanVoid && (!string.IsNullOrEmpty(payment.ReferenceId) || !string.IsNullOrEmpty(payment.Problem)))
                     {
                         <form asp-action="ReissuePayment" asp-route-id="@statement.ItemId" asp-route-index="@index" method="post" class="row g-2 mt-1">
                             <div class="col-12 col-md-6">

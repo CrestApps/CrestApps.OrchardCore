@@ -51,13 +51,13 @@ public sealed class InvoicingLifecycleToolRegistrationTests
     }
 
     [Fact]
-    public void TheInvoicingStartup_KeepsTheShippedTools_AndAddsSeven()
+    public void TheInvoicingStartup_KeepsTheShippedTools_AndAddsEight()
     {
         // Act
         var tools = GetTools(typeof(InvoicingAIToolsStartup));
 
         // Assert
-        Assert.Equal(11, tools.Count);
+        Assert.Equal(12, tools.Count);
         Assert.All(new[] { FindInvoicesTool.ToolName, SummarizeReceivablesTool.ToolName, DraftInvoiceTool.ToolName, SendInvoiceReminderTool.ToolName }, name => Assert.True(tools.ContainsKey(name), name));
     }
 

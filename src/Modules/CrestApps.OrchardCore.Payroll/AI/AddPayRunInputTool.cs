@@ -122,6 +122,7 @@ internal sealed class AddPayRunInputTool : PayRunAIToolBase
                 ? "Added, and calculated again for the person. The run needs approval again if it had it."
                 : "Added. The run is not calculated yet.",
             run = run.Number,
+            input = input.ItemId,
             person = person.Name,
             payCode = code.Code,
             name = code.Name,

@@ -172,6 +172,24 @@ public sealed class WorkforceTimeOffAdminAIToolTests
         Assert.Equal(1, JsonElement.Parse(result).GetProperty("decided").GetInt32());
     }
 
+    [Theory]
+    [InlineData(DecideTimeOffRequestTool.ToolName, "requestIds", "This will be refused: at most 20 requests are decided at a time.")]
+    [InlineData(DecideTimesheetTool.ToolName, "timesheetIds", "This will be refused: at most 20 timesheets are decided at a time.")]
+    public async Task TheApprovalCard_NamesNobody_WhenTheListIsTooLongToHaveItsTeamsChecked(string tool, string argument, string expected)
+    {
+        // Arrange: the request is another team's, behind twenty that don't exist.
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+        var submitted = await TimeOffKit.SubmitAsync(harness, setup.Ben, setup.Vacation, _tuesday);
+        string[] ids = [.. Enumerable.Range(0, 20).Select(number => "missing-" + number), submitted.Value.ItemId];
+
+        // Act
+        var card = await InvokeAsync(harness, new ToolCallSentence<WorkforceCallDescriber>(tool), CalendarTestHarness.User("someone"), new() { [argument] = ids, ["decision"] = "Approve" });
+
+        // Assert
+        Assert.Equal(expected, card);
+    }
+
     [Fact]
     public async Task DecideTimeOffRequest_DecidesForACallerWithNoPermissionWhoManagesNoTeam()
     {
@@ -231,6 +249,10 @@ public sealed class WorkforceTimeOffAdminAIToolTests
         Assert.Equal(2, ledger.Count);
         Assert.Equal(56m, ledger.Sum(entry => entry.Amount));
         Assert.Equal("Add 16 hours to the balance 'Vacation' of Ana.", card);
+
+        arguments["kind"] = "Payout";
+
+        Assert.Equal("Take 16 hours from the balance 'Vacation' of Ana, as time off that was paid out.", await InvokeAsync(harness, new ToolCallSentence<WorkforceCallDescriber>(AdjustTimeOffBalanceTool.ToolName), manager, arguments));
     }
 
     [Fact]

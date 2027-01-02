@@ -49,7 +49,7 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 | Ask for time off for someone else | `requestTimeOffForWorker` | | |
 | Read pay runs, profiles and statements | `listPayRuns`, `getPayRun`, `listPayProfiles`, `getPayProfile`, `getPayStatement`, `payrollPayRunChanges`, `getStaffPay` | | |
 | Prepare, calculate and submit a run | `createPayRun`, `addPayRunInput`, `calculatePayRun`, `submitPayRun` | | |
-| Process, cancel and correct a run | | `listDisbursements` | `processPayRun`, `cancelPayRun`, `deletePayRunInput`, `voidPayStatement`, `reissuePayStatementPayment`, `previewPay` (04-P2-2) |
+| Process, cancel and correct a run | `processPayRun`, `cancelPayRun`, `deletePayRunInput`, `voidPayStatement`, `reissuePayStatementPayment`, `previewPay`, `listDisbursements` | | |
 
 ## Tickets
 

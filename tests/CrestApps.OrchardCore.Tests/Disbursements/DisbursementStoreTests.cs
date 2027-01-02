@@ -1,6 +1,8 @@
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Core.SourceAccess;
 using CrestApps.OrchardCore.Banking.Disbursements;
+using CrestApps.OrchardCore.Banking.Disbursements.AI;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Indexes;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Indexes;
@@ -9,10 +11,12 @@ using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Reports;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.SourceAccess;
+using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Checks;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer;
 using CrestApps.OrchardCore.Tests.Utilities;
+using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DataSources;
 using YesSql;
 using YesSql.Provider.Sqlite;
@@ -84,6 +88,45 @@ public sealed class DisbursementStoreTests : IAsyncLifetime
         // Assert
         Assert.Equal(expected.Length, count);
         Assert.Equal(expected, page.Select(entry => entry.ItemId).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task TheAITool_ListsOnlyTheDisbursementsThePersonMaySee_AndNoAccount()
+    {
+        // Arrange
+        await using var session = _store.CreateSession();
+        var service = new Moq.Mock<IDisbursementService>();
+
+        service.SetupGet(disbursements => disbursements.Providers).Returns([new FakeProvider(succeeds: true)]);
+
+        async Task<string> ListAsync(string userName, bool maySee, Dictionary<string, object> arguments = null)
+        {
+            var user = TestSecurity.User(userName);
+            var services = AgentToolTestContext.CreateServices(authorize: (permission, _) => maySee && permission.Name == DisbursementsPermissions.ViewDisbursements.Name);
+
+            services.AddSingleton(Moq.Mock.Of<IUserAccessor>(accessor => accessor.User == user));
+
+            services.AddSingleton<IDisbursementStore>(new DisbursementStore(session));
+            services.AddSingleton(service.Object);
+            services.AddSingleton<ISourceAccessService>(Access());
+
+            return await AgentToolTestContext.InvokeCheckedAsync(new ListDisbursementsTool(), services.BuildServiceProvider(), arguments);
+        }
+
+        // Act
+        var all = AgentToolTestContext.ReadJson(await ListAsync("pat", maySee: true));
+        var found = AgentToolTestContext.ReadJson(await ListAsync("pat", maySee: true, new() { ["payee"] = "groupA", ["status"] = "pending" }));
+        var hidden = AgentToolTestContext.ReadJson(await ListAsync("pat", maySee: true, new() { ["payee"] = "groupB" }));
+        var badStatus = await ListAsync("pat", maySee: true, new() { ["status"] = "Lost" });
+        var stranger = await ListAsync("lee", maySee: false);
+
+        // Assert
+        Assert.Equal(["Payee groupA", "Payee manual"], all.GetProperty("disbursements").EnumerateArray().Select(entry => entry.GetProperty("payee").GetString()).Order(StringComparer.Ordinal));
+        Assert.Equal(1234.56m, Assert.Single(found.GetProperty("disbursements").EnumerateArray()).GetProperty("amount").GetDecimal());
+        Assert.Equal(0, hidden.GetProperty("total").GetInt32());
+        Assert.StartsWith("Nothing was listed: 'Lost' is not a status.", badStatus, StringComparison.Ordinal);
+        Assert.Contains("ViewDisbursements", stranger, StringComparison.Ordinal);
+        Assert.DoesNotContain("bankAccount", all.GetRawText(), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

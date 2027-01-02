@@ -13,9 +13,11 @@ using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Agent.Indexing;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Timeline;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
@@ -99,6 +101,21 @@ public sealed class OrderToolTests
         // Assert
         Assert.Equal("order-1", anonymous.GetProperty("orderId").GetString());
         Assert.Equal("order-1", denied.GetProperty("orderId").GetString());
+    }
+
+    [Fact]
+    public async Task ListOrders_ExportsWhatItLists_WhenNoOrderHasEveryWord()
+    {
+        // Arrange: no order has both words, and two have the name.
+        _orders.Setup(store => store.PageAsync(It.IsAny<OrderQuery>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((OrderQuery query, int _, int _, CancellationToken _) => query.Search == "Reed" ? (1, [_order]) : (0, []));
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ListOrdersTool.TheName, Build(), new() { ["search"] = "Reed drill" }));
+
+        // Assert
+        Assert.Equal("Nothing has every word of 'Reed drill'. These have 'Reed'.", json.GetProperty("note").GetString());
+        Assert.EndsWith("Options.Search=Reed", json.GetProperty("exportLink").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -380,6 +397,22 @@ public sealed class OrderToolTests
         Assert.Equal(20m, refunded.GetProperty("refunded").GetDecimal());
         _operations.Verify(operations => operations.RefundAsync(It.IsAny<Order>(), It.IsAny<decimal?>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Once);
         _operations.Verify(operations => operations.RefundAsync(_order, 20m, It.IsAny<string>(), false, It.IsAny<string>(), false, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task TheApprovalCard_OfARefund_SaysHowMuchCanBeRefunded_WhenTheAmountDoesNotFit()
+    {
+        // Act
+        var fits = await SayAsync(20m);
+        var tooMuch = await SayAsync(500m);
+
+        // Assert
+        Assert.StartsWith("Refund Jane Buyer $20.00 USD on order 1042, through how they paid.", fits, StringComparison.Ordinal);
+        Assert.StartsWith("This will be refused: $", tooMuch, StringComparison.Ordinal);
+        Assert.EndsWith(" USD can still be refunded on order 1042, and what the call gives does not fit that.", tooMuch, StringComparison.Ordinal);
+
+        Task<string> SayAsync(decimal amount)
+            => AgentToolTestContext.InvokeAsync(new ToolCallSentence<OrderRefundCallDescriber>(RefundOrderTool.TheName), Build(), new() { ["orderId"] = "order-1", ["amount"] = amount, ["currency"] = "USD" });
     }
 
     [Fact]
@@ -739,6 +772,7 @@ public sealed class OrderToolTests
         }
 
         services.AddSingleton(clock);
+        services.AddSingleton<LinkGenerator>(new TemplateLinkGenerator((name, values) => name == "OrdersExport" ? "/Admin/orders/export?Options.Search=" + values["Options.Search"] : null));
 
         if (user is not null)
         {

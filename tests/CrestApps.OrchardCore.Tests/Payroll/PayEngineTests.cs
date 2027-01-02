@@ -335,12 +335,9 @@ public sealed class PayEngineTests
     private static PayPreviewsController Preview(IServiceProvider services, ClaimsPrincipal user)
         => new(
             services.GetRequiredService<IPayProfileManager>(),
-            services.GetRequiredService<IPayScheduleManager>(),
             services.GetRequiredService<IPayrollScopeService>(),
-            services.GetRequiredService<PayCalculationContextFactory>(),
-            services.GetRequiredService<IPayCalculator>(),
             services.GetRequiredService<PayrollNames>(),
-            new FixedOffsetLocalClock(() => DateTime.UtcNow, TimeSpan.Zero))
+            services.GetRequiredService<PayPreviewService>())
         {
             ControllerContext = Context(user),
         };

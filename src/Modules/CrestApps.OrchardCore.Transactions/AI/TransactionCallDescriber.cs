@@ -71,9 +71,9 @@ internal sealed class TransactionCallDescriber : IAIToolCallDescriber
             return DoesNotFit(transaction);
         }
 
-        if (amount >= owed && !(AIModuleTools.TryReadBool(arguments, "entireBalance", out var all) && all == true))
+        if (SaysAll(arguments) != (amount >= owed))
         {
-            return S["This will be refused: {0} is everything '{1}' still owes, and the call doesn't say that it pays all of it.", AIToolCallText.Money(owed, transaction.Currency), transaction.Title];
+            return S["This will be refused: {0} is everything '{1}' still owes, and the amount and what the call says about it don't agree.", AIToolCallText.Money(owed, transaction.Currency), transaction.Title];
         }
 
         if (amount == owed)
@@ -93,6 +93,11 @@ internal sealed class TransactionCallDescriber : IAIToolCallDescriber
         if (ReadAmount(arguments, transaction) is not { } amount || amount > owed)
         {
             return DoesNotFit(transaction);
+        }
+
+        if (SaysAll(arguments) != (amount == owed))
+        {
+            return S["This will be refused: {0} is everything '{1}' still owes, and the amount and what the call says about it don't agree.", AIToolCallText.Money(owed, transaction.Currency), transaction.Title];
         }
 
         var (money, left) = (AIToolCallText.Money(amount, transaction.Currency), AIToolCallText.Money(owed - amount, transaction.Currency));
@@ -139,6 +144,10 @@ internal sealed class TransactionCallDescriber : IAIToolCallDescriber
             "REMINDER" => S["This will be refused: nothing is owed on '{0}'.", transaction.Title],
             _ => null,
         };
+
+    // The tools take the whole balance only when the call says so, and say no when it says so about a part.
+    private static bool SaysAll(AIFunctionArguments arguments)
+        => AIModuleTools.TryReadBool(arguments, "entireBalance", out var all) && all == true;
 
     private string DoesNotFit(Transaction transaction)
         => S["This will be refused: '{0}' still owes {1}, and the amount given does not fit that.", transaction.Title, Owed(transaction)];

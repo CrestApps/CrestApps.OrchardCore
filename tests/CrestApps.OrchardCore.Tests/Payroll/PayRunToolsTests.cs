@@ -183,7 +183,7 @@ public sealed class PayRunToolsTests
     private static string Text(JsonElement answer, string part, string name)
         => answer.GetProperty(part).GetProperty(name).GetString();
 
-    private static Task<string> InvokeAsync(CalendarTestHarness harness, AIFunction tool, ClaimsPrincipal user, params (string Name, object Value)[] arguments)
+    internal static Task<string> InvokeAsync(CalendarTestHarness harness, AIFunction tool, ClaimsPrincipal user, params (string Name, object Value)[] arguments)
         => harness.RunAsync(async services =>
         {
             var values = new AIFunctionArguments(arguments.ToDictionary(argument => argument.Name, argument => argument.Value)) { Services = new UserServices(services, user) };

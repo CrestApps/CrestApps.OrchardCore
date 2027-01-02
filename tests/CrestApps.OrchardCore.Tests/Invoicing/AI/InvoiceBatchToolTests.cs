@@ -112,6 +112,27 @@ public sealed class InvoiceBatchToolTests
     }
 
     [Fact]
+    public async Task AnInvoiceThatWasIssuedButNotEmailed_IsNotCountedAsEmailed()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var draft = await harness.CreateDraftAsync();
+        var prepared = InvoicingLifecycleToolContext.Parse(await _context.InvokeAsync(harness, new PrepareInvoiceBatchTool(), new() { ["action"] = "issueAndSend" }));
+
+        harness.CanSendEmail = false;
+
+        // Act
+        var issued = InvoicingLifecycleToolContext.Parse(await _context.InvokeAsync(harness, new IssueInvoiceTool(), new() { ["previewToken"] = prepared.GetProperty("previewToken").GetString() }));
+        var message = issued.GetProperty("message").GetString();
+
+        // Assert
+        Assert.Equal(InvoiceStatus.Open, (await harness.FindInvoiceAsync(draft.ItemId)).Status);
+        Assert.StartsWith("1 of 1 draft invoices were issued, 0 of them e-mailed.", message, StringComparison.Ordinal);
+        Assert.Contains("is no draft any more", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ask again with", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AToken_WorksOnlyForThePersonTheListWasShownTo_AndForTenMinutes()
     {
         // Arrange

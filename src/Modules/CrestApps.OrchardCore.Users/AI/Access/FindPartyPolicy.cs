@@ -64,7 +64,7 @@ internal sealed class FindPartyPolicy : AIToolPermissionPolicy
             : null;
 
         return requested is null || searchable.Contains(requested)
-            ? AIToolAccessDecision.Allow(new SearchablePartyKinds(searchable))
+            ? AIToolAccessDecision.Allow(new SearchablePartyKinds(searchable, context.User))
             : AIToolAccessDecision.Refuse($"The current user may not search {requested} records. Leave kind out, or set it to one they may search: {string.Join(", ", searchable)}.");
     }
 }

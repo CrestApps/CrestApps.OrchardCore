@@ -1,4 +1,4 @@
-using CrestApps.OrchardCore.Payroll.Core.Calculation;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
@@ -20,29 +20,20 @@ namespace CrestApps.OrchardCore.Payroll.Controllers;
 public sealed class PayPreviewsController : Controller
 {
     private readonly IPayProfileManager _profiles;
-    private readonly IPayScheduleManager _schedules;
     private readonly IPayrollScopeService _scope;
-    private readonly PayCalculationContextFactory _contexts;
-    private readonly IPayCalculator _calculator;
     private readonly PayrollNames _names;
-    private readonly ILocalClock _localClock;
+    private readonly PayPreviewService _previews;
 
     public PayPreviewsController(
         IPayProfileManager profiles,
-        IPayScheduleManager schedules,
         IPayrollScopeService scope,
-        PayCalculationContextFactory contexts,
-        IPayCalculator calculator,
         PayrollNames names,
-        ILocalClock localClock)
+        PayPreviewService previews)
     {
         _profiles = profiles;
-        _schedules = schedules;
         _scope = scope;
-        _contexts = contexts;
-        _calculator = calculator;
         _names = names;
-        _localClock = localClock;
+        _previews = previews;
     }
 
     [Admin("payroll/employees/preview/{id}", "PayrollPayPreview")]
@@ -64,26 +55,15 @@ public sealed class PayPreviewsController : Controller
             StaffName = await _names.StaffAsync(profile.StaffMemberId),
         };
 
-        if (string.IsNullOrEmpty(profile.PayScheduleId) || await _schedules.FindByIdAsync(profile.PayScheduleId) is not { } schedule)
+        if (await _previews.PreviewAsync(profile, on, HttpContext.RequestAborted) is not { } context)
         {
             model.MissingSchedule = true;
 
             return View(model);
         }
 
-        var day = on ?? DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
-        var (start, end) = schedule.PeriodOn(day);
-        var context = await _contexts.CreateAsync(profile, new PayCalculationRequest
-        {
-            PeriodStart = start,
-            PeriodEnd = end,
-            PayDate = schedule.PayDateFor(end),
-        }, HttpContext.RequestAborted);
-
-        await _calculator.CalculateAsync(context, HttpContext.RequestAborted);
-
-        model.PeriodStart = start;
-        model.PeriodEnd = end;
+        model.PeriodStart = context.PeriodStart;
+        model.PeriodEnd = context.PeriodEnd;
         model.PayDate = context.PayDate;
         model.Currency = context.Currency;
         model.Lines = [.. context.Lines.Select(line => new PayPreviewLine(line, line.PayCodeId is null ? null : context.Code(line.PayCodeId)?.Code))];

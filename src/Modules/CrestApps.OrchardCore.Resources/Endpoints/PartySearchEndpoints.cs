@@ -57,7 +57,7 @@ internal static class PartySearchEndpoints
         {
             var kindName = descriptor.DisplayName is null ? descriptor.Kind : localizerFactory.Localize(descriptor.DisplayName).Value;
 
-            foreach (var party in await directory.SearchAsync(descriptor.Kind, query?.Trim(), perKind, cancellationToken))
+            foreach (var party in await directory.SearchAsync(descriptor.Kind, query?.Trim(), perKind, httpContext.User, cancellationToken))
             {
                 if (string.IsNullOrEmpty(party.Id))
                 {

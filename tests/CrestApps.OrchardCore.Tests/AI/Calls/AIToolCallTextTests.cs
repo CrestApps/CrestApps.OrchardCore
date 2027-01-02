@@ -33,6 +33,21 @@ public sealed class AIToolCallTextTests
     }
 
     [Fact]
+    public void AListOfLongTexts_NamesEveryRecord_AndCutsEachOfThem()
+    {
+        // Arrange
+        var replies = Enumerable.Range(1, 20).Select(number => $"T-{number:00} to Dana Reed: {new string('x', 400)}").ToArray();
+
+        // Act
+        var text = AIToolCallText.WithItems("Send public replies on 20 tickets.", replies);
+
+        // Assert
+        Assert.InRange(text.Length, 400, ToolApprovalRequests.MaxSummaryLength);
+        Assert.All(Enumerable.Range(1, 20), number => Assert.Contains($" • T-{number:00} to Dana Reed", text, StringComparison.Ordinal));
+        Assert.EndsWith("…", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AList_ShowsEveryRecordThatFits_AndNeverHalfOfOne()
     {
         // Arrange

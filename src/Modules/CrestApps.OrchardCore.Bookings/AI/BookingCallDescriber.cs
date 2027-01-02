@@ -70,6 +70,11 @@ internal sealed class BookingCallDescriber : IAIToolCallDescriber
             return S["This will be refused: only {0} was paid for booking '{1}'.", AIToolCallText.Money(paid, booking.Currency), booking.Title];
         }
 
+        if ((BookingsAIToolBase.ReadBool(arguments, "refundAll") == true) != (amount > 0m && amount == paid))
+        {
+            return S["This will be refused: {0} is everything paid for booking '{1}', and the amount and what the call says about it don't agree.", AIToolCallText.Money(paid, booking.Currency), booking.Title];
+        }
+
         var what = canceling.Count == 1
             ? S["Cancel booking '{0}'.", booking.Title].Value
             : S["Cancel booking '{0}' and the later times of its series, {1} in all.", booking.Title, canceling.Count].Value;

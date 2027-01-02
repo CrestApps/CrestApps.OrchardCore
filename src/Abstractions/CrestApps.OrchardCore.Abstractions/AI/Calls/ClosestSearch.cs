@@ -79,6 +79,22 @@ public static class ClosestSearch
         return (closest, $"Nothing has every word of '{search}'. These have '{Join(words, kept)}'.");
     }
 
+    /// <summary>
+    /// Puts the notes of a search together for the model.
+    /// </summary>
+    /// <param name="notes">The notes; one that is <see langword="null"/> or empty is left out.</param>
+    /// <returns>The notes as one text, or <see langword="null"/> when there are none.</returns>
+    public static string JoinNotes(params IEnumerable<string> notes)
+    {
+        ArgumentNullException.ThrowIfNull(notes);
+
+        var given = notes.Where(note => !string.IsNullOrEmpty(note)).ToArray();
+
+        return given.Length == 0
+            ? null
+            : string.Join(" ", given);
+    }
+
     private static string Join(string[] words, HashSet<string> kept, string added = null)
         => string.Join(' ', words.Where(word => kept.Contains(word) || string.Equals(word, added, StringComparison.OrdinalIgnoreCase)));
 }

@@ -96,7 +96,7 @@ public sealed class TicketToolsTests
         // Assert
         Assert.Equal([secondNumber, firstNumber], prepared.GetProperty("replies").EnumerateArray().Select(reply => reply.GetProperty("ticket").GetString()).OrderByDescending(number => number == secondNumber));
         Assert.Equal([second, third], prepared.GetProperty("leftOut").EnumerateArray().Select(left => left.GetProperty("ticket").GetString()));
-        Assert.Equal($"Send public replies on 2 tickets. They can't be taken back. • {firstNumber} 'Broken printer', to Lee: A new one is on its way. • {secondNumber} 'Slow laptop', to Lee: Please restart it.", card);
+        Assert.Equal($"Send public replies on 2 tickets. They can't be taken back. • {firstNumber} to Lee, 'Broken printer': A new one is on its way. • {secondNumber} to Lee, 'Slow laptop': Please restart it.", card);
         Assert.Equal((2, 1), (sent.GetProperty("asked").GetInt32(), sent.GetProperty("sent").GetInt32()));
         Assert.Equal((secondNumber, "somebody wrote on it or changed it since the list was shown"), (Assert.Single(sent.GetProperty("leftOut").EnumerateArray()).GetProperty("ticket").GetString(), sent.GetProperty("leftOut")[0].GetProperty("why").GetString()));
         Assert.Equal(TicketStatusCategory.Solved, (await PartAsync(kit, first)).StatusCategory);

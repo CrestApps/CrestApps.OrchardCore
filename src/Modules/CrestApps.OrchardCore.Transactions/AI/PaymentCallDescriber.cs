@@ -64,6 +64,11 @@ internal sealed class PaymentCallDescriber : IAIToolCallDescriber
             return S["This will be refused: {0} of this payment can still be refunded, and the amount given does not fit that.", AIToolCallText.Money(Math.Max(0m, remaining), payment.Currency)];
         }
 
+        if ((AIModuleTools.TryReadBool(arguments, "refundAll", out var all) && all == true) != (amount.Value == remaining))
+        {
+            return S["This will be refused: {0} is everything that can still be refunded, and the amount and what the call says about it don't agree.", AIToolCallText.Money(remaining, payment.Currency)];
+        }
+
         return S["Refund {0} of the payment of {1} made on {2}, through the payment provider. This can't be undone.", AIToolCallText.Money(amount.Value, payment.Currency), AIToolCallText.Money(PaymentLedgerAIToolBase.Settled(payment), payment.Currency), await AIToolCallText.LocalTimeAsync(_localClock, payment.CreatedUtc)];
     }
 
@@ -96,6 +101,11 @@ internal sealed class PaymentCallDescriber : IAIToolCallDescriber
             !string.Equals(AIModuleTools.ReadString(arguments, "currency"), transaction.Currency, StringComparison.OrdinalIgnoreCase))
         {
             return S["This will be refused: '{0}' still owes {1}, and the amount given does not fit that.", transaction.Title, AIToolCallText.Money(owed, transaction.Currency)];
+        }
+
+        if ((AIModuleTools.TryReadBool(arguments, "entireBalance", out var all) && all == true) != (amount.Value == owed))
+        {
+            return S["This will be refused: {0} is everything '{1}' still owes, and the amount and what the call says about it don't agree.", AIToolCallText.Money(owed, transaction.Currency), transaction.Title];
         }
 
         return S["Pay {0} of '{1}' with the customer's store credit. It then still owes {2}.", AIToolCallText.Money(amount.Value, transaction.Currency), transaction.Title, AIToolCallText.Money(owed - amount.Value, transaction.Currency)];

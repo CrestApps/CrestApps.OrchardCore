@@ -71,6 +71,7 @@ internal sealed class GetPayRunTool : PayRunAIToolBase
             warnings,
             inputs = inputs.Select(input => new
             {
+                id = input.ItemId,
                 person = NameOf(input.StaffMemberId),
                 payCode = codes.GetValueOrDefault(input.PayCodeId)?.Code,
                 name = codes.GetValueOrDefault(input.PayCodeId)?.Name,

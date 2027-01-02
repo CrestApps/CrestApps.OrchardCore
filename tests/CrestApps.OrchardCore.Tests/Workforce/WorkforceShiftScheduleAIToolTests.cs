@@ -297,6 +297,7 @@ public sealed class WorkforceShiftScheduleAIToolTests
         var give = await SayAsync(ChangePublishedShiftTool.ToolName, new() { ["scheduleId"] = id, ["shiftId"] = draft.ItemId, ["operation"] = "Reassign", ["workerId"] = setup.Ben.ItemId });
         var remove = await SayAsync(ChangePublishedShiftTool.ToolName, new() { ["scheduleId"] = id, ["shiftId"] = draft.ItemId, ["operation"] = "Remove" });
         var waive = await SayAsync(DecidePredictabilityPayTool.ToolName, new() { ["entryIds"] = new[] { "pay-1", "missing" }, ["decision"] = "Waive", ["reason"] = "Asked for it" });
+        var tooMany = await SayAsync(DecidePredictabilityPayTool.ToolName, new() { ["entryIds"] = Enumerable.Range(0, 20).Select(number => "missing-" + number).Append("pay-1").ToArray(), ["decision"] = "Waive" });
         var unknown = await SayAsync(PublishShiftScheduleTool.ToolName, new() { ["scheduleId"] = "missing" });
 
         // Assert
@@ -307,6 +308,7 @@ public sealed class WorkforceShiftScheduleAIToolTests
         Assert.Equal($"Move the shift of Ana on {shift} to {new TimeOnly(10, 0):t} to {new TimeOnly(18, 0):t}. They are told, and a late change can add predictability pay.", move);
         Assert.Equal($"Give the shift of Ana on {shift} to Ben. Both are told, and a late change can add predictability pay.", give);
         Assert.Equal($"Take the shift of Ana on {shift} off the schedule. They are told, and a late change can add predictability pay.", remove);
+        Assert.Equal("This will be refused: at most 20 entries are decided at a time.", tooMany);
         Assert.Equal("Waive predictability pay for Ana (4 hours). They are not paid for it.", waive);
         Assert.Equal("This will be refused: the schedule was not found.", unknown);
     }

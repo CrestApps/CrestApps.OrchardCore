@@ -133,9 +133,9 @@ internal sealed class ListCrmRecordsTool : SignedInAITool
             page,
             pageSize,
             truncated = page * pageSize < total,
-            note = cutWords.Count > 0
+            note = ClosestSearch.JoinNotes(note, cutWords.Count > 0
                 ? $"More than {MaxAccountMatches} accounts have '{string.Join("' or '", cutWords)}' in their name, so records found only by their account may be missing. Search for more of the account's name."
-                : note,
+                : null),
         });
     }
 

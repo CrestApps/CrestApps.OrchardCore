@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 namespace CrestApps.OrchardCore.Users.AI.Access;
 
 /// <summary>
@@ -5,4 +7,5 @@ namespace CrestApps.OrchardCore.Users.AI.Access;
 /// out, so a search without a kind covers those and no others.
 /// </summary>
 /// <param name="Kinds">The kinds.</param>
-internal sealed record SearchablePartyKinds(IReadOnlyList<string> Kinds);
+/// <param name="User">The caller: a kind can have records they may not find.</param>
+internal sealed record SearchablePartyKinds(IReadOnlyList<string> Kinds, ClaimsPrincipal User);

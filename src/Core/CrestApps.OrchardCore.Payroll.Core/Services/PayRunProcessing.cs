@@ -177,6 +177,7 @@ public sealed partial class DefaultPayRunService
 
             await TellIssuedAsync(runId, cancellationToken);
             await Committer().CommitAsync(cancellationToken);
+            result.Processed = true;
         }
 
         return result;

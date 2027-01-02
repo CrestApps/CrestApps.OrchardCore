@@ -144,9 +144,9 @@ public sealed class SearchTicketsTool : TicketAITool
         }, found => found.Item2);
 
         // Says the same whether nobody has the name or those who do have no ticket: the user may not be allowed to look people up.
-        note ??= total == 0 && requesterName is not null
+        note = ClosestSearch.JoinNotes(note, total == 0 && requesterName is not null
             ? $"No ticket of somebody called '{requesterName}' was found. Try a part of the name, their e-mail address, or words of the subject in query."
-            : cutNote;
+            : cutNote);
 
         return Json(new { total, note, page = PageOf(query), tickets = await DescribeAsync(describer, tickets, null, cancellationToken) });
     }
@@ -169,7 +169,7 @@ public sealed class SearchTicketsTool : TicketAITool
 
         foreach (var kind in kinds)
         {
-            var found = await directory.SearchAsync(kind, name, MaxRequesters, cancellationToken);
+            var found = await directory.SearchAsync(kind, name, MaxRequesters, user, cancellationToken);
 
             isCut |= found.Count >= MaxRequesters;
             requesters.AddRange(found.Select(party => new PartyRef(kind, party.Id).ToString()));

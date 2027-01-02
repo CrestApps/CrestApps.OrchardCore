@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Payroll.AI;
 using CrestApps.OrchardCore.Payroll.AI.Access;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Calendars;
@@ -110,6 +111,10 @@ public sealed class PayrollToolAccessTests
     [InlineData("addPayRunInput", "PreparePayRuns", "run")]
     [InlineData("calculatePayRun", "PreparePayRuns", "run")]
     [InlineData("submitPayRun", "PreparePayRuns", "run")]
+    [InlineData("processPayRun", "ProcessPayRuns", "run")]
+    [InlineData("cancelPayRun", "PreparePayRuns", "run")]
+    [InlineData("deletePayRunInput", "PreparePayRuns", "run")]
+    [InlineData("previewPay", "ViewPayProfiles", "employer")]
     public async Task EachTool_NeedsItsPermissionForTheEmployer(string toolName, string permissionName, string argument)
     {
         // Arrange
@@ -142,6 +147,10 @@ public sealed class PayrollToolAccessTests
     [InlineData("listPayProfiles", true)]
     [InlineData("getPayProfile", true)]
     [InlineData("calculatePayRun", true)]
+    [InlineData("processPayRun", true)]
+    [InlineData("cancelPayRun", true)]
+    [InlineData("deletePayRunInput", true)]
+    [InlineData("previewPay", true)]
     [InlineData("listPayRuns", false)]
     [InlineData("createPayRun", false)]
     [InlineData("addPayRunInput", false)]
@@ -152,7 +161,7 @@ public sealed class PayrollToolAccessTests
         var confirmation = new FakeConnectionPasswordConfirmation { Confirmed = false };
         await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddSingleton<IConnectionPasswordConfirmation>(confirmation));
         var setup = await PayRunTests.SetUpAsync(harness);
-        var user = CalendarTestHarness.User("clerk", PayrollPermissions.ViewPayRuns.Name, PayrollPermissions.PreparePayRuns.Name, PayrollPermissions.ViewPayProfiles.Name, PayrollPermissions.ViewOwnPay.Name);
+        var user = CalendarTestHarness.User("clerk", PayrollPermissions.ViewPayRuns.Name, PayrollPermissions.PreparePayRuns.Name, PayrollPermissions.ProcessPayRuns.Name, PayrollPermissions.ViewPayProfiles.Name, PayrollPermissions.ViewOwnPay.Name);
         (string, object)[] arguments = [("run", setup.RunNumber), ("person", "Lee Park")];
 
         // Act
@@ -234,6 +243,67 @@ public sealed class PayrollToolAccessTests
         Assert.False(own.IsAllowed);
         Assert.Contains("Lee Park", own.Reason, StringComparison.Ordinal);
         Assert.True(colleague.IsAllowed, colleague.Reason);
+    }
+
+    [Fact]
+    public async Task NobodyRemovesAnInputOfTheirOwnPay()
+    {
+        // Arrange
+        await using var harness = await PayRunTests.CreateHarnessAsync();
+        var setup = await PayRunTests.SetUpAsync(harness);
+        var inputId = await harness.RunAsync(async services =>
+        {
+            var staff = services.GetRequiredService<IStaffMemberManager>();
+            var lee = await staff.FindByIdAsync(setup.StaffMemberId);
+
+            lee.UserId = "lee-user";
+            await staff.UpdateAsync(lee);
+
+            return Assert.Single(await services.GetRequiredService<IPayRunInputManager>().ListByRunAsync(setup.RunId)).ItemId;
+        });
+
+        // Act
+        var own = await DecideAsync(harness, DeletePayRunInputTool.ToolName, CalendarTestHarness.User("lee-user", PayrollPermissions.PreparePayRuns.Name), ("run", setup.RunNumber), ("input", inputId));
+        var colleague = await DecideAsync(harness, DeletePayRunInputTool.ToolName, CalendarTestHarness.User("clerk", PayrollPermissions.PreparePayRuns.Name), ("run", setup.RunNumber), ("input", inputId));
+
+        // Assert
+        Assert.False(own.IsAllowed);
+        Assert.True(colleague.IsAllowed, colleague.Reason);
+    }
+
+    [Theory]
+    [InlineData("voidPayStatement")]
+    [InlineData("reissuePayStatementPayment")]
+    public async Task TakingPayBack_NeedsToVoidThePayStatementsOfItsEmployer(string toolName)
+    {
+        // Arrange
+        await using var harness = await PayRunTests.CreateHarnessAsync();
+        var setup = await PayRunTests.SetUpAsync(harness);
+
+        await harness.RunAsync(async services => await services.GetRequiredService<PayStatementStore>().CreateAsync(new PayStatement
+        {
+            ItemId = "statement",
+            EmployerId = setup.EmployerId,
+            StaffMemberId = setup.StaffMemberId,
+            Number = "77",
+        }));
+
+        ClaimsPrincipal Voider(string employerId)
+            => CalendarTestHarness.User("voider", PayrollPermissionTemplates.For(PayrollPermissions.VoidPayStatements, employerId).Name);
+
+        // Act
+        var voider = await DecideAsync(harness, toolName, Voider(setup.EmployerId), ("statement", "77"));
+        var other = await DecideAsync(harness, toolName, Voider(OtherEmployerId), ("statement", "77"));
+        var viewer = await DecideAsync(harness, toolName, Viewer(setup.EmployerId), ("statement", "77"));
+        var missing = await DecideAsync(harness, toolName, Voider(OtherEmployerId), ("statement", "78"));
+        var unnamed = await DecideAsync(harness, toolName, Voider(setup.EmployerId));
+
+        // Assert
+        Assert.True(voider.IsAllowed, voider.Reason);
+        Assert.False(other.IsAllowed);
+        Assert.False(viewer.IsAllowed);
+        Assert.Equal(missing.Reason.Replace("78", "77", StringComparison.Ordinal), other.Reason);
+        Assert.False(unnamed.IsAllowed);
     }
 
     // A user who may view the pay runs of the employers, or of every employer when none is named.

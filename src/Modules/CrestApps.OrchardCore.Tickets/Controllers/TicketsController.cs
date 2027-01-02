@@ -448,7 +448,8 @@ public sealed class TicketsController : Controller
         if (!requester.IsEmpty
             && !(_serviceProvider.GetService<IOptions<PartySourceOptions>>()?.Value.Kinds.TryGetValue(requester.Kind, out var descriptor) == true
                 && descriptor.SearchPermission is not null
-                && await _authorizationService.AuthorizeAsync(User, descriptor.SearchPermission)))
+                && await _authorizationService.AuthorizeAsync(User, descriptor.SearchPermission)
+                && (_parties.GetSource(requester.Kind) is not { } source || await source.CanFindAsync(requester.Id, User, cancellationToken))))
         {
             ModelState.AddModelError(nameof(model.Requester), S["You may not choose that requester."]);
 

@@ -117,6 +117,7 @@ internal static class InvoiceBatches
 
         var done = new List<object>();
         var leftOut = new List<object>();
+        var notEmailed = 0;
 
         foreach (var line in batch.Lines)
         {
@@ -131,12 +132,18 @@ internal static class InvoiceBatches
             {
                 leftOut.Add(new { invoice = line.Number ?? line.InvoiceId, customer = line.Customer, why = left });
             }
+
+            if (result is not null && left is not null)
+            {
+                notEmailed++;
+            }
         }
 
         var what = batch.Action switch
         {
             InvoiceBatchAction.Remind => "reminders were e-mailed",
             InvoiceBatchAction.Issue => "draft invoices were issued",
+            _ when notEmailed > 0 => $"draft invoices were issued, {done.Count - notEmailed} of them e-mailed",
             _ => "draft invoices were issued and e-mailed",
         };
 
@@ -148,7 +155,7 @@ internal static class InvoiceBatches
             leftOut,
             message = leftOut.Count == 0
                 ? $"All {done.Count} {what}."
-                : $"{done.Count} of {batch.Lines.Count} {what}. Tell the user which ones are in leftOut and why. Ask again with {PrepareInvoiceBatchTool.TheName} for those that should still go.",
+                : $"{done.Count} of {batch.Lines.Count} {what}. Tell the user which ones are in leftOut and why. {(notEmailed > 0 ? "An issued invoice that was not e-mailed is no draft any more: it is e-mailed from its page once the reason is fixed." : $"Ask again with {PrepareInvoiceBatchTool.TheName} for those that should still go.")}",
         }, JsonSerializerOptions.Web);
     }
 

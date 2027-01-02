@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Payroll.AI;
 using CrestApps.OrchardCore.Payroll.AI.Access;
 using CrestApps.OrchardCore.Users.Core.AI;
@@ -11,8 +12,8 @@ namespace CrestApps.OrchardCore.Payroll;
 
 /// <summary>
 /// Adds the Payroll AI tools: a person's own pay statement explained, and the pay runs, statements and profiles of the
-/// employers a person works for, from opening a run to sending it for approval. A tool that shows pay asks for the person's
-/// password first, as its page does. They need the Orchard Core AI Agent feature.
+/// employers a person works for, from opening a run to paying it. A tool that shows or moves pay asks for the person's
+/// password first. They need the Orchard Core AI Agent feature.
 /// </summary>
 [Feature(PayrollConstants.Features.AI)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -121,5 +122,60 @@ public sealed class AIToolsStartup : StartupBase
             .AsWrite()
             .RequirePolicy<PreparePayRunPolicy>()
             .Selectable();
+
+        services.AddCoreAITool<ProcessPayRunTool>(ProcessPayRunTool.ToolName)
+            .WithTitle(S["Process a pay run"])
+            .WithDescription(S["Pays an approved pay run, or what is left of one, once the user confirmed their password and the payment."])
+            .WithCategory(S["Payroll"])
+            .AsExternal()
+            .RequirePolicy<ConfirmPasswordPolicy<ProcessPayRunPolicy>>()
+            .Selectable();
+
+        services.AddCoreAITool<CancelPayRunTool>(CancelPayRunTool.ToolName)
+            .WithTitle(S["Cancel a pay run"])
+            .WithDescription(S["Cancels a pay run that was not processed, once the user confirmed their password and the cancellation."])
+            .WithCategory(S["Payroll"])
+            .AsDestructive()
+            .RequirePolicy<ConfirmPasswordPolicy<PreparePayRunPolicy>>()
+            .Selectable();
+
+        services.AddCoreAITool<DeletePayRunInputTool>(DeletePayRunInputTool.ToolName)
+            .WithTitle(S["Remove a pay run input"])
+            .WithDescription(S["Removes hours or an amount entered for one person from an open pay run. Nobody removes their own, unless the settings allow it."])
+            .WithCategory(S["Payroll"])
+            .AsDestructive()
+            .RequirePolicy<ConfirmPasswordPolicy<DeletePayRunInputPolicy>>()
+            .Selectable();
+
+        services.AddCoreAITool<VoidPayStatementTool>(VoidPayStatementTool.ToolName)
+            .WithTitle(S["Void a pay statement"])
+            .WithDescription(S["Voids one person's final pay statement and stops the payments that did not go out, once the user confirmed it."])
+            .WithCategory(S["Payroll"])
+            .AsDestructive()
+            .RequirePolicy<ConfirmPasswordPolicy<VoidPayStatementPolicy>>()
+            .Selectable();
+
+        services.AddCoreAITool<ReissuePayStatementPaymentTool>(ReissuePayStatementPaymentTool.ToolName)
+            .WithTitle(S["Pay a payment again"])
+            .WithDescription(S["Stops a payment of a final pay statement, such as a lost check, and pays it again, once the user confirmed it."])
+            .WithCategory(S["Payroll"])
+            .AsExternal()
+            .RequirePolicy<ConfirmPasswordPolicy<VoidPayStatementPolicy>>()
+            .Selectable();
+
+        services.AddCoreAITool<PreviewPayTool>(PreviewPayTool.ToolName)
+            .WithTitle(S["Preview a person's pay"])
+            .WithDescription(S["Works out what one person would be paid for a period, without keeping anything, once the user confirmed their password."])
+            .WithCategory(S["Payroll"])
+            .AsRead()
+            .RequirePolicy<ConfirmPasswordPolicy<ViewPayProfilesPolicy>>()
+            .Selectable();
+
+        services.AddAIToolCallDescriber<PayRunCallDescriber>(
+            ProcessPayRunTool.ToolName,
+            CancelPayRunTool.ToolName,
+            DeletePayRunInputTool.ToolName,
+            VoidPayStatementTool.ToolName,
+            ReissuePayStatementPaymentTool.ToolName);
     }
 }

@@ -1618,12 +1618,14 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Services
     }
     public sealed class ContactPartySource : CrestApps.OrchardCore.Parties.Services.IPartySource
     {
-        public ContactPartySource(YesSql.ISession session, OrchardCore.ContentManagement.IContentManager contentManager, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelContactTypeProvider contactTypes, CrestApps.OrchardCore.Omnichannel.Core.Services.IContactMethodsAccessor contactMethods) { }
+        public ContactPartySource(YesSql.ISession session, OrchardCore.ContentManagement.IContentManager contentManager, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelContactTypeProvider contactTypes, CrestApps.OrchardCore.Omnichannel.Core.Services.IContactMethodsAccessor contactMethods, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService) { }
         public string Kind { get; }
+        public System.Threading.Tasks.Task<bool> CanFindAsync(string id, System.Security.Claims.ClaimsPrincipal user, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> FindIdsByEmailAsync(string email, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string, CrestApps.OrchardCore.Addresses.Models.ContactInfo>> GetContactInfoAsync(System.Collections.Generic.IReadOnlyCollection<string> ids, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string, string>> GetNamesAsync(System.Collections.Generic.IReadOnlyCollection<string> ids, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Parties.Models.PartyOption>> SearchAsync(string query, int count, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Parties.Models.PartyOption>> SearchAsync(string query, int count, System.Security.Claims.ClaimsPrincipal user, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public sealed class ContactPreferencesConsentSource : CrestApps.OrchardCore.Consent.IConsentSource
     {
@@ -1631,6 +1633,12 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Services
         public string Name { get; }
         public System.Threading.Tasks.Task<bool> HasOptedOutAsync(CrestApps.OrchardCore.Consent.ConsentQuery query, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task RecordAsync(string channel, string address, CrestApps.OrchardCore.Consent.ConsentChange change, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class ContactSearchAuthorizationHandler : CrestApps.OrchardCore.Core.Security.ListableContentTypesAuthorizationHandler
+    {
+        public static readonly OrchardCore.Security.Permissions.Permission SearchContacts;
+        public ContactSearchAuthorizationHandler(CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelContactTypeProvider contentTypes, System.Lazy<Microsoft.AspNetCore.Authorization.IAuthorizationService> authorizationService) { }
+        protected override System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<string>> GetContentTypesAsync() { }
     }
     public sealed class ContentDefinitionOmnichannelContactTypeProvider : CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelContactTypeProvider
     {

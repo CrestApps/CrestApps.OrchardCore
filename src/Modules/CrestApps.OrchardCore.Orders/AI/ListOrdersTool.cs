@@ -120,7 +120,7 @@ internal sealed class ListOrdersTool : OrdersAIToolBase
         var customerId = ReadString(arguments, "customerId");
         var (page, pageSize) = ReadPaging(arguments);
         var store = services.GetRequiredService<IOrderStore>();
-        var ((total, orders), note) = await ClosestSearch.RunAsync(search, words =>
+        var ((total, orders, searched), note) = await ClosestSearch.RunAsync(search, async words =>
         {
             var query = OrderListQuery.Build(status, channel, words, userId: null);
 
@@ -128,8 +128,10 @@ internal sealed class ListOrdersTool : OrdersAIToolBase
             query.CreatedOnOrAfter = from;
             query.CreatedBefore = to;
 
-            return store.PageAsync(query, (page - 1) * pageSize, pageSize, cancellationToken);
-        }, found => found.Item1);
+            var (count, found) = await store.PageAsync(query, (page - 1) * pageSize, pageSize, cancellationToken);
+
+            return (Total: count, Orders: found, Words: words);
+        }, found => found.Total);
         var operations = services.GetRequiredService<IOrderOperationsService>();
         var items = new List<object>();
 
@@ -156,9 +158,10 @@ internal sealed class ListOrdersTool : OrdersAIToolBase
 
         var exportValues = new Dictionary<string, object>();
 
-        if (search is not null)
+        // The export shows what is listed here, also when that took fewer words.
+        if (searched is not null)
         {
-            exportValues["Options.Search"] = search;
+            exportValues["Options.Search"] = searched;
         }
 
         if (status != OrderStatusFilter.Placed)

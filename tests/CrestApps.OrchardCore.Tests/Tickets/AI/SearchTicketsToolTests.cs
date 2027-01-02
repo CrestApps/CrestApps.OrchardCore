@@ -167,11 +167,11 @@ public sealed class SearchTicketsToolTests
             .ReturnsAsync((TicketScopedQuery query, CancellationToken _) => ([.. (query.TicketIds ?? []).Select(Ticket)], query.TicketIds?.Count ?? 0));
         var clock = new Mock<IClock>();
         clock.SetupGet(value => value.UtcNow).Returns(CalendarTestHarness.Now);
-        var directory = new Mock<IPartyDirectory>();
-        directory.SetupGet(value => value.Kinds).Returns([PartyKinds.Account, PartyKinds.Contact]);
-        directory.Setup(value => value.SearchAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
-        directory.Setup(value => value.SearchAsync(PartyKinds.Contact, "Lakeline", It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([new PartyOption("c7", "Lakeline front desk")]);
-        directory.Setup(value => value.SearchAsync(PartyKinds.Account, "Lakeline", It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([new PartyOption("a7", "Lakeline Hotels")]);
+        var directory = new PartyDirectory(
+        [
+            new StubPartySource(PartyKinds.Account, ("a7", "Lakeline Hotels")),
+            new StubPartySource(PartyKinds.Contact, ("c7", "Lakeline front desk"), ("c8", "Lakeline lead")) { Hidden = ["c8"] },
+        ]);
         var authorization = new Mock<IAuthorizationService>();
         authorization.Setup(value => value.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
             .ReturnsAsync((ClaimsPrincipal _, object _, IEnumerable<IAuthorizationRequirement> requirements) =>
@@ -187,7 +187,7 @@ public sealed class SearchTicketsToolTests
             .AddSingleton(authorization.Object)
             .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = CalendarTestHarness.User("ana") } })
             .AddSingleton(tickets.Object)
-            .AddSingleton(directory.Object)
+            .AddSingleton<IPartyDirectory>(directory)
             .AddSingleton(clock.Object)
             .AddSingleton(tracker.Object)
             .AddSingleton<ILocalClock>(new FixedOffsetLocalClock(() => CalendarTestHarness.Now, TimeSpan.Zero))

@@ -1,5 +1,8 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
+using Microsoft.AspNetCore.Authorization;
 using OrchardCore.ContentManagement.Records;
 using YesSql;
 using YesSql.Services;
@@ -14,16 +17,22 @@ public sealed class AccountPartySource : IPartySource
 {
     private readonly ISession _session;
     private readonly IAccountContentTypeProvider _accountTypes;
+    private readonly IAuthorizationService _authorizationService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AccountPartySource"/> class.
     /// </summary>
     /// <param name="session">The YesSql session.</param>
     /// <param name="accountTypes">The account content types.</param>
-    public AccountPartySource(ISession session, IAccountContentTypeProvider accountTypes)
+    /// <param name="authorizationService">The authorization service.</param>
+    public AccountPartySource(
+        ISession session,
+        IAccountContentTypeProvider accountTypes,
+        IAuthorizationService authorizationService)
     {
         _session = session;
         _accountTypes = accountTypes;
+        _authorizationService = authorizationService;
     }
 
     /// <inheritdoc/>
@@ -31,21 +40,24 @@ public sealed class AccountPartySource : IPartySource
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<PartyOption>> SearchAsync(string query, int count, CancellationToken cancellationToken = default)
-    {
-        var types = (await _accountTypes.GetAccountTypesAsync()).Select(type => type.Name).ToArray();
+        => await SearchAsync(query, count, await GetTypesAsync(), cancellationToken);
 
-        if (types.Length == 0)
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<PartyOption>> SearchAsync(string query, int count, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+        => await SearchAsync(query, count, await _authorizationService.GetListableTypesAsync(user, await GetTypesAsync()), cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<bool> CanFindAsync(string id, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(id))
         {
-            return [];
+            return false;
         }
 
-        var search = query?.Trim();
+        var types = await _authorizationService.GetListableTypesAsync(user, await GetTypesAsync());
 
-        var items = string.IsNullOrEmpty(search)
-            ? _session.QueryIndex<ContentItemIndex>(index => index.Latest && index.ContentType.IsIn(types))
-            : _session.QueryIndex<ContentItemIndex>(index => index.Latest && index.ContentType.IsIn(types) && index.DisplayText.Contains(search));
-
-        return [.. (await items.OrderBy(index => index.DisplayText).Take(count).ListAsync(cancellationToken)).Select(item => new PartyOption(item.ContentItemId, item.DisplayText))];
+        return types.Length > 0 &&
+            await _session.QueryIndex<ContentItemIndex>(index => index.Latest && index.ContentItemId == id && index.ContentType.IsIn(types)).FirstOrDefaultAsync(cancellationToken) is not null;
     }
 
     /// <inheritdoc/>
@@ -65,5 +77,24 @@ public sealed class AccountPartySource : IPartySource
         }
 
         return names;
+    }
+
+    private async Task<string[]> GetTypesAsync()
+        => [.. (await _accountTypes.GetAccountTypesAsync()).Select(type => type.Name)];
+
+    private async Task<IReadOnlyList<PartyOption>> SearchAsync(string query, int count, string[] types, CancellationToken cancellationToken)
+    {
+        if (types.Length == 0)
+        {
+            return [];
+        }
+
+        var search = query?.Trim();
+
+        var items = string.IsNullOrEmpty(search)
+            ? _session.QueryIndex<ContentItemIndex>(index => index.Latest && index.ContentType.IsIn(types))
+            : _session.QueryIndex<ContentItemIndex>(index => index.Latest && index.ContentType.IsIn(types) && index.DisplayText.Contains(search));
+
+        return [.. (await items.OrderBy(index => index.DisplayText).Take(count).ListAsync(cancellationToken)).Select(item => new PartyOption(item.ContentItemId, item.DisplayText))];
     }
 }

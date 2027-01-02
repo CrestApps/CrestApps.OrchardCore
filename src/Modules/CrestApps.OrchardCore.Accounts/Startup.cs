@@ -20,6 +20,7 @@ using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Timeline;
 using CrestApps.OrchardCore.Users.Core;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -63,7 +64,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<IAccountContentTypeProvider, AccountContentTypeProvider>();
 
         // Accounts are parties: pickers and lists in any module (asset owners, work orders) find and name them.
-        services.AddPartySource<AccountPartySource>(PartyKinds.Account, LocalizationSource.Create<Startup>("Account"), CommonPermissions.ListContent);
+        services.AddPartySource<AccountPartySource>(PartyKinds.Account, LocalizationSource.Create<Startup>("Account"), AccountSearchAuthorizationHandler.SearchAccounts);
+        services.AddScoped<IAuthorizationHandler, AccountSearchAuthorizationHandler>();
 
         // An account is billed under its name at its billing location; modules that keep more about it add their own
         // billing profile source after this one.

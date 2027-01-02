@@ -15,7 +15,16 @@ internal static class PayStatementAnswers
     /// <param name="codes">The pay codes, by id.</param>
     /// <returns>The lines.</returns>
     public static IEnumerable<object> Lines(PayStatement statement, IReadOnlyDictionary<string, PayCode> codes)
-        => statement.Lines.Select(line => new
+        => Lines(statement.Lines, codes);
+
+    /// <summary>
+    /// Writes the lines of a pay that was worked out.
+    /// </summary>
+    /// <param name="lines">The lines.</param>
+    /// <param name="codes">The pay codes by their id.</param>
+    /// <returns>The lines, for an answer.</returns>
+    public static IEnumerable<object> Lines(IEnumerable<PayStatementLine> lines, IReadOnlyDictionary<string, PayCode> codes)
+        => lines.Select(line => new
         {
             code = line.PayCodeId is not null && codes.TryGetValue(line.PayCodeId, out var code) ? code.Code : line.TaxCode,
             description = line.Description,
@@ -33,6 +42,22 @@ internal static class PayStatementAnswers
     /// <returns>The payments.</returns>
     public static IEnumerable<object> Payments(PayStatement statement)
         => statement.Payments.Select(payment => new { method = Method(payment.Method), amount = payment.Amount });
+
+    /// <summary>
+    /// Writes how net pay is paid, with the number by which a payment is paid again and whether it went out.
+    /// </summary>
+    /// <param name="statement">The pay statement.</param>
+    /// <returns>The payments, for an answer.</returns>
+    public static IEnumerable<object> NumberedPayments(PayStatement statement)
+        => statement.Payments.Select((payment, index) => new
+        {
+            payment = index + 1,
+            method = Method(payment.Method),
+            amount = payment.Amount,
+            sent = !string.IsNullOrEmpty(payment.ReferenceId),
+            reference = payment.Reference,
+            problem = payment.Problem,
+        });
 
     /// <summary>
     /// Writes the time-off balances printed on the statement.

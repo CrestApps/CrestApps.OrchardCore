@@ -403,6 +403,8 @@ With Direct Deposit on, Banking's **Check with** offers **Test entry (prenote)**
 
 Like Checks, Disbursements applies the shared source access seam (`ISourceAccess` with `AddSourceAccess<T>()`, `ISourceAccessService`, in `CrestApps.OrchardCore.Abstractions` and `.Core`): the module that writes disbursements, such as Payroll for its pay statements, decides who may see (`View`) or act on (`Manage`) the disbursements of each access scope. It applies to the list (`IDisbursementStore.ListPageAsync`, a condition on `DisbursementIndex.AccessKey`), the data set, the export, every action by id (not found) and the batches (a batch is listed and acted on only when every one of its disbursements is allowed). Disbursements written by hand, and source kinds without a source access, are visible to anyone the permissions allow.
 
+With the AI Agent feature on, the `listDisbursements` tool lists the same disbursements for the signed-in person (`ListDisbursementsPolicy`), by payee and status, with the bank's reason when one came back. It never returns a bank account. See [AI tools](../ai/tools.md#disbursement-tools).
+
 ### Admin screens and permissions
 
 | Permission | Allows |

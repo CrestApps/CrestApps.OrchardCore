@@ -86,7 +86,7 @@ Use this catalog to see which Orchard feature makes each AI function available a
 
 A function marked **Asks for approval** waits for the user to click **Allow** or **Deny** before it runs. Most of them ask because of their [kind](https://core.crestapps.com/docs/core/tools#tool-kinds): they delete something or cannot be undone (Destructive), send something outside the site, call a paid service or move money (External), or change access, sign-in, secrets or what the site runs (Security). A profile's tool approval setting can let those run without asking: only someone with the **Access any AI tool** permission can turn it on, through the API, an AI tool or a restored version. The profile's **Capabilities** tab then names the kinds that run without asking, and **Ask before each call again** turns it off. A few change data that can be changed back but ask anyway, such as `setHomepage` and `saveCoupon`; they always ask. Where nobody can click **Allow** (a workflow, a voice call, an MCP client), a function that asks does not run.
 
-Above the details of the call, the question of an office tool says in one sentence what would happen, such as *Void invoice INV-1042 of Dana Reed: $120.00 USD will no longer be owed*. The tools for invoices, estimates, payments, orders, returns, gift cards, store credit and points, subscriptions and installment plans, purchase orders, tickets, appointments, CRM activities, calendar events, shift schedules, time sheets and time off, work orders and service agreements, shipments, bookings, training, agreements, approvals, report subscriptions, e-mail, text messages and notifications do. Tools that change the site itself show their name and arguments. The site writes it from its own records, never from what the model says, and it says when the call will be refused. A module does the same for its tools with an `IAIToolCallDescriber` that it registers with `AddAIToolCallDescriber<TDescriber>(toolNames)` beside them. It runs after the tool's access rule; when that rule doesn't look at the record, the describer checks that the user may see it, or returns `null` to show the call without a sentence.
+Above the details of the call, the question of an office tool says in one sentence what would happen, such as *Void invoice INV-1042 of Dana Reed: $120.00 USD will no longer be owed*. The tools for invoices, estimates, payments, orders, returns, gift cards, store credit and points, subscriptions and installment plans, purchase orders, tickets, appointments, CRM activities, calendar events, shift schedules, time sheets and time off, work orders and service agreements, shipments, bookings, pay runs and pay statements, training, agreements, approvals, report subscriptions, e-mail, text messages and notifications do. Tools that change the site itself show their name and arguments. The site writes it from its own records, never from what the model says, and it says when the call will be refused. A module does the same for its tools with an `IAIToolCallDescriber` that it registers with `AddAIToolCallDescriber<TDescriber>(toolNames)` beside them. It runs after the tool's access rule; when that rule doesn't look at the record, the describer checks that the user may see it, or returns `null` to show the call without a sentence.
 
 A function marked **Asks a person for approval** writes something visitors can see at once, because it can publish: `createOrUpdateContentItem`, `publishContentItem`, `unpublishContentItem`, `saveNestedContentItem`, `scheduleContentItem`, `saveMenuItem`, `saveTaxonomyTerm`, `saveProductVariants` and `updateProductPricing`. It asks the person in the chat, because text the model reads, such as a comment or a web page, can tell it to call one. Work that [runs as a role](#running-ai-work-as-a-role) has nobody to ask, and runs it as its role allows. A module of yours makes its own tool ask with `services.Configure<AIToolApprovalOptions>(options => options.AskFirst("toolName"))`.
 
@@ -1599,7 +1599,7 @@ Its caller needs **Manage media**, and to be allowed to edit that user. The file
 
 | Function | Description |
 | --- | --- |
-| `findParty` | Finds people and organizations by name across every party kind (users, customers, business accounts, CRM contacts, staff) in one search, and says which kind each one is. Filter with `kind`. It searches the kinds the caller may search. When nobody of the kind asked for is found, it looks in the other kinds too, since a business is an account and not a customer. |
+| `findParty` | Finds people and organizations by name across every party kind (users, customers, business accounts, CRM contacts, staff) in one search, and says which kind each one is. Filter with `kind`. It searches the kinds the caller may search; for accounts and contacts, the content types they may list. When nobody of the kind asked for is found, it looks in the other kinds too, since a business is an account and not a customer. |
 
 The tool searches the party directory the owner pickers of other modules use; each kind is there only when its feature is on (Customers, Accounts, Assets for contacts, Staff). The caller needs the permission to search each kind the call asks for: **Search users in user pickers** for users, **View customers** for customers, **View staff** for staff, and **List content** for business accounts and CRM contacts. Without `kind` a call searches every kind; someone who lacks one of these permissions names a kind they may search. Each kind returns at most 25 matches (10 by default).
 
@@ -2473,7 +2473,7 @@ The **Sales agent** (`sales-agent`) does the daily work with these tools, the ac
 
 **Available when:** `CrestApps.OrchardCore.Omnichannel.Messaging` with `CrestApps.OrchardCore.AI.Agent` on
 
-The conversation tools need **Use the messaging workspace** and work on the conversations the caller reaches there: their own and the unclaimed ones of their queues, or every conversation with **View all messaging conversations**. Without that permission, `listMessagingConversations` lists the scope `mine`, or `unassigned` for one of the caller's queues. A text message outside business hours also needs **Send messages outside business hours**. `setMessagingAvailability` needs **Use the messaging workspace**, and the broadcast tools need **Send group messages**. The caller's own agent profile is used for the `mine` scope, claiming, favorites and availability, and the caller is named as who acted. `listMessagingConversations` and `getMessagingConversation` send customer messages to the model provider; the AI session, provider message identifiers and attachments are never returned. Times are in the user's time zone.
+The conversation tools need **Use the messaging workspace** and work on the conversations the caller reaches there: their own and the unclaimed ones of their queues, or every conversation with **View all messaging conversations**. Without that permission, `listMessagingConversations` lists the scope `mine`, or `unassigned` for one of the caller's queues. A text message outside business hours also needs **Send messages outside business hours**. `setMessagingAvailability` needs **Use the messaging workspace**, and the broadcast tools need **Send group messages**. The **Customer service agent** works with the conversations, and the **Sales agent** sends broadcasts. The caller's own agent profile is used for the `mine` scope, claiming, favorites and availability, and the caller is named as who acted. `listMessagingConversations` and `getMessagingConversation` send customer messages to the model provider; the AI session, provider message identifiers and attachments are never returned. Times are in the user's time zone.
 
 | Function | Description |
 | --- | --- |
@@ -2885,7 +2885,7 @@ These are for managers. They work on the teams the caller manages as manager or 
 
 **Available when:** `CrestApps.OrchardCore.Payroll.AI` with `CrestApps.OrchardCore.AI.Agent` on
 
-These prepare pay runs and answer questions about pay, for the employers whose pay the caller may see or prepare. The **Payroll agent** (`payroll-agent`) holds them. A tool marked with \* shows pay, so it asks the person to confirm their password first, on a page of the site (see [Users](../modules/users.md#ask-from-a-chat-or-a-connected-application)). None of them approves, processes, pays or cancels a run, or returns a tax id or a bank account number. See [Payroll](../modules/payroll.md#ai-tools) for the page and the permission each one mirrors.
+These prepare pay runs and answer questions about pay, for the employers whose pay the caller may see or prepare. The **Payroll agent** (`payroll-agent`) holds them. A tool marked with \* shows pay, so it asks the person to confirm their password first, on a page of the site (see [Users](../modules/users.md#ask-from-a-chat-or-a-connected-application)). None of them approves a run, or returns a tax id or a bank account number. The ones that pay, cancel or take back pay also ask for approval, with the people and the amounts. See [Payroll](../modules/payroll.md#ai-tools) for the page and the permission each one mirrors.
 
 | Function | Description |
 | --- | --- |
@@ -2900,6 +2900,20 @@ These prepare pay runs and answer questions about pay, for the employers whose p
 | `addPayRunInput` | Adds hours or an amount for one person to an open run. Nobody adds their own, unless the settings allow it. |
 | `calculatePayRun` \* | Calculates a run and answers with its totals, blockers and warnings. |
 | `submitPayRun` | Sends a calculated run without a blocker for approval. |
+| `processPayRun` \* | Pays an approved run, or what is left of one that was partly paid. A run that is not approved is refused, with who must approve it. **Asks for approval.** |
+| `cancelPayRun` \* | Cancels a run that was not processed. **Asks for approval.** |
+| `deletePayRunInput` \* | Removes hours or an amount entered for one person from an open run. Nobody removes their own, unless the settings allow it. **Asks for approval.** |
+| `voidPayStatement` \* | Voids one person's final pay statement with a reason, and stops the payments that did not go out. **Asks for approval.** |
+| `reissuePayStatementPayment` \* | Stops one payment of a final pay statement, such as a lost check, and pays it again, by check when asked. **Asks for approval.** |
+| `previewPay` \* | Works out what one person would be paid for a period, and keeps nothing. |
+
+### Disbursement tools
+
+**Available when:** `CrestApps.OrchardCore.Banking.Disbursements` with `CrestApps.OrchardCore.AI.Agent` on
+
+| Function | Description |
+| --- | --- |
+| `listDisbursements` | Lists the money the business sends out, by payee and status: the amount, how it is paid, when it was sent and arrived, and the bank's reason when it came back. It shows the payments **View disbursements** and the caller's access to their source allow, such as the pay of one employer, and never a bank account. The **Payroll agent** holds it. |
 
 ### Workforce time clock administration tools
 

@@ -143,9 +143,16 @@ internal sealed class ScheduleCallDescriber : IAIToolCallDescriber
     private async Task<string> DescribePredictabilityPayAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         var payments = arguments.Services.GetRequiredService<IPredictabilityPayService>();
+        var ids = WorkforceAdminTools.ReadList(arguments, "entryIds");
         var asked = new List<string>();
 
-        foreach (var id in WorkforceAdminTools.ReadList(arguments, "entryIds"))
+        // The access rule only looks at the teams of a list the tool takes, so a longer one names nobody.
+        if (ids.Count > WorkforceAdminTools.MaxBulk)
+        {
+            return S["This will be refused: at most {0} entries are decided at a time.", WorkforceAdminTools.MaxBulk];
+        }
+
+        foreach (var id in ids)
         {
             if (await payments.FindAsync(id, cancellationToken) is { } entry)
             {

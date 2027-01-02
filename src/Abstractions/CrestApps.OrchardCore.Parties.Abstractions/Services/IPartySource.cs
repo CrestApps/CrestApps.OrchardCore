@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Parties.Models;
 
@@ -23,6 +24,29 @@ public interface IPartySource
     /// <param name="cancellationToken">A token to cancel the search.</param>
     /// <returns>The parties found, by name.</returns>
     Task<IReadOnlyList<PartyOption>> SearchAsync(string query, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds parties whose name starts with or contains the text, of those a user may find. A source all of whose parties
+    /// the permission of its kind opens needs nothing more, which is the default.
+    /// </summary>
+    /// <param name="query">The text typed, or empty for the first ones.</param>
+    /// <param name="count">The most to return.</param>
+    /// <param name="user">The user.</param>
+    /// <param name="cancellationToken">A token to cancel the search.</param>
+    /// <returns>The parties found, by name.</returns>
+    Task<IReadOnlyList<PartyOption>> SearchAsync(string query, int count, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+        => SearchAsync(query, count, cancellationToken);
+
+    /// <summary>
+    /// Determines whether a user who may search this kind may find one party, so that an id they send opens nothing their
+    /// search would not. A source all of whose parties the permission of its kind opens says yes, which is the default.
+    /// </summary>
+    /// <param name="id">The id of the party.</param>
+    /// <param name="user">The user.</param>
+    /// <param name="cancellationToken">A token to cancel the check.</param>
+    /// <returns><see langword="true"/> when they may.</returns>
+    Task<bool> CanFindAsync(string id, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+        => Task.FromResult(true);
 
     /// <summary>
     /// Gets the names of parties by their ids. Ids that aren't found are left out.

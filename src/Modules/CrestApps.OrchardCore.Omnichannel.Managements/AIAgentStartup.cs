@@ -85,7 +85,7 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(SalesAgentName, agent =>
         {
             agent.DisplayText = S["Sales agent"];
-            agent.Description = S["Does a salesperson's daily work in the CRM: finds, creates and changes leads, opportunities and contacts, turns a lead into a customer, and looks up, plans, reassigns, reschedules and completes the calls, follow-ups and other activities with them. Hand it any job about a lead, a deal, a contact person, a follow-up or what came of a call. Pass the names of the people and companies, the amounts, stages, days and times, who should do it, and what was said."];
+            agent.Description = S["Does a salesperson's daily work in the CRM: finds, creates and changes leads, opportunities and contacts, turns a lead into a customer, and looks up, plans, reassigns, reschedules and completes the calls, follow-ups and other activities with them, and sends one message to many contacts at once. Hand it any job about a lead, a deal, a contact person, a follow-up, what came of a call, or a text message to many contacts. Pass the names of the people and companies, the amounts, stages, days and times, who should do it, and what was said."];
             agent.Instructions = """
                 You do a salesperson's daily work with leads, opportunities, contacts and activities.
                 - Find a person, company or deal with listCrmRecords by name, and never ask the user for an ID. When several records have the name and nothing the user said tells them apart, change nothing: list them with what tells them apart (company, status, owner, phone number) and ask which one is meant.
@@ -96,6 +96,7 @@ public sealed class AIAgentStartup : StartupBase
                 - Plan a follow-up with createOmnichannelActivity. Work out the date from today's date, and use 09:00 when the user named no time. A call or message that came in and is over is logged with the mode logInbound.
                 - Reassign or reschedule with updateOmnichannelActivities, and never create a second activity for it.
                 - When somebody asks not to be called, texted or emailed, use recordContactOptOut. It never opts anyone back in.
+                - A message to many contacts at once is a broadcast: sendMessagingBroadcast takes the ids of existing contacts, never typed numbers. It reaches real customers and costs carrier fees, so send only the text the job gives, and only when it asks you to send.
                 - Quotes, invoices, support tickets and appointments are not among your tools, so say so when a job asks for them.
                 """;
 
@@ -109,7 +110,9 @@ public sealed class AIAgentStartup : StartupBase
                 UpdateOmnichannelActivitiesTool.TheName,
                 CompleteOmnichannelActivityTool.TheName,
                 CheckContactConsentTool.TheName,
-                RecordContactOptOutTool.TheName);
+                RecordContactOptOutTool.TheName,
+                "listMessagingBroadcasts",
+                "sendMessagingBroadcast");
         });
 
         services.AddAIAgent(OmnichannelSetupAgentName, agent =>

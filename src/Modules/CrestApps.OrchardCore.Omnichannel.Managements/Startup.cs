@@ -22,6 +22,7 @@ using CrestApps.OrchardCore.PhoneNumbers.Core;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Teams;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -93,7 +94,8 @@ public sealed class Startup : StartupBase
 
         // Contacts are parties: pickers and lists in any module (asset owners, ticket requesters) find and name them.
         services.TryAddScoped<IOmnichannelContactTypeProvider, ContentDefinitionOmnichannelContactTypeProvider>();
-        services.AddPartySource<ContactPartySource>(PartyKinds.Contact, LocalizationSource.Create<Startup>("Contact"), global::OrchardCore.Contents.CommonPermissions.ListContent);
+        services.AddPartySource<ContactPartySource>(PartyKinds.Contact, LocalizationSource.Create<Startup>("Contact"), ContactSearchAuthorizationHandler.SearchContacts);
+        services.AddScoped<IAuthorizationHandler, ContactSearchAuthorizationHandler>();
         services.AddScoped<IContentHandler, OmnichannelContactTimeZoneHandler>();
         services.AddScoped<IContentHandler, OmnichannelContactMethodIdsHandler>();
 

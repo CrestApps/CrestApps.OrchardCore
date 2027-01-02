@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.Orders.AI;
@@ -37,7 +39,11 @@ internal sealed class OrderRefundCallDescriber : IAIToolCallDescriber
 
         if (request is null)
         {
-            return S["This will be refused: what the call gives does not fit what can still be refunded on order {0}.", order.OrderNumber];
+            var money = await arguments.Services.GetRequiredService<IOrderOperationsService>().GetMoneyAsync(order, cancellationToken);
+
+            return money.Refundable > 0m
+                ? S["This will be refused: {0} can still be refunded on order {1}, and what the call gives does not fit that.", AIToolCallText.Money(money.Refundable, order.Currency), order.OrderNumber]
+                : S["This will be refused: nothing paid for order {0} can be refunded.", order.OrderNumber];
         }
 
         var amount = AIToolCallText.Money(request.Amount, order.Currency);

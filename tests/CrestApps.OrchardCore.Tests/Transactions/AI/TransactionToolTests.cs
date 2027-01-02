@@ -89,6 +89,8 @@ public sealed class TransactionToolTests
     [InlineData(RefundPaymentTool.TheName, "none", 20, "USD", "This will be refused: no payment has the id 'none'.")]
     [InlineData(ApplyTransactionCreditTool.TheName, "tx-1", 20, "USD", "Pay $20.00 USD of 'Invoice INV-0042' with the customer's store credit. It then still owes $40.00 USD.")]
     [InlineData(ApplyTransactionCreditTool.TheName, "tx-1", 61, "USD", "This will be refused: 'Invoice INV-0042' still owes $60.00 USD, and the amount given does not fit that.")]
+    [InlineData(ApplyTransactionCreditTool.TheName, "tx-1", 60, "USD", "This will be refused: $60.00 USD is everything 'Invoice INV-0042' still owes, and the amount and what the call says about it don't agree.")]
+    [InlineData(RefundPaymentTool.TheName, "attempt-1", 55, "USD", "This will be refused: $55.00 USD is everything that can still be refunded, and the amount and what the call says about it don't agree.")]
     [InlineData(ResolveRefundTool.TheName, "refund-1", 0, null, "Mark the refund of $12.00 USD as paid back by hand, with the reference 'WIRE-1'. The site moves no money.")]
     [InlineData(ResolveRefundTool.TheName, "refund-2", 0, null, "This will be refused: the refund of $12.00 USD doesn't wait to be settled by hand.")]
     public async Task TheApprovalCard_SaysWhichMoneyMoves(string tool, string id, double amount, string currency, string expected)
@@ -106,11 +108,13 @@ public sealed class TransactionToolTests
 
     [Theory]
     [InlineData(RecordTransactionPaymentTool.TheName, 25, null, "Record that Dana Reyes paid $25.00 USD outside the site for 'Invoice INV-0042', which then still owes $35.00 USD.")]
-    [InlineData(RecordTransactionPaymentTool.TheName, 60, null, "This will be refused: $60.00 USD is everything 'Invoice INV-0042' still owes, and the call doesn't say that it pays all of it.")]
+    [InlineData(RecordTransactionPaymentTool.TheName, 60, null, "This will be refused: $60.00 USD is everything 'Invoice INV-0042' still owes, and the amount and what the call says about it don't agree.")]
     [InlineData(RecordTransactionPaymentTool.TheName, 60, "entireBalance", "Record that Dana Reyes paid $60.00 USD outside the site for 'Invoice INV-0042'. Nothing is owed on it then.")]
     [InlineData(RecordTransactionPaymentTool.TheName, 70, "entireBalance", "This will be refused: 'Invoice INV-0042' still owes $60.00 USD, and the amount given does not fit that.")]
     [InlineData(RecordTransactionPaymentTool.TheName, 70, "entireBalance creditExcess", "Record that Dana Reyes paid $70.00 USD outside the site for 'Invoice INV-0042'. Nothing is owed on it then, and $10.00 USD is kept as their credit.")]
     [InlineData(AdjustTransactionTool.TheName, 15, "waiver", "Waive $15.00 USD of 'Invoice INV-0042' of Dana Reyes. It then still owes $45.00 USD.")]
+    [InlineData(RecordTransactionPaymentTool.TheName, 25, "entireBalance", "This will be refused: $60.00 USD is everything 'Invoice INV-0042' still owes, and the amount and what the call says about it don't agree.")]
+    [InlineData(AdjustTransactionTool.TheName, 60, "writeOff", "This will be refused: $60.00 USD is everything 'Invoice INV-0042' still owes, and the amount and what the call says about it don't agree.")]
     [InlineData(AdjustTransactionTool.TheName, 61, "writeOff", "This will be refused: 'Invoice INV-0042' still owes $60.00 USD, and the amount given does not fit that.")]
     [InlineData(CancelTransactionTool.TheName, 0, null, "Cancel 'Invoice INV-0042' of Dana Reyes: the $60.00 USD still owed is no longer asked for. This can't be undone.")]
     [InlineData(SendTransactionNoticeTool.TheName, 0, "reminder", "Remind Dana Reyes that 'Invoice INV-0042' still owes $60.00 USD.")]

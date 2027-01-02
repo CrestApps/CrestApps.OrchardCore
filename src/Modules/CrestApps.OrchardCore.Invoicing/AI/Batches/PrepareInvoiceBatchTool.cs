@@ -121,7 +121,8 @@ internal sealed class PrepareInvoiceBatchTool : InvoiceAIToolBase
             more = keys is { Count: > 0 } || more <= 0 ? (int?)null : more,
             previewToken = token,
             expiresAt,
-            message = $"Nothing has happened yet. Show the user the list and the totals, then call {actingTool} with only this previewToken: it does all {lines.Count} after one question.",
+            message = $"Nothing has happened yet. Show the user the list and the totals, then call {actingTool} with only this previewToken: it does all {lines.Count} after one question."
+                + (keys is { Count: > 0 } || more <= 0 || action == InvoiceBatchAction.Remind ? null : " Prepare the next pages before this list is issued: issued invoices are drafts no more, so the pages move up."),
         });
     }
 
