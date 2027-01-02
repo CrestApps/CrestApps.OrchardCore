@@ -262,6 +262,11 @@ public static class TenantHierarchyConstants
         public const string Callback = "delegated-access/callback";
 
         /// <summary>
+        /// The page of a child tenant where its first administrator sets a password.
+        /// </summary>
+        public const string SiteAdministrator = "site-administrator/{token}";
+
+        /// <summary>
         /// The child endpoint that ends the delegated access session.
         /// </summary>
         public const string SignOut = "delegated-access/sign-out";

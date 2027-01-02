@@ -1,0 +1,43 @@
+@model SiteAdministratorViewModel
+
+<zone Name="Title">
+    <breadcrumb name="SiteAdministratorInvitation" title="@T["Choose a password"]" />
+</zone>
+
+<div class="container my-5" style="max-width: 440px">
+    @if (Model.UserName is null)
+    {
+        <h1 class="h3 mb-2">@T["This link no longer works"]</h1>
+        <p class="text-muted">@T["It was used already, it ended after 7 days, or a newer e-mail replaced it. Look for a newer e-mail, or ask whoever invited you for a new one."]</p>
+        <p><a href="~/Login">@T["Sign in"]</a></p>
+    }
+    else
+    {
+        <h1 class="h3 mb-2">@T["Welcome to {0}", Model.SiteName]</h1>
+        <p class="text-muted">@T["Choose a password to become the administrator of this site."]</p>
+
+        <form action="@Url.RouteUrl("SiteAdministratorAccept", new { token = Model.Token })" method="post" class="card no-multisubmit">
+            @Html.AntiForgeryToken()
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label" for="site-administrator-name">@T["Username"]</label>
+                    <input class="form-control" id="site-administrator-name" value="@Model.UserName" autocomplete="username" readonly />
+                    <div class="form-text">@T["You sign in with it."]</div>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label ocat-label-required">@T["Password"]</label>
+                    <input asp-for="Password" class="form-control" autocomplete="new-password" required autofocus />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+                <div>
+                    <label asp-for="PasswordConfirmation" class="form-label ocat-label-required">@T["Password again"]</label>
+                    <input asp-for="PasswordConfirmation" class="form-control" autocomplete="new-password" required />
+                    <span asp-validation-for="PasswordConfirmation" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="card-footer d-grid">
+                <button type="submit" class="btn btn-primary">@T["Save and continue"]</button>
+            </div>
+        </form>
+    }
+</div>

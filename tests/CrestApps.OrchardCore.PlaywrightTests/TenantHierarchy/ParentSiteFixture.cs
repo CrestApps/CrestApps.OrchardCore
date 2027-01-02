@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TenantHierarchy;
@@ -5,7 +6,9 @@ using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
+using CrestApps.OrchardCore.Theming;
 using Microsoft.Extensions.DependencyInjection;
+using MimeKit;
 using OrchardCore;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
@@ -70,9 +73,23 @@ public sealed class ParentSiteFixture : IAsyncLifetime
         await Host.AddTenantAsync(Parent, null, $"{Parent}.localhost");
         Address = (await Host.SetupTenantAsync(Parent, OrchardTestHost.BlankRecipe)).BaseAddress;
 
+        await Host.EnableFeaturesAsync(ShellSettings.DefaultShellName, "OrchardCore.Tenants.FeatureProfiles", "OrchardCore.Recipes.Core");
+        await Host.RunRecipeAsync(ShellSettings.DefaultShellName, Recipe(new JsonObject
+        {
+            ["name"] = "FeatureProfiles",
+            ["FeatureProfiles"] = new JsonObject
+            {
+                ["starter"] = new JsonObject
+                {
+                    ["Id"] = "starter",
+                    ["Name"] = "Starter features",
+                    ["FeatureRules"] = new JsonArray(new JsonObject { ["Rule"] = "Exclude", ["Expression"] = "OrchardCore.Forms" }),
+                },
+            },
+        }));
         await Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
         {
-            var (made, errors) = await services.GetRequiredService<TenantHierarchyPlatformService>().MakeParentAsync(Parent, Parent, "Agency", new ParentTenantPolicy());
+            var (made, errors) = await services.GetRequiredService<TenantHierarchyPlatformService>().MakeParentAsync(Parent, Parent, "Agency", new ParentTenantPolicy { FeatureProfiles = ["starter"] });
             Assert.True(made.Succeeded, $"{made.Error} {string.Join(' ', errors.Values)}");
         });
         await Host.EnableFeaturesAsync(
@@ -80,7 +97,23 @@ public sealed class ParentSiteFixture : IAsyncLifetime
             "OrchardCore.Contents",
             "OrchardCore.ContentTypes",
             "OrchardCore.Workflows",
+            OrchardCoreFeatureIds.EmailSmtp,
+            "OrchardCore.Recipes.Core",
             "CrestApps.OrchardCore.Transactions");
+
+        // The mail goes into a folder, so nothing leaves the test.
+        await Host.RunRecipeAsync(Parent, Recipe(new JsonObject
+        {
+            ["name"] = "Settings",
+            ["EmailSettings"] = new JsonObject { ["DefaultProviderName"] = "SMTP" },
+            ["SmtpSettings"] = new JsonObject
+            {
+                ["IsEnabled"] = true,
+                ["DefaultSender"] = "agency@example.com",
+                ["DeliveryMethod"] = "SpecifiedPickupDirectory",
+                ["PickupDirectoryLocation"] = "outbox",
+            },
+        }));
         await Host.InTenantAsync(Parent, services => services.GetRequiredService<IContentDefinitionManager>().AlterTypeDefinitionAsync(ClientType, type => type
             .WithDisplayName("Client")
             .Creatable()
@@ -197,6 +230,48 @@ public sealed class ParentSiteFixture : IAsyncLifetime
             return (workflowType.Id, activity.ActivityId);
         });
 
+    /// <summary>
+    /// Opens a page of a child tenant, for somebody who is not signed in. Skips the calling test when there is no browser.
+    /// </summary>
+    /// <param name="url">The absolute address, as an e-mail names it, without the port of the test host.</param>
+    /// <param name="viewportName">The name of the viewport.</param>
+    public async Task<SitePage> OpenChildAsync(string url, string viewportName)
+    {
+        var address = new UriBuilder(url) { Port = Host.BaseAddress.Port }.Uri;
+        var page = await _site.OpenAsync(new Uri(address.GetLeftPart(UriPartial.Authority) + "/"), Viewport.Named(viewportName));
+        await page.GotoAsync(address.PathAndQuery.TrimStart('/'));
+
+        return page;
+    }
+
+    /// <summary>
+    /// Shows a child tenant in the CrestApps theme.
+    /// </summary>
+    /// <param name="child">The registry entry of the child.</param>
+    public async Task UseThemeAsync(ChildTenantEntry child)
+    {
+        await Host.EnableFeaturesAsync(child.TenantName, "OrchardCore.Recipes.Core", ThemingConstants.CrestAppsThemeId);
+        await Host.RunRecipeAsync(child.TenantName, Recipe(
+            new JsonObject { ["name"] = "Themes", ["Site"] = ThemingConstants.CrestAppsThemeId },
+            new JsonObject { ["name"] = "Settings", ["SiteName"] = child.DisplayName }));
+    }
+
+    /// <summary>
+    /// Returns the text of the e-mails the parent sent to an address, in no particular order.
+    /// </summary>
+    /// <param name="email">The address.</param>
+    public IReadOnlyList<string> GetEmails(string email)
+    {
+        var outbox = Path.Combine(Host.ContentRootPath, "Sites", Parent, "Emails", "outbox");
+
+        return !Directory.Exists(outbox)
+            ? []
+            : [.. Directory.EnumerateFiles(outbox, "*.eml")
+                .Select(file => MimeMessage.Load(file, TestContext.Current.CancellationToken))
+                .Where(message => message.To.Mailboxes.Any(mailbox => mailbox.Address == email))
+                .Select(message => message.TextBody)];
+    }
+
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
@@ -205,6 +280,9 @@ public sealed class ParentSiteFixture : IAsyncLifetime
             await Host.DisposeAsync();
         }
     }
+
+    private static JsonObject Recipe(params JsonNode[] steps)
+        => new() { ["name"] = "ParentSite", ["steps"] = new JsonArray(steps) };
 
     private Task SaveWorkflowAsync(string name, string eventName, string taskName, string owner)
         => Host.InTenantAsync(Parent, services => services.GetRequiredService<IWorkflowTypeStore>().SaveAsync(new WorkflowType

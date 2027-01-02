@@ -63,6 +63,7 @@ Click **Policy** next to a parent to change it later.
 | **Database** | Where each child tenant's data lives: its own file, its own database, its own schema, or tables with their own prefix in a shared database. Its own database keeps child tenants apart best. |
 | **Database pool** | The database server used for the child tenants, as configured by the people who host the application. Its passwords are never shown to a tenant. |
 | **Blocked features** | Features hidden from child tenants, on top of the ones that are always hidden because they could reach other sites. |
+| **Feature profiles** | The feature profiles the parent may use in the plans of its child tenants. Create them first with the **Tenant feature profiles** feature, under **Multi-tenancy** → **Feature profiles**. |
 | **Denied to local users** | Permissions that a child tenant's own users never get, even its administrators. The parent's team is not affected. |
 | **Keep removed child tenants** | How many days a removed child tenant stays suspended and can be restored. 0 removes it at once. |
 | **Require two-factor authentication** | The parent's team must have signed in with two-factor authentication before they can open a child tenant. |

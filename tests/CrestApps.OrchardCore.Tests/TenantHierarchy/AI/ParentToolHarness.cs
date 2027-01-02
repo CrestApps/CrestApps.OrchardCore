@@ -1,5 +1,7 @@
+using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Agent;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.TenantHierarchy;
 using CrestApps.OrchardCore.TenantHierarchy.Core;
@@ -29,6 +31,7 @@ using OrchardCore.Recipes.Models;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Security.Services;
+using OrchardCore.Settings;
 using OrchardCore.Setup.Services;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
@@ -125,6 +128,16 @@ internal sealed class ParentToolHarness : IAsyncDisposable
     /// Gets the entries whose tenant was written, although the entry does not name it.
     /// </summary>
     public HashSet<string> WrittenTenants { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the sender of e-mails, which can't send any until a test sets it up.
+    /// </summary>
+    public Mock<ITemplatedEmailSender> Emails { get; } = new();
+
+    /// <summary>
+    /// Gets or sets what the broker answers when it is asked to invite an administrator.
+    /// </summary>
+    public Func<string, string, ChildAdministratorInvitation> Invite { get; set; }
 
     /// <summary>
     /// Gets or sets why the next settings of a new child tenant are not written, or <see langword="null"/>.
@@ -242,6 +255,10 @@ internal sealed class ParentToolHarness : IAsyncDisposable
         services.AddSingleton<IRecordDirectory>(new RecordDirectory(RecordSources));
         services.AddSingleton<ChildTenantOwnerService>();
         services.AddSingleton<ChildTenantManager>();
+        services.AddSingleton<ChildTenantAdministratorService>();
+        services.AddSingleton(Emails.Object);
+        services.AddSingleton(Mock.Of<ISiteService>(site => site.GetSiteSettingsAsync() == Task.FromResult(Mock.Of<ISite>(settings => settings.SiteName == "Firm"))));
+        services.AddSingleton<ILocalClock>(new FixedOffsetLocalClock(() => new DateTime(2026, 11, 18, 12, 0, 0, DateTimeKind.Utc), TimeSpan.Zero));
         services.AddSingleton<ChildTenantActivityRecorder>();
         services.AddSingleton(Mock.Of<IWebHostEnvironment>(environment => environment.EnvironmentName == "Production"));
 
@@ -340,6 +357,9 @@ internal sealed class ParentToolHarness : IAsyncDisposable
     private ITenantHierarchyBroker CreateBroker()
     {
         var broker = new Mock<ITenantHierarchyBroker>();
+
+        broker.Setup(value => value.InviteChildAdministratorAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string entryId, string email, CancellationToken _) => Invite(entryId, email));
 
         broker.Setup(value => value.ListChildrenAsync())
             .Returns(async () => (IReadOnlyList<ChildTenantInfo>)(await EntryStore.ListAsync()).Select(ToInfo).ToList());

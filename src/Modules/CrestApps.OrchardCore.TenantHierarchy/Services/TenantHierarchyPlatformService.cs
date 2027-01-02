@@ -596,6 +596,7 @@ public sealed class TenantHierarchyPlatformService
             Host = host,
             RecipeName = movedEntry?.RecipeName ?? child["RecipeName"],
             Plan = movedEntry?.Plan ?? child.GetChildTenantPlan(),
+            Administrator = movedEntry?.Administrator,
             Status = child.IsUninitialized() ? ChildTenantStatus.Failed : ChildTenantStatus.Ready,
             DatabaseStrategy = Enum.TryParse<ChildDatabaseStrategy>(child[TenantHierarchyConstants.SettingsKeys.DatabaseStrategy], out var strategy) ? strategy : ChildDatabaseStrategy.SqlitePerChild,
             DatabasePool = child[TenantHierarchyConstants.SettingsKeys.DatabasePool],

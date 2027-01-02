@@ -85,6 +85,16 @@ public interface IChildTenantProvisioner
     Task<ChildTenantChanges> EnsurePlanAsync(ChildTenantTarget target, ChildTenantPlan plan, HierarchyActor actor, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Makes sure the first local administrator of a child tenant is invited by e-mail. Someone who was sent an invitation at the
+    /// same address, or who accepted one, is not invited again.
+    /// </summary>
+    /// <param name="entryId">The registry entry identifier.</param>
+    /// <param name="administrator">The person.</param>
+    /// <param name="actor">Who the activity log records the change for.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<TenantHierarchyResult> EnsureAdministratorInvitedAsync(string entryId, ChildAdministratorRequest administrator, HierarchyActor actor, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Returns the child tenants that belong to a record, with their live state.
     /// </summary>
     /// <param name="owner">The record.</param>

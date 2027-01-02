@@ -517,7 +517,7 @@ public sealed partial class ChildTenantManager
     /// Runs a change of one child tenant while no other one runs. The entry and the live state are read once the lock is
     /// held, and what the change saves is committed before the lock is released.
     /// </summary>
-    private async Task<TenantHierarchyResult> WithChildAsync(
+    internal async Task<TenantHierarchyResult> WithChildAsync(
         string entryId,
         Func<ChildTenantInfo, Task<TenantHierarchyResult>> change,
         TimeSpan? wait = null,

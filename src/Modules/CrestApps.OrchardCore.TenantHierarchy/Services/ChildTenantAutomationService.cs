@@ -17,6 +17,7 @@ public sealed class ChildTenantAutomationService : IChildTenantProvisioner
     private const int MaxNamesInError = 5;
 
     private readonly ChildTenantManager _manager;
+    private readonly ChildTenantAdministratorService _administrators;
     private readonly ITenantHierarchyBroker _broker;
     private readonly ChildTenantEntryStore _entryStore;
     private readonly HierarchyLabelsProvider _labelsProvider;
@@ -28,6 +29,7 @@ public sealed class ChildTenantAutomationService : IChildTenantProvisioner
     /// Initializes a new instance of the <see cref="ChildTenantAutomationService"/> class.
     /// </summary>
     /// <param name="manager">The child tenant manager.</param>
+    /// <param name="administrators">Invites the first administrator of a child tenant.</param>
     /// <param name="broker">The tenant hierarchy broker.</param>
     /// <param name="entryStore">The registry store.</param>
     /// <param name="labelsProvider">The labels provider.</param>
@@ -35,6 +37,7 @@ public sealed class ChildTenantAutomationService : IChildTenantProvisioner
     /// <param name="stringLocalizer">The string localizer.</param>
     public ChildTenantAutomationService(
         ChildTenantManager manager,
+        ChildTenantAdministratorService administrators,
         ITenantHierarchyBroker broker,
         ChildTenantEntryStore entryStore,
         HierarchyLabelsProvider labelsProvider,
@@ -42,6 +45,7 @@ public sealed class ChildTenantAutomationService : IChildTenantProvisioner
         IStringLocalizer<ChildTenantAutomationService> stringLocalizer)
     {
         _manager = manager;
+        _administrators = administrators;
         _broker = broker;
         _entryStore = entryStore;
         _labelsProvider = labelsProvider;
@@ -113,6 +117,10 @@ public sealed class ChildTenantAutomationService : IChildTenantProvisioner
                 ? default
                 : Obstacle.From(TenantHierarchyResult.Failure(S["The {0} is not ready, so its plan was not changed.", _labelsProvider.GetLabels().ChildLower])),
             cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<TenantHierarchyResult> EnsureAdministratorInvitedAsync(string entryId, ChildAdministratorRequest administrator, HierarchyActor actor, CancellationToken cancellationToken = default)
+        => _manager.RunAsAsync(actor, () => _administrators.InviteAsync(entryId, administrator, again: false, cancellationToken));
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<ChildTenantInfo>> FindByOwnerAsync(RecordRef owner, CancellationToken cancellationToken = default)

@@ -62,6 +62,11 @@ public sealed class ChildTenantEntry
     public ChildTenantPlan Plan { get; set; }
 
     /// <summary>
+    /// Gets or sets the first local administrator, or <see langword="null"/> when nobody was invited.
+    /// </summary>
+    public ChildTenantAdministrator Administrator { get; set; }
+
+    /// <summary>
     /// Gets or sets the host of the child tenant.
     /// </summary>
     public string Host { get; set; }

@@ -166,6 +166,25 @@ A child can belong to one record of the parent tenant, such as a customer, an ac
 - The edit screen changes the owner, and lets a user pick only records they may see. The change is recorded in the audit trail as an edit.
 - Moving a child to another parent drops its owner, because the record belongs to the old parent.
 
+### The plan of a child
+
+A child can have a plan, a `ChildTenantPlan`: its name, the feature profile that says which features it may turn on, its limits by kind, and dated exceptions to those limits. A child without a plan has no limits of its own. Nothing here knows what a limit counts; the module that owns a kind reads it.
+
+- The plan is written into the child's shell settings by the parent, under `TenantHierarchy:Plan`, with the profile in `FeatureProfile`. The child can read it with `ShellSettings.GetChildTenantPlan()`, and has no screen, recipe step or API that changes it.
+- The feature profiles are those of Orchard Core (`OrchardCore.Tenants.FeatureProfiles`) in the Default tenant. A parent may use only the ones its policy lists, and a profile that doesn't exist is refused, because Orchard Core allows every feature for a profile it doesn't know.
+- A smaller plan never turns a feature off. The child's **Features** page marks the ones that are on and no longer in the plan, and the parent can turn them off.
+- `ManagedBy` names the module that decides the plan, such as the one that sold the site. The edit screen then shows the plan and doesn't change it.
+
+### The administrator of a child
+
+The people of a site need an administrator of their own. The parent invites one by e-mail from **Manage** → **Site administrator**, and never learns a password:
+
+1. The broker makes a local user with the Administrator role in the child, without a password, and keeps only the hash of a random secret, for 7 days.
+2. The parent sends the link through `ITemplatedEmailSender`, with the kind `child-tenant-administrator-invitation`, which a site can write a template for. The link is in that e-mail only. It is never saved, logged, shown to the parent or written to the audit trail.
+3. The person opens `/site-administrator/{token}` in the child, chooses a password and is signed in. Opening the page uses nothing up, because mail programs open links too. The link then no longer works.
+
+A new invitation ends the earlier one, and may go to another address until the person accepts. After that, the people of the site manage its accounts. With **Rate Limits** on in the child, the page takes 30 requests a minute from one network.
+
 ### Feature guard
 
 | Feature | Rule |
@@ -270,6 +289,7 @@ The platform writes the policy into the parent's shell settings from the **Polic
 | `SessionIdleTimeout` / `SessionLifetime` | `00:30:00` / `08:00:00` | When a session ends |
 | `SwitcherMode` | `Hosted` | `Hosted` or `Embedded` |
 | `Labels:Parent`, `Labels:Child`, `Labels:Children` | Parent tenant, Child tenant, Child tenants | The words the screens show |
+| `FeatureProfiles` | Empty | The feature profiles of the platform, by id or name, that plans of the children may use |
 | `RemovalGraceDays` | `0` | Days a removed child stays suspended and restorable |
 
 ## Databases and provisioners
@@ -335,6 +355,27 @@ On a parent, the `TenantHierarchyChildOwners` recipe step (`ChildOwnersStep`) se
 }
 ```
 
+## Child tenant plans in recipes and deployment plans
+
+On a parent, the `TenantHierarchyChildPlans` recipe step (`ChildPlansStep`) sets the plan of children that exist. A child is named as in the step above. A `Plan` of `null` takes the plan away. The feature profile is checked against the parent's policy, by id or by name. The **Child tenant plans** deployment step (`ChildPlansDeploymentStep`, *Tenants*) writes the plan of every child that has one, except plans with a `ManagedBy`, which another module keeps up to date.
+
+```json
+{
+  "name": "TenantHierarchyChildPlans",
+  "Plans": [
+    {
+      "ChildSlug": "north",
+      "Plan": {
+        "Name": "Starter",
+        "FeatureProfile": "starter",
+        "Limits": { "Storage": 10737418240 },
+        "Exceptions": [ { "Kind": "Storage", "Limit": 21474836480, "EndsOn": "2027-06-30", "Reason": "Importing old courses" } ]
+      }
+    }
+  ]
+}
+```
+
 ## Create and change child tenants from a module
 
 Another module, such as one that sells sites, uses `IChildTenantProvisioner` from `CrestApps.OrchardCore.TenantHierarchy.Abstractions`. The workflow tasks below use the same contract, so both follow the same rules: the parent's policy and limits apply, and the audit trail names the `HierarchyActor` the caller gives.
@@ -349,6 +390,9 @@ Every call makes sure of a state instead of making a change, so a caller that cr
 | `EnsureSuspendedAsync` | Suspends the children of the target. One that is suspended already keeps who suspended it. |
 | `EnsureResumedAsync` | Resumes the children of the target, except those a person suspended. |
 | `EnsureRemovedAsync` | Suspends and removes the children of the target, or schedules the removal when the policy has a restore period. A child that is gone already counts as done. |
+| `GetFeatureProfilesAsync` | Returns the feature profiles the policy allows. |
+| `EnsurePlanAsync` | Gives the children of the target a plan, and returns which features are on that it doesn't include. |
+| `EnsureAdministratorInvitedAsync` | Invites the first administrator of a child by e-mail. Somebody who was sent an invitation that still works, or who accepted one, gets no second e-mail. |
 | `FindByOwnerAsync` | Returns the children of a record with their live state. |
 
 The contract is registered only in a parent tenant. A module that also runs in other tenants injects `IEnumerable<IChildTenantProvisioner>` and uses the first one, if any.
@@ -434,7 +478,7 @@ An invoice that is due today counts as overdue in this query. The site then stay
 ## Not included
 
 - A federated OpenID Connect mode for children that run in another application.
-- Custom domains for children, and inviting the business owner as a local user when a child is created. The child's own Users admin adds local users.
+- Custom domains for children.
 - An idle-release service for inactive children, and metrics.
 
 ## Troubleshooting

@@ -173,4 +173,20 @@ public interface ITenantHierarchyBroker
     /// <param name="plan">The plan, or <see langword="null"/> to take it away.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<TenantHierarchyResult> SetChildPlanAsync(string entryId, ChildTenantPlan plan, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Invites the first local administrator of a running child tenant. Their account is made without a password, and a link lets
+    /// them set one. A repeat replaces the link, and a different address moves the account to it until the person accepted.
+    /// </summary>
+    /// <param name="entryId">The registry entry identifier.</param>
+    /// <param name="email">The e-mail address.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<ChildAdministratorInvitation> InviteChildAdministratorAsync(string entryId, string email, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tells the parent of the current child tenant that its first administrator set a password.
+    /// </summary>
+    /// <param name="userId">The identifier of the account.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task ReportAdministratorAcceptedAsync(string userId, CancellationToken cancellationToken = default);
 }

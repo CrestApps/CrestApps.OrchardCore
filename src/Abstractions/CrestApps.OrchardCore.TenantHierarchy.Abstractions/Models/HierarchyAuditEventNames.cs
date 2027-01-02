@@ -41,6 +41,16 @@ public static class HierarchyAuditEventNames
     public const string PlanChanged = "PlanChanged";
 
     /// <summary>
+    /// The first local administrator of a child tenant was invited.
+    /// </summary>
+    public const string AdministratorInvited = "AdministratorInvited";
+
+    /// <summary>
+    /// The first local administrator of a child tenant set a password.
+    /// </summary>
+    public const string AdministratorAccepted = "AdministratorAccepted";
+
+    /// <summary>
     /// A person decided to keep a child tenant suspended that an automation suspended.
     /// </summary>
     public const string SuspensionHeld = "SuspensionHeld";

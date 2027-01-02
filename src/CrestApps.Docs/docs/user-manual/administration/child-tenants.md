@@ -99,6 +99,7 @@ Open **Child tenants** → **All child tenants**, click **Manage** next to the c
 | --- | --- |
 | **Edit** | Change the name, the address, the description or the record it [belongs to](#link-a-child-tenant-to-a-customer). If you change the address, the old address stops working at once, so tell the people who use it. |
 | **Features** | Turn features of the child tenant on or off. Changing a feature restarts the child tenant, which takes a few seconds. Features that could reach other sites are hidden, and some features are always on. |
+| **Site administrator** | Invites the person who runs the site. See [Invite the site's administrator](#invite-the-sites-administrator). |
 | **Access** | Rules for this child tenant only. See [Decide who may open child tenants](#decide-who-may-open-child-tenants). |
 | **Activity** | Everything that happened to this child tenant, in the Audit Trail. |
 | **Reload** | Restarts the child tenant, for example after a change that has not shown up yet. |
@@ -119,6 +120,29 @@ You can note which record on your site a child tenant was made for, such as a cu
 3. Click **Save**.
 
 The page of that customer in the admin then shows the child tenant with its state and address, and workflows can find the child tenant by its customer. Choose **No owner** to take the link away. One customer can have several child tenants.
+
+### Give a child tenant a plan
+
+A plan says which features a child tenant may turn on and how much it may use. Click **Manage** → **Edit** and fill in the **Plan** card:
+
+- **Plan name** is what you call the plan, for example *Starter*.
+- **Feature profile** is a list of features your platform administrator made. The child tenant can turn on only the features in it. Leave it at **Every feature that isn't blocked** when the plan doesn't limit features.
+
+A smaller plan turns nothing off by itself. Open **Manage** → **Features** to see which features are on but **Not in the plan**, and turn them off when the people of the site are ready.
+
+When a purchase decides the plan, the card shows it and you can't change it here.
+
+### Invite the site's administrator
+
+Your team opens a child tenant without a password. The people who run the site need an account of their own there.
+
+1. Click **Manage** → **Site administrator** next to a running child tenant.
+2. Type their **Name**, if you like, and their **E-mail**.
+3. Click **Send invitation**.
+
+They get an e-mail with a link, choose their own password and are signed in to their site. Nobody on your team sees the password or the link. The link works once, for 7 days.
+
+The page shows whether the invitation was sent and whether it was accepted. Until then you can click **Send again**, also with another address, and the earlier link stops working. Once they accept, the people of the site manage its accounts themselves.
 
 ### Let workflows look after child tenants
 

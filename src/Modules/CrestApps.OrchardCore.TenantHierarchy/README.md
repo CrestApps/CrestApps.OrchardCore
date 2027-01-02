@@ -26,7 +26,7 @@ Enabling a feature of this module enables the features it depends on:
 ## Extension points
 
 - `IChildTenantDatabaseProvisioner` (CrestApps.OrchardCore.TenantHierarchy.Abstractions): Creates and removes the database of a child tenant for one `ChildDatabaseStrategy`.
-- `IChildTenantProvisioner` (CrestApps.OrchardCore.TenantHierarchy.Abstractions): Creates, suspends, resumes and removes child tenants for another module, and can be repeated safely.
+- `IChildTenantProvisioner` (CrestApps.OrchardCore.TenantHierarchy.Abstractions): Creates, suspends, resumes and removes child tenants, gives them a plan and invites their first administrator, for another module, and can be repeated safely.
 - `IChildTenantObserver` (CrestApps.OrchardCore.TenantHierarchy.Abstractions): Hears what happens to the child tenants of a parent.
 - `ITenantHierarchyBroker` (CrestApps.OrchardCore.TenantHierarchy.Abstractions): The only code path that reaches another tenant of a hierarchy.
 

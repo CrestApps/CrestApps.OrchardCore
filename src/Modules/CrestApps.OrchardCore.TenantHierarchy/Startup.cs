@@ -26,6 +26,7 @@ using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
@@ -81,6 +82,7 @@ public sealed class ParentStartup : StartupBase
             .AddScoped<ChildTenantOwnerService>()
             .AddScoped<ChildTenantActivityRecorder>()
             .AddScoped<ChildTenantManager>()
+            .AddScoped<ChildTenantAdministratorService>()
             .AddScoped<IChildTenantProvisioner, ChildTenantAutomationService>()
             .AddScoped<AccessGrantManager>()
             .AddScoped<DelegatedAccessIssuer>();
@@ -96,6 +98,13 @@ public sealed class ParentStartup : StartupBase
         services.AddScoped<IUserClaimsProvider, ParentSessionClaimsProvider>();
         services.AddTransient<IPostConfigureOptions<CookieAuthenticationOptions>, ParentCookieEventsSetup>();
         services.AddSingleton<IBackgroundTask, ChildTenantMaintenanceBackgroundTask>();
+
+        services.AddTemplatedEmails();
+        services.AddTemplatedEmailKind(
+            TenantHierarchyEmails.Group,
+            TenantHierarchyEmails.AdministratorInvitation,
+            LocalizationSource.Create<ParentStartup>("Invitation of a site's administrator"),
+            LocalizationSource.Create<ParentStartup>("{{ Values.InvitationUrl }} (the link), {{ Values.SiteName }}, {{ Values.SiteAddress }}, {{ Values.Name }} and {{ Values.ExpiresOn }}"));
 
         services.AddPermissionProvider<ParentPermissionProvider>();
         services.AddNavigationProvider<ParentAdminMenu>();
@@ -145,6 +154,7 @@ public sealed class ChildStartup : StartupBase
         services
             .AddScoped<UserLinkStore>()
             .AddScoped<LinkedUserService>()
+            .AddScoped<SiteAdministratorInvitations>()
             .AddScoped<DelegatedSessionPrincipalValidator>();
 
         services
