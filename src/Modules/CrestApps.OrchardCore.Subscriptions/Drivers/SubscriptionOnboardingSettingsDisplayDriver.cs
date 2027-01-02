@@ -80,6 +80,13 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriver : SiteDisplayDri
             model.ConnectionString = new StoredSecret(settings.ProtectedConnectionString, settings.ConnectionStringSecretName).ToInput();
             model.HasConnectionString = new StoredSecret(settings.ProtectedConnectionString, settings.ConnectionStringSecretName).IsSet;
             model.Schema = settings.Schema;
+            model.AllowCustomPrefix = settings.AllowCustomPrefix;
+            model.AllowCustomDomains = settings.AllowCustomDomains;
+            model.AllowPrefixOnStoreHost = settings.AllowPrefixOnStoreHost;
+            model.ReservedPrefixes = string.Join(", ", settings.ReservedPrefixes ?? SubscriptionOnboardingSettings.DefaultReservedPrefixes);
+            model.ReservedHosts = string.Join(", ", settings.ReservedHosts ?? []);
+            model.BaseDomain = settings.BaseDomain;
+            model.GivesSoldSitesAnAddress = settings.GivesSoldSitesAnAddress();
             model.DatabaseProviders = _databaseProviders
                 .Where(provider => !string.Equals(provider.Value, SubscriptionOnboardingSettings.DefaultDatabaseProvider, StringComparison.OrdinalIgnoreCase))
                 .Select(provider => new SelectListItem(provider.Name, provider.Value));
@@ -113,6 +120,21 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriver : SiteDisplayDri
         var provider = providerValue is null
             ? null
             : _databaseProviders.FirstOrDefault(candidate => string.Equals(candidate.Value, providerValue, StringComparison.OrdinalIgnoreCase));
+
+        // Where a sold site may answer. The admin prefix and the default tenant's hosts are reserved whatever is typed here.
+        settings.AllowCustomPrefix = model.AllowCustomPrefix;
+        settings.AllowCustomDomains = model.AllowCustomDomains;
+        settings.AllowPrefixOnStoreHost = model.AllowPrefixOnStoreHost;
+        settings.ReservedPrefixes = SplitList(model.ReservedPrefixes);
+        settings.ReservedHosts = SplitList(model.ReservedHosts);
+        settings.BaseDomain = string.IsNullOrWhiteSpace(model.BaseDomain) ? null : model.BaseDomain.Trim().Trim('.').ToLowerInvariant();
+
+        // The default tenant normally has no host names, so the operator's own domains are only known from this list (and
+        // the site's base URL). A buyer could otherwise take an alias of the store, such as www.operator.com.
+        if (settings.AllowCustomDomains && settings.ReservedHosts.Length == 0)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ReservedHosts), S["List your own domains under reserved host names before you let buyers use domains of their own."]);
+        }
 
         if (providerValue is not null && provider is null)
         {
@@ -148,4 +170,9 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriver : SiteDisplayDri
 
         return await EditAsync(site, settings, context);
     }
+
+    private static string[] SplitList(string value)
+        => string.IsNullOrWhiteSpace(value)
+            ? []
+            : [.. value.Split([',', ';', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase)];
 }

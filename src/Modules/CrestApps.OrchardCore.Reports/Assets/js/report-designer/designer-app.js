@@ -242,6 +242,8 @@
         app.design.activeQueryId = entry.id;
         app.design.query = entry.query;
         app.plan = { fields: [], columns: [], errors: [] };
+        app.plannedFields = [];
+        planCheck++;
         app.schemas = {};
 
         var pending = [];
@@ -274,11 +276,26 @@
         }).join('\u001F');
     }
 
+    // The number of the latest check of the design. The answer to an earlier one is about a design that has changed since.
+    var planCheck = 0;
+
     app.refreshPlan = function () {
+        var check = ++planCheck;
+
+        // The calculated fields this answer is about: one added while it is on its way is not broken, only not described yet.
+        var planned = (app.design.query.calculatedFields || []).map(function (field) {
+            return field.name;
+        });
+
         return ui.request(app.url('plan'), { body: app.design.query }).then(function (plan) {
+            if (check !== planCheck) {
+                return;
+            }
+
             var pills = pillLabels();
 
             app.plan = plan || { fields: [], columns: [], errors: [] };
+            app.plannedFields = planned;
 
             // The plan names the columns, such as Rank of Number of rows; the pills are drawn again only when a name or
             // a kind changed, so a box being typed in keeps its focus.
@@ -291,6 +308,10 @@
             app.renderProperties();
             app.renderVisuals();
         }).catch(function () {
+            if (check !== planCheck) {
+                return;
+            }
+
             app.plan.errors = [app.t('The design could not be checked. Try again.')];
             app.renderIssues();
         });

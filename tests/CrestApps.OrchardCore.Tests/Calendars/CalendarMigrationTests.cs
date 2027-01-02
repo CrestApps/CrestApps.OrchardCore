@@ -26,12 +26,12 @@ public sealed class CalendarMigrationTests
             await using var session = store.CreateSession();
             var schemaBuilder = new SchemaBuilder(store.Configuration, await session.BeginTransactionAsync(TestContext.Current.CancellationToken));
 
-            var calendars = await new CalendarMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
+            var calendars = await new CalendarMigrations(steps: null) { SchemaBuilder = schemaBuilder }.CreateAsync();
             var reminders = new CalendarReminderMigrations { SchemaBuilder = schemaBuilder };
             var remindersCreated = await reminders.CreateAsync();
             var remindersUpgraded = await reminders.UpdateFrom1Async();
 
-            Assert.Equal(4, calendars);
+            Assert.Equal(6, calendars);
             Assert.Equal(1, remindersCreated);
             Assert.Equal(2, remindersUpgraded);
             Assert.True(await ExistsAsync(schemaBuilder, typeof(CalendarIndex), "IDX_CalendarIndex_FeedToken"));
@@ -60,12 +60,12 @@ public sealed class CalendarMigrationTests
             var schemaBuilder = new SchemaBuilder(store.Configuration, await session.BeginTransactionAsync(TestContext.Current.CancellationToken));
 
             // Version 1 had no categories.
-            await new CalendarMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
+            await new CalendarMigrations(steps: null) { SchemaBuilder = schemaBuilder }.CreateAsync();
             await schemaBuilder.DropMapIndexTableAsync<CalendarCategoryIndex>(CalendarsConstants.CollectionName);
 
             Assert.False(await ExistsAsync(schemaBuilder, typeof(CalendarCategoryIndex), "IDX_CalendarCategoryIndex_OwnerId"));
 
-            var version = await new CalendarMigrations { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
+            var version = await new CalendarMigrations(steps: null) { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
 
             Assert.Equal(2, version);
             Assert.True(await ExistsAsync(schemaBuilder, typeof(CalendarCategoryIndex), "IDX_CalendarCategoryIndex_OwnerId"));
@@ -88,7 +88,7 @@ public sealed class CalendarMigrationTests
             var schemaBuilder = new SchemaBuilder(store.Configuration, await session.BeginTransactionAsync(TestContext.Current.CancellationToken));
 
             // Version 3's calendar index had no parent column.
-            await new CalendarMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
+            await new CalendarMigrations(steps: null) { SchemaBuilder = schemaBuilder }.CreateAsync();
             await schemaBuilder.DropMapIndexTableAsync<CalendarIndex>(CalendarsConstants.CollectionName);
             await schemaBuilder.CreateMapIndexTableAsync<CalendarIndex>(table => table
                 .Column<string>("ItemId", column => column.WithLength(26))
@@ -105,7 +105,7 @@ public sealed class CalendarMigrationTests
 
             Assert.False(await IndexTableColumnCreation.ExistsAsync(schemaBuilder, typeof(CalendarIndex), CalendarsConstants.CollectionName, "ParentCalendarId"));
 
-            var migrations = new CalendarMigrations { SchemaBuilder = schemaBuilder };
+            var migrations = new CalendarMigrations(steps: null) { SchemaBuilder = schemaBuilder };
             var version = await migrations.UpdateFrom3Async();
             var again = await migrations.UpdateFrom3Async();
 

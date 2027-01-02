@@ -7,7 +7,7 @@
     ProductCard-List-{ContentType}. The whole card is one link, through the title's stretched link.
 *@
 
-<article class="product-card card h-100">
+<article class="product-card card h-100" data-product-card="@Model.ContentItem.ContentItemId">
     <div class="product-card-media">
         @if (!string.IsNullOrEmpty(Model.ImageUrl))
         {

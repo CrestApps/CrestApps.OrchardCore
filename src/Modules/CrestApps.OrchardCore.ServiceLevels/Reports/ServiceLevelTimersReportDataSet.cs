@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
+using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer.DataSources;
 using CrestApps.OrchardCore.ServiceLevels.Core.Indexes;
 using CrestApps.OrchardCore.ServiceLevels.Models;
@@ -116,6 +117,9 @@ internal sealed class ServiceLevelTimersReportDataSet : IndexedReportDataSet<Ser
 
     protected override async IAsyncEnumerable<ServiceLevelTimer> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        // The rows are the timers of the records the reader may see, so a stored result of this read is that reader's alone.
+        ReportRowScope.MarkRestricted(query?.Context);
+
         if (query?.Context?.User is not { } user)
         {
             yield break;

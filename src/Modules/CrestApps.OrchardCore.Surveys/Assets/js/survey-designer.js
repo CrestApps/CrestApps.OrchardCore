@@ -9,7 +9,9 @@
  * opening another item asks before it replaces unsaved edits, and leaving the page asks too.
  */
 import { withDraftStamp } from './designer/draft-stamp.js';
-import { shouldClosePanel } from './designer/panel.js';
+import { labelParts } from './designer/labels.js';
+import { createPageTools, registerPageTools } from './designer/page-tools.js';
+import { formValues, shouldClosePanel } from './designer/panel.js';
 import { initRepeaters } from './designer/repeater.js';
 import { initRuleBuilders } from './designer/rule-builder.js';
 
@@ -58,6 +60,7 @@ if (designer) {
     const wire = root => {
         initRepeaters(root, item => wire(item));
         initRuleBuilders(root, context);
+        labelParts(document);
     };
 
     const versionInput = /** @type {HTMLInputElement | null} */ (settingsForm?.querySelector('[data-survey-draft-version]') ?? null);
@@ -110,25 +113,6 @@ if (designer) {
         setTimeout(() => alert.remove(), 6000);
     };
 
-    /**
-     * Reads a form as text to tell whether it changed. The draft version and the antiforgery token are left out, since
-     * saves made on this page change them.
-     * @param {HTMLFormElement} form The form.
-     * @returns {string} The form's values.
-     */
-    const snapshot = form => {
-        /** @type {string[]} */
-        const values = [];
-
-        new FormData(form).forEach((value, key) => {
-            if (key !== 'draftVersion' && key !== '__RequestVerificationToken') {
-                values.push(`${key}=${typeof value === 'string' ? value : value.name}`);
-            }
-        });
-
-        return values.join('&');
-    };
-
     const panelForm = () => /** @type {HTMLFormElement | null} */ (panel.querySelector('form[data-survey-panel-form]'));
     let panelBaseline = '';
     let settingsBaseline = '';
@@ -136,16 +120,16 @@ if (designer) {
     const resetPanelBaseline = () => {
         const form = panelForm();
 
-        panelBaseline = form ? snapshot(form) : '';
+        panelBaseline = form ? formValues(form) : '';
     };
 
     const isPanelDirty = () => {
         const form = panelForm();
 
-        return !!form && snapshot(form) !== panelBaseline;
+        return !!form && formValues(form) !== panelBaseline;
     };
 
-    const isSettingsDirty = () => !!settingsForm && snapshot(settingsForm) !== settingsBaseline;
+    const isSettingsDirty = () => !!settingsForm && formValues(settingsForm) !== settingsBaseline;
 
     /**
      * Saves the question or page open in the panel and shows the editor the server returns.
@@ -191,10 +175,11 @@ if (designer) {
     /**
      * Loads an editor into the panel.
      * @param {string} url The editor's URL.
+     * @returns {Promise<boolean>} Whether it was loaded.
      */
     const loadPanel = async url => {
         if (isPanelDirty() && !window.confirm(context.texts.discardPanel)) {
-            return;
+            return false;
         }
 
         const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
@@ -202,37 +187,47 @@ if (designer) {
         if (!response.ok) {
             showError(context.texts.failed);
 
-            return;
+            return false;
         }
 
         panel.innerHTML = await response.text();
         wire(panel);
         resetPanelBaseline();
         /** @type {HTMLElement | null} */ (panel.querySelector('input:not([type=hidden]), textarea, select'))?.focus();
+
+        return true;
     };
 
     /**
      * Opens the editor of a question.
      * @param {string} id The question id.
+     * @returns {Promise<boolean>} Whether it opened.
      */
-    const editQuestion = id => {
+    const editQuestion = async id => {
         const url = outline()?.dataset.questionUrl;
 
-        if (url && id) {
-            loadPanel(url.replace('__question__', encodeURIComponent(id)));
-        }
+        return !!url && !!id && await loadPanel(url.replace('__question__', encodeURIComponent(id)));
     };
 
     /**
      * Opens the editor of a page.
      * @param {string} id The page id.
+     * @returns {Promise<boolean>} Whether it opened.
      */
-    const editPage = id => {
+    const editPage = async id => {
         const url = outline()?.dataset.pageUrl;
 
-        if (url && id) {
-            loadPanel(url.replace('__page__', encodeURIComponent(id)));
-        }
+        return !!url && !!id && await loadPanel(url.replace('__page__', encodeURIComponent(id)));
+    };
+
+    /**
+     * Gets the question or page open in the panel.
+     * @returns {{ kind: 'question' | 'page', id: string } | null} The item, or null.
+     */
+    const openItem = () => {
+        const form = panelForm();
+
+        return form?.dataset.surveyPanelId ? { kind: form.dataset.surveyPanelKind === 'page' ? 'page' : 'question', id: form.dataset.surveyPanelId } : null;
     };
 
     /**
@@ -319,13 +314,10 @@ if (designer) {
                 editPage(id);
             } else if (command === 'delete' || command === 'deletePage') {
                 // The panel closes only when the delete took the open item with it; any other item keeps its edits.
-                const form = panelForm();
-                const kind = form?.dataset.surveyPanelKind === 'page' ? 'page' : 'question';
-                const open = form?.dataset.surveyPanelId ? { kind, id: form.dataset.surveyPanelId } : null;
                 const inOutline = (/** @type {string} */ itemKind, /** @type {string} */ itemId) =>
                     !!outline()?.querySelector(`[data-${itemKind === 'page' ? 'page' : 'question'}-id="${CSS.escape(itemId)}"]`);
 
-                if (shouldClosePanel(id !== null, /** @type {any} */ (open), inOutline)) {
+                if (shouldClosePanel(id !== null, openItem(), inOutline)) {
                     panel.innerHTML = '';
                     resetPanelBaseline();
                 }
@@ -528,6 +520,84 @@ if (designer) {
         outlineHost.querySelectorAll('.opacity-50').forEach(item => item.classList.remove('opacity-50'));
     });
 
+    // Rows were removed or moved, or a rule was drawn again: the parts of the editors are numbered anew.
+    document.addEventListener('click', event => {
+        if (/** @type {HTMLElement} */ (event.target).closest('[data-repeater-remove]')) {
+            labelParts(document);
+        }
+    });
+    document.addEventListener('dragend', () => labelParts(document));
+    document.addEventListener('change', event => {
+        if (/** @type {HTMLElement} */ (event.target).matches('[data-rule-value]')) {
+            labelParts(document);
+        }
+    });
+
+    const shownText = (/** @type {Element | null} */ element) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+    // The buttons of the open editor an assistant may press: those that change it, not the one that saves it.
+    const panelButtons = () => /** @type {HTMLButtonElement[]} */ (Array.from(panelForm()?.querySelectorAll('button[type="button"]:not(:disabled)') ?? []))
+        .map(button => ({ button, name: button.getAttribute('aria-label') ?? shownText(button) }))
+        .filter(item => item.name !== '');
+
+    const pageTools = createPageTools({
+        outline: () => Array.from(outlineHost.querySelectorAll('.card[data-page-id]')).map(page => ({
+            id: /** @type {HTMLElement} */ (page).dataset.pageId ?? '',
+            title: shownText(page.querySelector('[data-survey-edit-page]')),
+            questions: Array.from(page.querySelectorAll('[data-survey-edit-question]')).map(question => ({ id: /** @type {HTMLElement} */ (question).dataset.surveyEditQuestion ?? '', title: shownText(question) })),
+        })),
+        open: openItem,
+        types: () => Array.from(document.querySelectorAll('[data-survey-add-question]')).map(node => {
+            const type = /** @type {HTMLElement} */ (node);
+
+            return { type: type.dataset.controlType ?? '', preset: type.dataset.preset || undefined, name: shownText(type.querySelector('.fw-semibold')) };
+        }),
+        isDirty: isPanelDirty,
+        edit: item => (item.kind === 'page' ? editPage(item.id) : editQuestion(item.id)),
+        send,
+        save: async () => {
+            const form = panelForm();
+
+            if (!form) {
+                return [];
+            }
+
+            // A posted form is checked by the browser first; a save made here is too.
+            const refused = Array.from(form.querySelectorAll('input:invalid, select:invalid, textarea:invalid')).map(node => {
+                const field = /** @type {HTMLInputElement} */ (node);
+
+                return `${shownText(field.labels?.[0] ?? null) || field.getAttribute('aria-label') || field.name}: ${field.validationMessage}`;
+            });
+
+            if (refused.length > 0) {
+                return refused;
+            }
+
+            if (await savePanel(form)) {
+                return [];
+            }
+
+            const problems = Array.from(panel.querySelectorAll('.validation-summary-errors li, .field-validation-error, [role="alert"]')).map(shownText).filter(Boolean);
+
+            return problems.length > 0 ? Array.from(new Set(problems)) : [context.texts.failed];
+        },
+        buttons: () => panelButtons().map(item => item.name),
+        press: name => {
+            const found = panelButtons().find(item => item.name.toLowerCase() === name.trim().toLowerCase());
+
+            found?.button.click();
+
+            return !!found;
+        },
+    });
+
+    // The page's ModelContext is the browser's own or comes from a script that may load after this one.
+    if ('modelContext' in document) {
+        registerPageTools(/** @type {any} */ (document).modelContext, pageTools);
+    } else {
+        window.addEventListener('load', () => registerPageTools(/** @type {any} */ (document).modelContext, pageTools), { once: true });
+    }
+
     wire(document);
-    settingsBaseline = settingsForm ? snapshot(settingsForm) : '';
+    settingsBaseline = settingsForm ? formValues(settingsForm) : '';
 }

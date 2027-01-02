@@ -77,6 +77,7 @@ internal sealed class AppointmentTypeFieldsDisplayDriver : DisplayDriver<Appoint
             model.Capacity = posted.Capacity;
             model.Requirements = posted.Requirements;
             model.RequiresConfirmation = posted.RequiresConfirmation;
+            model.RequireEmailConfirmation = posted.RequireEmailConfirmation;
             model.HoldMinutes = posted.HoldMinutes;
             model.AllowSelfService = posted.AllowSelfService;
             model.Location = posted.Location;

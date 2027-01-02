@@ -30,6 +30,7 @@
 }
 
 <form method="post" asp-action="Complete" asp-route-id="@activityId" asp-route-returnUrl="@Model.ReturnUrl" enctype="multipart/form-data" class="no-multisubmit"
+      data-session-activity data-session-guard
       data-keep-alive-url="@Url.Action("KeepAlive", "Activities", new { area = "CrestApps.OrchardCore.Omnichannel.Managements", id = activityId })">
     @Html.ValidationSummary()
     @await DisplayAsync(Model)
@@ -52,18 +53,6 @@
 </form>
 
 @await Component.InvokeAsync("SessionNotice")
-
-<script at="Foot">
-    (() => {
-        const form = document.querySelector('form[data-keep-alive-url]');
-        const session = window.crestAppsSession;
-
-        // Writing a disposition makes no request, so it is reported as the person's activity: the session doesn't end
-        // while they type. When it did end, the form stays here until they signed in again.
-        session.trackActivity(form);
-        session.guardForm(form);
-    })();
-</script>
 
 <script at="Foot">
     // A preview record is offered to the agent for a limited time. While this screen is open the agent is still working

@@ -33,7 +33,7 @@ public sealed class ToolInstanceCredentialEditorTests
         await _secrets.SaveSecretAsync("Api.NewSecret", new TextSecret { Text = "new" });
 
         var instance = new AIToolInstance { Source = HttpApiRequestToolConstants.SourceName };
-        instance.Put(new HttpApiRequestToolSettings { AuthenticationType = HttpApiRequestAuthenticationType.OAuth2 });
+        instance.Put(new HttpApiRequestToolSettings { BaseUrl = "https://api.example.com", AuthenticationType = HttpApiRequestAuthenticationType.OAuth2, TokenEndpoint = "https://login.example.com/token" });
         instance.SetSecretName(nameof(HttpApiRequestToolSettings.ClientSecret), "Api.ClientSecret");
         instance.Put(new HttpApiRequestTokenState { AccessToken = "cached" });
 
@@ -50,6 +50,37 @@ public sealed class ToolInstanceCredentialEditorTests
 
         Assert.True(context.Updater.ModelState.IsValid);
         Assert.Equal(secretName, instance.GetStoredSecret(nameof(HttpApiRequestToolSettings.ClientSecret), null).SecretName);
+        Assert.Equal(keepsToken, instance.TryGet<HttpApiRequestTokenState>(out _));
+    }
+
+    // A token was issued for the server it was asked for. Another server, or another token endpoint, never gets it, not even
+    // when no secret is stored whose move would be refused.
+    [Theory]
+    [InlineData("https://api.example.com/v2", "https://login.example.com/token", true)]
+    [InlineData("https://api.other.example.com", "https://login.example.com/token", false)]
+    [InlineData("https://api.example.com", "https://login.other.example.com/token", false)]
+    public async Task HttpApi_MovingToAnotherServer_DropsTheCachedToken(string baseUrl, string tokenEndpoint, bool keepsToken)
+    {
+        var instance = new AIToolInstance { Source = HttpApiRequestToolConstants.SourceName };
+        instance.Put(new HttpApiRequestToolSettings
+        {
+            BaseUrl = "https://api.example.com",
+            AuthenticationType = HttpApiRequestAuthenticationType.OAuth2,
+            TokenEndpoint = "https://login.example.com/token",
+            ClientId = "client",
+        });
+        instance.Put(new HttpApiRequestTokenState { AccessToken = "cached" });
+
+        var context = CreateContext(new HttpApiRequestToolInstanceViewModel
+        {
+            BaseUrl = baseUrl,
+            AuthenticationType = HttpApiRequestAuthenticationType.OAuth2,
+            TokenEndpoint = tokenEndpoint,
+            ClientId = "client",
+        });
+
+        await CreateHttpDriver().UpdateAsync(instance, context);
+
         Assert.Equal(keepsToken, instance.TryGet<HttpApiRequestTokenState>(out _));
     }
 
@@ -98,7 +129,7 @@ public sealed class ToolInstanceCredentialEditorTests
     }
 
     private HttpApiRequestToolInstanceDisplayDriver CreateHttpDriver()
-        => new(SecretServices.Create(_protection, _secrets), new PassThroughStringLocalizer<HttpApiRequestToolInstanceDisplayDriver>());
+        => new(SecretServices.Create(_protection, _secrets), AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<HttpApiRequestToolInstanceDisplayDriver>());
 
     private static SecretInputViewModel Choose(string secretName)
         => new() { Source = SecretInputSource.Secret, SecretName = secretName };

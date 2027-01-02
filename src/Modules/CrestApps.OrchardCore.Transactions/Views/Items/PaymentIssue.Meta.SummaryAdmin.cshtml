@@ -20,14 +20,14 @@
 }
 @if (!string.IsNullOrEmpty(issue.ProviderReference))
 {
-    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Provider's reference"]">
+    <span class="badge ta-badge fw-normal text-wrap text-break text-start" data-bs-toggle="tooltip" title="@T["Provider's reference"]">
         <i class="fa-solid fa-hashtag text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Provider's reference"]</span>
         @issue.ProviderReference
     </span>
 }
 @if (!string.IsNullOrEmpty(issue.ReferenceId))
 {
-    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@issue.ReferenceType">
+    <span class="badge ta-badge fw-normal text-wrap text-break text-start" data-bs-toggle="tooltip" title="@issue.ReferenceType">
         <i class="fa-solid fa-link text-secondary" aria-hidden="true"></i><span class="visually-hidden">@issue.ReferenceType</span>
         @issue.ReferenceId
     </span>

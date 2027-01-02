@@ -18,6 +18,7 @@ using OrchardCore.Navigation;
 using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DisplayManagement.Notify;
 
@@ -279,9 +280,11 @@ public sealed class OrdersAdminController : Controller
                 !string.IsNullOrWhiteSpace(order.CustomerEmail) &&
                 HttpContext.RequestServices.GetRequiredService<OrderConfirmationSender>().CanSend;
 
+            model.WaitsForStore = await payLinks.WaitsForStoreAsync(order);
+
             // An order the store made for a buyer can be paid from this link, emailed or not, such as sent by hand; a
             // quote, once it's sent.
-            if (payLinks.CanPayByLink(order) &&
+            if (await payLinks.CanPayByLinkAsync(order) &&
                 await HttpContext.RequestServices.GetRequiredService<IOrderLinkService>().CreatePayUrlAsync(order) is { } payUrl)
             {
                 model.PayUrl = payUrl;
@@ -298,6 +301,15 @@ public sealed class OrdersAdminController : Controller
         if (await FindManagedAsync(orderId) is not { } order)
         {
             return NotFound();
+        }
+
+        // An amount that isn't a number binds as a model error and a null, and the refund reads a null as "everything still
+        // refundable". Only an empty amount means that.
+        if (IsInvalid(nameof(OrderRefundInputModel.Amount)) || IsInvalid($"{nameof(model)}.{nameof(OrderRefundInputModel.Amount)}"))
+        {
+            await _notifier.ErrorAsync(H["Enter the amount as a number, such as 12.50, or leave it empty to refund everything still refundable."]);
+
+            return RedirectToAction(nameof(Detail), new { orderId });
         }
 
         var result = await operations.RefundAsync(order, model?.Amount, model?.Reason, model?.Restock == true, User.Identity?.Name, model?.AsStoreCredit == true, HttpContext.RequestAborted);
@@ -355,6 +367,9 @@ public sealed class OrdersAdminController : Controller
 
         return await _orderStore.FindByIdAsync(orderId, HttpContext.RequestAborted);
     }
+
+    private bool IsInvalid(string key)
+        => ModelState.GetFieldValidationState(key) == ModelValidationState.Invalid;
 
     private async Task NotifyAsync(OrderOperationResult result, LocalizedHtmlString success)
     {

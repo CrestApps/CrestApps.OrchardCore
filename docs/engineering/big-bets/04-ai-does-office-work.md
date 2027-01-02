@@ -1,6 +1,6 @@
 # 04. AI does the office work
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, PR #1558 at 22254a30, PR #1706 at 92ba0cf9 and PR #1708 at 2dbc91fd on that date. Progress is tracked in [#1735](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1735).
+Status: started (2026-12-31). Of the items under "Work", 04-P0-10 is built and nothing else. Checked against `main` at 159a3d2b, PR #1558 at 22254a30, PR #1706 at 92ba0cf9 and PR #1708 at 2dbc91fd on that date. Progress is tracked in [#1735](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1735).
 
 This project makes an AI assistant do a company's office work (bill the month, chase overdue invoices, prepare payroll, answer tickets, reorder stock, refund, schedule, follow up leads, assign training, report) through the tools this repository already has, and proves it with a scored test that repeats every task five times. It is for the administrators and office staff who will rely on the assistant, and for the maintainers who need a number before they recommend it. The maintainer's decision: build on the existing AI tools and the MCP server, always within the permissions of the signed-in user, aiming to be right 5 times out of 5.
 
@@ -376,6 +376,7 @@ Goal: a first honest score of what exists. Entry: none. The baseline is taken on
 - **04-P0-10 Office assistant template, first version** (size S; needs nothing)
   - Build: an **Office assistant** profile template in **AI.Agent** that carries today's business agents, with only the general instructions of [`02-agents.md`](../ai/tool-coverage/02-agents.md). It is the thing being measured, so it is kept plain.
   - Checks: created on the reference company it lists only agents whose features are on; the template validation workflow passes; journey `OfficeAssistantTemplateTests` creates it and opens a chat.
+  - Built: 24 agents, listed in [`profile-templates.md`](../../../src/CrestApps.Docs/docs/ai/profile-templates.md#the-office-assistant), one below the limit of 25; the unit test of the same name fails for an agent that is neither on the template nor left out with a reason. The reference company does not exist yet, so the first check was made on a site with some of the features off, through the picker and through the `CreateAIProfileFromTemplate` recipe step that will seed it. The step kept agents whose features were off until this item.
 - **04-P0-11 Baseline (key)** (size S; needs 04-P0-7, 04-P0-8, 04-P0-9, 04-P0-10)
   - Build: run the 20 tasks five times on two model families; store results; a short report with the causes of section 5.9.
   - Checks: at most 2% invalid runs; a second person re-reads ten failures and agrees with the cause in at least nine; the result names the commit from before any fix.
@@ -594,7 +595,7 @@ What builders do not see, held under S4 by people who do not work on P2 to P4:
 
 - Nothing was built or run. Counts of tools, kinds and approvals come from the generated list and from registrations read by a script; a tool registered at run time (tool instances, remote MCP tools) is not in them.
 - The orchestrator, the approval flow and the MCP request handling live in CrestApps.Core. Its source was not available, so their behavior is taken from this repository's docs and from reading the decompiled `2.0.0-preview.430` packages; nothing was run. To confirm at the start of 04-P0-7: that an approval raised inside an agent reaches an AG-UI client as an interrupt, as the pause in `AgentProxyTool` suggests. At 04-P1-4: that a client sees every exposed tool in one list or in pages. At 04-P3-1: whether the approval card has a slot for a summary.
-- Whether the model is told today's date was not found in this repository. If it is not, "last month" has no fixed meaning; 04-P0-7 checks the request that is sent.
+- The model is not told today's date (checked on 2026-12-31 in the request the admin chat sends, while building 04-P0-10), so "last month" had no fixed meaning. The office assistant template says the date in its instructions, from the site's clock (`"now"` in the instructions' Liquid follows Orchard Core's `ILocalClock`). The agents it calls are not told the date, so it passes them the dates. 04-P0-7 still checks the recorded request, now for the date of the test clock.
 - Reloading a tenant after its database file was replaced is assumed to work with connection pooling off, as the test host already sets it. 04-P0-5 proves or replaces it.
 - No recipe step was found for orders and purchase orders by reading the `Recipes` folders of Orders and Inventory. The services named for seeding were seen, not tried.
 - The rows of #1412 and the tools of #1487 were read as titles, descriptions and one file; their quality on today's `main` is not known, and the review that asked for changes was not worked off, so each tool is reviewed and tested as new code.

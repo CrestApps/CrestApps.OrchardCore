@@ -96,10 +96,13 @@ public sealed class BlockedChargeTests
 
         // Act 2
         var confirmed = await harness.Commands.ConfirmPaymentNotTakenAsync(LatePaymentHarness.TransactionId, TestContext.Current.CancellationToken);
+        var checkout = await harness.Get<ICheckoutSessionStore>().GetAsync(harness.Attempt.SessionId, TestContext.Current.CancellationToken);
+        var checkoutStatus = checkout.Status;
         harness.Provider.CannotLookUp = false;
         await harness.PassAsync(TimeSpan.FromHours(1));
 
-        // Assert 2
+        // Assert 2: the checkout of the payment a person closed ended with it, so its old page can't start another.
+        Assert.Contains(checkoutStatus, new[] { CheckoutSessionStatus.Canceled, CheckoutSessionStatus.Failed });
         Assert.True(confirmed.Succeeded, string.Join(" ", confirmed.Errors));
         Assert.Equal((TransactionStatus.Paid, 100m), (harness.Transaction.Status, harness.Transaction.AmountPaid));
         Assert.Single(harness.Provider.Requests);

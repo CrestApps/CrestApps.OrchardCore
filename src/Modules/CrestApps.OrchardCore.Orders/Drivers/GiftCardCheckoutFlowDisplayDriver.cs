@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core;
 using CrestApps.OrchardCore.Checkout.Core.Services;
@@ -102,9 +103,9 @@ internal sealed class GiftCardCheckoutFlowDisplayDriver : CheckoutFlowDisplayDri
             return await EditStepAsync(flow, context);
         }
 
-        var address = _httpContextAccessor.HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "unknown";
+        var client = ClientNetworkKey.ForShopperOrSharedNetwork(_httpContextAccessor.HttpContext, ClientNetworkKey.ForCheckoutId(flow.Session.SessionId));
 
-        if (await _giftCards.ApplyAsync(flow, model.GiftCardCode, address) is { } error)
+        if (await _giftCards.ApplyAsync(flow, model.GiftCardCode, client) is { } error)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.GiftCardCode), error);
         }

@@ -46,12 +46,34 @@ The feature also registers reusable scripts that other modules can require by na
 | `collapsible-panel` | – | Toggle behavior for collapsible admin panels. |
 | `date-range-picker` | `flatpickr`, `flatpickr-culture` | A reusable date-range dropdown described below. |
 | `crestapps-repeater` | – | **Add** and **Remove** buttons for the rows of a list edited in a form, described below. |
+| `invalid-field` | – | Shows a field the browser refuses when its tab, collapsed panel or `<details>` is closed, described [below](#fields-in-closed-tabs). |
 | `file-drop` | – | The file picker of the `FileDropInput` shape, described below (script and `file-drop` style). |
 | `signature-pad` | – | The signature pad of the `SignaturePad` shape, described below. Its functions are also `window.CrestAppsSignaturePad`. |
 | `email-html-editor` | – | The editor and live preview of the `EmailHtmlEditor` shape, described below (script and `email-html-editor` style). It sets up Orchard Core's `monaco` editor itself. |
 | `fullcalendar` | – | [FullCalendar](https://fullcalendar.io/) 7 global build (`FullCalendar.Calendar`), with the day grid, time grid, list, multi-month and interaction plugins. |
 | `fullcalendar-locales` | `fullcalendar` | Every FullCalendar translation; pass the page culture as the calendar's `locale`. |
 | `fullcalendar-theme` | `fullcalendar` | The FullCalendar classic theme. FullCalendar 7 draws nothing without a theme; pair it with the `fullcalendar-theme` and `fullcalendar-palette` styles. |
+
+## Fields in closed tabs
+
+A browser checks a form before it posts it. When it refuses a field that is in a tab or a panel the person has not opened, it has nowhere to show its message, so **Save** seems to do nothing. `invalid-field` opens the tab, the collapsed panel or the `<details>` first, then puts the cursor in the field with the browser's message. It needs no markup:
+
+```html
+<script asp-name="invalid-field" at="Foot"></script>
+```
+
+Add it to a page whose form has required fields or limits on more than one tab. The AI profile editor uses it.
+
+## Fields of a form
+
+`crestapps-browser` also binds these attributes, so a page needs no script of its own for them:
+
+| Attribute | On | What it does |
+| --- | --- | --- |
+| `data-shows` | A `<select>` with an `id` | Shows the elements of the chosen option and hides the others. |
+| `data-shown-by`, `data-shown-for` | The elements | The `id` of the select, and the option values, separated by spaces, that show the element. A hidden field is still posted. |
+| `data-fields-of` | An element outside a form, such as a sidebar card | Its fields belong to the form with this `id`, also those a picker adds later. |
+| `data-technical-name-of` | The input of a technical name | Fills it from the field with this `id` as the person types. Needs the `technical-name-generator` script. |
 
 ## Session notice
 
@@ -75,6 +97,8 @@ The script exposes `window.crestAppsSession`:
 | `trackActivity(element, events)` | Counts the person's typing in an element as activity, reported at most every 15 seconds. |
 | `guardForm(form)` | Keeps a form on the page when it is sent after the session ended. |
 | `guardSend(input, button)` | The same for a box whose text a script sends on Enter or a click, such as a chat's. |
+
+Markup does the common cases: `data-session-activity` on an element counts typing in it as activity (or the events it names, such as `data-session-activity="input pointerdown"`), and `data-session-guard` on a form guards it.
 
 The page itself asks once a minute whether the session goes on, every 10 seconds while it gets no answer, every 30 seconds once the session ended, and when the person comes back to the page or the network returns.
 
@@ -158,7 +182,7 @@ Presets are computed in the browser using the supplied first day of the week; th
 
 ## Repeater
 
-`crestapps-repeater` gives a list of things edited in a form (rates, registrations, skill requirements) **Add** and **Remove** buttons, so an editor never draws blank rows for the user to fill or asks them to save to get more. It has no dependencies and binds every `[data-repeater]` on the page once, however many views of one editor include it. Payroll's employer editors, Contact Center's queue and agent entitlement editors, the agreement editor's entitlements, coverage rules, recurring lines and milestones, approval policy stages and their rules, recurring plans' usage charges and tiers, project phases and budget lines, template tasks, task dependencies, staff teams, capacity profile shifts, and the service desk's ticket template child tickets, escalation steps, approval steps, change risk questions and asset type attributes and meters use it. A repeater nested in a row added from a template keeps its own `__KEY__` only if the outer template writes it under another token: Approvals and Invoicing write `__RULEKEY__` or `__TIERKEY__` and turn it back into `__KEY__` on `crestapps:repeater-added`, then call `window.crestAppsRepeater.init(row)`.
+`crestapps-repeater` gives a list of things edited in a form (rates, registrations, skill requirements) **Add** and **Remove** buttons, so an editor never draws blank rows for the user to fill or asks them to save to get more. It has no dependencies and binds every `[data-repeater]` on the page once, however many views of one editor include it. Payroll's employer editors, Contact Center's queue and agent entitlement editors, the agreement editor's entitlements, coverage rules, recurring lines and milestones, approval policy stages and their rules, recurring plans' usage charges and tiers, project phases and budget lines, template tasks, task dependencies, staff teams, capacity profile shifts, and the service desk's ticket template child tickets, escalation steps, approval steps, change risk questions and asset type attributes and meters use it. The template of a repeater nested in a row writes `__NESTED_KEY__` where its own rows' keys go: adding the outer row gives `__KEY__` the outer row's key, then hands the nested repeater `__KEY__` for its rows and binds it. No script is needed.
 
 ### Markup contract
 
@@ -170,6 +194,7 @@ Presets are computed in the browser using the supplied first day of the week; th
 | `data-repeater-template` | A `<template>` in the section | One blank row, with `__KEY__` wherever the row's key goes. |
 | `data-repeater-add` | A button | Adds a row from the template with a new key, focuses its first field and starts its pickers. |
 | `data-repeater-remove` | A button in a row | Removes its row. |
+| `data-repeater-max` | Optional, on the section | How many rows the list may have. **Add** is hidden while it has that many. |
 | `data-repeater-table` | Optional | Shown only while there are rows, such as the table around the rows. |
 | `data-repeater-empty` | Optional | Shown only while there are no rows, such as "No rates yet." |
 | `data-repeater-title-source` | Optional select in a row | The text of its chosen option names the row. |
@@ -301,6 +326,18 @@ The `EmailHtmlEditor` shape edits an HTML e-mail body with Liquid, such as a new
 | `Rows`, `Disabled` | The textarea's rows (14 by default) and a disabled textarea. |
 
 Only the owning module knows its e-mail's Liquid values, so it renders the preview. The script posts the body as `body`, the fields named in `PostFields` and the form's antiforgery token to `PreviewUrl`, 400 ms after the last change, and shows the answer to the latest change only. The endpoint answers JSON `{ "subject": "…", "html": "…" }`, or a `400` with `{ "errors": ["…"] }`, which shows above the preview. Render it the way the e-mails are rendered, for a made-up recipient rather than a real one, and check the caller's permission: see `CampaignsAdminController.Preview` in [Marketing](marketing.md#editing-and-previewing-the-e-mail).
+
+## DOMPurify on a page with the AI chat
+
+`dompurify` sets one `window.DOMPurify` for the page. On a page with the AI chat, `chat-output-guard` hardens that instance, so that a model's answer can't carry form elements, ids or data attributes, except the few the chat itself writes: every call to `DOMPurify.sanitize` on the page drops them, also a call your own script makes. A script that must keep them makes an instance of its own, which has none of the guard's rules and still removes scripts:
+
+```js
+const purify = DOMPurify(window);
+
+element.innerHTML = purify.sanitize(html);
+```
+
+Never pass a model's answer to an instance of your own: the guard protects only the page's one.
 
 ## Record links
 

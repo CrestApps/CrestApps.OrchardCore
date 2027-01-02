@@ -16,7 +16,7 @@ At each store you set up one or more **registers**. A member of staff opens a **
 | | |
 | --- | --- |
 | **Menu** | **Commerce** → **Point of Sale** → **Web register**; Registers; Shifts; Departments |
-| **Permission** | **Sell at a register** for staff at the till; **Manage registers and shifts** to set up registers and departments, and read every shift |
+| **Permission** | **Sell at a register** for staff at the till; **Refund at a register** for staff who take returns; **Manage registers and shifts** to set up registers and departments, and read every shift |
 | **Feature** | Point of Sale (it needs Orders, Inventory and the Checkout API). Point of Sale Web Register, to sell in the browser. Receipts, to print and email branded receipts. Stripe, to take cards on Stripe Terminal readers. |
 
 <AskYourAdmin />
@@ -51,7 +51,7 @@ Staff sign in with their own accounts, so every shift, sale and cash movement sa
 | **Name** | What staff see when they pick a register, such as *Downtown till 1*. Required. |
 | **Store location** | The inventory location its sales take stock from. Required. |
 | **Store address** | The store's street address, city and two-letter country code, such as *US*. Sales at the register are taxed by this address, and its receipts show it. Required. |
-| **Currency** | The currency its drawer holds, such as *USD*. Leave it blank to sell in the products' own currency. |
+| **Currency** | The currency its drawer holds, such as *USD*. Leave it blank to sell in your store's currency. A product priced in another currency can't be sold at the register, unless one of your [markets](markets.md) is in that currency, which converts it. |
 | **Who may sell here** | Tick roles to let only their staff sell at this register. None ticked lets anyone with **Sell at a register**. Staff with **Manage registers and shifts** may sell at every register. |
 | **On** | A register that's off can't open a shift or ring up a sale. |
 | **Department keys** | The keys on its keypad that ring an amount up in a department. See [Program the department keys](#program-the-department-keys). |
@@ -191,7 +191,7 @@ Cash put in the drawer or taken out outside a sale, such as more change from the
 
 ### 6. Returns at the till
 
-The staff member finds the sale, enters a reason such as *Wrong size*, and refunds all of it or part of it.
+The staff member finds the sale, enters a reason such as *Wrong size*, and refunds all of it or part of it. Taking a return needs the **Refund at a register** permission, not just **Sell at a register**, and covers the sales of the register's own store; a sale of another store, or an online order, is returned only by staff who also have **Manage orders**.
 
 - The items go back on the shelf at the register's store, unless staff choose not to restock them.
 - **A return needs an open shift**: what the sale paid in cash is handed back from the drawer and recorded as cash taken out of the register's open shift. The site works out how much cash to hand back.

@@ -5,7 +5,7 @@
 <div class="card border-0">
     <form method="post" asp-action="Question" asp-controller="SurveyDesigner" asp-route-id="@Model.SurveyId" asp-route-questionId="@Model.QuestionId" data-survey-panel-form data-survey-panel-kind="question" data-survey-panel-id="@Model.QuestionId" class="survey-question-editor">
         <div class="d-flex align-items-center mb-2">
-            <h6 class="mb-0 me-auto">@Model.ControlName</h6>
+            <h2 class="h6 mb-0 me-auto">@Model.ControlName</h2>
             @if (Model.Saved)
             {
                 <span class="text-success small" role="status"><i class="fa-solid fa-check" aria-hidden="true"></i> @T["Saved."]</span>

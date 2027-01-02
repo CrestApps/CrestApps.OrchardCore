@@ -17,6 +17,7 @@ using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Memberships.Controllers;
 
@@ -329,6 +330,7 @@ public sealed class AccountMembershipsController : Controller
     }
 
     [HttpPost("account/memberships/{itemId}/people")]
+    [RateLimitGroup(MembershipsConstants.PeopleRateLimitGroup)]
     public async Task<IActionResult> AddPerson(string itemId, string name)
     {
         if (await _memberships.FindByIdAsync(itemId) is not { } membership || membership.UserId != User.FindFirstValue(ClaimTypes.NameIdentifier))
@@ -353,6 +355,7 @@ public sealed class AccountMembershipsController : Controller
     }
 
     [HttpPost("account/memberships/{itemId}/people/{memberId}/remove")]
+    [RateLimitGroup(MembershipsConstants.PeopleRateLimitGroup)]
     public async Task<IActionResult> RemovePerson(string itemId, string memberId)
     {
         if (await _memberships.FindByIdAsync(itemId) is not { } membership || membership.UserId != User.FindFirstValue(ClaimTypes.NameIdentifier))

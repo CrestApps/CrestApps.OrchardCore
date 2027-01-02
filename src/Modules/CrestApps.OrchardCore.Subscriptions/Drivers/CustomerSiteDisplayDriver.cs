@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Subscriptions.Models;
+using CrestApps.OrchardCore.Subscriptions.Services;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -43,7 +44,7 @@ public sealed class CustomerSiteDisplayDriver : DisplayDriver<CustomerSite>
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Bought:5"),
         };
 
-        if (job.Status == TenantProvisioningStatus.Succeeded && !string.IsNullOrEmpty(job.SiteUrl))
+        if (job.Status == TenantProvisioningStatus.Succeeded && TenantProvisioningJobActions.IsSiteAddress(job.SiteUrl))
         {
             results.Add(View("CustomerSite_Open_SummaryAdmin", site).Location("Actions:5"));
         }

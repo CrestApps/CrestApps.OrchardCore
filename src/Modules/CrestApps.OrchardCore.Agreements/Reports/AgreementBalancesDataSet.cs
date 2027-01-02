@@ -99,6 +99,8 @@ public sealed class AgreementBalancesDataSet : RecordDataSet<AgreementBalanceRow
     {
         ArgumentNullException.ThrowIfNull(query);
 
+        ReportRowScope.MarkRestricted(query.Context);
+
         if (!await CanReadAsync(query.Context, cancellationToken))
         {
             yield break;
@@ -113,7 +115,7 @@ public sealed class AgreementBalancesDataSet : RecordDataSet<AgreementBalanceRow
             yield break;
         }
 
-        // Only the agreements of the accounts the reader may see.
+        // Only the agreements of the accounts the reader may see, so a stored result of this read is that reader's alone.
         if (await AgreementReportScope.RestrictAgreementsAsync(_access, query.Context, cancellationToken) is not { } scope)
         {
             yield break;

@@ -25,7 +25,9 @@ public sealed class CiFailureAnnotationAttribute : BeforeAfterTestAttribute
                 return;
             }
 
-            if (args.Exception.GetType().Namespace == "Xunit.Sdk")
+            // A dynamic skip (Assert.Skip, SkipUnless, SkipWhen) is thrown as a SkipException; it is how a test skips, not a
+            // failure, and recording it made After() fail every test that skips on the CI platform.
+            if (args.Exception.GetType().Namespace == "Xunit.Sdk" && args.Exception is not Xunit.Sdk.SkipException)
             {
                 queue.Enqueue(args.Exception.GetType().Name + ": " + args.Exception.Message);
             }

@@ -299,6 +299,12 @@
 			guardForm: (form) => monitor.guardForm(form, focusNotice),
 			guardSend: (input, button) => monitor.guardSend(input, button, focusNotice)
 		};
+		document.querySelectorAll("[data-session-activity]").forEach((element) => {
+			const events = (element.getAttribute("data-session-activity") || "").split(" ").filter(Boolean);
+			if (events.length > 0) monitor.trackActivity(element, events);
+			else monitor.trackActivity(element);
+		});
+		document.querySelectorAll("form[data-session-guard]").forEach((form) => page.crestAppsSession.guardForm(form));
 		if (!region) return;
 		(document.querySelector(".ta-content-column") || document.querySelector("main") || document.body).prepend(region);
 		const comeBack = () => {

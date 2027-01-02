@@ -47,6 +47,13 @@ public sealed class Shipment : CatalogItem
     public string LabelCurrency { get; set; }
 
     /// <summary>
+    /// Gets a value indicating whether a label was bought for the shipment, also when the carrier gave no web address to print it
+    /// from.
+    /// </summary>
+    public bool HasLabel
+        => !string.IsNullOrEmpty(LabelUrl) || LabelCost is not null;
+
+    /// <summary>
     /// Gets or sets the carrier's latest word on the parcel, such as "In transit", or <see langword="null"/>.
     /// </summary>
     public string TrackingStatus { get; set; }
@@ -71,8 +78,34 @@ public sealed class Shipment : CatalogItem
     /// </summary>
     public DateTime? ShippedEmailSentUtc { get; set; }
 
+    /// <summary>
+    /// Gets or sets the tracking number the buyer was emailed, so they are told again when the shipment leaves with another.
+    /// </summary>
+    public string ShippedEmailTrackingNumber { get; set; }
+
     public int ItemCount
         => Lines?.Sum(line => line.Quantity) ?? 0;
+
+    /// <summary>
+    /// Sets the parcel the shipment is sent as. What the carrier reported about another parcel doesn't stay with it.
+    /// </summary>
+    /// <param name="carrier">The carrier.</param>
+    /// <param name="trackingNumber">The tracking number.</param>
+    /// <param name="trackingUrl">The tracking link, or <see langword="null"/> to keep the one the same parcel has.</param>
+    public void SetTracking(string carrier, string trackingNumber, string trackingUrl)
+    {
+        var sameParcel = carrier == Carrier && trackingNumber == TrackingNumber;
+
+        if (!sameParcel)
+        {
+            TrackingStatus = null;
+            TrackingEvents = [];
+        }
+
+        Carrier = carrier;
+        TrackingNumber = trackingNumber;
+        TrackingUrl = trackingUrl ?? (sameParcel ? TrackingUrl : null);
+    }
 }
 
 /// <summary>

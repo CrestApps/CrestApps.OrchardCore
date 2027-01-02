@@ -4,6 +4,8 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Stripe.Core;
 using CrestApps.OrchardCore.Stripe.Core.Models;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -28,6 +30,8 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
     private readonly StripeClient _stripeClient;
     private readonly IOptionsMonitor<StripeOptions> _options;
     private readonly IStripeRefundService _refundService;
+    private readonly IPaymentAttemptStore _attemptStore;
+    private readonly IPaymentIssueRecorder _paymentIssues;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -36,12 +40,16 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
         StripeClient stripeClient,
         IOptionsMonitor<StripeOptions> options,
         IStripeRefundService refundService,
+        IPaymentAttemptStore attemptStore,
         ILogger<StripeTerminalPaymentProvider> logger,
-        IStringLocalizer<StripeTerminalPaymentProvider> stringLocalizer)
+        IStringLocalizer<StripeTerminalPaymentProvider> stringLocalizer,
+        IPaymentIssueRecorder paymentIssues = null)
     {
         _stripeClient = stripeClient;
         _options = options;
         _refundService = refundService;
+        _attemptStore = attemptStore;
+        _paymentIssues = paymentIssues;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -143,7 +151,7 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
                     Currency = paymentIntent.Currency.ToUpperInvariant(),
                     GatewayMode = paymentIntent.Livemode ? GatewayMode.Live : GatewayMode.Testing,
                 },
-                "canceled" => new PaymentVerificationResult { Status = PaymentStatus.Failed, Currency = attempt.Currency },
+                "canceled" => new PaymentVerificationResult { Status = PaymentStatus.Failed, EndedWithoutDecline = true, Currency = attempt.Currency },
 
                 // A declined card puts the payment back to wanting a card, with the decline as its last error; the
                 // till then takes the card again as a new payment.
@@ -170,21 +178,77 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
             return PaymentCancelResult.Success();
         }
 
+        var service = new PaymentIntentService(_stripeClient);
+
         try
         {
-            await new PaymentIntentService(_stripeClient).CancelAsync(context.Attempt.ProviderReference, cancellationToken: cancellationToken);
+            await service.CancelAsync(context.Attempt.ProviderReference, cancellationToken: cancellationToken);
         }
         catch (StripeException exception)
         {
             _logger.LogWarning(exception, "The Stripe reader payment '{PaymentIntentId}' couldn't be canceled.", context.Attempt.ProviderReference);
 
-            if (context.VoidOnly)
+            // The store's Stripe account doesn't know the payment, such as after a switch to other keys, and never will: there is
+            // nothing to cancel in it.
+            if (exception.StripeError?.Code == "resource_missing" && !context.VoidOnly && !context.OnlyIfUnpaid)
             {
-                return PaymentCancelResult.Pending();
+                return PaymentCancelResult.Success();
             }
+
+            // Stripe refuses to cancel a reader payment that succeeded or is processing, and one canceled already (on the
+            // reader, say), which is simply canceled.
+            var found = await VerifyAsync(new VerifyPaymentContext { Session = context.Session, Attempt = context.Attempt }, cancellationToken);
+
+            if (found.EndedWithoutDecline)
+            {
+                return PaymentCancelResult.Success();
+            }
+
+            if (found.Status == PaymentStatus.Succeeded && !context.VoidOnly && !context.OnlyIfUnpaid)
+            {
+                await RecordTakenAsync(context.Attempt, found, cancellationToken);
+            }
+
+            // Every caller learns that a payment the buyer made stands, so it is never recorded as canceled while Stripe keeps
+            // the money.
+            return PaymentCancelResult.Pending();
         }
 
         return PaymentCancelResult.Success();
+    }
+
+    // The card was charged just before the sale was voided. The payment is recorded as taken, so the sweep doesn't ask to
+    // cancel it for good. The site doesn't give the money back by itself: staff are told to, and when they can't be told, the
+    // payment stays open and the next sweep tries again.
+    private async Task RecordTakenAsync(PaymentAttempt attempt, PaymentVerificationResult taken, CancellationToken cancellationToken)
+    {
+        if (_paymentIssues is not null)
+        {
+            if (!await _paymentIssues.RecordAsync(new PaymentIssue
+            {
+                Kind = PaymentIssueKinds.RefundFailed,
+                Message = S["The sale was voided, but the card on the reader had been charged already. Refund this payment in the Stripe dashboard."],
+                ReferenceType = "CheckoutSession",
+                ReferenceId = attempt.SessionId,
+                ProviderKey = attempt.ProviderKey,
+                ProviderReference = taken.TransactionId,
+                Amount = taken.Amount + taken.TaxAmount,
+                Currency = attempt.Currency,
+            }, cancellationToken))
+            {
+                return;
+            }
+
+            attempt.ReportedIssues = [.. attempt.ReportedIssues ?? [], PaymentIssueKinds.RefundFailed];
+        }
+
+        attempt.State = PaymentAttemptState.Succeeded;
+        attempt.TransactionId = taken.TransactionId;
+        attempt.GatewayMode = taken.GatewayMode;
+        attempt.ConfirmedAmount = taken.Amount;
+        attempt.ConfirmedTaxAmount = taken.TaxAmount;
+
+        await _attemptStore.UpdateAsync(attempt, cancellationToken);
     }
 
     public async Task<PaymentRefundResult> RefundAsync(RefundPaymentContext context, CancellationToken cancellationToken = default)

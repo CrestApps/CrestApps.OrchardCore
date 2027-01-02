@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.Support;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -62,7 +63,7 @@ public sealed class ContentByIdResourceTypeHandler : McpResourceTypeHandlerBase
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
-            _logger.LogDebug("Reading content item by ID: {ContentItemId}, VersionId: {ContentItemVersionId}", contentItemId, contentItemVersionId);
+            _logger.LogDebug("Reading content item by ID: {ContentItemId}, VersionId: {ContentItemVersionId}", contentItemId.SanitizeLogValue(), contentItemVersionId.SanitizeLogValue());
         }
 
         ContentItem contentItem;

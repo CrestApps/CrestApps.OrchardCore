@@ -58,10 +58,34 @@ public sealed class AgentCheckoutStore : DocumentCatalog<AgentCheckout, AgentChe
     {
         ArgumentException.ThrowIfNullOrEmpty(platformId);
 
-        return Session.QueryIndex<AgentCheckoutIndex>(index => index.PlatformId == platformId && !index.IsTerminal, collection: AgenticCommerceStorage.CollectionName)
+        // Unregistered platforms share one allowance: what any of them has open counts for all of them.
+        if (platformId.StartsWith(AgentPlatform.UnregisteredIdPrefix, StringComparison.Ordinal))
+        {
+            return Session.QueryIndex<AgentCheckoutIndex>(index => index.PlatformId.StartsWith(AgentPlatform.UnregisteredIdPrefix) && !index.IsTerminal, collection: AgenticCommerceStorage.CollectionName)
+                .CountAsync(cancellationToken);
+        }
+
+        return Session.QueryIndex<AgentCheckoutIndex>(index => index.PlatformId == platformId && index.PlatformOrigin == null && !index.IsTerminal, collection: AgenticCommerceStorage.CollectionName)
             .CountAsync(cancellationToken);
     }
 
+    /// <inheritdoc />
+    public Task<int> CountOpenFromSameOriginAsync(string platformOrigin, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(platformOrigin);
+
+        // A checkout an upgraded site has not indexed again yet has no origin in the index, but its platform's id starts with
+        // the start of the origin's key.
+        var platformIdStart = (AgentPlatform.UnregisteredIdPrefix + platformOrigin)[..AgentPlatform.UnregisteredOriginKeyLength];
+
+        return Session.QueryIndex<AgentCheckoutIndex>(
+                index => !index.IsTerminal &&
+                    (index.PlatformOrigin == platformOrigin || (index.PlatformOrigin == null && index.PlatformId.StartsWith(platformIdStart))),
+                collection: AgenticCommerceStorage.CollectionName)
+            .CountAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<(int Count, IReadOnlyList<AgentCheckout> Checkouts)> PageAsync(AgentCheckoutQuery query, int skip, int take, CancellationToken cancellationToken = default)
     {
         var checkouts = Session.Query<AgentCheckout, AgentCheckoutIndex>(collection: AgenticCommerceStorage.CollectionName);

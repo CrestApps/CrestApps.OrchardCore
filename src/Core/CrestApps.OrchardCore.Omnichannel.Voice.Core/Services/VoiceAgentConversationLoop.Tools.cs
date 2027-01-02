@@ -68,7 +68,7 @@ public sealed partial class VoiceAgentConversationLoop
     /// <param name="services">The tenant's services, or <see langword="null"/> outside a shell scope.</param>
     /// <returns><see langword="true"/> when the tool is offered.</returns>
     internal static bool OffersSecureKeypad(IServiceProvider services)
-        => services?.GetService<ISecureCaptureTokenSink>() is not null;
+        => services?.GetService<ISecureCaptureTokenSink>() is { IsConfigured: true };
 
     /// <summary>
     /// Puts a time limit on this turn's tools and has the caller hear a short filler line when one runs long.

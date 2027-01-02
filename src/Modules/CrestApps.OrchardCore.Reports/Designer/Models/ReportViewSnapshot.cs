@@ -70,6 +70,20 @@ public sealed class ReportViewSnapshot
     /// Gets or sets when the last refresh failed, in UTC, or <see langword="null"/> when it succeeded.
     /// </summary>
     public DateTime? LastErrorUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a data set the refresh read returned only the rows the view's owner may see. Such a result
+    /// is served to the owner only; other readers run the view. <see langword="null"/> on a result stored before this was
+    /// recorded, which is treated as restricted until the next refresh.
+    /// </summary>
+    public bool? RowsRestricted { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a data set the refresh read left out rows for every reader alike, which a
+    /// view that reads this result has to know (see <c>ReportRowScope.MarkNarrowed</c>). <see langword="null"/> when the
+    /// result doesn't say; the result of a view that reads another view is then its owner's until the next refresh.
+    /// </summary>
+    public bool? RowsNarrowed { get; set; }
 }
 
 /// <summary>

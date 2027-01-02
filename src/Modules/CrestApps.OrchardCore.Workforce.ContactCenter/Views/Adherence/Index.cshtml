@@ -18,7 +18,8 @@
                     }
                 </select>
             </div>
-            <div class="col-auto small text-muted" aria-live="polite" id="adherence-updated"></div>
+            <div class="col-auto small text-muted" aria-live="polite" id="adherence-updated"
+                 data-updated-text="@T["Updated"]" data-failed-text="@T["Couldn't refresh; trying again."]" data-signed-out-text="@T["Signed out"]"></div>
         </form>
     </div>
 </div>
@@ -29,33 +30,4 @@
 
 @await Component.InvokeAsync("SessionNotice")
 
-<script at="Foot">
-    (() => {
-        const container = document.getElementById('adherence-rows');
-        const updated = document.getElementById('adherence-updated');
-        const session = window.crestAppsSession;
-
-        if (!container) {
-            return;
-        }
-
-        const refresh = async () => {
-            try {
-                const response = await session.fetch(container.dataset.url);
-
-                if (response.ok) {
-                    container.innerHTML = await response.text();
-                    updated.textContent = @Json.Serialize(T["Updated"].Value) + ' ' + new Date().toLocaleTimeString();
-                }
-            } catch {
-                updated.textContent = @Json.Serialize(T["Couldn't refresh; trying again."].Value);
-            }
-        };
-
-        setInterval(refresh, 5000);
-        session.onEnded(() => {
-            updated.textContent = @Json.Serialize(T["Signed out"].Value);
-        });
-        session.onResumed(refresh);
-    })();
-</script>
+<script asp-name="workforce-adherence-board" at="Foot"></script>

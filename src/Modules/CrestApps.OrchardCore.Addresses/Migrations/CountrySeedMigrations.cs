@@ -1,42 +1,39 @@
-using OrchardCore.ContentManagement;
+using CrestApps.OrchardCore.Addresses.Services;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using OrchardCore.Data.Migration;
-using OrchardCore.Title.Models;
+using OrchardCore.Environment.Shell.Scope;
 
 namespace CrestApps.OrchardCore.Addresses.Migrations;
 
 /// <summary>
-/// Seeds the canonical ISO 3166-1 country list as editable <c>Country</c> content items so administrators can
-/// manage the countries the site serves through the standard content management experience.
+/// Asks for the step that fills the site's countries. The migrations of every feature enabled together share one
+/// transaction, and creating content inside it calls the content handlers of features whose tables don't exist yet: one
+/// failing query there rolls back the tables of all of them.
 /// </summary>
 internal sealed class CountrySeedMigrations : DataMigration
 {
-    private readonly IContentManager _contentManager;
+    private readonly ResumableSteps _steps;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CountrySeedMigrations"/> class.
     /// </summary>
-    /// <param name="contentManager">The content manager used to create and publish country content items.</param>
-    public CountrySeedMigrations(IContentManager contentManager)
+    /// <param name="steps">Asks for the step that creates the countries.</param>
+    public CountrySeedMigrations(ResumableSteps steps)
     {
-        _contentManager = contentManager;
+        _steps = steps;
     }
 
     /// <summary>
-    /// Creates and publishes a country content item for every canonical ISO country.
+    /// Asks for the step that creates and publishes a country content item for every canonical ISO country.
     /// </summary>
     /// <returns>The next migration version number.</returns>
     public async Task<int> CreateAsync()
     {
-        foreach (var country in CountryProvider.GetCountries())
-        {
-            var contentItem = await _contentManager.NewAsync(AddressConstants.Country);
+        await _steps.RequestAsync(CountrySeedStep.StepName);
 
-            contentItem.DisplayText = country.Name;
-            contentItem.Alter<TitlePart>(part => part.Title = country.Name);
-            contentItem.SetCountryCode(country.Code);
-
-            await _contentManager.CreateAsync(contentItem, VersionOptions.Published);
-        }
+        // The first run comes right after the migrations are committed, before anyone can use the features enabled with
+        // this one. If it fails or the process stops, the step is still pending and the background task runs it again.
+        ShellScope.AddDeferredTask(scope => CountrySeedStep.RunNowAsync(scope.ServiceProvider));
 
         return 1;
     }

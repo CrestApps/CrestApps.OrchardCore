@@ -46,9 +46,27 @@ internal abstract class ManagedTeamsPolicy : AIToolPermissionPolicy
 
         var scope = await ScopeService.GetManagedScopeAsync(context.User, cancellationToken);
 
-        return scope.All || await IsInScopeAsync(context, scope, cancellationToken)
-            ? AIToolAccessDecision.Allow()
-            : AIToolAccessDecision.Refuse(GetRefusal(context));
+        if (!scope.All && !await IsInScopeAsync(context, scope, cancellationToken))
+        {
+            return AIToolAccessDecision.Refuse(GetRefusal(context));
+        }
+
+        return await GetRecordRefusalAsync(context, cancellationToken) is { } refusal
+            ? AIToolAccessDecision.Refuse(refusal)
+            : AIToolAccessDecision.Allow();
+    }
+
+    /// <summary>
+    /// Gets what the model is told when the record the call names, as it is now, needs a permission the caller doesn't hold,
+    /// such as a shift that has started, or the caller's own record. It runs for a caller who manages the whole workforce
+    /// too, and only once the record is known to be of a team the caller manages. The default refuses nothing.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The sentence, or <see langword="null"/> when nothing is refused.</returns>
+    protected virtual ValueTask<string> GetRecordRefusalAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+    {
+        return ValueTask.FromResult<string>(null);
     }
 
     /// <summary>
@@ -166,5 +184,81 @@ internal abstract class ManagedTeamsPolicy : AIToolPermissionPolicy
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Refuses a decision on the caller's own record, as the admin pages do: a manager never decides their own on the
+    /// strength of managing their own team.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <param name="workerIds">The workers the record is about; an empty entry is skipped.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The sentence, or <see langword="null"/> when the caller may decide for all of them.</returns>
+    protected async Task<string> GetOwnRecordRefusalAsync(AIToolAccessContext context, IEnumerable<string> workerIds, CancellationToken cancellationToken)
+    {
+        foreach (var workerId in workerIds.Where(workerId => !string.IsNullOrEmpty(workerId)).Distinct(StringComparer.Ordinal))
+        {
+            if (!await ScopeService.CanDecideForWorkerAsync(context.User, workerId, cancellationToken))
+            {
+                return WorkforceAdminTools.OwnRecord;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Refuses a decision on the record of the worker the call names, when that is the caller.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The sentence, or <see langword="null"/> when it is somebody else, or nobody.</returns>
+    protected async Task<string> GetOwnWorkerRefusalAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+    {
+        var (worker, _) = await WorkforceAdminTools.FindWorkerAsync(context.Services, context.Arguments, cancellationToken);
+
+        return await GetOwnRecordRefusalAsync(context, [worker?.ItemId], cancellationToken);
+    }
+
+    /// <summary>
+    /// Refuses a decision on several records when the caller's own is among them, so nothing is decided halfway, and names
+    /// the ones to leave out.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <param name="argumentName">The name of the argument that lists the IDs.</param>
+    /// <param name="getWorkerIdAsync">Gets the worker of a record, or <see langword="null"/> when there is no such record.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The sentence, or <see langword="null"/> when none is the caller's own.</returns>
+    protected async Task<string> GetOwnRecordsRefusalAsync(
+        AIToolAccessContext context,
+        string argumentName,
+        Func<string, Task<string>> getWorkerIdAsync,
+        CancellationToken cancellationToken)
+    {
+        var ids = WorkforceAdminTools.ReadList(context.Arguments, argumentName);
+
+        if (ids.Count is 0 or > WorkforceAdminTools.MaxBulk)
+        {
+            return null;
+        }
+
+        var own = new List<string>();
+
+        foreach (var id in ids)
+        {
+            if (await GetOwnRecordRefusalAsync(context, [await getWorkerIdAsync(id)], cancellationToken) is not null)
+            {
+                own.Add(id);
+            }
+        }
+
+        if (own.Count == 0)
+        {
+            return null;
+        }
+
+        return own.Count == ids.Count
+            ? WorkforceAdminTools.OwnRecord
+            : $"Nothing was decided: some of these are the user's own records, which someone else has to decide. Leave these out and decide the others: {string.Join(", ", own)}.";
     }
 }

@@ -27,7 +27,9 @@
             }
         </div>
     </div>
-    @if (Model.Slots.Count > 0)
+    @* A post that came back keeps what the customer typed, also when the day has no open time left meanwhile. Then there is
+       nothing to send, so there is no reCAPTCHA and no button. *@
+    @if (Model.Slots.Count > 0 || Model.Errors.Count > 0)
     {
         <div class="card text-bg-theme mb-3">
             <div class="card-body">
@@ -47,7 +49,14 @@
                     <label class="form-label" for="Notes">@T["Notes"]</label>
                     <textarea id="Notes" name="Notes" class="form-control" rows="2">@Model.Notes</textarea>
                 </div>
-                <button type="submit" class="btn btn-primary">@T["Book"]</button>
+                @if (Model.Slots.Count > 0)
+                {
+                    if (Model.ShowReCaptcha)
+                    {
+                        <div class="mb-3">@await DisplayAsync(await New.ReCaptcha())</div>
+                    }
+                    <button type="submit" class="btn btn-primary">@T["Book"]</button>
+                }
             </div>
         </div>
     }

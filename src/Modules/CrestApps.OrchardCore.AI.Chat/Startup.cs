@@ -3,8 +3,10 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat.AGUI;
 using CrestApps.Core.AI.Chat.Privacy;
 using CrestApps.Core.AI.Chat.Security;
+using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Security;
+using CrestApps.Core.AI.Services;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Chat.Core;
 using CrestApps.OrchardCore.AI.Chat.Core.Hubs;
@@ -71,6 +73,7 @@ public sealed class Startup : StartupBase
             .AddScoped<AIChatUIConfiguration>()
             .AddSingleton<IAIProfileAdminMenuCacheService, DefaultAIProfileAdminMenuCacheService>()
             .AddScoped<ICatalogEntryHandler<AIProfile>, AIProfileAdminMenuCacheHandler>()
+            .AddScoped<IAIProfileTemplateApplicationHandler, AIProfileMenuTemplateApplicationHandler>()
             .AddDisplayDriver<AIChatSessionListOptions, AIChatSessionListOptionsDisplayDriver>()
             .AddDisplayDriver<AIChatSession, AIChatSessionDisplayDriver>()
             .AddDisplayDriver<AIChatSessionEntry, AIChatSessionEntryDisplayDriver>()
@@ -98,6 +101,14 @@ public sealed class Startup : StartupBase
             .AddTransient<IConfigureOptions<AIVisitorIdentityOptions>, AIVisitorIdentityOptionsConfiguration>();
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, AIPermissions.ManageAIProfiles);
 
+        // The chat page, the admin widget and the chat widget send the image policy when a site turns it on.
+        services.Configure<ChatImageContentSecurityPolicyShapeOptions>(options =>
+        {
+            options.ShapeTypes.Add("AIChatSessionChat");
+            options.ShapeTypes.Add("AIChatAdminWidget");
+            options.ContentTypes.Add("AIChat");
+        });
+
         services.AddKeyedScoped<IChatNotificationTransport, AIChatNotificationTransport>(ChatContextType.AIChatSession);
         services.ConfigureCrestAppsChatHubOptions<AIChatHub>();
 
@@ -119,6 +130,9 @@ public sealed class Startup : StartupBase
         services.AddDataProtection();
         services.AddTenantRemoteAddressProtector();
         services.AddOptions<AIVisitorIdentityOptions>();
+
+        // The stores fall back to a resolver that knows no visitor. Without this one, unless Chat Interactions is on too,
+        // an anonymous visitor's next message finds no session and the limits per visitor and address have no key.
         services.Replace(ServiceDescriptor.Singleton<IAIVisitorIdentityResolver, DefaultAIVisitorIdentityResolver>());
     }
 
@@ -172,50 +186,6 @@ public sealed class AdminWidgetStartup : StartupBase
 }
 
 /// <summary>
-/// Tells the admin chat widget which content item the user is editing, when Orchard Core's Contents feature is on.
-/// </summary>
-[Feature(AIConstants.Feature.ChatAdminWidget)]
-[RequireFeatures(OrchardCoreFeatureIds.Contents)]
-public sealed class AdminWidgetContentsStartup : StartupBase
-{
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddScoped<IAIChatPageContextProvider, ContentItemPageContextProvider>();
-    }
-}
-
-/// <summary>
-/// Maps the AG-UI endpoint, through which any AG-UI client runs the AI chat profiles over HTTP and Server-Sent
-/// Events, when the AI Chat API is on.
-/// </summary>
-[RequireFeatures(AIConstants.Feature.ChatApi)]
-public sealed class AGUIEndpointStartup : StartupBase
-{
-    /// <summary>
-    /// The route of the AG-UI endpoint, next to the other AI APIs.
-    /// </summary>
-    public const string RoutePattern = "api/ai/v1/agui";
-
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        // Tools an AG-UI client declares are offered only by the profiles that allow them.
-        services
-            .AddDisplayDriver<AIProfile, AIProfileClientToolsDisplayDriver>()
-            .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateClientToolsDisplayDriver>();
-    }
-
-    public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
-    {
-        // The hub authorizes the profile and the session; the endpoint only needs an authenticated API caller (an AI API
-        // key or a bearer token), and answers others with 401. It reads JSON only, which a cross-site page cannot send
-        // without the browser asking first, so it needs no antiforgery token. The chat UI and the widgets use the hub.
-        routes.MapAGUIChat<AIChatHub, CrestApps.OrchardCore.AI.Chat.Hubs.IAIChatHubClient>(RoutePattern)
-            .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AIApiKeys.ApiSchemes })
-            .WithRateLimitGroup(AIConstants.RateLimitGroups.ChatApi);
-    }
-}
-
-/// <summary>
 /// Registers services and configuration for the ChatAnalyticsUI feature.
 /// </summary>
 [Feature(AIConstants.Feature.ChatAnalytics)]
@@ -247,6 +217,11 @@ public sealed class UsageAnalyticsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Registered before CrestApps.Core's own usage service, which only fills the gap, so every record names its agent.
+        services
+            .AddScoped<DefaultAICompletionUsageService>()
+            .AddScoped<IAICompletionUsageService, AIAgentCompletionUsageService>();
+
         services.AddCoreAIUsageTracking();
 
         // The feature depends on Reports, which lists, renders and exports the usage report.

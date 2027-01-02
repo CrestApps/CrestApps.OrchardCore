@@ -209,7 +209,7 @@ public sealed class SurveyDraftEditor
         }
 
         var copy = SurveyDefinitionCloner.Clone(question);
-        var map = SurveyDefinitionCloner.RegenerateIds(copy);
+        var map = SurveyDefinitionCloner.RegenerateIds(copy, definition);
         SurveyDefinitionCloner.CopyTranslations(definition, map);
         copy.Name = SurveyDefinitions.NextQuestionName(definition, (question.Name ?? "q") + "_copy");
         page.Questions.Insert(page.Questions.IndexOf(question) + 1, copy);
@@ -228,7 +228,7 @@ public sealed class SurveyDraftEditor
 
         var single = new SurveyDefinition { Pages = [page] };
         var copyDefinition = SurveyDefinitionCloner.Clone(single);
-        var map = SurveyDefinitionCloner.RegenerateIds(copyDefinition);
+        var map = SurveyDefinitionCloner.RegenerateIds(copyDefinition, definition);
         SurveyDefinitionCloner.CopyTranslations(definition, map);
 
         var copy = copyDefinition.Pages[0];

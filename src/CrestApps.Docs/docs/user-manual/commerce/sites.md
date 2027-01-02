@@ -42,7 +42,7 @@ When a customer signs up for that plan, the checkout adds a **Your new site** st
 
 | Field | What it does |
 | --- | --- |
-| **Site name** | Letters, digits, and underscores, starting with a letter. It identifies the site and cannot be changed later. It must not already be taken. |
+| **Site name** | Letters, digits, and underscores, starting with a letter, at most 63 characters. It identifies the site and cannot be changed later. It must not already be taken, including by a site another customer bought that is waiting for its payment, and a few names, such as *CON*, *NUL* or *wpad*, are reserved. |
 | **Site title** | What visitors see. The customer can change it at any time. |
 | **URL prefix** | The part of the address after your domain, for example *contoso* for a site at your-domain/contoso. It must not belong to another site. |
 | **Custom domains** | Optional domain names the site answers on, separated by commas, such as *contoso.example.com*. They must not belong to another site. |
@@ -89,11 +89,13 @@ Each row also shows the **Site name** and when it was **Bought**. While a site i
 | **Being created** | Being created right now. |
 | **Created** | The site exists and the customer can sign in. |
 | **Retrying** | The last attempt failed and another is scheduled, with a longer wait after each failure. |
-| **Abandoned** | Creating the site failed 5 times, so it is no longer retried. The customer has paid and has no site, so a person needs to act. |
+| **Needs attention** | The site was refused before anything was set up, for a reason only you can change, such as a prefix that was reserved after the customer paid. It is checked again every hour, and given up by itself only once its subscription has ended. The row shows since when it needs attention. See [A site that needs attention](#a-site-that-needs-attention). |
+| **Waiting for payment** | Bought with Pay Later or a bank transfer, and created once it is paid. See [Check a job waiting for its payment](#check-a-job-waiting-for-its-payment). |
+| **Abandoned** | Creating the site failed 5 times, so it is no longer retried. The customer has paid and has no site, so a person needs to act. A job is also abandoned when staff give it up with **Abandon site**, or when the subscription the site was bought with ended before the site was built; its error then says so, and the site name is free again. |
 
 Each row shows the site name, its status, the **Owner**, when it was **Bought**, the number of **Attempts**, and the last error in red when there is one.
 
-- Use the status filter in the list header to show one status, for example **Abandoned**, or **Any status** for all.
+- Use the status filter in the list header to show one status, for example **Needs attention** or **Abandoned**, or **Any status** for all.
 - Use the pager at the bottom, and **Items per page** to show more or fewer rows.
 
 ### Retry a site
@@ -101,23 +103,93 @@ Each row shows the site name, its status, the **Owner**, when it was **Bought**,
 Use **Retry now** when a job is **Retrying** and you have fixed the cause, so you do not have to wait for the next scheduled attempt.
 
 1. Fix the cause shown in the error, for example the database for new sites.
-2. Click **Retry now** on the job. It is offered on **Waiting** and **Retrying** jobs; not on a job that is **Being created** or **Created**, and not on an **Abandoned** one, which can't finish.
+2. Click **Retry now** on the job. It is offered on **Waiting**, **Retrying** and **Needs attention** jobs; not on a job that is **Being created** or **Created**, and not on an **Abandoned** one, which can't finish.
 3. In the confirmation, click **Retry now** to try creating the site immediately, or **Cancel**.
 
-The page then says *The site was created.* or *The site was not created. The job is queued for another attempt.* A retry starts a fresh count of attempts.
+The page then says *The site was created.* or *The site was not created. The job's error says why, and it is tried again by itself.* When the subscription the site was bought with has ended, the job is **Abandoned** instead, and the page says so. A retry starts a fresh count of attempts.
 
 :::warning[Abandoned jobs need a person]
 For safety, the administrator password the customer entered is discarded once a job is **Abandoned**, so the site can no longer create it and **Retry now** isn't offered. Create the site by hand, give the customer its administrator account, then close the job as described below, or refund the purchase.
 :::
 
+### A site that needs attention
+
+A job that is marked **Needs attention** was refused before anything was set up. The customer paid, and nothing goes on until you act. The error on the row says why.
+
+- **Correct the cause**, for example the onboarding settings or the plan, then click **Retry now**. Without the click, the site is created at the next hourly check.
+- **Create the site by hand**, then [mark the job as created](#close-an-abandoned-job). When you give it the name the customer chose, the job's error says that the name is already in use until you mark the job.
+- **Give the site up** with **Abandon site**, as described below.
+
+A workflow that starts with **Subscribed Tenant Failed Setup Event** is told once when a job starts to need attention, not every hour. **Retry now** tells it again only when the site is refused for another reason.
+
+### Give up a site
+
+**Abandon site** is offered on jobs that are **Waiting for payment** or **Needs attention**.
+
+1. Click **Abandon site** on the job's row.
+2. In the confirmation, click **Abandon site**.
+
+The job becomes **Abandoned**, the site is not created, and its name, URL prefix and domains are no longer held for it. When a tenant with that name is there, such as one that an earlier setup left or a site you made by hand, the page says so: remove it under **Tenants**, or the name stays taken.
+
+- **Nothing is refunded by itself.** If the customer paid anything, or a payment provider bills their subscription, the site is listed under **Commerce** → **Payment issues** (with the **Transactions** feature on) as **A paid order was not fully delivered**. The issue names no amount: look up what the customer paid, including renewals and gift cards, and what they already got back. Refund the rest as described in [Payments and refunds](payments-and-refunds.md), then mark the issue resolved. If you create the site after all, nothing is owed: mark the job as created and the issue as resolved.
+- **The subscription goes on.** If the site was sold with one, cancel it under **Subscriptions** → **Agreements**.
+- **A site that waits for its payment and is already paid for is not given up.** The page says so, and the site is created within a few minutes. This can happen when the payment was recorded while **Subscriptions - Sites** was turned off.
+- **A site that exists is not given up**, such as one that somebody finished in its setup screen. If it is this customer's site, [mark the job as created](#close-an-abandoned-job). If it isn't, remove it under **Tenants** first.
+- **What is still owed stays owed.** Cancel the balance on its [transaction](transactions.md) if the customer doesn't have to pay it any more.
+
+### Check a job waiting for its payment
+
+A site bought with Pay Later or a bank transfer waits for its payment and is created on its own once the site's transaction is paid, or once the installment plan the customer turned that balance into has received every payment. If the payment was recorded and the site still waits:
+
+1. Click **Check for the payment** on the job's row.
+2. In the confirmation, click **Check**.
+
+The site is created when its transaction is paid or its installment plan is fully paid. Otherwise the page says no payment was found: record the payment on the site's transaction first. You can't release an unpaid site from here.
+
+While it waits, the site's name, URL prefix and domains are held for it, so no other customer can buy them. If the subscription the site was bought with ends before the payment arrives (it expires, or it is canceled), the job is **Abandoned** and the name is free again; a payment that arrives after that does not create the site. If you know that the payment will never arrive, [give the site up](#give-up-a-site).
+
 ### Close an abandoned job
 
-Once you have created an abandoned job's site by hand:
+Once you have created the site of a job that is **Abandoned** or **Needs attention** by hand:
 
-1. Optionally, type the site's address in **Site URL (optional)** on the job's row. The customer gets an **Open** button for it on **My sites**.
-2. Click **Mark as created**, then click **Mark as created** in the confirmation box.
+1. Type the site's address in **Site URL (optional)** on the job's row. The customer gets an **Open** button for it on **My sites**, and the site is linked to the customer's subscription, so it is suspended if they stop paying. Without the address, or when no site is found at it, you have to suspend the site yourself.
+2. Click **Mark as created**, then click **Mark as created** in the confirmation box. The page warns you when the site is off, or could not be suspended or enabled as the subscription asks: do that under **Tenants**.
 
-The job becomes **Created**, and the customer sees the site as **Ready**. Only an **Abandoned** job can be marked as created.
+Type the whole address, such as `https://example.com`, or a path of your own site, such as `/bluebird`. The customer opens the site there. To give the address of a site that this job didn't create, such as one you made by hand, you need the permission **Manage tenants**. When a tenant that this job didn't create has the site's name, it can be this customer's site or not. The page then asks for the address, and takes one of your own store only when a site is there. It never takes the address of another customer's site.
+
+The job becomes **Created**, and the customer sees the site as **Ready**. Only a job that is **Abandoned** or **Needs attention** can be marked as created.
+
+### A site that exists but isn't recorded
+
+Some errors mean that the site is there, but the customer can't see it yet. Don't create the site again.
+
+| Error | What to do |
+| --- | --- |
+| *The site ... is set up, but nothing shows that this job finished it.* Somebody may have finished it by hand in its setup screen. | Under **Tenants**, check whether it is the site this customer bought. If it is, wait until the job is **Abandoned** (within three hours; **Retry now** starts the count again), unless it already **needs attention**, then type the site's address on its row and click **Mark as created**. If it isn't, remove it under **Tenants** and click **Retry now**. An **Abandoned** job has no such button: create the site by hand, then close the job as described above. |
+| *The site ... was created, but it is disabled.* | Enable it under **Tenants** if it is meant to run. The next attempt records it. |
+| *The subscription this site was bought with has ended, but the site exists and is not recorded with it.* | Under **Tenants**, check whether it is the site this customer bought. If it is, type the site's address on its row and click **Mark as created**, which suspends the site. See [Sites that stop after an upgrade](#sites-that-stop-after-an-upgrade) if you want to keep it on. If it isn't, decide under **Tenants** what to do with it. |
+| *The site was created, but it could not be recorded with its subscription.* | Nothing while the job is **Retrying**: it is tried again on its own. Your administrator finds the cause in the log. Once the job is **Abandoned** and the cause is fixed, type the site's address on its row and click **Mark as created**. |
+
+### Sites that stop after an upgrade
+
+On a preview build used since 30 December 2026, a site could be created without being recorded, and it kept running when its subscription ended. After the upgrade these sites are recorded, and one whose subscription isn't current any more is suspended.
+
+To see which sites that will be, before you upgrade:
+
+1. Open **Subscriptions** → **Site provisioning**. The sites in question are **Retrying** or **Abandoned**, and their error says that the site name *is already in use*, or that the subscription *ended before the site was built*. Look the site up under **Tenants**: one that isn't there was really not created, and nothing happens to it. Note when each of the others was **Bought**.
+2. Open **Subscriptions** → **Agreements** and show the status **Expired**, then **Paused**.
+3. Open each of these agreements. Under **History**, compare when it **Started** with the times you noted, and compare the customer. The site bought at that time will be suspended.
+
+A **Canceled** agreement still has paid time left. It becomes **Expired** within half an hour after that is over, and its site is suspended then, also one you kept on before.
+
+To keep the site of an **Expired** agreement on, do one of these:
+
+- **Before the upgrade:** once its job is **Abandoned** (within three hours), type the site's address on its row and click **Mark as created**. The upgrade leaves the site as it is.
+- **After the upgrade:** once its job is **Created**, enable the site under **Tenants**. If the job is still **Abandoned**, click **Mark as created** on it first.
+
+The site then stays on until its agreement changes again. Nothing is billed for it. If the customer pays again, or the agreement is **Paused**, click **Resume** on the agreement where it is offered instead: the site comes back on with it.
+
+Nothing is deleted when a site is suspended.
 
 ## When the subscription ends
 
@@ -125,9 +197,12 @@ The job becomes **Created**, and the customer sees the site as **Ready**. Only a
 
 A sold site runs for as long as its subscription is current, including the period the customer already paid for after cancelling and the grace period after a failed payment. When the subscription is no longer current, the site is **disabled**: it stops serving visitors, but nothing is deleted. If the subscription becomes current again, for example when the customer pays a late renewal, the site is enabled again exactly as it was.
 
+A site you disabled yourself under **Tenants** stays off whatever the customer pays, until you enable it. The same goes for every site that was disabled before the upgrade to 3.0.0, including those disabled for a lapsed subscription: when such a customer pays, enable their site under **Tenants**.
+
 ## Tips and troubleshooting
 
 - **Site provisioning or My Sites is missing.** **Subscriptions - Sites** can only be enabled on the main site. Ask your administrator to enable it there.
+- **A job needs attention.** The customer paid and the site is refused until you act. See [A site that needs attention](#a-site-that-needs-attention).
 - **A job is Abandoned.** Read the last error and fix the cause so the next sale does not fail the same way. Then create this customer's site by hand from the site management screens and [mark the job as created](#close-an-abandoned-job), or refund the purchase from **Commerce** → **Payments** (see [Payments and refunds](payments-and-refunds.md)).
 - **The customer says their site disappeared.** Check their subscription under **Subscriptions** → **Agreements**. A site whose subscription expired or was cancelled is disabled, not deleted.
 - **The Recipe list on the plan is empty.** Only setup recipes are offered. Ask your administrator which site templates are installed.

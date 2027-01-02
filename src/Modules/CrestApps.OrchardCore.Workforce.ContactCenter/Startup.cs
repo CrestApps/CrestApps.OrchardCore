@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Workforce.ContactCenter.AI;
 using CrestApps.OrchardCore.Workforce.ContactCenter.AI.Access;
@@ -28,6 +29,7 @@ using CrestApps.OrchardCore.Workforce.Workflows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
@@ -36,6 +38,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
+using OrchardCore.ResourceManagement;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings.Deployment;
 using OrchardCore.Workflows.Helpers;
@@ -50,6 +53,8 @@ public sealed class Startup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddInvariantNumberInputs();
+
         services.TryAddScoped<AgentWorkerService>();
         services.TryAddScoped(sp => new Lazy<AgentWorkerService>(sp.GetRequiredService<AgentWorkerService>));
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AgentProfile>, AgentWorkerHandler>());
@@ -102,6 +107,7 @@ public sealed class AdherenceStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AdherenceAlertsBackgroundTask>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AdherenceHistoryBackgroundTask>());
         services.AddNavigationProvider<AdherenceAdminMenu>();
+        services.AddTransient<IConfigureOptions<ResourceManagementOptions>, WorkforceContactCenterResourceConfiguration>();
     }
 }
 
@@ -161,6 +167,7 @@ public sealed class IntradayStartup : StartupBase
 
         services.TryAddScoped<IntradayService>();
         services.AddScoped<IMyWorkLinkProvider, IntradayOffersLinkProvider>();
+        services.AddDisplayDriver<MyOfferRow, MyOfferRowDisplayDriver>();
         services.AddNavigationProvider<IntradayAdminMenu>();
     }
 }
@@ -427,5 +434,6 @@ public sealed class MyAdherenceStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IMyWorkLinkProvider, Controllers.MyAdherenceLinkProvider>();
+        services.AddDisplayDriver<MyAdherenceDayRow, MyAdherenceDayRowDisplayDriver>();
     }
 }

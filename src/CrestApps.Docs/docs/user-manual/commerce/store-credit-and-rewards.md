@@ -11,7 +11,7 @@ Three features reward the customers who come back, and each pays toward later or
 
 - **Store credit** is money your store owes a customer, such as a refund you give as credit instead of back to their card. It pays toward their next orders.
 - **Loyalty points** are earned on what a customer buys and spent toward later orders, at a value you set.
-- **Referrals** give each customer a link to share. A friend who opens it can get a discount on their first order, and the customer is rewarded with store credit or points when that order is placed.
+- **Referrals** give each customer a link to share. A friend who opens it can get a discount on their first order, and the customer is rewarded with store credit or points when that order is paid.
 
 Store credit and points belong to a customer's account, so only signed-in buyers earn and spend them; guests don't. A friend who uses a referral link can buy as a guest, but the customer who shared it needs an account to be rewarded.
 
@@ -91,7 +91,7 @@ Open **Settings** → **Commerce** → **Rewards**.
 
 ### How points are earned and taken back
 
-- **Earned.** When a signed-in customer's order is placed, they earn points on its items after discounts. Shipping, tax, and the part of the order that points paid for earn nothing; a free-shipping discount doesn't lower the points. Points are whole: an order of $45.80 at 1 point per dollar earns 45. The order's notes say, for example, *The buyer earned 45 Rewards points.* An order paid offline earns its points when it's placed, while it still reads *Payment due*.
+- **Earned.** When a signed-in customer's order is paid, they earn points on its items after discounts. Shipping, tax, and the part of the order that points paid for earn nothing; a free-shipping discount doesn't lower the points. Points are whole: an order of $45.80 at 1 point per dollar earns 45. The order's notes say, for example, *The buyer earned 45 Rewards points.* An order paid offline earns its points when its payment is received, not while it reads *Payment due*.
 - **Taken back.** When the order is canceled, every point it earned is taken back. When part of it is refunded, a matching share is taken back: refunding half the order takes back half its points. The activity says *Taken back with order 1042*.
 - Points never go below zero. A customer who already spent the points they earned keeps what they bought with them.
 
@@ -122,7 +122,7 @@ Points are worth their value to the cent below, and only the points needed are s
 
 ## Referrals
 
-Each signed-in customer gets a referral link, such as *https://example.com/refer/K7PQ2MXA*, under **Refer a friend** in their account. A friend who opens it can get a discount on their first order, and the customer is rewarded when that order is placed.
+Each signed-in customer gets a referral link, such as *https://example.com/refer/K7PQ2MXA*, under **Refer a friend** in their account. A friend who opens it can get a discount on their first order, and the customer is rewarded when that order is paid.
 
 ### Set up referrals
 
@@ -159,7 +159,7 @@ The browser remembers the referral, and the friend's code, for 30 days. Opening 
 
 ### When the customer is rewarded
 
-When the friend's order is placed, the customer who shared the link is given the reward, once, when:
+When the friend's order is paid, the customer who shared the link is given the reward, once. For an order paid offline, that is when its payment is received. The reward is given when:
 
 - it is the friend's first order: they have no other paid order, under their account or, for a guest, their email;
 - the friend hasn't been referred before: a customer is rewarded once per friend, known by their email;

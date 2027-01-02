@@ -13,9 +13,9 @@
     {
         <div class="alert alert-info d-flex flex-wrap align-items-center gap-2">
             <span class="me-auto">@T["You are invited. Your answer: {0}", Model.MyResponse]</span>
-            <button type="submit" class="btn btn-sm btn-success" formaction="@Url.Action("Respond", new { id = Model.Id, response = "Accepted", modal = modalRoute })">@T["Accept"]</button>
-            <button type="submit" class="btn btn-sm btn-warning" formaction="@Url.Action("Respond", new { id = Model.Id, response = "Tentative", modal = modalRoute })">@T["Maybe"]</button>
-            <button type="submit" class="btn btn-sm btn-danger" formaction="@Url.Action("Respond", new { id = Model.Id, response = "Declined", modal = modalRoute })">@T["Decline"]</button>
+            <button type="submit" form="calendar-event-answer" class="btn btn-sm btn-success" formaction="@Url.Action("Respond", new { id = Model.Id, response = "Accepted", modal = modalRoute })">@T["Accept"]</button>
+            <button type="submit" form="calendar-event-answer" class="btn btn-sm btn-warning" formaction="@Url.Action("Respond", new { id = Model.Id, response = "Tentative", modal = modalRoute })">@T["Maybe"]</button>
+            <button type="submit" form="calendar-event-answer" class="btn btn-sm btn-danger" formaction="@Url.Action("Respond", new { id = Model.Id, response = "Declined", modal = modalRoute })">@T["Decline"]</button>
         </div>
     }
 
@@ -51,7 +51,7 @@
                 <button class="btn btn-success" type="submit" formaction="@Url.Action("Confirm", new { id = Model.Id, modal = modalRoute })">@T["Confirm"]</button>
             }
             <button class="btn btn-warning action-bar-secondary" type="submit" formaction="@Url.Action("Cancel", new { id = Model.Id, occurrence = Model.Occurrence, modal = modalRoute })">@(Model.IsOccurrence ? T["Cancel"] : T["Cancel event"])</button>
-            <button class="btn btn-danger action-bar-secondary" type="submit" formaction="@Url.Action("Delete", new { id = Model.Id, modal = modalRoute })" data-confirm-message="@T["Delete this event, with every occurrence if it repeats?"]">@T["Delete"]</button>
+            <button class="btn btn-danger action-bar-secondary" type="submit" formaction="@Url.Action("Delete", new { id = Model.Id, modal = modalRoute })" data-confirm="@T["Delete this event, with every occurrence if it repeats?"]">@T["Delete"]</button>
         }
     }
 
@@ -75,12 +75,12 @@
     }
 </form>
 
-<script at="Foot">
-    document.querySelectorAll('[data-confirm-message]').forEach(function (button) {
-        button.addEventListener('click', function (event) {
-            if (!window.confirm(button.getAttribute('data-confirm-message'))) {
-                event.preventDefault();
-            }
-        });
-    });
-</script>
+@if (!string.IsNullOrEmpty(Model.MyResponse))
+{
+    @* The form the answers to the invitation submit. As submit buttons of the event's form they would come before Save, and
+       Enter in a field would accept the invitation. *@
+    <form method="post" id="calendar-event-answer" class="no-multisubmit" data-calendar-editor-form></form>
+}
+
+@* Delete asks first (data-confirm on the button), through the crestapps-browser helpers. *@
+<script asp-name="crestapps-browser" at="Foot"></script>

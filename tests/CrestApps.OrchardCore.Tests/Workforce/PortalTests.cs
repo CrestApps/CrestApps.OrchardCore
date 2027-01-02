@@ -150,9 +150,9 @@ public sealed class PortalTests
         {
             var push = services.GetRequiredService<IWebPushService>();
 
-            await push.SubscribeAsync(ana.ItemId, "https://push.example/kept", p256dh, auth, "Test browser");
-            await push.SubscribeAsync(ana.ItemId, "https://push.example/gone", p256dh, auth, "Old browser");
-            await push.SubscribeAsync(ana.ItemId, "https://push.example/kept", p256dh, auth, "Test browser");
+            await push.SubscribeAsync(ana.ItemId, "https://fcm.googleapis.com/fcm/send/kept", p256dh, auth, "Test browser");
+            await push.SubscribeAsync(ana.ItemId, "https://fcm.googleapis.com/fcm/send/gone", p256dh, auth, "Old browser");
+            await push.SubscribeAsync(ana.ItemId, "https://fcm.googleapis.com/fcm/send/kept", p256dh, auth, "Test browser");
         });
 
         await NotifyAsync(harness, ana, WorkforceNotificationKind.ShiftChanged, "Your shift moved");
@@ -167,10 +167,256 @@ public sealed class PortalTests
             Assert.True(request.BodyLength > 0);
         });
 
-        var kept = Assert.Single(devices);
+        var kept = Assert.Single(devices).Subscription;
 
-        Assert.Equal("https://push.example/kept", kept.Endpoint);
+        Assert.Equal("https://fcm.googleapis.com/fcm/send/kept", kept.Endpoint);
         Assert.NotNull(kept.LastSentUtc);
+    }
+
+    [Theory]
+    [InlineData("https://127.0.0.1/push")]
+    [InlineData("https://localhost/push")]
+    [InlineData("https://10.0.0.5/push")]
+    [InlineData("https://192.168.1.10/push")]
+    [InlineData("https://169.254.169.254/latest/meta-data")]
+    [InlineData("https://[::1]/push")]
+    [InlineData("https://[fe80::1]/push")]
+    [InlineData("http://push.example/plain-text")]
+    [InlineData("https://user:secret@push.example/credentials")]
+    public async Task WebPush_RefusesAnEndpointOnTheSitesOwnNetwork(string endpoint)
+    {
+        await using var harness = await CreateAsync();
+        var team = await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", team);
+        var (p256dh, auth) = DeviceKeys();
+
+        var subscription = await harness.RunAsync(services => services.GetRequiredService<IWebPushService>().SubscribeAsync(ana.ItemId, endpoint, p256dh, auth, "Test browser"));
+        var devices = await harness.RunAsync(services => services.GetRequiredService<IWebPushService>().ListAsync(ana.ItemId), commit: false);
+
+        Assert.Null(subscription);
+        Assert.Empty(devices);
+    }
+
+    [Fact]
+    public async Task WebPush_RefusesAHostOutsideTheAllowedPushServices_WhenTheyAreListed()
+    {
+        await using var harness = await CreateAsync(configure: options => options.AllowedHosts = ["fcm.googleapis.com", "*.push.apple.com"]);
+        var team = await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", team);
+        var (p256dh, auth) = DeviceKeys();
+
+        await harness.RunAsync(async services =>
+        {
+            var push = services.GetRequiredService<IWebPushService>();
+
+            Assert.Null(await push.SubscribeAsync(ana.ItemId, "https://push.example/device", p256dh, auth, "Test browser"));
+            Assert.NotNull(await push.SubscribeAsync(ana.ItemId, "https://fcm.googleapis.com/fcm/send/device", p256dh, auth, "Test browser"));
+            Assert.NotNull(await push.SubscribeAsync(ana.ItemId, "https://web.push.apple.com/device", p256dh, auth, "Test browser"));
+        });
+    }
+
+    [Fact]
+    public async Task WebPush_ByDefault_AcceptsOnlyTheBrowserPushServices()
+    {
+        // Review 11: an empty AllowedHosts used to accept any public HTTPS host, so a worker's device could make the site
+        // post to any server. With nothing configured, only the browsers' push services are accepted now.
+        await using var harness = await CreateAsync();
+        var team = await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", team);
+        var (p256dh, auth) = DeviceKeys();
+
+        await harness.RunAsync(async services =>
+        {
+            var push = services.GetRequiredService<IWebPushService>();
+
+            Assert.Null(await push.SubscribeAsync(ana.ItemId, "https://push.example/device", p256dh, auth, "Test browser"));
+            Assert.Null(await push.SubscribeAsync(ana.ItemId, "https://evilnotify.windows.com.example/device", p256dh, auth, "Test browser"));
+            Assert.NotNull(await push.SubscribeAsync(ana.ItemId, "https://fcm.googleapis.com/fcm/send/device", p256dh, auth, "Chrome"));
+            Assert.NotNull(await push.SubscribeAsync(ana.ItemId, "https://updates.push.services.mozilla.com/wpush/v2/device", p256dh, auth, "Firefox"));
+            Assert.NotNull(await push.SubscribeAsync(ana.ItemId, "https://web.push.apple.com/device", p256dh, auth, "Safari"));
+            Assert.NotNull(await push.SubscribeAsync(ana.ItemId, "https://wns2-par02p.notify.windows.com/w/?token=device", p256dh, auth, "Edge"));
+        });
+    }
+
+    [Fact]
+    public async Task WebPush_AnOperatorCanAcceptAnyPublicHost()
+    {
+        await using var harness = await CreateAsync(configure: options => options.AllowAnyHost = true);
+        var team = await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", team);
+        var (p256dh, auth) = DeviceKeys();
+
+        var subscription = await harness.RunAsync(services => services.GetRequiredService<IWebPushService>().SubscribeAsync(ana.ItemId, "https://push.example/device", p256dh, auth, "Test browser"));
+
+        Assert.NotNull(subscription);
+    }
+
+    [Fact]
+    public async Task WebPush_TheEleventhDevice_ReplacesTheOldest()
+    {
+        var clock = new MovableClock();
+        await using var harness = await CreateAsync(clock: clock);
+        var team = await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", team);
+        var (p256dh, auth) = DeviceKeys();
+
+        for (var i = 1; i <= 11; i++)
+        {
+            clock.UtcNow = clock.UtcNow.AddMinutes(1);
+            var endpoint = "https://fcm.googleapis.com/fcm/send/device-" + i;
+
+            await harness.RunAsync(services => services.GetRequiredService<IWebPushService>().SubscribeAsync(ana.ItemId, endpoint, p256dh, auth, "Test browser"));
+        }
+
+        var devices = await harness.RunAsync(services => services.GetRequiredService<IWebPushService>().ListAsync(ana.ItemId), commit: false);
+
+        Assert.Equal(10, devices.Count);
+        Assert.DoesNotContain(devices, device => device.Subscription.Endpoint == "https://fcm.googleapis.com/fcm/send/device-1");
+        Assert.Contains(devices, device => device.Subscription.Endpoint == "https://fcm.googleapis.com/fcm/send/device-11");
+    }
+
+    // #1800: a device that was replaced or skipped stopped getting notifications, and nothing told the worker.
+    [Fact]
+    public async Task WebPush_TurningOnOneDeviceMoreThanTheLimit_SaysWhichOneItReplaced()
+    {
+        // Arrange
+        var clock = new MovableClock();
+        await using var harness = await CreateAsync(clock: clock, configure: options => options.MaxSubscriptionsPerWorker = 2);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team));
+
+        // Act
+        var first = await SubscribeAsync(harness, clock, ana, "laptop");
+        var second = await SubscribeAsync(harness, clock, ana, "phone");
+        var again = await SubscribeAsync(harness, clock, ana, "laptop");
+        var third = await SubscribeAsync(harness, clock, ana, "tablet");
+
+        // Assert: turning a device on that is on already replaces nothing, and doesn't make it newer.
+        Assert.Empty(first.Replaced);
+        Assert.Empty(second.Replaced);
+        Assert.Empty(again.Replaced);
+        Assert.Equal("laptop", Assert.Single(third.Replaced).UserAgent);
+        Assert.Equal(["tablet", "phone"], (await DevicesAsync(harness, ana)).Select(device => device.Subscription.UserAgent));
+    }
+
+    [Fact]
+    public async Task WebPush_ADeviceThatGetsNothing_IsListedWithWhy()
+    {
+        // Arrange: three devices, then a site that allows two and no longer sends to Mozilla's push service.
+        var clock = new MovableClock();
+        await using var harness = await CreateAsync(clock: clock);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team));
+        await SubscribeAsync(harness, clock, ana, "old");
+        await SubscribeAsync(harness, clock, ana, "firefox", "https://updates.push.services.mozilla.com/wpush/v2/firefox");
+        await SubscribeAsync(harness, clock, ana, "phone");
+        var tightened = Options.Create(new WebPushOptions { MaxSubscriptionsPerWorker = 2, AllowedHosts = ["fcm.googleapis.com"] });
+
+        // Act
+        var (devices, sentTo) = await harness.RunAsync(async services =>
+        {
+            var push = ActivatorUtilities.CreateInstance<DefaultWebPushService>(services, tightened);
+            var listed = await push.ListAsync(ana.ItemId);
+
+            return (listed, push.Deliverable(listed.Select(device => device.Subscription)).Select(device => device.UserAgent).ToArray());
+        }, commit: false);
+
+        // Assert: what the worker is shown is what a notification does.
+        Assert.Equal(
+            [("phone", WebPushDeviceStatus.Notified), ("firefox", WebPushDeviceStatus.PushServiceNotAllowed), ("old", WebPushDeviceStatus.OverLimit)],
+            devices.Select(device => (device.Subscription.UserAgent, device.Status)));
+        Assert.Equal(["phone"], sentTo);
+    }
+
+    [Fact]
+    public async Task WebPush_TurningOnADeviceOverTheLimitAgain_MakesItOneOfTheNewest()
+    {
+        // Arrange: three devices, then a site that allows two.
+        var clock = new MovableClock();
+        await using var harness = await CreateAsync(clock: clock);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team));
+        await SubscribeAsync(harness, clock, ana, "old");
+        await SubscribeAsync(harness, clock, ana, "laptop");
+        await SubscribeAsync(harness, clock, ana, "phone");
+        var lowered = Options.Create(new WebPushOptions { MaxSubscriptionsPerWorker = 2 });
+        var (p256dh, auth) = DeviceKeys();
+        clock.UtcNow = clock.UtcNow.AddMinutes(1);
+
+        // Act
+        var result = await harness.RunAsync(services => ActivatorUtilities.CreateInstance<DefaultWebPushService>(services, lowered)
+            .SubscribeAsync(ana.ItemId, "https://fcm.googleapis.com/fcm/send/old", p256dh, auth, "old"));
+
+        // Assert
+        Assert.Equal("laptop", Assert.Single(result.Replaced).UserAgent);
+        Assert.Equal(["old", "phone"], (await DevicesAsync(harness, ana)).Select(device => device.Subscription.UserAgent));
+    }
+
+    [Fact]
+    public async Task WebPush_ParallelSubscribes_StayWithinTheCap()
+    {
+        // Arrange: one worker fires many subscribes at once, each with its own endpoint.
+        await using var harness = await CreateAsync(distributedLock: new global::OrchardCore.Locking.LocalLock(NullLogger<global::OrchardCore.Locking.LocalLock>.Instance));
+        var team = await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", team);
+        var (p256dh, auth) = DeviceKeys();
+
+        // Act
+        await Task.WhenAll(Enumerable.Range(1, 25).Select(i => Task.Run(
+            () => harness.RunAsync(services => services.GetRequiredService<IWebPushService>().SubscribeAsync(ana.ItemId, "https://fcm.googleapis.com/fcm/send/parallel-" + i, p256dh, auth, "Test browser")),
+            TestContext.Current.CancellationToken)));
+
+        var devices = await harness.RunAsync(services => services.GetRequiredService<IWebPushService>().ListAsync(ana.ItemId), commit: false);
+
+        // Assert
+        Assert.Equal(10, devices.Count);
+    }
+
+    [Fact]
+    public async Task WebPush_ANotification_GoesToTheNewestDevicesUpToTheCap_AndOnlyToAllowedHosts()
+    {
+        // Arrange: devices stored before the cap existed, or before the allowed hosts were tightened, are still there.
+        var handler = new PushHandler();
+        var clock = new MovableClock();
+        await using var harness = await CreateAsync(handler: handler, clock: clock, configure: options => options.AllowedHosts = ["push.example"]);
+        var team = await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", team);
+        var (p256dh, auth) = DeviceKeys();
+
+        await harness.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<WebPushSubscriptionStore>();
+
+            for (var i = 1; i <= 15; i++)
+            {
+                await store.CreateAsync(new WebPushSubscription
+                {
+                    ItemId = UniqueId.GenerateId(),
+                    WorkerId = ana.ItemId,
+                    Endpoint = (i == 15 ? "https://elsewhere.example/device-" : "https://push.example/device-") + i,
+                    P256dh = p256dh,
+                    Auth = auth,
+                    CreatedUtc = clock.UtcNow.AddMinutes(i),
+                });
+            }
+        });
+
+        // Act
+        await NotifyAsync(harness, ana, WorkforceNotificationKind.ShiftChanged, "Your shift moved");
+
+        // Assert: the ten newest, less the one whose host is no longer allowed.
+        Assert.Equal(9, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task WebPush_TheClientRefusesAHostOnTheSitesOwnNetwork_AtConnect()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddWorkforcePortalCore();
+        using var provider = services.BuildServiceProvider();
+        using var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(WorkforceConstants.WebPushHttpClient);
+
+        var refused = await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync("https://127.0.0.1:9/push", TestContext.Current.CancellationToken));
+
+        Assert.Contains(global::CrestApps.OrchardCore.Core.Http.EgressNetwork.RefusedMessage, refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -217,6 +463,120 @@ public sealed class PortalTests
         Assert.Null(old);
         Assert.NotNull(current);
         Assert.Null(await harness.RunAsync(services => services.GetRequiredService<IWorkerFeedService>().WriteAsync("not-a-real-secret-at-all"), commit: false));
+    }
+
+    // SEC-P10i: the feed secret was stored in the worker's document in plain text, so anyone who could read the database
+    // or a backup could open every worker's schedule.
+    [Fact]
+    public async Task Feed_SecretIsNotStoredInPlainText_AndStillShownAndOpened()
+    {
+        await using var harness = await CreateAsync();
+        var team = await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", team);
+
+        var token = await harness.RunAsync(async services => await services.GetRequiredService<IWorkerFeedService>().GetTokenAsync(await services.GetRequiredService<IStaffMemberManager>().FindByIdAsync(ana.ItemId), true));
+        var shownAgain = await harness.RunAsync(async services => await services.GetRequiredService<IWorkerFeedService>().GetTokenAsync(await services.GetRequiredService<IStaffMemberManager>().FindByIdAsync(ana.ItemId), false));
+        var document = await harness.RunAsync(async services => System.Text.Json.JsonSerializer.Serialize(await services.GetRequiredService<IStaffMemberManager>().FindByIdAsync(ana.ItemId)), commit: false);
+        var feed = await harness.RunAsync(services => services.GetRequiredService<IWorkerFeedService>().WriteAsync(token), commit: false);
+
+        Assert.Equal(token, shownAgain);
+        Assert.DoesNotContain(token, document, StringComparison.Ordinal);
+        Assert.NotNull(feed);
+    }
+
+    [Fact]
+    public async Task Feed_AnAddressGivenBeforeTheSecretWasHashed_StillOpens()
+    {
+        await using var harness = await CreateAsync();
+        var team = await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", team);
+        const string legacy = "legacy-plain-feed-secret-0123456789abcdef";
+
+        await SettingsAsync(harness, ana, settings => settings.FeedToken = legacy);
+
+        var feed = await harness.RunAsync(services => services.GetRequiredService<IWorkerFeedService>().WriteAsync(legacy), commit: false);
+
+        Assert.NotNull(feed);
+    }
+
+    // #1800: opening the settings page replaced an address whose protected copy the site couldn't read, such as after its data
+    // protection keys were lost, and the address the worker's calendar app uses stopped working without a word.
+    [Fact]
+    public async Task Feed_AnAddressThatCantBeReadAnyMore_IsNeverReplacedByLooking_AndStillOpens()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var team = await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", team);
+        var given = await FeedTokenAsync(harness, ana, renew: false);
+        var otherKeys = new EphemeralDataProtectionProvider();
+
+        // Act
+        var shown = await FeedTokenAsync(harness, ana, renew: false, otherKeys);
+        var feed = await harness.RunAsync(services => services.GetRequiredService<IWorkerFeedService>().WriteAsync(given), commit: false);
+        var renewed = await FeedTokenAsync(harness, ana, renew: true, otherKeys);
+        var shownAgain = await FeedTokenAsync(harness, ana, renew: false, otherKeys);
+        var replaced = await harness.RunAsync(services => services.GetRequiredService<IWorkerFeedService>().WriteAsync(given), commit: false);
+
+        // Assert: it stays until the worker asks for a new one.
+        Assert.Null(shown);
+        Assert.NotNull(feed);
+        Assert.NotNull(renewed);
+        Assert.Equal(renewed, shownAgain);
+        Assert.Null(replaced);
+    }
+
+    // The upgrade that hashed the secrets keeps the plain one for a release, so losing the keys doesn't hide that address.
+    [Fact]
+    public async Task Feed_AnAddressFromBeforeTheSecretWasHashed_IsStillShownWithOtherKeys()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var team = await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", team);
+        const string legacy = "legacy-plain-feed-secret-0123456789abcdef";
+        await SettingsAsync(harness, ana, settings => settings.FeedToken = legacy);
+        var upgraded = await FeedTokenAsync(harness, ana, renew: false);
+
+        // Act
+        var shown = await FeedTokenAsync(harness, ana, renew: false, new EphemeralDataProtectionProvider());
+
+        // Assert
+        Assert.Equal(legacy, upgraded);
+        Assert.Equal(legacy, shown);
+    }
+
+    // #1800: the page that shows a worker's devices and calendar address didn't open once the site lost its data protection
+    // keys. It opens and says that nothing is sent, and the key pair is kept, for a site that gets the keys back.
+    [Fact]
+    public async Task PushKey_ThatCantBeReadAnyMore_IsReported_AndNotReplaced()
+    {
+        // Arrange
+        var clock = new MovableClock();
+        await using var harness = await CreateAsync(clock: clock);
+        var ana = await PlanningKit.AddMemberAsync(harness, "Ana", await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team));
+        var made = await harness.RunAsync(services => services.GetRequiredService<IWebPushService>().GetPublicKeyAsync());
+        await SubscribeAsync(harness, clock, ana, "laptop");
+        await SubscribeAsync(harness, clock, ana, "phone");
+        var limited = Options.Create(new WebPushOptions { MaxSubscriptionsPerWorker = 2 });
+        var (p256dh, auth) = DeviceKeys();
+
+        // Act
+        var (read, devices, replaced) = await harness.RunAsync(async services =>
+        {
+            var push = ActivatorUtilities.CreateInstance<DefaultWebPushService>(services, new EphemeralDataProtectionProvider(), limited);
+
+            return (await push.GetPublicKeyAsync(), await push.ListAsync(ana.ItemId), (await push.SubscribeAsync(ana.ItemId, "https://fcm.googleapis.com/fcm/send/phone", p256dh, auth, "phone")).Replaced);
+        });
+        var restored = await harness.RunAsync(services => services.GetRequiredService<IWebPushService>().GetPublicKeyAsync());
+
+        // Assert
+        Assert.Null(read);
+        Assert.All(devices, device => Assert.Equal(WebPushDeviceStatus.SiteCannotSend, device.Status));
+        Assert.Equal(["phone", "laptop"], devices.Select(device => device.Subscription.UserAgent));
+        Assert.Empty(replaced);
+        Assert.Equal(made, restored);
+        Assert.Equal([WebPushDeviceStatus.Notified, WebPushDeviceStatus.Notified], (await DevicesAsync(harness, ana)).Select(device => device.Status));
     }
 
     [Fact]
@@ -352,10 +712,15 @@ public sealed class PortalTests
         Assert.False(new WorkerPortalSettings { QuietStart = new TimeOnly(12, 0), QuietEnd = new TimeOnly(13, 0) }.IsQuiet(new TimeOnly(13, 0)));
     }
 
-    private static Task<CalendarTestHarness> CreateAsync(RecordingChannel channel = null, PushHandler handler = null, MovableClock clock = null, IDistributedLock distributedLock = null, bool cachePerRun = false)
+    private static Task<CalendarTestHarness> CreateAsync(RecordingChannel channel = null, PushHandler handler = null, MovableClock clock = null, IDistributedLock distributedLock = null, bool cachePerRun = false, Action<WebPushOptions> configure = null)
     {
         return WorkforceTests.CreateAsync(services =>
         {
+            if (configure is not null)
+            {
+                services.Configure(configure);
+            }
+
             if (clock is not null)
             {
                 services.AddSingleton<global::OrchardCore.Modules.IClock>(clock);
@@ -410,6 +775,33 @@ public sealed class PortalTests
             change(settings);
             stored.Put(settings);
             await manager.UpdateAsync(stored);
+        });
+    }
+
+    private static Task<WebPushSubscribeResult> SubscribeAsync(CalendarTestHarness harness, MovableClock clock, StaffMember worker, string name, string endpoint = null)
+    {
+        var (p256dh, auth) = DeviceKeys();
+
+        clock.UtcNow = clock.UtcNow.AddMinutes(1);
+
+        return harness.RunAsync(services => services.GetRequiredService<IWebPushService>().SubscribeAsync(worker.ItemId, endpoint ?? "https://fcm.googleapis.com/fcm/send/" + name, p256dh, auth, name));
+    }
+
+    private static Task<IReadOnlyList<WebPushDevice>> DevicesAsync(CalendarTestHarness harness, StaffMember worker)
+    {
+        return harness.RunAsync(services => services.GetRequiredService<IWebPushService>().ListAsync(worker.ItemId), commit: false);
+    }
+
+    // The feed's secret as the settings page asks for it, on a site whose data protection keys are the given ones.
+    private static Task<string> FeedTokenAsync(CalendarTestHarness harness, StaffMember worker, bool renew, IDataProtectionProvider keys = null)
+    {
+        return harness.RunAsync(async services =>
+        {
+            var feeds = keys is null
+                ? services.GetRequiredService<IWorkerFeedService>()
+                : ActivatorUtilities.CreateInstance<DefaultWorkerFeedService>(services, keys);
+
+            return await feeds.GetTokenAsync(await services.GetRequiredService<IStaffMemberManager>().FindByIdAsync(worker.ItemId), renew);
         });
     }
 

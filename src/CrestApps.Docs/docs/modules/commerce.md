@@ -298,10 +298,10 @@ Every storefront page renders through a named shape, so a theme changes any of t
 | --- | --- |
 | Listings and product pages | The listing and card shapes in [Products](products.md#theming); on a product's actions, `AddToCart`, `GroupedProducts`, `ExternalProductAction` and `ProductCompareToggle`; on its page, `ProductBundleContents`, `ProductUpsells`, `ProductRelated` and `ProductRecentlyViewed`; card strips, `ProductCardStrip` |
 | Comparison | `ProductCompare` |
-| Cart | `Cart`, `MiniCart`, `CartRecommendations` |
+| Cart | `Cart`, `MiniCart`, `CartRecommendations`; `CartCheckoutRefused` around the cart when a checkout is over the [limit](commerce-rate-limits.md#attempt-policies) |
 | Checkout | `CheckoutFlow` and each step's editor, such as `CheckoutCoupon` and `CheckoutOrderBump`; `CheckoutThankYou` and `OrderConfirmation` on the confirmation, with `OrderConfirmationOffers`; `CheckoutEnded` |
 | Account | `AccountOverview`, `AccountDetails`, `AccountAddresses`, `AccountAddressEdit`, `AccountOrders`, `AccountOrder`, `AccountDownloads`, `AccountPaymentMethods`, `AccountSubscriptions`, `AccountTransactions` |
-| Guests and links | `OrderLookup`, `OrderLookupSent`, `GuestOrder`, `GuestOrderInvalid`, `DownloadPage`, `TransactionPay`, `TransactionPayInvalid`, `SubscriptionUnavailable` |
+| Guests and links | `OrderLookup`, `OrderLookupSent`, `GuestOrder`, `GuestOrderInvalid`, `OrderPayRefused`, `BookingWaitlistRefused`, `DownloadPage`, `TransactionPay`, `TransactionPayInvalid`, `SubscriptionUnavailable` |
 
 The emails (order confirmations, abandoned checkout and shipment emails) are written by the modules and aren't templates yet.
 

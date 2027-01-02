@@ -87,7 +87,7 @@ public static class RestrictedLiquid
     /// <param name="source">The template.</param>
     /// <param name="values">The values it may read.</param>
     /// <param name="encoder">The encoder of the output.</param>
-    /// <param name="context">The time zone, culture and localizer to render with; UTC and the current culture when
+    /// <param name="context">The time, time zone, culture and localizer to render with; UTC and the current culture when
     /// <see langword="null"/>.</param>
     /// <returns>The text, or <see langword="null"/> when the template doesn't parse or uses a filter that isn't
     /// available.</returns>
@@ -112,6 +112,11 @@ public static class RestrictedLiquid
             TimeZone = context.TimeZone ?? TimeZoneInfo.Utc,
             CultureInfo = context.Culture ?? CultureInfo.CurrentUICulture,
         };
+
+        if (context.Now is { } now)
+        {
+            templateContext.Now = () => now;
+        }
 
         templateContext.AmbientValues[ContextKey] = context;
 
@@ -206,6 +211,12 @@ public sealed class RestrictedLiquidContext
     /// <c>ILocalClock</c>; UTC only when none is known.
     /// </summary>
     public TimeZoneInfo TimeZone { get; init; }
+
+    /// <summary>
+    /// Gets the time <c>"now"</c> stands for, from Orchard's <c>ILocalClock</c>; the machine's clock when
+    /// <see langword="null"/>.
+    /// </summary>
+    public DateTimeOffset? Now { get; init; }
 
     /// <summary>
     /// Gets the culture numbers and dates are written in.

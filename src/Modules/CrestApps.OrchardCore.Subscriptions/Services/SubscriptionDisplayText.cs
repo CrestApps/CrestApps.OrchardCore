@@ -34,6 +34,14 @@ public sealed class SubscriptionDisplayText
     /// </summary>
     /// <param name="status">The status.</param>
     public string StatusName(SubscriptionStatus status)
+        => StatusName(status, S);
+
+    /// <summary>
+    /// Gets the label for a subscription's status without the payment providers, for a service one of them may depend on.
+    /// </summary>
+    /// <param name="status">The status.</param>
+    /// <param name="S">The string localizer of this class.</param>
+    internal static string StatusName(SubscriptionStatus status, IStringLocalizer S)
         => status switch
         {
             SubscriptionStatus.Active => S["Active"],
@@ -77,8 +85,26 @@ public sealed class SubscriptionDisplayText
             TenantProvisioningStatus.Succeeded => S["Created"],
             TenantProvisioningStatus.Failed => S["Retrying"],
             TenantProvisioningStatus.Abandoned => S["Abandoned"],
+            TenantProvisioningStatus.AwaitingPayment => S["Waiting for payment"],
             _ => status.ToString(),
         };
+
+    /// <summary>
+    /// Gets the label for where a site provisioning job stands: its status, or that it waits for a person.
+    /// </summary>
+    /// <param name="job">The job.</param>
+    public string ProvisioningStatusName(TenantProvisioningJob job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+
+        return job.IsWaitingForPerson ? NeedsAttention : ProvisioningStatusName(job.Status);
+    }
+
+    /// <summary>
+    /// Gets the label for a site provisioning job that waits for a person.
+    /// </summary>
+    public string NeedsAttention
+        => S["Needs attention"];
 
     /// <summary>
     /// Gets how often a subscription bills, for example "every month" or "every 3 months".

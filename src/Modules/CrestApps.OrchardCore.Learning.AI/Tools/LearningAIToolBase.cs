@@ -43,7 +43,7 @@ public abstract class LearningAIToolBase : AIFunction
         var services = arguments.Services;
         var user = services is null ? null : AIToolCallerPrincipal.GetSignedIn(services);
 
-        if (user?.Identity?.IsAuthenticated != true || string.IsNullOrEmpty(user.FindFirstValue(ClaimTypes.NameIdentifier)))
+        if (string.IsNullOrEmpty(user?.FindFirstValue(ClaimTypes.NameIdentifier)))
         {
             if (WorksOnSignedInLearner)
             {

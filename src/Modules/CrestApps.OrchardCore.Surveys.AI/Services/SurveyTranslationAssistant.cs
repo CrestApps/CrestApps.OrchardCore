@@ -4,8 +4,6 @@ using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Core.Translations;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
-using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Infrastructure.Html;
 
 namespace CrestApps.OrchardCore.Surveys.AI.Services;
@@ -108,52 +106,13 @@ public sealed class SurveyTranslationAssistant
             return new SurveyTranslationResult();
         }
 
-        return await SaveAsync(surveyId, stamp, culture, translated, overwrite, cancellationToken);
-    }
-
-    // Reads the survey again (in a child scope inside a shell, so the read sees what other requests saved while the model
-    // ran rather than this scope's copy), merges the translations into its current draft and saves them with the stamp
-    // of the draft that was translated: a co-author's edit, a publish or an access change made meanwhile is never
-    // overwritten, the caller is told to try again.
-    private async Task<SurveyTranslationResult> SaveAsync(string surveyId, DateTime? stamp, string culture, Dictionary<string, string> translated, bool overwrite, CancellationToken cancellationToken)
-    {
-        if (ShellScope.Current is null)
-        {
-            return await SaveAsync(_surveys, surveyId, stamp, culture, translated, overwrite, cancellationToken);
-        }
-
-        SurveyTranslationResult result = null;
-
-        await ShellScope.UsingChildScopeAsync(async scope =>
-            result = await SaveAsync(scope.ServiceProvider.GetRequiredService<ISurveyManager>(), surveyId, stamp, culture, translated, overwrite, cancellationToken));
-
-        return result;
-    }
-
-    private static async Task<SurveyTranslationResult> SaveAsync(ISurveyManager surveys, string surveyId, DateTime? stamp, string culture, Dictionary<string, string> translated, bool overwrite, CancellationToken cancellationToken)
-    {
-        var current = await surveys.FindByIdAsync(surveyId, cancellationToken);
-
-        if (current is null)
-        {
-            return new SurveyTranslationResult { Error = SurveyErrorCode.NotFound };
-        }
-
-        // A draft never saved has no stamp, and the manager has nothing to compare it with.
-        if (stamp is null && current.DraftModifiedUtc is not null)
-        {
-            return new SurveyTranslationResult { Error = SurveyErrorCode.Busy };
-        }
-
-        var draft = SurveyDefinitionCloner.Clone(current.Draft) ?? new SurveyDefinition();
-        var written = SurveyTranslations.Merge(draft, culture, translated, overwrite);
-
-        if (written == 0)
-        {
-            return new SurveyTranslationResult();
-        }
-
-        var error = await surveys.SaveDraftAsync(current, draft, stamp, cancellationToken);
+        var written = 0;
+        var error = await SurveyDraftWriter.SaveAsync(
+            _surveys,
+            surveyId,
+            stamp,
+            current => (written = SurveyTranslations.Merge(current, culture, translated, overwrite)) > 0,
+            cancellationToken);
 
         return new SurveyTranslationResult { Error = error, Written = error == SurveyErrorCode.None ? written : 0 };
     }

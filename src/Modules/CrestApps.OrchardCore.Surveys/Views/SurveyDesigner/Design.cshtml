@@ -25,6 +25,9 @@
     };
     var texts = new
     {
+        match = T["Conditions that must hold"].Value,
+        condition = T["Condition {0}"].Value,
+        group = T["Group {0}"].Value,
         all = T["All of these"].Value,
         any = T["Any of these"].Value,
         addCondition = T["Add condition"].Value,
@@ -62,8 +65,10 @@
 <script type="application/json" id="survey-rule-operators">@Html.Raw(SurveyRuleJson.Serialize(operators))</script>
 <script type="application/json" id="survey-designer-texts">@Html.Raw(SurveyRuleJson.Serialize(texts))</script>
 
-<div class="row g-3 mb-3 survey-designer" data-survey-designer>
-    <div class="col-xl-5">
+@* The editor sits beside the outline while each gets a readable width, and under it otherwise: the room depends on the menus
+   and panels around the page, such as a chat, not only on the window. *@
+<div class="d-flex flex-wrap gap-3 mb-3 survey-designer" data-survey-designer>
+    <div style="flex: 5 1 22rem; min-width: 0">
         <div class="card h-100">
             <div class="card-header d-flex align-items-center">
                 <span class="me-auto">@T["Pages and questions"]</span>
@@ -76,7 +81,7 @@
             </div>
         </div>
     </div>
-    <div class="col-xl-7">
+    <div style="flex: 7 1 22rem; min-width: 0">
         <div class="card h-100">
             <div class="card-header">@T["Editor"]</div>
             <div class="card-body" id="survey-editor-panel" aria-live="polite">
@@ -138,7 +143,7 @@
 <form method="post" asp-action="Design" asp-route-id="@survey.ItemId" class="no-multisubmit" id="survey-settings-form">
     <input type="hidden" name="draftVersion" value="@Model.DraftVersion" data-survey-draft-version />
     @Html.ValidationSummary()
-    <h5 class="mb-3">@T["Survey settings"]</h5>
+    <h2 class="h5 mb-3">@T["Survey settings"]</h2>
     @await DisplayAsync(Model.SettingsEditor)
 
     @* Save draft also saves the question or page open in the editor. Publish saves first, then opens the publish page.

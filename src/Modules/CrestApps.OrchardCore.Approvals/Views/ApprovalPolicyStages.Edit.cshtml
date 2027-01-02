@@ -5,8 +5,8 @@
 @*
     The stages and their approver rules in use, added and removed with the shared repeater (a stage's rules are a
     repeater of their own). The lists bind through MVC's ".Index" convention, so a removed row leaves no gap to renumber.
-    A new stage's rule template carries __RULEKEY__, so adding the stage (which gives __KEY__ the stage's key) leaves it
-    alone; the script below hands it the repeater's own key once the stage is on the page.
+    A new stage's rule template carries __NESTED_KEY__, so adding the stage (which gives __KEY__ the stage's key) leaves it
+    alone; the repeater then hands the rules __KEY__ for their own rows.
 *@
 @{
     var stagesName = Html.NameFor(m => m.Stages).ToString();
@@ -104,7 +104,7 @@
             }
         </div>
 
-        <template data-repeater-template>@await StageAsync("__KEY__", 0, new ApprovalStageViewModel { Approvers = [new ApproverRuleViewModel()] }, "__RULEKEY__")</template>
+        <template data-repeater-template>@await StageAsync("__KEY__", 0, new ApprovalStageViewModel { Approvers = [new ApproverRuleViewModel()] }, "__NESTED_KEY__")</template>
 
         <div class="mb-3">
             <button type="button" class="btn btn-sm btn-secondary" data-repeater-add data-approval-stage-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add stage"]</button>
@@ -140,21 +140,7 @@
             root.querySelector('[data-approval-stage-add]').disabled = stages.length >= maxStages;
         };
 
-        // A new stage's rule template gets the repeater's key and its repeater is bound.
-        root.addEventListener('crestapps:repeater-added', function (event) {
-            const row = event.detail.row;
-
-            row.querySelectorAll('template[data-repeater-template]').forEach(function (template) {
-                template.innerHTML = template.innerHTML.split('__RULEKEY__').join('__KEY__');
-            });
-
-            if (row.matches('[data-approval-stage]')) {
-                window.crestAppsRepeater.init(row);
-            }
-
-            refresh();
-        });
-
+        root.addEventListener('crestapps:repeater-added', refresh);
         root.addEventListener('crestapps:repeater-removed', refresh);
 
         // Shows the value editor of the approver rule kind chosen in each row.

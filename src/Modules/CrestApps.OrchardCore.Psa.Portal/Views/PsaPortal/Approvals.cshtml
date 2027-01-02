@@ -34,7 +34,7 @@ else
                 <form method="post" asp-route="PsaPortalDecide" asp-route-id="@request.Id" class="row g-2 align-items-end">
                     <div class="col-md">
                         <label class="form-label small" for="comment-@request.Id">@T["Comment"]</label>
-                        <input class="form-control form-control-sm" id="comment-@request.Id" name="comment" />
+                        <textarea class="form-control form-control-sm" id="comment-@request.Id" name="comment" rows="1"></textarea>
                     </div>
                     <div class="col-md-auto">
                         <button type="submit" name="approve" value="true" class="btn btn-sm btn-success">@T["Approve"]</button>

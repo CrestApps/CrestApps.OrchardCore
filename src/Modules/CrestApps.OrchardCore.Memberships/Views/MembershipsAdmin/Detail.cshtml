@@ -22,6 +22,8 @@
     };
 }
 
+<script asp-name="crestapps-browser" at="Foot"></script>
+
 <zone Name="Title">
     <breadcrumb name="MembershipsDetail" title="@(new HtmlContentString(membership.UserName ?? string.Empty))">
         <breadcrumb-item id="Memberships" action="Index" controller="MembershipsAdmin" area="@MembershipsConstants.Feature" permission="@MembershipsPermissions.ManageMemberships.Name">@T["Memberships"]</breadcrumb-item>
@@ -105,7 +107,7 @@
                                 </td>
                                 <td><code>@MembershipCards.Format(member.CardNumber)</code></td>
                                 <td class="text-end">
-                                    <a href="@Url.Action("RemoveMember", "MembershipsAdmin", new { area = MembershipsConstants.Feature, itemId = membership.ItemId, memberId = member.MemberId })" class="btn btn-sm btn-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Take off the membership"]" data-message="@T["Take {0} off this membership? Their card stops working.", member.Name]">@T["Remove"]</a>
+                                    <a href="@Url.Action("RemoveMember", "MembershipsAdmin", new { area = MembershipsConstants.Feature, itemId = membership.ItemId, memberId = member.MemberId })" class="btn btn-sm btn-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Take off the membership"]" data-confirm="@T["Take {0} off this membership? Their card stops working.", member.Name]">@T["Remove"]</a>
                                 </td>
                             </tr>
                         }

@@ -87,7 +87,7 @@ internal sealed class OrderEstimateConversionTarget : IEstimateConversionTarget
         {
             CustomerEmail = estimate.BillTo.Contact.Email.Trim(),
             CustomerName = estimate.BillTo.Contact.Name,
-            Currency = estimate.Currency,
+            ShownCurrency = estimate.Currency,
             Note = string.IsNullOrWhiteSpace(section.Title)
                 ? S["Estimate {0}, as accepted.", estimate.Number].Value
                 : S["Estimate {0}, {1}, as accepted.", estimate.Number, section.Title].Value,

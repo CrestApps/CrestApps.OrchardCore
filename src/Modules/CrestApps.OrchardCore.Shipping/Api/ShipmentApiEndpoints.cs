@@ -19,6 +19,8 @@ namespace CrestApps.OrchardCore.Shipping.Api;
 /// </summary>
 internal static class ShipmentApiEndpoints
 {
+    private const string ChangedElsewhere = "The shipment or its order was changed elsewhere at the same time. Read it again and retry.";
+
     // The Orders module's permission, by name: what lets a buyer see their own orders.
     private static readonly Permission _viewOwnOrders = new("ViewOwnOrders");
 
@@ -121,7 +123,8 @@ internal static class ShipmentApiEndpoints
         HttpContext httpContext,
         IAuthorizationService authorizationService,
         IOrderStore orders,
-        IShipmentService shipmentService)
+        IShipmentService shipmentService,
+        ShipmentSaver saver)
     {
         if (!await authorizationService.AuthorizeAsync(httpContext.User, ShippingPermissions.FulfillOrders))
         {
@@ -149,16 +152,22 @@ internal static class ShipmentApiEndpoints
             return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result));
         }
 
+        if (!await saver.TrySaveAsync(result.Shipment))
+        {
+            return ApiProblems.Conflict(ApiProblems.Codes.Concurrency, ChangedElsewhere);
+        }
+
         return TypedResults.Created($"{httpContext.Request.PathBase}/{CommerceApi.RoutePrefix}/orders/{order.ItemId}/shipments", ToApi(result.Shipment));
     }
 
-    private static async Task<Results<Ok<ApiShipment>, ProblemHttpResult>> ShipAsync(
+    internal static async Task<Results<Ok<ApiShipment>, ProblemHttpResult>> ShipAsync(
         string shipmentId,
         ApiShipRequest request,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
         IShipmentStore shipments,
-        IShipmentService shipmentService)
+        IShipmentService shipmentService,
+        ShipmentSaver saver)
     {
         if (!await authorizationService.AuthorizeAsync(httpContext.User, ShippingPermissions.FulfillOrders))
         {
@@ -170,11 +179,20 @@ internal static class ShipmentApiEndpoints
             return ApiProblems.NotFound();
         }
 
-        var result = await shipmentService.ShipAsync(shipment, new ShipmentDetails(request?.Carrier, request?.TrackingNumber, request?.TrackingUrl, request?.Note), httpContext.RequestAborted);
+        var details = ShipmentLabels.GetShipDetails(shipment, request?.Carrier, request?.TrackingNumber, request?.TrackingUrl, request?.Note);
+        var result = await shipmentService.ShipAsync(shipment, details, httpContext.RequestAborted);
 
-        return result.Succeeded
-            ? TypedResults.Ok(ToApi(result.Shipment ?? shipment))
-            : ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result));
+        if (!result.Succeeded)
+        {
+            return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result));
+        }
+
+        if (!await saver.TrySaveAsync(result.Shipment))
+        {
+            return ApiProblems.Conflict(ApiProblems.Codes.Concurrency, ChangedElsewhere);
+        }
+
+        return TypedResults.Ok(ToApi(result.Shipment ?? shipment));
     }
 
     private static async Task<Results<Ok<ApiShipment>, ProblemHttpResult>> DeliverAsync(
@@ -182,7 +200,8 @@ internal static class ShipmentApiEndpoints
         HttpContext httpContext,
         IAuthorizationService authorizationService,
         IShipmentStore shipments,
-        IShipmentService shipmentService)
+        IShipmentService shipmentService,
+        ShipmentSaver saver)
     {
         if (!await authorizationService.AuthorizeAsync(httpContext.User, ShippingPermissions.FulfillOrders))
         {
@@ -196,9 +215,17 @@ internal static class ShipmentApiEndpoints
 
         var result = await shipmentService.DeliverAsync(shipment, httpContext.RequestAborted);
 
-        return result.Succeeded
-            ? TypedResults.Ok(ToApi(result.Shipment ?? shipment))
-            : ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result));
+        if (!result.Succeeded)
+        {
+            return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result));
+        }
+
+        if (!await saver.TrySaveAsync(result.Shipment))
+        {
+            return ApiProblems.Conflict(ApiProblems.Codes.Concurrency, ChangedElsewhere);
+        }
+
+        return TypedResults.Ok(ToApi(result.Shipment ?? shipment));
     }
 
     private static string Describe(ShipmentResult result)
@@ -210,6 +237,7 @@ internal static class ShipmentApiEndpoints
             ShipmentError.OrderNotPaid => "Only a paid order is shipped.",
             ShipmentError.NothingToShip => "The shipment would hold nothing.",
             ShipmentError.TooMany => "That's more than the order has left to ship.",
+            ShipmentError.HasLabel => "The shipment has a label that was paid for.",
             ShipmentError.InvalidStatus => "The shipment can't change that way from where it is.",
             _ => "The shipment couldn't be changed.",
         };

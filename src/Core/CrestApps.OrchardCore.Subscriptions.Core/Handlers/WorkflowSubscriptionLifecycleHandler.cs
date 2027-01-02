@@ -39,7 +39,10 @@ public sealed class WorkflowSubscriptionLifecycleHandler : SubscriptionLifecycle
     /// <inheritdoc/>
     public override async Task ChangedAsync(SubscriptionLifecycleContext context)
     {
-        if (context is null || !context.StatusChanged)
+        // The backlog of canceled and finished subscriptions expired once after the upgrade is not news: an "expired" e-mail
+        // would reach everyone who ever canceled or finished a fixed term.
+        if (context is null || !context.StatusChanged ||
+            string.Equals(context.Source, SubscriptionConstants.LapsedBacklogSource, StringComparison.Ordinal))
         {
             return;
         }
@@ -88,6 +91,9 @@ public sealed class WorkflowSubscriptionLifecycleHandler : SubscriptionLifecycle
             // reaching it from PastDue or Paused is a recovery, which is a renewal, not a new start.
             SubscriptionStatus.Active when context.PreviousStatus == SubscriptionStatus.Incomplete => SubscriptionStartedEvent.EventName,
             SubscriptionStatus.Active => SubscriptionRenewedEvent.EventName,
+
+            // The same recovery, while the trial still runs.
+            SubscriptionStatus.Trialing when context.PreviousStatus is SubscriptionStatus.PastDue or SubscriptionStatus.Paused or SubscriptionStatus.Expired => SubscriptionRenewedEvent.EventName,
             SubscriptionStatus.PastDue => SubscriptionPastDueEvent.EventName,
             SubscriptionStatus.Canceled => SubscriptionCanceledEvent.EventName,
             SubscriptionStatus.Expired => SubscriptionExpiredEvent.EventName,

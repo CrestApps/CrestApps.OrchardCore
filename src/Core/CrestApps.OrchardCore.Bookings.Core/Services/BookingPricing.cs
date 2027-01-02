@@ -32,9 +32,14 @@ public sealed class BookingPricing
 
         var keys = request.SlotKeys ?? [];
         var slots = (request.Slots ?? []).Where(slot => slot?.SlotKey is not null).GroupBy(slot => slot.SlotKey, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-        var weekendPrice = request.Part.Kind == BookingKind.Nightly && request.Part.WeekendPrice is { } weekend
+
+        // Converted only for a night that costs it: a stay without one can be sold where it has no exchange rate.
+        var weekendPrice = request.Part.Kind == BookingKind.Nightly &&
+            request.Part.WeekendPrice is { } weekend &&
+            keys.Any(key => BookingSchedule.IsWeekendNight(key) && slots.GetValueOrDefault(key)?.Price is null)
             ? await ConvertAsync(request, weekend, cancellationToken)
             : (decimal?)null;
+
         var user = _httpContextAccessor?.HttpContext?.User;
         var prices = new List<decimal>(keys.Count);
 

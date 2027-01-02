@@ -4,6 +4,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Moq;
 using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
 
@@ -18,7 +19,7 @@ public sealed class IdempotentOperationTests
 {
     private static readonly TimeSpan _lifetime = TimeSpan.FromHours(1);
 
-    private readonly IDistributedCache _cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+    private readonly MemoryDistributedCache _cache = new(Options.Create(new MemoryDistributedCacheOptions()));
     private readonly IDistributedLock _locks = new LocalLock(NullLogger<LocalLock>.Instance);
     private int _calls;
 
@@ -64,6 +65,33 @@ public sealed class IdempotentOperationTests
         // Assert
         Assert.Equal(IdempotentOperationOutcome.Ran, result.Outcome);
         Assert.Equal(2, _calls);
+    }
+
+    [Fact]
+    public async Task AFinalAnswer_IsKept_WhenTheCallerStoppedWaitingMeanwhile()
+    {
+        // Arrange: a cache on another server heeds the token, which the one in memory doesn't.
+        using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var cache = new Mock<IDistributedCache>();
+        cache.Setup(value => value.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((byte[])null);
+        cache.Setup(value => value.SetAsync(It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<DistributedCacheEntryOptions>(), It.IsAny<CancellationToken>()))
+            .Returns((string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token) => token.IsCancellationRequested
+                ? Task.FromCanceled(token)
+                : _cache.SetAsync(key, value, options, token));
+
+        // Act
+        var first = await IdempotentOperation.RunAsync(cache.Object, _locks, "scope", "key", "a", _lifetime, _ =>
+        {
+            caller.Cancel();
+
+            return Task.FromResult(new IdempotentOperationAnswer("answer", Keep: true));
+        }, caller.Token);
+        var retry = await RunAsync("scope", "key", "a", keep: true);
+
+        // Assert
+        Assert.Equal((IdempotentOperationOutcome.Ran, IdempotentOperationOutcome.Replayed), (first.Outcome, retry.Outcome));
+        Assert.Equal("answer", retry.Value);
+        Assert.Equal(0, _calls);
     }
 
     [Fact]

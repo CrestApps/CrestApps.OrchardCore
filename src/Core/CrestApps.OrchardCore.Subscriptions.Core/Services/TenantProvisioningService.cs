@@ -4,11 +4,9 @@ using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Telemetry;
-using CrestApps.OrchardCore.Subscriptions.Core.Workflows.Events;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Abstractions.Setup;
 using OrchardCore.Environment.Shell;
@@ -16,7 +14,6 @@ using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 using OrchardCore.Setup.Services;
-using OrchardCore.Workflows.Services;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
@@ -38,14 +35,9 @@ namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
 /// </remarks>
 public sealed class TenantProvisioningService : ITenantProvisioningService
 {
-    // Enough attempts to ride out a restart, a migration, and a transient database problem, but not so many
-    // that a genuinely broken recipe is retried for days while the customer waits.
-    private const int MaxAttempts = 5;
-
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(15);
 
-    private readonly ITenantProvisioningJobStore _jobStore;
     private readonly ISiteService _siteService;
     private readonly IShellHost _shellHost;
     private readonly IShellSettingsManager _shellSettingsManager;
@@ -53,9 +45,11 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly IDistributedLock _distributedLock;
     private readonly IServiceProvider _serviceProvider;
-    private readonly ISession _session;
     private readonly IClock _clock;
     private readonly ILogger _logger;
+    private readonly ITenantPurchaseRulesProvider _rulesProvider;
+    private readonly TenantProvisioningFollowUp _followUp;
+    private readonly TenantProvisioningRecorder _recorder;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantProvisioningService"/> class.
@@ -67,9 +61,12 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
     /// <param name="setupService">The setup service that initializes the new tenant.</param>
     /// <param name="dataProtectionProvider">The provider used to unprotect the administrator password and the onboarding connection string.</param>
     /// <param name="distributedLock">The lock that keeps two nodes from building the same tenant.</param>
-    /// <param name="serviceProvider">The service provider used to resolve the optional workflow manager.</param>
+    /// <param name="serviceProvider">The service provider the onboarding connection string is read with, from its secret or the settings.</param>
+    /// <param name="session">The database session.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="rulesProvider">The rules a sold site is held to, checked again before it is set up.</param>
+    /// <param name="followUp">What follows an attempt: the subscription's entitlement to the site and the workflow events.</param>
     public TenantProvisioningService(
         ITenantProvisioningJobStore jobStore,
         ISiteService siteService,
@@ -81,9 +78,12 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         IServiceProvider serviceProvider,
         ISession session,
         IClock clock,
-        ILogger<TenantProvisioningService> logger)
+        ILogger<TenantProvisioningService> logger,
+        ITenantPurchaseRulesProvider rulesProvider,
+        TenantProvisioningFollowUp followUp)
     {
-        _jobStore = jobStore;
+        _rulesProvider = rulesProvider;
+        _followUp = followUp;
         _siteService = siteService;
         _shellHost = shellHost;
         _shellSettingsManager = shellSettingsManager;
@@ -91,9 +91,9 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         _dataProtectionProvider = dataProtectionProvider;
         _distributedLock = distributedLock;
         _serviceProvider = serviceProvider;
-        _session = session;
         _clock = clock;
         _logger = logger;
+        _recorder = new TenantProvisioningRecorder(jobStore, followUp, session, shellHost, clock, logger);
     }
 
     /// <inheritdoc/>
@@ -117,43 +117,37 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         await using var _ = locker;
 
-        // Re-read inside the lock: the holder may have just finished this very job.
-        var job = await _jobStore.FindByIdAsync(jobId, cancellationToken);
+        var claim = await _recorder.ClaimAsync(jobId, cancellationToken);
 
-        if (job is null || job.IsTerminal)
+        if (claim.Refusal is not null)
         {
-            telemetry.SetOutcome(SubscriptionsTelemetry.ProvisioningSkipped);
+            telemetry.SetOutcome(claim.Refusal);
 
-            return job?.Status ?? TenantProvisioningStatus.Abandoned;
+            if (claim.IsEventOwed)
+            {
+                await _recorder.RaiseAsync(claim.Job);
+            }
+
+            return claim.Job?.Status ?? TenantProvisioningStatus.Abandoned;
         }
 
-        job.Status = TenantProvisioningStatus.Running;
-        job.AttemptCount++;
+        var job = claim.Job;
 
-        telemetry.AddMetricTag(SubscriptionsTelemetry.AttemptTag, Math.Clamp(job.AttemptCount, 1, MaxAttempts));
-
-        // The next attempt is scheduled before the work starts, so a process that dies mid-setup still leaves
-        // a job that becomes due again rather than one stuck in Running forever.
-        job.NextAttemptUtc = _clock.UtcNow.Add(GetBackOff(job.AttemptCount));
-
-        await _jobStore.UpdateAsync(job, cancellationToken);
-
-        // Committed now rather than at the end of the scope. Setting up a tenant takes long enough that the
-        // process can die in the middle of it, and a claim that only existed in memory would leave the job
-        // looking never-attempted, to be picked up again and again by every node.
-        await _session.SaveChangesAsync(cancellationToken);
+        telemetry.AddMetricTag(SubscriptionsTelemetry.AttemptTag, Math.Clamp(job.AttemptCount, 1, TenantProvisioningRecorder.MaxAttempts));
 
         string failure;
+        var next = ProvisioningNext.Retry;
 
         try
         {
-            failure = await SetupAsync(job);
+            (failure, next) = await SetupAsync(job, cancellationToken);
         }
-        catch (OperationCanceledException exception)
+        catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
         {
             telemetry.Fail(exception);
 
-            // Preserve cancellation semantics; the job stays claimable and is retried.
+            // Preserve cancellation semantics; the job stays claimable and is retried. A timeout of something the setup
+            // called is no such cancellation: it is recorded like any other error, and the site can exist by then.
             throw;
         }
         catch (Exception exception)
@@ -161,71 +155,62 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             telemetry.Fail(exception);
             _logger.LogError(exception, "Failed to provision the tenant '{TenantName}' for job '{JobId}'.", job.TenantName, job.ItemId);
 
-            failure = exception.Message;
-        }
+            // The log has an error nobody expected. The job tells staff, the assistant and workflows where to find it.
+            failure = exception is SiteSetupException ? exception.Message : $"An unexpected error stopped the setup. The log has it, with the job's id '{jobId}'.";
 
-        var now = _clock.UtcNow;
-
-        if (failure is null)
-        {
-            job.Status = TenantProvisioningStatus.Succeeded;
-            job.CompletedUtc = now;
-            job.NextAttemptUtc = null;
-            job.LastError = null;
-            job.SiteUrl = BuildSiteUrl(job);
-
-            // The password was only needed to create the administrator. Keeping it afterwards means holding
-            // a customer's secret for the life of the record for no reason.
-            job.ProtectedAdminPassword = null;
-        }
-        else
-        {
-            // Logged here, not only recorded on the job. A setup that reports its failure as a message
-            // rather than an exception would otherwise leave nothing in the log at all, and the job keeps
-            // only the newest message — so the first attempt's reason, which is usually the real one, was
-            // overwritten by whatever the retry happened to hit.
-            _logger.LogError(
-                "Attempt {Attempt} to provision the tenant '{TenantName}' for job '{JobId}' failed: {Error}",
-                job.AttemptCount, job.TenantName, job.ItemId, failure);
-
-            job.LastError = failure;
-
-            if (job.AttemptCount >= MaxAttempts)
+            if (IsWaiting(job))
             {
-                // The customer has paid, so this is not a failure the site can shrug off. It is escalated to
-                // a state a person has to resolve, and the secret is dropped rather than retained.
-                job.Status = TenantProvisioningStatus.Abandoned;
-                job.NextAttemptUtc = null;
-                job.ProtectedAdminPassword = null;
-            }
-            else
-            {
-                job.Status = TenantProvisioningStatus.Failed;
+                // The rules could not be read, such as when the database didn't answer. The site was refused before, so it goes on
+                // waiting for a person, who still sees what to correct. It can be corrected by now, so they are told of the error too.
+                failure = $"This site was refused before: {job.LastRefusal} Checking it again failed. The log has that error, with the job's id '{jobId}'.";
+                next = ProvisioningNext.KeepWaiting;
             }
         }
 
-        await _jobStore.UpdateAsync(job, cancellationToken);
+        var outcome = await _recorder.RecordAsync(new ProvisioningResult(jobId, job.AttemptCount, job.FeatureProfile, failure, next));
 
-        if (failure is null)
+        if (outcome.Failure is null)
         {
             telemetry.SetOutcome(SubscriptionsTelemetry.ProvisioningSucceeded);
-            SubscriptionsLog.TenantProvisioned(_logger, job.ItemId, job.AttemptCount, telemetry.Elapsed.TotalSeconds);
+            SubscriptionsLog.TenantProvisioned(_logger, jobId, job.AttemptCount, telemetry.Elapsed.TotalSeconds);
+
+            // An earlier attempt left the site, or this one's setup reported an error although it finished it.
+            if (outcome.IsRecorded && (next == ProvisioningNext.SiteExists || failure is not null))
+            {
+                SubscriptionsLog.TenantRecovered(_logger, jobId, job.TenantName, _followUp.DescribeProof(outcome.Job));
+            }
         }
         else
         {
             telemetry.Activity?.SetStatus(ActivityStatusCode.Error, "The site could not be created.");
-            telemetry.SetOutcome(job.Status == TenantProvisioningStatus.Abandoned
+            telemetry.SetOutcome(outcome.Job.Status == TenantProvisioningStatus.Abandoned
                 ? SubscriptionsTelemetry.ProvisioningAbandoned
                 : SubscriptionsTelemetry.ProvisioningFailed);
         }
 
-        await RaiseAsync(job, failure);
+        if (outcome.IsEventOwed)
+        {
+            await _recorder.RaiseAsync(outcome.Job);
+        }
 
-        return job.Status;
+        return outcome.Job.Status;
     }
 
-    private async Task<string> SetupAsync(TenantProvisioningJob job)
+    // Returns why the site was not created, or a null error when it was, and what becomes of the job then.
+    private async Task<(string Error, ProvisioningNext Next)> SetupAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
     {
+        switch (await _followUp.InspectSiteAsync(job, cancellationToken))
+        {
+            case SoldSiteState.CreatedByJob:
+                return (null, ProvisioningNext.SiteExists);
+
+            case SoldSiteState.Disabled:
+                return (UnrecordedSites.GetDisabledError(job.TenantName), IsWaiting(job) ? ProvisioningNext.WaitForPerson : ProvisioningNext.SiteExists);
+
+            case SoldSiteState.Unproven:
+                return SiteUnproven(job);
+        }
+
         // A name taken between checkout and provisioning is the one collision that survives the pre-payment
         // check. It cannot be resolved automatically without renaming the customer's site behind their back.
         //
@@ -233,30 +218,109 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         // leaves behind in this process, since setup registers the tenant before it creates anything. Reading
         // that as "taken" made every retry fail for a reason invented by the previous attempt, so a job that
         // failed once could never succeed and burned its attempts until it was abandoned — with the customer
-        // already charged.
-        if (_shellHost.TryGetSettings(job.TenantName, out var existing) && !existing.IsUninitialized())
+        // already charged. Only a tenant this job saved is its own residue: one another buyer's job saved, or one saved
+        // before jobs were recorded on the tenant, is somebody else's, and taking it over would hand this buyer its tenant id.
+        if (_shellHost.TryGetSettings(job.TenantName, out var existing) &&
+            (!existing.IsUninitialized() || !string.Equals(existing[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal)))
         {
-            return $"The site name '{job.TenantName}' is already in use.";
+            return NameTaken(job, existing);
         }
 
-        var adminPassword = UnprotectAdminPassword(job);
+        // A sold site without a feature profile lets its buyer enable any feature the host has, including the ones
+        // that reach the host itself, so it is never created. One whose checkout recorded none, because it was bought before
+        // plans had to name one, takes the profile its plan has been given since, read again on every attempt.
+        var profileNamedSince = await _rulesProvider.GetFeatureProfileNamedSinceAsync(job.CheckoutSessionId, cancellationToken);
+        var requestedProfile = profileNamedSince ?? job.FeatureProfile;
+
+        if (string.IsNullOrWhiteSpace(requestedProfile))
+        {
+            return ("The site has no feature profile, so it was not created. Choose a feature profile on the plan's tenant onboarding and publish it, then retry.", ProvisioningNext.WaitForPerson);
+        }
+
         var recipes = await _setupService.GetSetupRecipesAsync();
 
         if (!recipes.Any())
         {
-            return "No setup recipes are available.";
+            return ("No setup recipes are available.", ProvisioningNext.WaitForPerson);
         }
+
+        // The plan's recipe or nothing: falling back to another recipe would build a site the operator never offered.
+        var recipe = recipes.FirstOrDefault(candidate => string.Equals(candidate.Name, job.RecipeName, StringComparison.Ordinal));
+
+        if (recipe is null)
+        {
+            return ($"The setup recipe '{job.RecipeName}' is not available, so the site was not created.", ProvisioningNext.WaitForPerson);
+        }
+
+        // The recipe is compared with the one the plan named when it was bought, never with the job's own: a job
+        // recorded before the rule with a recipe the buyer chose, which exists on the host, must not be built with it.
+        var planRecipe = await _rulesProvider.GetPlanRecipeNameAsync(job.CheckoutSessionId, cancellationToken);
+
+        if (string.IsNullOrEmpty(planRecipe))
+        {
+            return ("The recipe the plan named can't be found on the checkout this site was bought with, so the site was not created.", ProvisioningNext.WaitForPerson);
+        }
+
+        // Checked again here, so a purchase recorded before a rule existed can't create a site on a reserved prefix,
+        // the operator's own host, another recipe, or a feature profile that no longer exists.
+        var rules = await _rulesProvider.GetRulesAsync(planRecipe, cancellationToken);
+        var errors = await _rulesProvider.ValidateAsync(
+            new TenantPurchaseRequest
+            {
+                TenantName = job.TenantName,
+                Prefix = job.Prefix,
+                Domains = job.Domains ?? [],
+                RecipeName = job.RecipeName,
+                FeatureProfile = requestedProfile,
+                OwnerId = job.OwnerId,
+            },
+            rules,
+            _shellHost.GetAllSettings() ?? [],
+            ignoreTenant: job.TenantName,
+            cancellationToken: cancellationToken);
+
+        if (errors.Count > 0)
+        {
+            return ("The site's address is not allowed by the store's onboarding rules (" +
+                string.Join(", ", errors.Select(error => $"{error.Field}: {error.Code}")) +
+                "), so it was not created. Correct the job, or the onboarding settings, then retry.", ProvisioningNext.WaitForPerson);
+        }
+
+        var featureProfile = await ResolvePlanFeatureProfileAsync(job, profileNamedSince, rules, cancellationToken);
+
+        if (featureProfile is null)
+        {
+            return ("The site's feature profile isn't the one its plan named, or the plan's can't be read from the checkout, so the site was not created.", ProvisioningNext.WaitForPerson);
+        }
+
+        // Every rule allows the site, so whatever fails from here on isn't a refusal.
+        job.EndWait();
+
+        // Recorded only now that it is known to exist: a job without one waits for a person and is never abandoned.
+        job.FeatureProfile = requestedProfile;
+
+        var adminPassword = UnprotectAdminPassword(job);
 
         var onboarding = await _siteService.GetSettingsAsync<SubscriptionOnboardingSettings>();
 
-        using var shellSettings = await CreateShellSettingsAsync(job, onboarding);
+        using var shellSettings = await CreateShellSettingsAsync(job, onboarding, existing, featureProfile);
+
+        // Saved before setup runs, with its prefix or host, a secret and the plan's recipe. Orchard's setup reloads the
+        // tenant from storage when it fails, and a tenant that was never saved reloads with no prefix and no host: it then
+        // answered for the store's own root URL with the setup wizard, and with no secret the wizard asked for no token.
+        await _shellHost.UpdateShellSettingsAsync(shellSettings);
+
+        // Setup marks the settings it is given as initializing, which is what keeps an early request to the new site from
+        // building a shell for it. The shell host reloads the tenant when it is saved, so the copy built here is not the one
+        // it holds; setup runs on the registered one, as the tenant hierarchy's does.
+        var registered = _shellHost.TryGetSettings(job.TenantName, out var held) ? held : shellSettings;
 
         var setupContext = new SetupContext
         {
-            ShellSettings = shellSettings,
+            ShellSettings = registered,
             EnabledFeatures = [],
             Errors = new Dictionary<string, string>(),
-            Recipe = recipes.FirstOrDefault(recipe => recipe.Name == job.RecipeName) ?? recipes.First(),
+            Recipe = recipe,
             Properties = new Dictionary<string, object>
             {
                 { SetupConstants.SiteName, string.IsNullOrEmpty(job.TenantTitle) ? job.TenantName : job.TenantTitle },
@@ -271,14 +335,60 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             },
         };
 
+        // Proves later that this setup finished the site, and not a person with the setup wizard, who leaves the job's id on
+        // the tenant too. It is set in memory only: Orchard saves these settings once the site is complete, and reloads the
+        // tenant from storage when the setup fails.
+        registered[SubscriptionConstants.SetUpByJobSetting] = job.ItemId;
+
         await _setupService.SetupAsync(setupContext);
 
-        return setupContext.Errors.Count == 0
+        return (setupContext.Errors.Count == 0
             ? null
-            : string.Join("; ", setupContext.Errors.Select(error => $"{error.Key}: {error.Value}"));
+            : string.Join("; ", setupContext.Errors.Select(error => $"{error.Key}: {error.Value}")), ProvisioningNext.Retry);
     }
 
-    private async Task<ShellSettings> CreateShellSettingsAsync(TenantProvisioningJob job, SubscriptionOnboardingSettings onboarding)
+    // Whether the job waited for a person before this attempt. Staff can create its site by hand meanwhile, and it goes on waiting
+    // for them to close it then: retried like any other job, it couldn't be closed before its last attempt.
+    private static bool IsWaiting(TenantProvisioningJob job)
+        => job.WaitingForPersonSinceUtc is not null;
+
+    // What becomes of a job whose site was finished by somebody.
+    private static (string Error, ProvisioningNext Next) SiteUnproven(TenantProvisioningJob job)
+    {
+        var found = $"The site '{job.TenantName}' is set up, but nothing shows that this job finished it. Check the site under Tenants.";
+
+        return IsWaiting(job)
+            ? ($"{found} If it is this customer's site, use 'Mark as created'. If it isn't, remove it, then retry.", ProvisioningNext.WaitForPerson)
+            : ($"{found} If it is this customer's site, use 'Mark as created' once the job is abandoned. If it isn't, remove it, then retry, or create the site by hand once the job is abandoned.", ProvisioningNext.SiteExists);
+    }
+
+    // What becomes of a job whose site name another tenant has.
+    private static (string Error, ProvisioningNext Next) NameTaken(TenantProvisioningJob job, ShellSettings existing)
+    {
+        if (existing.IsUninitialized())
+        {
+            return ($"The site name '{job.TenantName}' is already in use by a tenant this job didn't create. If it is left over from another purchase, remove it under Tenants, then retry.", ProvisioningNext.WaitForPerson);
+        }
+
+        // One without a feature profile is never abandoned, so a person has to look at it too.
+        return IsWaiting(job) || string.IsNullOrWhiteSpace(job.FeatureProfile)
+            ? ($"The site name '{job.TenantName}' is already in use. If you created this customer's site by hand, use 'Mark as created'.", ProvisioningNext.WaitForPerson)
+            : ($"The site name '{job.TenantName}' is already in use.", ProvisioningNext.Retry);
+    }
+
+    // The profile the tenant gets is the plan's, read from the checkout as the recipe is, never the job's alone; and it is
+    // written as the catalog's own key, which is how Orchard Core finds it. Null when the job's and the plan's differ.
+    private async Task<string> ResolvePlanFeatureProfileAsync(TenantProvisioningJob job, string profileNamedSince, TenantPurchaseRules rules, CancellationToken cancellationToken)
+    {
+        var planProfile = TenantPurchaseValidator.ResolveFeatureProfile(
+            profileNamedSince ?? await _rulesProvider.GetPlanFeatureProfileAsync(job.CheckoutSessionId, cancellationToken),
+            rules.KnownFeatureProfiles);
+        var jobProfile = TenantPurchaseValidator.ResolveFeatureProfile(profileNamedSince ?? job.FeatureProfile, rules.KnownFeatureProfiles);
+
+        return planProfile is not null && string.Equals(planProfile, jobProfile, StringComparison.Ordinal) ? planProfile : null;
+    }
+
+    private async Task<ShellSettings> CreateShellSettingsAsync(TenantProvisioningJob job, SubscriptionOnboardingSettings onboarding, ShellSettings leftOver, string featureProfile)
     {
         var settings = _shellSettingsManager
             .CreateDefaultSettings()
@@ -289,10 +399,23 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         settings.RequestUrlPrefix = job.Prefix;
         settings.RequestUrlHost = job.Domains is { Length: > 0 } ? string.Join(',', job.Domains) : null;
 
-        if (!string.IsNullOrEmpty(job.FeatureProfile))
+        // A retry keeps the identity of the tenant the previous attempt of this job saved; the job is recorded on the tenant,
+        // so no other job takes it over.
+        // The id is kept in the tenant's own settings, not its configuration, which the indexer writes; Orchard fills it from
+        // the first version id it is given, so the leftover's id is given first and the shell host's new version follows.
+        if (!string.IsNullOrEmpty(leftOver?.TenantId))
         {
-            settings["FeatureProfile"] = job.FeatureProfile;
+            settings.VersionId = leftOver.TenantId;
         }
+
+        settings[SubscriptionConstants.ProvisioningJobSetting] = job.ItemId;
+
+        // Orchard's setup wizard asks for a token signed with this secret, so the tenant left behind by a failed setup can
+        // only be finished by the host, and the recipe is the plan's.
+        settings["Secret"] = Guid.NewGuid().ToString();
+        settings["RecipeName"] = job.RecipeName;
+
+        settings["FeatureProfile"] = featureProfile;
 
         // Setup refuses outright without a database provider, and the host's defaults do not necessarily
         // carry one, so the operator's onboarding settings decide it — falling back to the provider that
@@ -320,24 +443,12 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         if (string.IsNullOrEmpty(settings["TablePrefix"]) &&
             !string.Equals(settings["DatabaseProvider"], "Sqlite", StringComparison.OrdinalIgnoreCase))
         {
-            settings["TablePrefix"] = BuildTablePrefix(job.TenantName);
+            // The purchase validator refuses a name whose derived prefix another site already uses, so the prefix is
+            // unique across the installation.
+            settings["TablePrefix"] = TenantPurchaseValidator.BuildTablePrefix(job.TenantName);
         }
 
         return settings;
-    }
-
-    // A prefix derived from the site's own name, reduced to what every supported database accepts as an
-    // identifier. The tenant name is already unique across the installation, so the prefix is too.
-    private static string BuildTablePrefix(string tenantName)
-    {
-        var prefix = new string([.. tenantName.Where(char.IsLetterOrDigit)]);
-
-        if (prefix.Length == 0 || !char.IsLetter(prefix[0]))
-        {
-            prefix = "t" + prefix;
-        }
-
-        return prefix.Length > 32 ? prefix[..32] : prefix;
     }
 
     // The password reaches the job data-protected. A failure to unprotect it (a rotated key ring, for
@@ -347,7 +458,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
     {
         if (string.IsNullOrEmpty(job.ProtectedAdminPassword))
         {
-            throw new InvalidOperationException("The provisioning job did not capture an administrator password.");
+            throw new SiteSetupException("The provisioning job did not capture an administrator password.");
         }
 
         try
@@ -356,7 +467,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         }
         catch (CryptographicException exception)
         {
-            throw new InvalidOperationException("The administrator password could not be unprotected. The site was not created.", exception);
+            throw new SiteSetupException("The administrator password could not be unprotected. The site was not created.", exception);
         }
     }
 
@@ -368,73 +479,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         }
         catch (CryptographicException exception)
         {
-            throw new InvalidOperationException("The connection string for new sites could not be read. Enter it again, or choose its secret again, under the tenant onboarding settings. The site was not created.", exception);
-        }
-    }
-
-    private static TimeSpan GetBackOff(int attemptCount)
-        => attemptCount switch
-        {
-            <= 1 => TimeSpan.FromMinutes(2),
-            2 => TimeSpan.FromMinutes(10),
-            3 => TimeSpan.FromMinutes(30),
-            _ => TimeSpan.FromHours(2),
-        };
-
-    private static string BuildSiteUrl(TenantProvisioningJob job)
-    {
-        if (job.Domains is { Length: > 0 })
-        {
-            return $"https://{job.Domains[0]}/{job.Prefix}".TrimEnd('/');
-        }
-
-        return string.IsNullOrEmpty(job.Prefix) ? null : "/" + job.Prefix;
-    }
-
-    private async Task RaiseAsync(TenantProvisioningJob job, string failure)
-    {
-        // The workflow manager is optional; a site without Workflows still provisions.
-        var workflowManager = _serviceProvider.GetService<IWorkflowManager>();
-
-        if (workflowManager is null)
-        {
-            return;
-        }
-
-        var input = new Dictionary<string, object>
-        {
-            ["TenantName"] = job.TenantName,
-            ["JobId"] = job.ItemId,
-            ["OwnerId"] = job.OwnerId,
-            ["ContactEmail"] = job.ContactEmail,
-            ["SiteUrl"] = job.SiteUrl,
-            ["AttemptCount"] = job.AttemptCount,
-        };
-
-        if (failure is not null)
-        {
-            input["Errors"] = new Dictionary<string, string> { ["Provisioning"] = failure };
-        }
-
-        // A terminal failure and a retryable one are different messages: the first needs somebody to act,
-        // the second is noise if it is announced every time.
-        var eventName = failure is null
-            ? SubscribedTenantSetupSucceededEvent.EventName
-            : job.Status == TenantProvisioningStatus.Abandoned ? SubscribedTenantFailedSetupEvent.EventName : null;
-
-        if (eventName is null)
-        {
-            return;
-        }
-
-        try
-        {
-            await workflowManager.TriggerEventAsync(eventName, input, correlationId: "TenantAutoSetup_" + job.TenantName);
-        }
-        catch (Exception exception)
-        {
-            // A workflow failure must not undo a site that was created.
-            _logger.LogError(exception, "Failed to raise the '{EventName}' workflow event for tenant '{TenantName}'.", eventName, job.TenantName);
+            throw new SiteSetupException("The connection string for new sites could not be read. Enter it again, or choose its secret again, under the tenant onboarding settings. The site was not created.", exception);
         }
     }
 }

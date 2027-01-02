@@ -194,7 +194,7 @@ Type-specific data goes in the `Properties` bag of `Calendar` or `CalendarEvent`
 
 ### Calendar
 
-`Calendar` (`CatalogItem`): `Name`, `Description`, `Type`, `Color`, `TimeZoneId` (IANA), `OwnerKind`, `OwnerId`, `Visibility`, `Shares` (`CalendarShare`: `PrincipalKind` `User` or `Role`, `PrincipalId`, `DisplayName`, `Access`), `ConflictPolicy`, `Capacity`, `ParentCalendarId`, `BookingVersion`, `Enabled`, `Source`, `SourceId`, `FeedToken`, and created/modified stamps. A disabled calendar keeps its events and takes no new ones. `ParentCalendarId` makes a resource calendar a part of another resource calendar (see [Resource hierarchy](#resource-hierarchy)).
+`Calendar` (`CatalogItem`): `Name`, `Description`, `Type`, `Color`, `TimeZoneId` (IANA), `OwnerKind`, `OwnerId`, `Visibility`, `Shares` (`CalendarShare`: `PrincipalKind` `User` or `Role`, `PrincipalId`, `DisplayName`, `Access`), `ConflictPolicy`, `Capacity`, `ParentCalendarId`, `BookingVersion`, `Enabled`, `Source`, `SourceId`, `FeedTokenHash`, `ProtectedFeedToken`, and created/modified stamps. A disabled calendar keeps its events and takes no new ones. `ParentCalendarId` makes a resource calendar a part of another resource calendar (see [Resource hierarchy](#resource-hierarchy)).
 
 ### Event
 
@@ -229,7 +229,7 @@ Type-specific data goes in the `Properties` bag of `Calendar` or `CalendarEvent`
 
 | Index | Rows |
 | --- | --- |
-| `CalendarIndex` | One per calendar: name, type, owner kind and id, visibility, source and source id, feed token, enabled. |
+| `CalendarIndex` | One per calendar: name, type, owner kind and id, visibility, source and source id, the feed token's hash, enabled. |
 | `CalendarShareIndex` | One per sharing entry: calendar, user or role, access level. Finds the calendars shared with a user without loading them all. |
 | `CalendarEventIndex` | One per event: calendar, event type, status, transparency, `StartUtc`, `EndUtc`, `RangeEndUtc` (the end for a single event, the recurrence end or max for a series), recurring, series, original start, source and source id, UID. |
 | `CalendarEventAttendeeIndex` | One per attendee: event, calendar, user, resource calendar, email, response, status, start and range end. "Everything a user attends" and resource bookings are found without loading every event. |
@@ -304,17 +304,21 @@ With Calendar Invitations on, `CalendarInvitationObserver` emails each attendee 
 - **Updated:** when the title, time or place changes.
 - **Cancelled:** when the event is cancelled or deleted, with an `.ics` `CANCEL`.
 
-`CalendarInvitationTokenHandler` gives each email attendee a secret `ResponseToken`. The email's **Accept**, **Maybe** and **Decline** links go to `calendars/respond/{eventId}/{token}/{response}`, an anonymous endpoint that records the answer. Changes made with `SendInvitations = false` (recipes, imports) send nothing.
+`CalendarInvitationTokenHandler` gives each email attendee a secret `ResponseToken`. The email's **Accept**, **Maybe** and **Decline** links go to `calendars/respond/{eventId}/{token}/{response}`, an anonymous endpoint. Opening the link only shows the question with a button: mail scanners open every link in a message, so a `GET` never changes the answer. The button posts to the same address, which records it. Changes made with `SendInvitations = false` (recipes, imports) send nothing.
 
 ## iCalendar feeds, import and export
 
 Calendar Feeds adds:
 
-- **Feed:** `GET /calendars/feed/{token}.ics`, anonymous, the calendar's events as `text/calendar`. The token is `Calendar.FeedToken`, made, replaced or removed on the calendar's **Subscription address** page. Private events are written as busy time only.
+- **Feed:** `GET /calendars/feed/{token}.ics`, anonymous, the calendar's events as `text/calendar`. The token is made, replaced or removed on the calendar's **Subscription address** page. The calendar keeps its hash (`FeedTokenHash`), which the feed is found by, and the token protected with the tenant's data protection keys (`ProtectedFeedToken`), so the page can show the address again. `FeedToken` holds only a token made before tokens were hashed. Private events are written as busy time only.
 - **Export:** `calendars/{id}/export` in the admin downloads the calendar as an `.ics` file.
 - **Import:** `calendars/{id}/import` reads an `.ics` file with `ICalendarReader` (VEVENTs with `RRULE`, `EXDATE`, `RECURRENCE-ID` and `TZID`, up to 10,000 events) and `ICalendarImporter` matches events by UID, so importing the same file again updates instead of duplicating. A `RECURRENCE-ID` becomes an override of its series.
 
 `ICalendarWriter` writes calendars and events as RFC 5545 with the product id `-//CrestApps//Orchard Core Calendars//EN`.
+
+A site that lost its data protection keys, such as in a move without them, can't show a subscription address any more, but the address still opens the feed. `CalendarFeedTokens.Read` tells the three cases apart (`StoredTokenStatus`: `None`, `Readable` or `Unreadable`), so the page says that there is an address and still offers to replace or remove it.
+
+Making a new address saves the calendar, so the page shows what is wrong when the calendar can't be saved. Removing one always works; the calendar handlers (`ICalendarHandler`) are called when the calendar passes its validation.
 
 ## External calendars
 
@@ -333,7 +337,7 @@ An event changed both here and in the external calendar since they were last syn
 
 Failures never touch the events the calendar already has. A failure is recorded in `LastError` and the next try waits longer: the interval doubles with each failure in a row, up to 32 times the interval. When the external account refuses access (a revoked consent or an expired refresh token), the subscription is paused (`NeedsReconnect`) instead of retried, the card asks to reconnect, and saving the calendar again starts it. A health check named `calendars-external-sync` (tag `calendars`) reports **Degraded** while a subscription needs reconnecting or has failed three times in a row; it never reports the calendar unhealthy, since the calendar keeps working.
 
-The built-in `ics` provider (`ICalendarUrlProvider`) is read-only. It accepts `https://`, `http://` and `webcal://` addresses, times out after 30 seconds, and refuses addresses that resolve to private or loopback networks.
+The built-in `ics` provider (`ICalendarUrlProvider`) is read-only. The calendar editor accepts public `https://` and `webcal://` addresses (webcal is fetched over HTTPS) and refuses one on the site's own network: loopback, private, link-local (the cloud metadata service among them), shared and reserved addresses, and `localhost`. The feed is fetched with an egress-guarded client (`AddEgressGuardedHttpClient`), which checks every address a host resolves to at connect, so a host that later resolves to an internal address (DNS rebinding) is refused, and follows no redirects. It times out after 30 seconds, body included; a feed that runs out of time fails on its own (its error is recorded on the subscription and it waits longer before the next try), and the run goes on with the next calendar. The body is read up to 10 MB and no further, whatever `Content-Length` says, so a chunked answer can't exhaust memory.
 
 To build another provider, such as Google Calendar or Microsoft 365, follow the `crestapps-calendar-provider` agent skill (`.agents/skills/crestapps-calendar-provider/SKILL.md`): the contracts, what the synchronization does for the provider, event mapping, connecting accounts, and a checklist.
 

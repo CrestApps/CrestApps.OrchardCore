@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Navigation;
 using CrestApps.OrchardCore.Accounts.B2B.Deployments;
 using CrestApps.OrchardCore.Accounts.B2B.Recipes;
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Shipping;
 using CrestApps.OrchardCore.Shipping.Services;
@@ -43,6 +44,8 @@ public sealed class Startup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddInvariantNumberInputs();
+
         // The business settings are a part on the account; price lists live in their own YesSql collection, which has
         // to be declared to be stored.
         services.AddContentPart<B2BAccountPart>()
@@ -71,6 +74,7 @@ public sealed class Startup : StartupBase
 
         // The Business account step: the purchase order number, before payment.
         services.AddScoped<B2BCheckoutStepService>();
+        services.AddScoped<KeptOrderMoneyService>();
         services.AddScoped<B2BApprovalService>();
         services.AddCommerceEmailSender()
             .AddCommerceEmailKind(B2BApprovalService.ApprovalRequestedEmailKind, LocalizationSource.Create<Startup>("Business order needs approval"))

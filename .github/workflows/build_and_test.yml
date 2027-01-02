@@ -309,12 +309,13 @@ jobs:
   # checks them for script errors, failed requests, accessibility and UX rules, saving a screenshot of every page it
   # checks for the pull request's UX review; the PSA suite walks the PSA pages of a site it hosts itself. They are the
   # slowest suites and only need Linux, so they run when the caller asks for the long suites rather than on every push.
-  # They build only their own projects: the dotnet jobs already build the whole solution with warnings as errors.
+  # They build only their own projects: the dotnet jobs already build the whole solution with warnings as errors. The
+  # journeys take longer with every screen: split the job when it comes near its limit again.
   browser:
     name: Browser tests
     if: inputs.long-suites
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
     - uses: actions/checkout@v7
     - uses: actions/setup-node@v7

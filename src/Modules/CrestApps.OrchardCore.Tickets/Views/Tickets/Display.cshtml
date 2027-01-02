@@ -286,28 +286,8 @@ else if (Model.IsReadOnly)
     </div>
 }
 
-@if (canSave)
-{
-    <script at="Foot">
-        // The panels' inputs (marked data-ticket-save-fields) belong to the page's Save form, though they sit in the
-        // sidebar: an input a picker adds after the page loaded joins it when the form is sent.
-        (() => {
-            const form = document.getElementById('@TicketSaveForm.FormId');
-            if (!form) {
-                return;
-            }
-            const join = () => {
-                for (const input of document.querySelectorAll('[data-ticket-save-fields] [name]')) {
-                    if (!input.form && 'form' in input) {
-                        input.setAttribute('form', form.id);
-                    }
-                }
-            };
-            join();
-            form.addEventListener('submit', join);
-        })();
-    </script>
-}
+@* The panels' inputs (data-fields-of) belong to the page's Save form, though they sit in the sidebar. *@
+<script asp-name="crestapps-browser" at="Foot"></script>
 
 <script at="Foot">
     (() => {

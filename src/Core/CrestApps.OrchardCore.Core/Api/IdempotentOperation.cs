@@ -69,11 +69,12 @@ public static class IdempotentOperation
 
             if (answer.Keep)
             {
+                // Kept also when the caller stopped waiting, as the filter does: the operation is done, and a retry must find it.
                 await cache.SetStringAsync(
                     cacheKey,
                     JsonSerializer.Serialize(new StoredAnswer(fingerprint, answer.Value)),
                     new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = lifetime },
-                    cancellationToken);
+                    CancellationToken.None);
             }
 
             return new IdempotentOperationResult(IdempotentOperationOutcome.Ran, answer.Value);

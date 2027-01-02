@@ -35,6 +35,8 @@ A cart always shows today's prices. If a price changed since a product was added
 
 Guests do not need an account to use a cart. If a guest signs in, what they put in the cart is kept and joins anything already in their account's cart. A cart nobody changes is cleared after 30 days for guests and 90 days for signed-in users.
 
+A buyer can start 60 checkouts, quote requests and requests to book an hour, counted by their address or account, so that a script can't hold your stock. Over that, the page they were on says so and when to try again, and keeps what they typed. If buyers who started nothing read it, they share an address with others: an office network, or a proxy or content delivery network in front of your site that hides their own. Ask your administrator to turn on the **Reverse Proxy** feature and have it use the forwarded address, or to raise the limit (see the [Technical Manual](../../modules/commerce-rate-limits.md#attempt-policies)).
+
 ## Shipped orders
 
 With the [Shipping](shipping.md) feature on, an order with goods shows where it ships, how, and its shipments: each with what's in it, the carrier and the tracking link. The orders list and the order page say whether an order is *Unfulfilled*, *Partially fulfilled* or *Fulfilled*. See [Ship an order](shipping.md#ship-an-order). An order the buyer picks up from one of your locations shows **Pick up at** instead of where it ships; see [Store pickup](shipping.md#store-pickup).
@@ -58,7 +60,7 @@ An order you gave money back for also shows **Partially refunded** or **Refunded
 
 The channel filter shows where orders were made: **Every channel**, **Online** (bought on your site or in an app), **Point of sale** (rung up at one of your stores' registers, which shows as a badge with the register) **Drafts sent by staff** or **AI agents** (placed by an AI agent for the buyer; see [Sell through AI agents](ai-agents.md)). See [Point of sale](point-of-sale.md).
 
-Unpaid orders don't stay open for ever. When a checkout is canceled, declined or left unfinished past the checkout's session lifetime (24 hours by default), its order is canceled, and a check every 15 minutes catches any that were missed. An order canceled because the cart was checked out again can still be paid by the checkout that was open for it.
+Unpaid orders don't stay open for ever. When a checkout is canceled, ends because its payment failed, or is left unfinished past the checkout's session lifetime (24 hours by default), its order is canceled, and a check every 15 minutes catches any that were missed. A buyer whose card was declined online can usually pay again until then. An order canceled because the cart was checked out again can still be paid by the checkout that was open for it.
 
 Open an order to see what was bought, the quantities and prices, any discount such as a promotion code, the tax and the total paid, each refund and what's left, when it was placed and paid, who placed it, and the address it was billed to.
 
@@ -119,7 +121,7 @@ Refunding an order that bought [gift cards](gift-cards.md#refunds-and-cancellati
 2. For a paid order, leave **Refund everything paid** ticked to give the money back, and **Put the items back in stock** ticked to return what it sold to stock.
 3. Click **Cancel order** and confirm.
 
-What a Pay Later order still owes is canceled, so the customer isn't reminded to pay it. A promotion code the order used can be used again. Refunding everything paid includes putting back what a gift card, store credit or points paid. Gift cards the order bought are turned off when nobody has spent from them, the points it earned are taken back, and so is a [referral reward](store-credit-and-rewards.md#when-the-customer-is-rewarded) it earned someone. A canceled order can't be reopened.
+What a Pay Later order still owes is canceled, so the customer isn't reminded to pay it. A promotion code the order used can be used again. Refunding everything paid includes putting back what a gift card, store credit or points paid. Gift cards the order bought are turned off when nobody has spent from them, the points it earned are taken back, and so is a [referral reward](store-credit-and-rewards.md#when-the-customer-is-rewarded) it earned someone. A canceled order can't be reopened or paid, even from a payment page the customer still has open. If a payment was already on its way and arrives afterward, the order stays canceled and the payment is listed under **Commerce** → **Payment issues** for you to refund. So is a payment the store had taken for the order without the order becoming paid, such as one made on another device just before the server stopped: look at **Payment issues** after you cancel an order whose buyer says they paid.
 
 ### Send the confirmation again
 
@@ -154,7 +156,11 @@ Put an order together for a buyer yourself, such as one taken over the phone, an
 5. Click **Save draft**. The order's page opens, with a box that says it's *a draft, not sent to the buyer yet*.
 6. Click **Send invoice**. The buyer is emailed *Your order ... is ready to pay*, with the items, the subtotal, your note, the date to pay by and a **Review and pay** button.
 
-Shipping and tax aren't on the draft: the buyer adds them at checkout, which already knows their name and email. Until they pay, the order's page says *Invoice emailed to ... Waiting for payment.*, and **Send again** emails it once more. While it's a draft, **Edit** changes its items and details; while the buyer is paying, it can't be changed. An order you created isn't canceled for being left unpaid, the way a buyer's unfinished checkout is: cancel it yourself if you no longer want it.
+Shipping and tax aren't on the draft: the buyer adds them at checkout, which already knows their name and email. Until they pay, the order's page says *Invoice emailed to ... Waiting for payment.*, and **Send again** emails it once more. While it's a draft, **Edit** changes its items and details. Saving it closes a page the buyer still has open to pay it, and the link in their email opens a new one. Once the buyer starts paying, it can't be changed until their checkout ends, also when their card was declined. An order you created isn't canceled for being left unpaid, the way a buyer's unfinished checkout is: cancel it yourself if you no longer want it.
+
+An order is in one currency: the one its first product is priced in. A product priced in another currency says so on its line and isn't counted in the subtotal, and the order can't be saved until you remove it. Make a second order for it. When you take out every product in the order's currency, the order moves to the currency of the others. The form tells you before it saves: *This order was in EUR and is now in USD. Check its prices, then save it.* A **Price each** you had set stays the same number, so correct it if you meant the old currency. A page the buyer still had open in the old currency is closed, and the order's link takes them to a new one. When a payment they started there may still go through, the order can't move yet: try again later, or make a new order.
+
+An order you made before an update may say *This order has no currency, so the buyer can't pay it.* Choose **Edit**, check its prices and save it, then send it. The form first tells you which currency it gets: *This order had no currency and is now in EUR. Check its prices, then save it.* Orders like it that you already sent are listed under [Payment issues](payments-and-refunds.md#handle-payment-issues).
 
 The items are held from stock like a buyer's checkout. When you change them and there isn't enough of something, the draft says so and keeps its earlier items.
 
@@ -283,7 +289,8 @@ Under **Settings** → **Commerce** → **Orders**, turn on **Email buyers who l
 A guest has no account to sign in to, so they reach their order through a **link**:
 
 - The confirmation page and the confirmation email give a guest a link that opens their order: what they bought, the total, the billing address, and a **Pay now** button when something is still owed. A link works for 60 days. A changed or expired link shows *This order link no longer works* and nothing about any order.
-- **Track your order** (`/orders/track` on your site) asks for the order number and the email the order was placed with, and opens the paid order's page, with its shipments and where each parcel is. Both must match, and tries are limited, so a number alone shows nothing. **Find my order** links to it.
+- **Track your order** (`/orders/track` on your site) asks for the order number and the email the order was placed with. When both match a paid order, the order's link is emailed to that address; the link opens the order's page, with its shipments and where each parcel is. The page answers the same way whether or not they matched, and tries are limited, so a number and an email alone open nothing. **Find my order** links to it.
+- When your site can't send email, **Track your order** and **Find my order** say so, and ask the buyer to use the link in their confirmation email or to contact you.
 - **Find my order** (`/orders/find` on your site) asks for an email and emails a link to each order placed with it in the last year. It always answers the same way, whether or not there are orders, so it never tells anyone who has bought from you. It is limited to a few requests per visitor and per email.
 - A guest's order page ends with *Create an account with the same email to see this order and future ones in your account*, with a **Create an account** link, when your site lets visitors register. When a guest later creates an account with the same email and confirms it, their guest orders join the account and appear under **My orders**. See [Customers](customers.md#guests-who-create-an-account).
 

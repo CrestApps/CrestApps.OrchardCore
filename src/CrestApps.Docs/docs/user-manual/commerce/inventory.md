@@ -70,8 +70,9 @@ Two people changing the same line at once can't overwrite each other: the second
 
 Keep stock in more than one place, such as a warehouse and a shop, under **Settings** → **Commerce** → **Inventory**, **Locations**:
 
-1. Fill in the blank **Add a location** with its **Name**, such as *Main warehouse*, and, if you like, an **Address** for your staff.
-2. Click **Save**. A new blank location is there for the next one.
+1. Fill in the blank **Add a location** with its **Name**, such as *Main warehouse*, and, if you like, an **Address**.
+2. Tick **Show to shoppers** for a place buyers can visit or pick up from, such as a shop. Shoppers and storefront apps then see whether products are in stock there, with the location's name and address. Leave it off for a warehouse: its stock and address stay with your staff. It's off for every location until you tick it, including locations you had before this setting existed.
+3. Click **Save**. A new blank location is there for the next one.
 
 The **Default location** is always there. It holds the stock you counted before there were locations, and stock imported without a location; rename it, but it can't be removed. Tick **Remove this location** to remove another: units still there stay on their items and can be moved to another location.
 
@@ -247,7 +248,7 @@ With **Orders** enabled, stock follows each order:
 1. **Checkout starts:** the units the buyer is getting are held for them, so nobody else can buy them while they pay. The held units show as **Reserved**, and the item's page lists the orders holding stock and until when.
 2. **Not enough left:** if a counted product doesn't have enough available units, and doesn't allow backorders, the buyer is sent back to the cart with a message such as *Only 1 of Mug left. Lower the quantity to check out.* or *Mug is out of stock. Remove it to check out.* Nothing is held for that order.
 3. **Paid:** the held units are sold. They leave **On hand**, and the history shows **Sold** with the order.
-4. **Not paid:** when the checkout is canceled, declined or abandoned, or the hold runs out, the units are released and can be bought again. A payment that arrives after the hold ran out still sells the units, even if that takes the count below zero.
+4. **Not paid:** when the checkout is canceled, fails or is abandoned, or the hold runs out, the units are released and can be bought again. After a card is declined online, the buyer can usually pay again, so the units stay held until the hold runs out. A payment that arrives after the hold ran out still sells the units, even if that takes the count below zero.
 
 5. **Refunded or canceled by the store:** when you tick **Put the items back in stock** on the order, what it sold goes back **On hand**, and the history shows **Returned** with the order.
 6. **Returned by the buyer:** with the **Returns** feature, the items you tick when a return arrives go back **On hand**, at the location you choose or where they were sold from, and the history shows **Returned** with the return's number. See [Returns and exchanges](returns.md).

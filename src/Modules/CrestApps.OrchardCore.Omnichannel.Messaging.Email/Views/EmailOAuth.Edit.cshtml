@@ -77,9 +77,14 @@
     {
         <div class="ocat-wrapper">
             <div class="ocat-end-offset">
-                <button type="submit" class="btn btn-secondary" formaction="@Url.RouteUrl("EmailOAuthStart", new { addressId = Model.AddressId })" formmethod="post" formnovalidate>@T["Sign in"]</button>
+                <button type="submit" form="email-oauth-start" class="btn btn-secondary" formaction="@Url.RouteUrl("EmailOAuthStart", new { addressId = Model.AddressId })" formmethod="post" formnovalidate>@T["Sign in"]</button>
                 <span class="hint">@T["Save the address after choosing the provider and the app registration, then sign in with the mailbox's own account."]</span>
             </div>
         </div>
+
+        @* A form of its own, so Enter in a field presses Save. *@
+        <zone Name="Footer">
+            <form method="post" id="email-oauth-start" class="no-multisubmit"></form>
+        </zone>
     }
 </div>

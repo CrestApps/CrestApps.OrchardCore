@@ -110,6 +110,9 @@ public sealed class DisbursementStoreTests : IAsyncLifetime
         Assert.Equal(2, rows.Count);
         Assert.Equal(6200m, rows["manual"]);
         Assert.Equal(1234.56m, rows["groupA"]);
+
+        // Grouping in the database reads every row, so a data set that gives each reader their own leaves it to the reader's rows.
+        Assert.Null(await dataSet.AggregateAsync(new DataAggregateQuery { DataSet = DisbursementsReportDataSet.DataSetName }, TestContext.Current.CancellationToken));
     }
 
     [Fact]

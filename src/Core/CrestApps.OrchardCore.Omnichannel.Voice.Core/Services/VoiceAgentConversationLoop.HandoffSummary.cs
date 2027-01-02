@@ -112,6 +112,7 @@ public sealed partial class VoiceAgentConversationLoop
             .CreateChatClientAsync(deployment, builder => builder.UseDefaultResilience().UseUsageLabels(contextType: AIUsageCategories.Voice, purpose: AIUsageFeaturePurposes.HandoffSummary));
 
         using var timeout = new CancellationTokenSource(_handoffSummaryTimeout);
+        using var agentScope = AIAgentUsageScope.Begin(profile);
 
         var response = await client.GetResponseAsync(
             [

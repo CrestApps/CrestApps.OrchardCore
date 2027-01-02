@@ -1,4 +1,5 @@
 ﻿using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Telephony.Core.Services;
 using CrestApps.OrchardCore.Telephony.Indexes;
 using CrestApps.OrchardCore.Telephony.Models;
@@ -119,7 +120,8 @@ public sealed class DefaultTelephonyInteractionStore : ITelephonyInteractionStor
         var notifications = _pendingNotifications;
         var logger = _logger;
 
-        ShellScope.AddDeferredTask(scope => NotifyCommittedAsync(scope.ServiceProvider, notifications, logger));
+        // A call can be committed in a session of its own (TryMutateAsync), which stays when the scope undoes its own work.
+        DeferredWork.AddEvenWhenUndone("telephony_call_observers", scope => NotifyCommittedAsync(scope.ServiceProvider, notifications, logger));
     }
 
     private static async Task NotifyCommittedAsync(

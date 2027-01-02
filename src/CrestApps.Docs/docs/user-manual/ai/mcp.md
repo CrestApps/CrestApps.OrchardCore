@@ -184,6 +184,7 @@ Open **Artificial intelligence** → **Model context protocol** → **Resources*
 
 - **File** shares files from the site's `App_Data/Sites/{tenant}/McpFiles` folder. Ask whoever runs the server to put the files there.
 - **Media** shares files of the media library.
+- **Content item** shares one item of the site's content, and **Content type** [lists the items of a type](#share-a-list-of-content-items), such as every article.
 - **FTP/FTPS** and **SFTP** read from a file server. They are available when the FTP or SFTP resource feature is on.
 - **Recipe**, **Recipe schema** and **Recipe step schema** share the site's recipes with developer tools. You do not need them for everyday documents.
 
@@ -203,6 +204,12 @@ Open **Artificial intelligence** → **Model context protocol** → **Resources*
 <YouTube video="ai-mcp-resources" title="Video of adding a Media resource" start={142} end={172} />
 
 Click **Add** on **Media** and fill in the same fields. In the **Path**, the placeholder `{path}` stands for the location of a file in the media library, so an app can ask for any file. To share a single file instead, replace the placeholder with its location. Click **Save**.
+
+### Share a list of content items
+
+Click **Add** on **Content type** and fill in the same fields. In the **Path**, enter `{contentType}`: the app fills in the type it wants, such as `Article`. The app gets only published items that it may view.
+
+An answer lists 50 items at a time. When there are more, it also tells the app at which address to read the next page, so you do not have to set anything up. It does so on a page without an item that the app may view too, so an app that may view only some of the items still finds them. The placeholder `{page}` is for a path in which the app should always name the page, such as `{contentType}/{page}`. Adding it changes the address of the resource, so do not add it to a resource that apps already use.
 
 ### Share files from a file server
 

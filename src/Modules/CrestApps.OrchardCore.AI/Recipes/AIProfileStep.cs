@@ -9,8 +9,14 @@ using OrchardCore.Recipes.Models;
 namespace CrestApps.OrchardCore.AI.Recipes;
 
 /// <summary>
-/// Imports AI profiles. A profile is matched by its item id, then by its name.
+/// Imports AI profiles. A profile is matched by its item id, then by its name. An update is checked on a detached copy
+/// before it is written, so a profile that fails validation is reported as a recipe error and left as it was.
 /// </summary>
+/// <remarks>
+/// The step stays on <see cref="CatalogRecipeStepBase{TEntry}"/> rather than <see cref="NamedCatalogRecipeStep{TEntry}"/>:
+/// the AI profile editor still holds its rules in display drivers, which the validation ownership gates refuse for
+/// entries imported through the Core catalog recipe step. It checks updates on a detached copy the same way.
+/// </remarks>
 internal sealed class AIProfileStep : CatalogRecipeStepBase<AIProfile>
 {
     /// <summary>
@@ -46,7 +52,18 @@ internal sealed class AIProfileStep : CatalogRecipeStepBase<AIProfile>
         return CatalogRecipeLookup<AIProfile>.Found(string.IsNullOrEmpty(name) ? null : await _profileManager.FindByNameAsync(name));
     }
 
-    protected override ValueTask UpdateAsync(AIProfile entry, JsonObject token)
+    // The JSON is applied to a copy through the profile's handlers, as the update will apply it; the stored profile is
+    // written in CommitUpdateAsync once the copy is valid.
+    protected override async ValueTask<AIProfile> PrepareUpdateAsync(AIProfile entry, JsonObject token)
+    {
+        var candidate = entry.Clone();
+
+        await CatalogEntryDetachedUpdate.ApplyAsync(candidate, token);
+
+        return candidate;
+    }
+
+    protected override ValueTask CommitUpdateAsync(AIProfile entry, JsonObject token)
         => _profileManager.UpdateAsync(entry, token);
 
     protected override ValueTask<AIProfile> NewAsync(JsonObject token, RecipeExecutionContext context)

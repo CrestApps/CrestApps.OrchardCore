@@ -539,7 +539,7 @@ public sealed class InvoiceUnbilledWorkDisplayDriver : DisplayDriver<Invoice>
                 model.TimeUser = query["timeUser"];
                 model.TimeFrom = DateOnly.TryParse(query["timeFrom"], CultureInfo.InvariantCulture, out var from) ? from : null;
                 model.TimeThrough = DateOnly.TryParse(query["timeThrough"], CultureInfo.InvariantCulture, out var through) ? through : null;
-                model.TimeRate = decimal.TryParse(query["timeRate"], NumberStyles.Number, CultureInfo.InvariantCulture, out var rate) ? rate : null;
+                model.TimeRate = decimal.TryParse(query["timeRate"].ToString().Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var rate) ? rate : null;
                 model.Time = await _billing.ListUnbilledAsync(TimeTrackerBillableSource.SourceType, model.TimeQuery, httpContext.RequestAborted);
             }
         }).Location(InvoicingConstants.DisplayTypes.DetailAdmin, "Content:6");

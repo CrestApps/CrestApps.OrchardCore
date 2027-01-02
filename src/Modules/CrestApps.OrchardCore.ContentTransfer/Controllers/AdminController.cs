@@ -43,7 +43,7 @@ using StatusCodes = Microsoft.AspNetCore.Http.StatusCodes;
 
 namespace CrestApps.OrchardCore.ContentTransfer.Controllers;
 
-public sealed class AdminController : Controller, IUpdateModel
+public sealed partial class AdminController : Controller, IUpdateModel
 {
     private readonly IAuthorizationService _authorizationService;
     private readonly ISession _session;
@@ -169,13 +169,12 @@ public sealed class AdminController : Controller, IUpdateModel
             return Forbid();
         }
 
-        await ExecuteBulkActionAsync(itemIds, options.BulkAction, ContentTransferDirection.Import);
-
-        return RedirectToAction(nameof(List));
+        return await ExecuteBulkActionAsync(itemIds, options.BulkAction, ContentTransferDirection.Import, nameof(List));
     }
 
-    // Changes the entry, so it only answers a POST with an antiforgery token: the row link posts through data-url-af.
+    // Actions that change an entry answer POST with an antiforgery token only, so a link or an image can't trigger them.
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string entryId, string returnUrl)
     {
         if (!await _authorizationService.AuthorizeAsync(HttpContext.User, ContentTransferPermissions.DeleteContentTransferEntries))
@@ -536,9 +535,7 @@ public sealed class AdminController : Controller, IUpdateModel
             return Forbid();
         }
 
-        await ExecuteBulkActionAsync(itemIds, options.BulkAction, ContentTransferDirection.Export, CurrentUserId());
-
-        return RedirectToAction(nameof(Export));
+        return await ExecuteBulkActionAsync(itemIds, options.BulkAction, ContentTransferDirection.Export, nameof(Export), CurrentUserId());
     }
 
     [Admin("export/contents/download-file", "ExportContentDownloadFile")]
@@ -890,12 +887,11 @@ public sealed class AdminController : Controller, IUpdateModel
             return Forbid();
         }
 
-        await ExecuteBulkActionAsync(itemIds, options.BulkAction, ContentTransferDirection.Export, CurrentUserId());
-
-        return RedirectToAction(nameof(ExportDashboard));
+        return await ExecuteBulkActionAsync(itemIds, options.BulkAction, ContentTransferDirection.Export, nameof(ExportDashboard), CurrentUserId());
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     [Admin("import/entries/{entryId}/resume", "ResumeImport")]
     public async Task<IActionResult> ResumeImport(string entryId, string returnUrl)
     {
@@ -943,6 +939,7 @@ public sealed class AdminController : Controller, IUpdateModel
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     [Admin("import/entries/{entryId}/pause", "PauseImport")]
     public async Task<IActionResult> PauseImport(string entryId, string returnUrl)
     {
@@ -1080,77 +1077,18 @@ public sealed class AdminController : Controller, IUpdateModel
             return RedirectToAction(nameof(List));
         }
 
-        await using var sourceStream = await _contentTransferFileStore.OpenSeekableReadStreamAsync(fileInfo, HttpContext.RequestAborted);
-        var outputStream = new MemoryStream();
-        statsPart.ErrorMessages ??= [];
-
-        var categoryByRow = new Dictionary<int, string>();
-
-        if (statsPart.ErrorCategories != null)
+        try
         {
-            foreach (var (category, rows) in statsPart.ErrorCategories)
-            {
-                foreach (var row in rows)
-                {
-                    categoryByRow[row] = category;
-                }
-            }
+            return await ReadFailedRowsAsync(entry, statsPart, fileInfo, formatProvider, errorsFormat);
         }
-
-        // Read as the import read it, so a reshaped file's failed rows are the rows that failed. Only content types are
-        // reshaped.
-        var isRecordImport = await FindRecordImporterAsync(entry.ContentType) is not null;
-        var contentTypeDefinition = isRecordImport ? null : await _contentDefinitionManager.GetTypeDefinitionAsync(entry.ContentType);
-
-        using (var reader = await ContentTransferFileReaders.TransformAsync(
-            isRecordImport ? [] : HttpContext.RequestServices.GetServices<IContentTransferFileReaderTransformer>(),
-            () =>
-            {
-                sourceStream.Position = 0;
-
-                return formatProvider.CreateReader(sourceStream);
-            },
-            contentTypeDefinition,
-            HttpContext.RequestAborted))
-        using (var writer = errorsFormat.CreateWriter(outputStream, entry.ContentType))
+        catch (InvalidOperationException ex)
         {
-            var columnNames = reader.GetColumnNames().ToList();
-            columnNames.Add(S["Errors"]);
-            writer.WriteHeader(columnNames);
+            // The file can't be read any more, such as one with more columns than the site allows now.
+            _logger.LogWarning(ex, "The failed rows of the import of entry '{EntryId}' could not be read from its file.", entry.EntryId);
+            await _notifier.ErrorAsync(H["The failed rows can't be read from the import's file any more. The file may be over a limit this site has now, such as its number of columns."]);
 
-            var rowIndex = 1;
-
-            foreach (var rowValues in reader.ReadRows())
-            {
-                if (!statsPart.Errors.Contains(rowIndex))
-                {
-                    rowIndex++;
-                    continue;
-                }
-
-                if (!statsPart.ErrorMessages.TryGetValue(rowIndex, out var errorMessage))
-                {
-                    // Past the stored messages, the row's reason is the kind of error it was recorded with.
-                    errorMessage = categoryByRow.TryGetValue(rowIndex, out var category)
-                        ? category
-                        : S["The row failed to import. Error details are kept for the first {0} failed rows only.", ImportFileProcessStatsPart.MaxStoredErrorMessages];
-                }
-
-                var values = rowValues.ToList();
-                values.Add(errorMessage);
-                writer.WriteRow(values);
-                rowIndex++;
-            }
-
-            writer.Flush();
+            return RedirectToAction(nameof(List));
         }
-
-        outputStream.Position = 0;
-
-        return new FileStreamResult(outputStream, errorsFormat.ContentType)
-        {
-            FileDownloadName = $"{entry.ContentType}_Errors{errorsFormat.FileExtension}",
-        };
     }
 
     private async Task PopulateListOptionsAsync(ListContentTransferEntryOptions options, ContentTransferDirection direction, string owner = null)
@@ -1331,29 +1269,35 @@ public sealed class AdminController : Controller, IUpdateModel
         return RedirectToAction(actionName, options.RouteValues);
     }
 
-    private async Task ExecuteBulkActionAsync(IEnumerable<string> itemIds, ContentTransferEntryBulkAction? bulkAction, ContentTransferDirection direction, string owner = null)
+    // Runs a bulk action and answers with the list again. Removing needs the delete permission, on every list, whatever
+    // else the page needs: it is checked for every request, and only the Remove branch acts on the answer.
+    private async Task<ActionResult> ExecuteBulkActionAsync(IEnumerable<string> itemIds, ContentTransferEntryBulkAction? bulkAction, ContentTransferDirection direction, string listAction, string owner = null)
     {
+        var canDelete = await _authorizationService.AuthorizeAsync(HttpContext.User, ContentTransferPermissions.DeleteContentTransferEntries);
+
         if (itemIds?.Any() != true)
         {
-            return;
+            return RedirectToAction(listAction);
         }
-
-        var query = _session.QueryIndex<ContentTransferEntryIndex>(x =>
-            x.EntryId.IsIn(itemIds) && x.Direction == direction);
-
-        if (!string.IsNullOrWhiteSpace(owner))
-        {
-            query = query.Where(x => x.Owner == owner);
-        }
-
-        var entries = await query.ListAsync();
-
-        var deletedCount = 0;
 
         switch (bulkAction)
         {
             case ContentTransferEntryBulkAction.Remove:
-                foreach (var entry in entries)
+                if (!canDelete)
+                {
+                    return Forbid();
+                }
+
+                var query = _session.QueryIndex<ContentTransferEntryIndex>(x => x.EntryId.IsIn(itemIds) && x.Direction == direction);
+
+                if (!string.IsNullOrWhiteSpace(owner))
+                {
+                    query = query.Where(x => x.Owner == owner);
+                }
+
+                var deletedCount = 0;
+
+                foreach (var entry in await query.ListAsync())
                 {
                     await _contentTransferEntryManager.MarkAsDeletingAsync(entry.EntryId);
                     TriggerEntryDeletion(entry.EntryId);
@@ -1366,6 +1310,8 @@ public sealed class AdminController : Controller, IUpdateModel
                 }
                 break;
         }
+
+        return RedirectToAction(listAction);
     }
 
     private async Task<bool> IsImportRunningAsync(string entryId)
@@ -1389,80 +1335,6 @@ public sealed class AdminController : Controller, IUpdateModel
         => entry.Status == ContentTransferEntryStatus.Processing
             && entry.ProcessSaveUtc.HasValue
             && (_clock.UtcNow - entry.ProcessSaveUtc.Value).TotalMinutes > 10;
-
-    private static void TriggerImportProcessing(string entryId)
-    {
-        var traceParent = TraceContextPropagation.Capture();
-
-        ContentTransferDiagnostics.Add(ContentTransferDiagnostics.JobsTriggered, 1, ContentTransferDiagnostics.JobTag, "import");
-
-        ShellScope.AddDeferredTask(async scope =>
-        {
-            await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
-                $"content-transfer-import-{entryId}",
-                entryId,
-                traceParent,
-                static (backgroundScope, id, parent) => RunJobAsync(
-                    backgroundScope,
-                    "contenttransfer_import",
-                    parent,
-                    jobScope => BackgroundTasks.ImportFilesBackgroundTask.ProcessEntriesAsync(jobScope.ServiceProvider, id, CancellationToken.None)));
-        });
-    }
-
-    private static void TriggerExportProcessing(string entryId)
-    {
-        var traceParent = TraceContextPropagation.Capture();
-
-        ContentTransferDiagnostics.Add(ContentTransferDiagnostics.JobsTriggered, 1, ContentTransferDiagnostics.JobTag, "export");
-
-        ShellScope.AddDeferredTask(async scope =>
-        {
-            await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
-                $"content-transfer-export-{entryId}",
-                entryId,
-                traceParent,
-                static (backgroundScope, id, parent) => RunJobAsync(
-                    backgroundScope,
-                    "contenttransfer_export",
-                    parent,
-                    jobScope => BackgroundTasks.ExportFilesBackgroundTask.ProcessEntriesAsync(jobScope.ServiceProvider, id, CancellationToken.None)));
-        });
-    }
-
-    private static void TriggerEntryDeletion(string entryId)
-    {
-        var traceParent = TraceContextPropagation.Capture();
-
-        ContentTransferDiagnostics.Add(ContentTransferDiagnostics.JobsTriggered, 1, ContentTransferDiagnostics.JobTag, "delete");
-
-        ShellScope.AddDeferredTask(async scope =>
-        {
-            await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
-                $"content-transfer-delete-{entryId}",
-                entryId,
-                traceParent,
-                static (backgroundScope, id, parent) => RunJobAsync(
-                    backgroundScope,
-                    "contenttransfer_delete",
-                    parent,
-                    async jobScope =>
-                    {
-                        var manager = jobScope.ServiceProvider.GetRequiredService<IContentTransferEntryManager>();
-                        await manager.DeleteAsync(id);
-                    }));
-        });
-    }
-
-    /// <summary>
-    /// Runs a job queued after the request, measured as deferred work linked to the request that queued it.
-    /// </summary>
-    private static Task RunJobAsync(
-        ShellScope scope,
-        string name,
-        string traceParent,
-        Func<ShellScope, Task> work)
-        => DeferredWork.RunAsync(name, traceParent, scope, work);
 
     // The formats that write: exports, templates and failed rows.
     private IContentTransferFileFormatProvider ResolveFileFormatProvider(string format)

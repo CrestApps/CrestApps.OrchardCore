@@ -72,6 +72,19 @@ import { createSessionMonitor } from './session/session-monitor.js';
         guardSend: (input, button) => monitor.guardSend(input, button, focusNotice),
     };
 
+    // Work that makes no request is reported as the person's activity: data-session-activity names the events, or none
+    // for the usual ones of typing. data-session-guard keeps a form on the page when the session ended.
+    document.querySelectorAll('[data-session-activity]').forEach((element) => {
+        const events = (element.getAttribute('data-session-activity') || '').split(' ').filter(Boolean);
+
+        if (events.length > 0) {
+            monitor.trackActivity(element, events);
+        } else {
+            monitor.trackActivity(element);
+        }
+    });
+    document.querySelectorAll('form[data-session-guard]').forEach((form) => page.crestAppsSession.guardForm(form));
+
     if (!region) {
         return;
     }

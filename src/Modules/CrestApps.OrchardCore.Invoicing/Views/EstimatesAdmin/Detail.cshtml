@@ -203,7 +203,7 @@
                 {
                     <form asp-action="DecideApproval" asp-route-itemId="@estimate.ItemId" method="post" class="card-body border-top d-grid gap-2">
                         <label for="approval-note" class="form-label small mb-0">@T["Note (required to reject)"]</label>
-                        <input id="approval-note" name="note" class="form-control form-control-sm" maxlength="1000" />
+                        <textarea id="approval-note" name="note" class="form-control form-control-sm" rows="2" maxlength="1000"></textarea>
                         <div class="d-flex gap-2">
                             <button type="submit" name="approve" value="true" class="btn btn-success btn-sm">@T["Approve"]</button>
                             <button type="submit" name="approve" value="false" class="btn btn-outline-danger btn-sm">@T["Reject"]</button>

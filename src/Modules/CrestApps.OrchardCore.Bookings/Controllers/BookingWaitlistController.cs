@@ -1,7 +1,10 @@
 using CrestApps.OrchardCore.Bookings.Models;
 using CrestApps.OrchardCore.Bookings.Services;
+using CrestApps.OrchardCore.Bookings.ViewModels;
 using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -9,6 +12,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.RateLimits;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Bookings.Controllers;
@@ -41,6 +45,7 @@ public sealed class BookingWaitlistController : Controller
     }
 
     [HttpPost("bookings/waitlist", Name = "BookingWaitlistJoin")]
+    [RateLimitGroup(BookingsConstants.WaitlistRateLimitGroup)]
     public async Task<IActionResult> Join(
         string contentItemId,
         string date,
@@ -50,8 +55,19 @@ public sealed class BookingWaitlistController : Controller
         string attendee,
         string returnUrl,
         [FromServices] UserManager<IUser> userManager,
-        [FromServices] BookingAttendeeChoices attendeeChoices)
+        [FromServices] BookingAttendeeChoices attendeeChoices,
+        [FromServices] IAttemptLimiter limiter)
     {
+        // Every entry makes a record and is offered freed places by e-mail, whoever's address it names, so it is held to a limit
+        // per client that is always on. A signed-in customer counts by their account. Nothing tells apart the guests of a
+        // network every visitor may share, so they count together against a higher limit.
+        var client = ClientNetworkKey.ForShopperOrSharedNetwork(HttpContext, signedInByUser: true);
+
+        if (await limiter.AcquireForShopperAndSharedNetworkAsync(BookingsConstants.WaitlistJoinAttemptPolicy, BookingsConstants.WaitlistJoinProxyAttemptPolicy, client, HttpContext.RequestAborted) is { Allowed: false } refused)
+        {
+            return await RefuseAsync(refused.RetryAfter, returnUrl);
+        }
+
         var item = string.IsNullOrEmpty(contentItemId) ? null : await _contentManager.GetAsync(contentItemId, VersionOptions.Published);
         string userId = null;
         var attendees = new List<PartyRef>();
@@ -84,7 +100,7 @@ public sealed class BookingWaitlistController : Controller
         };
         var succeeded = result == BookingWaitlistJoinResult.Joined;
 
-        if (Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase))
+        if (IsSentByScript())
         {
             return Json(new { succeeded, message = message.Value });
         }
@@ -100,6 +116,14 @@ public sealed class BookingWaitlistController : Controller
 
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : Redirect("~/");
     }
+
+    /// <summary>
+    /// Leads to the site's home page. A refused post shows a page at this address, and the market picker of the site's header
+    /// returns the shopper to the address they are on.
+    /// </summary>
+    [HttpGet("bookings/waitlist")]
+    public IActionResult ReturnToSite()
+        => Redirect("~/");
 
     [HttpGet("bookings/waitlist/offer", Name = "BookingWaitlistOffer")]
     public async Task<IActionResult> Offer(string token, [FromServices] SignedTokenService tokens, [FromServices] IBookingWaitlistStore entries)
@@ -132,4 +156,32 @@ public sealed class BookingWaitlistController : Controller
 
         return Redirect(Url.RouteUrl(values));
     }
+
+    // The product's page sends the form with a script, which shows the message under it. Without scripts the form posts, and
+    // the answer is a page of its own that leads back: the product isn't read for a refused post.
+    private async Task<IActionResult> RefuseAsync(TimeSpan retryAfter, string returnUrl)
+    {
+        var message = S.Plural(
+            ThrottlingServiceCollectionExtensions.GetMinutesToWait(retryAfter),
+            "You weren't added to the waitlist: too many requests were made in a short time. Try again in 1 minute.",
+            "You weren't added to the waitlist: too many requests were made in a short time. Try again in {0} minutes.");
+
+        if (IsSentByScript())
+        {
+            await ThrottlingServiceCollectionExtensions.WriteTooManyRequestsAsync(HttpContext, retryAfter, message, HttpContext.RequestAborted);
+
+            return new EmptyResult();
+        }
+
+        ThrottlingServiceCollectionExtensions.SetTooManyRequests(HttpContext, retryAfter);
+
+        return View("Refused", new BookingWaitlistRefusedViewModel
+        {
+            Message = message,
+            ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/"),
+        });
+    }
+
+    private bool IsSentByScript()
+        => Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase);
 }

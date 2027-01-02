@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -58,7 +59,7 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
     {
         var secret = Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
         var body = new JsonObject { ["webhook"] = new JsonObject { ["url"] = url, ["webhook_secret"] = secret } };
-        var (response, error) = await SendAsync(HttpMethod.Post, "webhooks", body, cancellationToken, apiKey);
+        var (response, error, _) = await SendAsync(HttpMethod.Post, "webhooks", body, cancellationToken, apiKey);
 
         return response?["id"]?.GetValue<string>() is { Length: > 0 } id ? (id, secret, null) : (null, null, error ?? S["EasyPost didn't register the webhook."].Value);
     }
@@ -102,7 +103,7 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
             body["shipment"]["reference"] = request.Reference;
         }
 
-        var (response, error) = await SendAsync(HttpMethod.Post, "shipments", body, cancellationToken);
+        var (response, error, _) = await SendAsync(HttpMethod.Post, "shipments", body, cancellationToken);
 
         if (response is null)
         {
@@ -142,11 +143,13 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
         }
 
         var body = new JsonObject { ["rate"] = new JsonObject { ["id"] = rateId } };
-        var (response, error) = await SendAsync(HttpMethod.Post, $"shipments/{Uri.EscapeDataString(quoteId)}/buy", body, cancellationToken);
+        var (response, error, isUnconfirmed) = await SendAsync(HttpMethod.Post, $"shipments/{Uri.EscapeDataString(quoteId)}/buy", body, cancellationToken);
 
         if (response is null)
         {
-            return new CarrierLabel { Error = error };
+            return isUnconfirmed
+                ? new CarrierLabel { Error = S["EasyPost didn't confirm the purchase."].Value, IsUnconfirmed = true }
+                : new CarrierLabel { Error = error };
         }
 
         var selected = response["selected_rate"] as JsonObject;
@@ -158,18 +161,20 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
             Amount = ParseAmount(selected?["rate"]),
             Currency = selected?["currency"]?.GetValue<string>(),
             TrackingNumber = response["tracking_code"]?.GetValue<string>(),
-            LabelUrl = response["postage_label"]?["label_url"]?.GetValue<string>(),
-            TrackingUrl = response["tracker"]?["public_url"]?.GetValue<string>(),
+            LabelUrl = ShipmentLabels.GetWebLink(response["postage_label"]?["label_url"]?.GetValue<string>()),
+            TrackingUrl = ShipmentLabels.GetWebLink(response["tracker"]?["public_url"]?.GetValue<string>()),
         };
     }
 
-    private async Task<(JsonObject Response, string Error)> SendAsync(HttpMethod method, string path, JsonObject body, CancellationToken cancellationToken, string apiKey = null)
+    // Sends a request. IsUnconfirmed says the request was sent, and may have done its work, though EasyPost gave no answer
+    // that says so: it timed out, the connection broke, or the server failed.
+    private async Task<(JsonObject Response, string Error, bool IsUnconfirmed)> SendAsync(HttpMethod method, string path, JsonObject body, CancellationToken cancellationToken, string apiKey = null)
     {
         apiKey ??= await GetApiKeyAsync();
 
         if (string.IsNullOrEmpty(apiKey))
         {
-            return (null, S["EasyPost isn't set up. Enter its API key on the 'EasyPost' tab of 'Settings' › 'Commerce' › 'Shipping'."].Value);
+            return (null, S["EasyPost isn't set up. Enter its API key on the 'EasyPost' tab of 'Settings' › 'Commerce' › 'Shipping'."].Value, false);
         }
 
         var client = _httpClientFactory.CreateClient(HttpClientName);
@@ -197,16 +202,24 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
                     _logger.LogWarning("EasyPost answered {StatusCode} to {Path}: {Error}", (int)response.StatusCode, path.SanitizeLogValue(), error.SanitizeLogValue());
                 }
 
-                return (null, error);
+                return (null, error, (int)response.StatusCode >= 500 || response.StatusCode == HttpStatusCode.RequestTimeout);
             }
 
-            return (node, null);
+            return node is null
+                ? (null, S["EasyPost answered {0}.", (int)response.StatusCode].Value, true)
+                : (node, null, false);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
         {
             _logger.LogWarning(exception, "EasyPost couldn't be reached for {Path}.", path.SanitizeLogValue());
 
-            return (null, S["EasyPost couldn't be reached. Try again in a moment."].Value);
+            // Without a connection, nothing was sent.
+            var wasNotSent = exception is HttpRequestException
+            {
+                HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError or HttpRequestError.SecureConnectionError or HttpRequestError.ProxyTunnelError,
+            };
+
+            return (null, S["EasyPost couldn't be reached. Try again in a moment."].Value, !wasNotSent);
         }
     }
 

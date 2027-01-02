@@ -64,6 +64,9 @@ public sealed class LearningCompletionsReportDataSet : IndexedReportDataSet<Enro
     protected override bool CanAggregate => false;
 
     /// <inheritdoc />
+    protected override bool RowsDependOnReader => false;
+
+    /// <inheritdoc />
     protected override async Task<Func<IQueryIndex<EnrollmentIndex>, IQueryIndex<EnrollmentIndex>>> RestrictAsync(DataSourceContext context, CancellationToken cancellationToken)
     {
         var restrict = await base.RestrictAsync(context, cancellationToken);

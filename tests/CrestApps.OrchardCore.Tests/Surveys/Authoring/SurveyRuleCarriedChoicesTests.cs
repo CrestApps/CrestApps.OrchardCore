@@ -28,6 +28,22 @@ public sealed class SurveyRuleCarriedChoicesTests
     }
 
     [Fact]
+    public void RuleSources_AQuestionWhoseAnswerIsNoChoice_OffersNone()
+    {
+        // Arrange: a yes/no question that a model gave a list of choices.
+        var registry = ControlsTestServices.Registry(ControlsTestServices.Build().CreateScope().ServiceProvider);
+        var definition = Definition();
+        definition.Pages[0].Questions[0].ControlType = SurveyControlNames.Boolean;
+
+        // Act
+        var json = SurveyRuleSources.Build(definition, registry, lastPageIndex: 0, excludeQuestionId: "q2");
+
+        // Assert
+        Assert.Contains("\"q1\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("Blue", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RuleDescriber_AConditionOnACarriedForwardQuestion_NamesTheSourceQuestionsChoice()
     {
         // Arrange

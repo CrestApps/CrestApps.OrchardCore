@@ -13,6 +13,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Entities;
+using OrchardCore.Locking;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 
@@ -66,6 +67,64 @@ public sealed class CarrierShippingTests
         Assert.Equal("Address not found", failed.Error);
     }
 
+    /// <summary>
+    /// The links of a bought label are kept when they are web addresses. The label is bought either way.
+    /// </summary>
+    /// <param name="link">The address the carrier gave.</param>
+    /// <param name="kept">Whether it is kept.</param>
+    [Theory]
+    [InlineData("https://easypost.test/label", true)]
+    [InlineData("http://easypost.test/label", true)]
+    [InlineData("ftp://easypost.test/label", false)]
+    [InlineData("label", false)]
+    public async Task ABoughtLabel_KeepsItsWebLinks(string link, bool kept)
+    {
+        // Arrange
+        var provider = EasyPost(_ => Json(HttpStatusCode.OK, $$$"""
+            {"id":"shp_1","tracking_code":"9400","postage_label":{"label_url":"{{{link}}}"},
+             "selected_rate":{"carrier":"USPS","service":"GroundAdvantage","rate":"5.93","currency":"USD"},"tracker":{"public_url":"{{{link}}}"}}
+            """));
+
+        // Act
+        var label = await provider.BuyLabelAsync("shp_1", "rate_a", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(label.Succeeded);
+        Assert.Equal((kept ? link : null, kept ? link : null), (label.LabelUrl, label.TrackingUrl));
+        Assert.Equal(("USPS", "9400", 5.93m, "USD"), (label.Carrier, label.TrackingNumber, label.Amount, label.Currency));
+    }
+
+    /// <summary>
+    /// A purchase EasyPost never answered was reported as not made, so a second label could be bought for the parcel.
+    /// </summary>
+    [Theory]
+    [InlineData("timeout", true)]
+    [InlineData("connection broken", true)]
+    [InlineData("server failed", true)]
+    [InlineData("empty answer", true)]
+    [InlineData("no connection", false)]
+    [InlineData("refused", false)]
+    public async Task APurchaseEasyPostDidntAnswer_IsUnconfirmed(string answer, bool isUnconfirmed)
+    {
+        // Arrange
+        var carrier = EasyPost(_ => answer switch
+        {
+            "timeout" => throw new TaskCanceledException("The request timed out."),
+            "connection broken" => throw new HttpRequestException(HttpRequestError.ResponseEnded),
+            "server failed" => Json(HttpStatusCode.BadGateway, "<html>Bad gateway</html>"),
+            "empty answer" => Json(HttpStatusCode.OK, string.Empty),
+            "no connection" => throw new HttpRequestException(HttpRequestError.ConnectionError),
+            _ => Json(HttpStatusCode.UnprocessableEntity, """{"error":{"code":"SHIPMENT.POSTAGE.FAILURE","message":"Insufficient funds"}}"""),
+        });
+
+        // Act
+        var label = await carrier.BuyLabelAsync("shp_1", "rate_a", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(label.Succeeded);
+        Assert.Equal(isUnconfirmed, label.IsUnconfirmed);
+    }
+
     [Fact]
     public async Task ACarrierMethod_OffersTheCheapestServicesWithItsMarkup_AndFallsBackWhenTheCarriersFail()
     {
@@ -112,6 +171,7 @@ public sealed class CarrierShippingTests
         var store = new Mock<IShipmentStore>();
         store.Setup(value => value.FindByTrackingNumberAsync("9400", It.IsAny<CancellationToken>())).ReturnsAsync(shipment);
         var shipments = new Mock<IShipmentService>();
+        shipments.Setup(value => value.DeliverAsync(shipment, It.IsAny<CancellationToken>())).ReturnsAsync(ShipmentResult.Success(shipment));
         var clock = new Mock<IClock>();
         clock.Setup(value => value.UtcNow).Returns(new DateTime(2026, 10, 19, 12, 0, 0, DateTimeKind.Utc));
 
@@ -126,7 +186,17 @@ public sealed class CarrierShippingTests
         Assert.False(EasyPostTrackingUpdater.IsSigned(body, signature, "another"));
         Assert.False(EasyPostTrackingUpdater.IsSigned(body + " ", signature, "whsec"));
 
-        Assert.True(await new EasyPostTrackingUpdater(store.Object, shipments.Object, clock.Object).ApplyAsync(JsonNode.Parse(body) as JsonObject, TestContext.Current.CancellationToken));
+        var session = Mock.Of<global::YesSql.ISession>();
+        var updater = new EasyPostTrackingUpdater(
+            store.Object,
+            shipments.Object,
+            clock.Object,
+            session,
+            new LocalLock(NullLogger<LocalLock>.Instance),
+            new ShipmentSaver(session, Mock.Of<global::YesSql.IStore>(), NullLogger<ShipmentSaver>.Instance),
+            NullLogger<EasyPostTrackingUpdater>.Instance);
+
+        Assert.True(await updater.TryApplyAndSaveAsync(JsonNode.Parse(body) as JsonObject, TestContext.Current.CancellationToken));
 
         Assert.Equal("Delivered", shipment.TrackingStatus);
         Assert.Equal(["Delivered", "Out for delivery"], shipment.TrackingEvents.Select(entry => entry.Message));

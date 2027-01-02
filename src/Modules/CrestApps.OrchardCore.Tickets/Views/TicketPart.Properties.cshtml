@@ -12,7 +12,7 @@
     <h2 class="card-header fs-6 fw-normal">@T["Ticket"]</h2>
     <div class="card-body">
         @* The values join the page's Save form (its button is in the bottom action bar). *@
-        <div data-ticket-save-fields>
+        <div data-fields-of="@TicketSaveForm.FormId">
             @if (canChange)
             {
                 @* The values the page showed, so only what the user changes is applied and a change made meanwhile is noticed. *@

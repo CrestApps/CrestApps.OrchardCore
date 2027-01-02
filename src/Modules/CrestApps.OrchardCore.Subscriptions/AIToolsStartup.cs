@@ -87,7 +87,7 @@ public sealed class TenantProvisioningAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<ListSiteProvisioningJobsTool>(ListSiteProvisioningJobsTool.TheName)
             .WithTitle(S["List site provisioning jobs"])
-            .WithDescription(S["Lists the jobs that create sold sites, with their status, attempts, last error, tenant name and site URL, optionally filtered by status. Use it to find paid customers whose site was not created (status 'Abandoned')."])
+            .WithDescription(S["Lists the jobs that create sold sites, with their status, attempts, last error, tenant name and site URL, optionally filtered by status. Use it to find paid customers whose site was not created (status 'Abandoned', or needsAttentionSince is set)."])
             .WithCategory(S["Subscriptions"])
             .AsRead()
             .RequirePermission(SubscriptionPermissions.ManageSubscriptions)
@@ -95,7 +95,7 @@ public sealed class TenantProvisioningAIToolsStartup : StartupBase
 
         services.AddCoreAITool<ResolveSiteProvisioningJobTool>(ResolveSiteProvisioningJobTool.TheName)
             .WithTitle(S["Resolve site provisioning job"])
-            .WithDescription(S["Retries a site provisioning job now (action: retry), or closes an abandoned job whose site was created by hand, with its URL (action: markCreated). Retry is refused once the job no longer holds the administrator password; then create the site with the tenant tools and mark the job created."])
+            .WithDescription(S["Retries a site provisioning job now (action: retry), or closes a job that was abandoned or needs attention and whose site was created by hand, with its URL (action: markCreated). Retry is refused once the job no longer holds the administrator password; then create the site with the tenant tools and mark the job created."])
             .WithCategory(S["Subscriptions"])
             .AsWrite()
             .RequirePermission(SubscriptionPermissions.ManageSubscriptions)

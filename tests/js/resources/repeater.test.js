@@ -241,3 +241,53 @@ describe('title source', () => {
         expect(title.textContent).toBe('Select a skill');
     });
 });
+
+describe('a limited list', () => {
+    it('hides Add while it has as many rows as it may, and shows it again after a row is removed', () => {
+        render(tableEditor(savedRow('0')).replace('data-repeater id', 'data-repeater data-repeater-max="2" id'));
+
+        const button = editor().querySelector('[data-repeater-add]');
+
+        expect(button.hidden).toBe(false);
+        click(button);
+        expect(button.hidden).toBe(true);
+        click(rows()[0].querySelector('[data-repeater-remove]'));
+        expect(button.hidden).toBe(false);
+    });
+});
+
+describe('a repeater nested in a new row', () => {
+    it('adds rows named after the new outer row, each with a key of its own', () => {
+        render(`
+            <div data-repeater id="editor">
+                <div data-repeater-rows></div>
+                <template data-repeater-template>
+                    <div data-repeater-row>
+                        <input type="hidden" name="Charges.Index" value="__KEY__" />
+                        <div data-repeater>
+                            <div data-repeater-rows></div>
+                            <template data-repeater-template>
+                                <div data-repeater-row><input name="Charges[__KEY__].Tiers[__NESTED_KEY__].Price" /></div>
+                            </template>
+                            <button type="button" data-repeater-add>Add tier</button>
+                        </div>
+                    </div>
+                </template>
+                <button type="button" id="add-charge" data-repeater-add>Add charge</button>
+            </div>`);
+
+        click(document.getElementById('add-charge'));
+
+        const charge = rows()[0].querySelector('[name="Charges.Index"]').value;
+        const addTier = rows()[0].querySelector('[data-repeater-add]');
+
+        click(addTier);
+        click(addTier);
+
+        const names = [...rows()[0].querySelectorAll('[name$=".Price"]')].map((field) => field.name);
+
+        expect(names).toHaveLength(2);
+        expect(new Set(names).size).toBe(2);
+        names.forEach((name) => expect(name).toMatch(new RegExp(`^Charges\\[${charge}\\]\\.Tiers\\[n\\w+\\]\\.Price$`)));
+    });
+});

@@ -132,6 +132,12 @@ public sealed class TelnyxSmsSettingsDisplayDriver : SiteDisplayDriver<TelnyxSms
 
         settings.WebhookPublicKey = _dataProtectionProvider.ApplySecret(TelnyxConstants.SmsWebhookProtectorName, settings.WebhookPublicKey, model.WebhookPublicKey);
 
+        // The API key goes to this address as a bearer token, so only an https address on telnyx.com is accepted.
+        if (!TelnyxApiAddress.IsAllowed(model.ApiBaseUrl))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiBaseUrl), S["The API base URL must be an https address on telnyx.com, or empty for the default."]);
+        }
+
         // Validate: an enabled provider needs an API key (stored or newly entered).
         if (settings.IsEnabled && !new StoredSecret(settings.ApiKey, settings.ApiKeySecretName).IsSet)
         {

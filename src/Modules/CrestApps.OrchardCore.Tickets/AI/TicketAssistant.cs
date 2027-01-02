@@ -432,6 +432,7 @@ public sealed class TicketAssistant
             }
 
             using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Tickets, purpose: AIUsageFeaturePurposes.Utility);
+            using var agentScope = AIAgentUsageScope.Begin(profile);
             var completion = await completions.CompleteAsync(deployment, messages, context, cancellationToken);
             var text = completion?.Messages?.FirstOrDefault()?.Text?.Trim();
 

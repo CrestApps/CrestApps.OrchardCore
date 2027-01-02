@@ -31,11 +31,17 @@ public sealed partial class AIAgentRosterTests
     /// </summary>
     internal static AIToolApprovalOptions RegisteredApprovals => _roster.Value.Approvals;
 
+    /// <summary>
+    /// Gets the name of every agent the features of the solution add.
+    /// </summary>
+    internal static IReadOnlyList<string> RegisteredAgentNames
+        => [.. _roster.Value.Agents.Select(agent => agent.Definition.Name).Distinct(StringComparer.OrdinalIgnoreCase)];
+
     [Fact]
     public void TheFeatures_AddEveryAgentOfTheRoster()
     {
         // Every module that adds an agent is loaded here, so a missing agent means a module was left out of the check.
-        Assert.Equal(62, _roster.Value.Agents.Select(agent => agent.Definition.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(62, RegisteredAgentNames.Count);
     }
 
     [Fact]

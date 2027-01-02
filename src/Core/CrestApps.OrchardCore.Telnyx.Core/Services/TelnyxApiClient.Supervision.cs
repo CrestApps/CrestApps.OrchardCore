@@ -51,6 +51,7 @@ public sealed partial class TelnyxApiClient
             Succeeded = result.Succeeded,
             StatusCode = result.StatusCode,
             ErrorBody = result.ErrorBody,
+            Unanswered = result.Unanswered,
             ConferenceId = ReadDataString(json, "id"),
         };
     }
@@ -150,6 +151,7 @@ public sealed partial class TelnyxApiClient
             Succeeded = result.Succeeded,
             StatusCode = result.StatusCode,
             ErrorBody = result.ErrorBody,
+            Unanswered = result.Unanswered,
             ConferenceId = ReadFirstArrayItemString(json, "id"),
         };
     }

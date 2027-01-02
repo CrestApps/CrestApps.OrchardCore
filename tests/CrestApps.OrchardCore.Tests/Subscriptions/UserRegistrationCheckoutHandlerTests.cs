@@ -1,11 +1,13 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -86,6 +88,7 @@ public sealed class UserRegistrationCheckoutHandlerTests
         var httpContext = new DefaultHttpContext();
         var registration = new Registration(httpContext);
         var session = await registration.CreatePendingSessionAsync("session-1");
+        registration.GiveToBrowser(session);
         var flow = new CheckoutFlow(session);
 
         // Act
@@ -98,6 +101,65 @@ public sealed class UserRegistrationCheckoutHandlerTests
         registration.SignInManager.Verify(manager => manager.SignInAsync(It.Is<IUser>(user => ((User)user).UserId == "user-1"), false, null), Times.Once);
         registration.SignInManager.Verify(manager => manager.PasswordSignInAsync(It.IsAny<IUser>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
         Assert.Null(await registration.Cache.GetAsync<string>("session-1", UserRegistrationCheckoutHandler.PasswordPurpose));
+    }
+
+    /// <summary>
+    /// The account is signed in only in the browser that holds the checkout. Completed any other way, the account is there
+    /// for the customer's next visit.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CompletedAsync_OutsideTheBuyersBrowser_LeavesTheAccountForTheNextVisit(bool isBackground)
+    {
+        // Arrange: the buyer's browser holds the checkout, and something else completes it.
+        var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
+        var registration = new Registration(accessor);
+        var session = await registration.CreatePendingSessionAsync("session-1");
+        registration.GiveToBrowser(session);
+        var flow = new CheckoutFlow(session);
+
+        accessor.HttpContext = new DefaultHttpContext();
+
+        if (isBackground)
+        {
+            accessor.HttpContext.Items["IsBackground"] = true;
+        }
+
+        // Act
+        await registration.Handler.CompletingAsync(new CheckoutFlowCompletingContext(flow));
+        await registration.Handler.CompletedAsync(new CheckoutFlowCompletedContext(flow));
+
+        // Assert
+        Assert.Equal("user-1", session.OwnerId);
+        registration.SignInManager.Verify(manager => manager.SignInAsync(It.IsAny<IUser>(), It.IsAny<bool>(), It.IsAny<string>()), Times.Never);
+        Assert.Null(await registration.Cache.GetAsync<string>("session-1", UserRegistrationCheckoutHandler.PasswordPurpose));
+    }
+
+    /// <summary>
+    /// SEC-C10 (review 11, C3): the roles a subscriber's new account is put in never include the administrator role,
+    /// whatever the tenant named it, or a role that holds a security-critical permission, whatever the settings hold.
+    /// </summary>
+    [Fact]
+    public async Task CompletingAsync_PutsTheNewAccountOnlyInRolesAPurchaseMayGive()
+    {
+        // Arrange: the administrator role is "Owners" on this tenant, and Staff can manage users.
+        var policy = new Mock<IRoleGrantPolicy>();
+        policy.Setup(p => p.IsGrantableAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string role, CancellationToken _) => role != "Owners");
+        policy.Setup(p => p.IsSecurityCriticalAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string role, CancellationToken _) => role is "Owners" or "Staff");
+        var registration = new Registration(new DefaultHttpContext(), new SubscriptionRoleSettings { RoleNames = ["Owners", "Staff", "Member"] }, policy.Object);
+        var session = await registration.CreatePendingSessionAsync("session-1");
+        IUser created = null;
+        registration.UserManager
+            .Setup(manager => manager.CreateAsync(It.IsAny<IUser>(), "Password!1"))
+            .Callback<IUser, string>((user, _) => created = user)
+            .ReturnsAsync(IdentityResult.Success);
+
+        // Act
+        await registration.Handler.CompletingAsync(new CheckoutFlowCompletingContext(new CheckoutFlow(session)));
+
+        // Assert
+        Assert.Equal(["Member"], ((User)created).RoleNames);
     }
 
     /// <summary>
@@ -154,7 +216,7 @@ public sealed class UserRegistrationCheckoutHandlerTests
     public async Task FailedAsync_ForACheckoutThatCreatedNoAccount_DeletesNothing()
     {
         // Arrange
-        var registration = new Registration(httpContext: null);
+        var registration = new Registration((HttpContext)null);
         var created = await registration.CreatePendingSessionAsync("session-1");
 
         await registration.Handler.CompletingAsync(new CheckoutFlowCompletingContext(new CheckoutFlow(created)));
@@ -208,10 +270,11 @@ public sealed class UserRegistrationCheckoutHandlerTests
         return new UserRegistrationCheckoutHandler(
             userManager.Object,
             signInManager.Object,
-            accessor.Object,
+            new GuestSessionTokenManager(accessor.Object, new EphemeralDataProtectionProvider(), new StubClock(DateTime.UtcNow)),
             CheckoutTestHelpers.CreatePaymentSessionCache(),
             Mock.Of<IDataProtectionProvider>(),
             Mock.Of<ISiteService>(),
+            Mock.Of<IRoleGrantPolicy>(),
             Options.Create(new DocumentJsonSerializerOptions()),
             Mock.Of<IStringLocalizer<UserRegistrationCheckoutHandler>>());
     }
@@ -219,10 +282,17 @@ public sealed class UserRegistrationCheckoutHandlerTests
     private sealed class Registration
     {
         private readonly EphemeralDataProtectionProvider _protection = new();
+        private readonly GuestSessionTokenManager _guestTokens;
         private readonly User _created = new() { UserName = "subscriber", Email = "subscriber@example.com" };
 
-        public Registration(HttpContext httpContext)
+        public Registration(HttpContext httpContext, SubscriptionRoleSettings roleSettings = null, IRoleGrantPolicy roleGrantPolicy = null)
+            : this(Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == httpContext), roleSettings, roleGrantPolicy)
         {
+        }
+
+        public Registration(IHttpContextAccessor accessor, SubscriptionRoleSettings roleSettings = null, IRoleGrantPolicy roleGrantPolicy = null)
+        {
+            _guestTokens = new GuestSessionTokenManager(accessor, _protection, new StubClock(DateTime.UtcNow));
             UserManager = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
             UserManager
                 .Setup(manager => manager.CreateAsync(It.IsAny<IUser>(), "Password!1"))
@@ -247,18 +317,16 @@ public sealed class UserRegistrationCheckoutHandlerTests
                 .Setup(manager => manager.CanSignInAsync(It.IsAny<IUser>()))
                 .ReturnsAsync(true);
 
-            var accessor = new Mock<IHttpContextAccessor>();
-            accessor.SetupGet(a => a.HttpContext).Returns(httpContext);
-
             Cache = CheckoutTestHelpers.CreatePaymentSessionCache();
 
             Handler = new UserRegistrationCheckoutHandler(
                 UserManager.Object,
                 SignInManager.Object,
-                accessor.Object,
+                _guestTokens,
                 Cache,
                 _protection,
-                SiteServiceFactory.Create(new SubscriptionRoleSettings()),
+                SiteServiceFactory.Create(roleSettings ?? new SubscriptionRoleSettings()),
+                roleGrantPolicy ?? Mock.Of<IRoleGrantPolicy>(),
                 Options.Create(new DocumentJsonSerializerOptions()),
                 Mock.Of<IStringLocalizer<UserRegistrationCheckoutHandler>>());
         }
@@ -270,6 +338,10 @@ public sealed class UserRegistrationCheckoutHandlerTests
         public PaymentSessionCache Cache { get; }
 
         public UserRegistrationCheckoutHandler Handler { get; }
+
+        // Hands the checkout to the browser of the current request, as starting it does.
+        public void GiveToBrowser(CheckoutSession session)
+            => session.GuestTokenHash = _guestTokens.Issue(CheckoutSessionStore.GuestTokenScope, session.SessionId);
 
         public async Task<CheckoutSession> CreatePendingSessionAsync(string sessionId)
         {

@@ -6,7 +6,7 @@
     <div class="card-body">
         @if (Model.FriendGets is not null && Model.YouGet is not null)
         {
-            <p>@T["Share your link. A friend who opens it gets: {0}. You get {1} when they place their first order.", Model.FriendGets, Model.YouGet]</p>
+            <p>@T["Share your link. A friend who opens it gets: {0}. You get {1} when their first order is paid.", Model.FriendGets, Model.YouGet]</p>
         }
         else if (Model.FriendGets is not null)
         {
@@ -14,7 +14,7 @@
         }
         else if (Model.YouGet is not null)
         {
-            <p>@T["Share your link. You get {0} when a friend places their first order.", Model.YouGet]</p>
+            <p>@T["Share your link. You get {0} when a friend's first order is paid.", Model.YouGet]</p>
         }
         else
         {

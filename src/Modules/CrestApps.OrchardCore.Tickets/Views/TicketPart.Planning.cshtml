@@ -39,7 +39,7 @@
         {
             @* The values join the page's Save form (its button is in the bottom action bar), with the values the page
                showed, so only what the user changes is applied. *@
-            <div data-ticket-save-fields>
+            <div data-fields-of="@TicketSaveForm.FormId">
                 <input type="hidden" name="@(loaded)Impact" value="@part.Impact" form="@formId" />
                 <input type="hidden" name="@(loaded)Urgency" value="@part.Urgency" form="@formId" />
                 <input type="hidden" name="@(loaded)EstimatedStart" value="@estimatedStart" form="@formId" />

@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core;
+using CrestApps.Core.Security;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Models;
@@ -300,6 +302,97 @@ public sealed class WorkforceTimeClockAdminAIToolTests
     }
 
     [Fact]
+    public async Task AManager_ReadsTheirOwnTimesheet_ButDoesNotDecideOrChangeIt()
+    {
+        await using var kit = await CreateAsync();
+        var setup = await SetUpAsync(kit);
+
+        await kit.WorkAsync(setup.Maya, _monday, 9, 17);
+
+        var timesheet = await kit.TimesheetAsync(setup.Maya);
+        var punch = (await PunchesAsync(kit, setup.Maya))[0];
+        var read = await InvokeAsync(kit, GetTimesheetTool.ToolName, setup.Manager, new() { ["timesheetId"] = timesheet.ItemId });
+        var decided = new List<string>();
+
+        foreach (var decision in new[] { "Approve", "Reject", "Reopen" })
+        {
+            var result = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, DecideTimesheetTool.ToolName, setup.Manager, new() { ["timesheetIds"] = new[] { timesheet.ItemId }, ["decision"] = decision, ["reason"] = "Wrong hours" });
+
+            decided.Add(result);
+        }
+
+        var line = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, AddTimesheetLineTool.ToolName, setup.Manager, new() { ["timesheetId"] = timesheet.ItemId, ["date"] = "2026-11-10", ["payCodeId"] = kit.Codes["HOL"].ItemId, ["hours"] = 8 });
+        var removedLine = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, RemoveTimesheetLineTool.ToolName, setup.Manager, new() { ["timesheetId"] = timesheet.ItemId, ["lineId"] = "any" });
+        var saved = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, SaveTimesheetPunchTool.ToolName, setup.Manager, new() { ["timesheetId"] = timesheet.ItemId, ["punchId"] = punch.ItemId, ["kind"] = "In", ["date"] = "2026-11-09", ["time"] = "07:00", ["reason"] = "Earlier" });
+        var removedPunch = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, RemoveTimesheetPunchTool.ToolName, setup.Manager, new() { ["timesheetId"] = timesheet.ItemId, ["punchId"] = punch.ItemId, ["reason"] = "Mistake" });
+        var after = await kit.TimesheetAsync(setup.Maya);
+
+        Assert.Equal(timesheet.ItemId, JsonElement.Parse(read).GetProperty("id").GetString());
+        Assert.All(decided.Concat([line, removedLine, saved, removedPunch]), result => Assert.Equal(WorkforceAdminTools.OwnRecord, result));
+        Assert.Equal(timesheet.Status, after.Status);
+        Assert.Equal(8m, kit.Hours(after, "REG"));
+        Assert.Equal(0m, kit.Hours(after, "HOL"));
+    }
+
+    [Fact]
+    public async Task AManagerWhoMayApproveTheirOwnRecords_DecidesTheirOwnTimesheet()
+    {
+        await using var kit = await CreateAsync();
+        var setup = await SetUpAsync(kit);
+
+        await kit.WorkAsync(setup.Maya, _monday, 9, 17);
+
+        var timesheet = await kit.TimesheetAsync(setup.Maya);
+        var manager = CalendarTestHarness.User("maya", WorkforcePermissions.ApproveTimesheets.Name, WorkforcePermissions.ApproveOwnRecords.Name);
+        var arguments = new Dictionary<string, object> { ["timesheetIds"] = new[] { timesheet.ItemId }, ["decision"] = "Approve" };
+        var refusal = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, DecideTimesheetTool.ToolName, manager, arguments);
+        var result = await InvokeAsync(kit, DecideTimesheetTool.ToolName, manager, arguments);
+
+        Assert.Null(refusal);
+        Assert.Equal(1, JsonElement.Parse(result).GetProperty("decided").GetInt32());
+    }
+
+    [Fact]
+    public async Task ADecisionOnSeveralTimesheets_WithTheManagersOwnAmongThem_IsRefused_AndNamesTheOneToLeaveOut()
+    {
+        await using var kit = await CreateAsync();
+        var setup = await SetUpAsync(kit);
+
+        await kit.WorkAsync(setup.Maya, _monday, 9, 17);
+        await kit.WorkAsync(setup.Ana, _monday, 9, 17);
+
+        var own = await kit.TimesheetAsync(setup.Maya);
+        var anas = await kit.TimesheetAsync(setup.Ana);
+        var mixed = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, DecideTimesheetTool.ToolName, setup.Manager, new() { ["timesheetIds"] = new[] { own.ItemId, anas.ItemId }, ["decision"] = "Approve" });
+        var others = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, DecideTimesheetTool.ToolName, setup.Manager, new() { ["timesheetIds"] = new[] { anas.ItemId }, ["decision"] = "Approve" });
+
+        Assert.StartsWith("Nothing was decided", mixed, StringComparison.Ordinal);
+        Assert.Contains(own.ItemId, mixed, StringComparison.Ordinal);
+        Assert.DoesNotContain(anas.ItemId, mixed, StringComparison.Ordinal);
+        Assert.Null(others);
+    }
+
+    [Fact]
+    public async Task AManager_DoesNotDecideTheirOwnPunchCorrectionOrAttendanceException()
+    {
+        await using var kit = await CreateAsync();
+        var setup = await SetUpAsync(kit);
+
+        await kit.PunchAtAsync(setup.Maya, TimePunchKind.In, _monday, 9);
+        kit.Now = TimeClockKit.Local(_monday.AddDays(2), 9);
+        await kit.TimesheetAsync(setup.Maya);
+
+        var correction = await kit.Harness.RunAsync(services => services.GetRequiredService<IAttendanceService>().RequestCorrectionAsync(setup.Maya, TimePunchKind.Out, TimeClockKit.Local(_monday, 17), "Forgot to clock out."));
+        var exception = Assert.Single(await kit.ExceptionsAsync(setup.Maya));
+        var corrected = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, DecidePunchCorrectionTool.ToolName, setup.Manager, new() { ["correctionId"] = correction.Value.ItemId, ["decision"] = "Approve" });
+        var excused = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, DecideAttendanceExceptionTool.ToolName, setup.Manager, new() { ["exceptionIds"] = new[] { exception.ItemId }, ["decision"] = "Excuse" });
+
+        Assert.Equal(WorkforceAdminTools.OwnRecord, corrected);
+        Assert.Equal(WorkforceAdminTools.OwnRecord, excused);
+        Assert.Equal(AttendanceExceptionStatus.Open, Assert.Single(await kit.ExceptionsAsync(setup.Maya)).Status);
+    }
+
+    [Fact]
     public async Task GetWorkerTimeClock_SaysWhetherThereIsAPin_WithoutReturningIt()
     {
         await using var kit = await CreateAsync();
@@ -384,6 +477,7 @@ public sealed class WorkforceTimeClockAdminAIToolTests
         kit = await TimeClockKit.CreateAsync(services =>
         {
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+            services.AddSingleton<IUserAccessor, UserAccessor>();
             services.AddSingleton(WorkforceTimeOffAdminAIToolTests.LocalClock(() => kit?.Now ?? CalendarTestHarness.Now));
             services.AddScoped<TimesheetViews>();
         });
@@ -404,7 +498,7 @@ public sealed class WorkforceTimeClockAdminAIToolTests
 
         // Ben's team has the same time clock policy, so he has timesheets too, in a team the manager doesn't manage.
         await PlanningKit.UpdateTeamAsync(kit.Harness, warehouse, stored => stored.GetWorkforceSettings().TimeClockPolicyId = kit.Policy.ItemId);
-        await WorkforceTests.AddWorkerAsync(kit.Harness, "Maya", worker =>
+        var maya = await WorkforceTests.AddWorkerAsync(kit.Harness, "Maya", worker =>
         {
             worker.UserId = "maya";
             worker.TeamMemberships.Add(new TeamMembership { TeamId = team.ItemId, Role = TeamMemberRole.Manager });
@@ -416,8 +510,8 @@ public sealed class WorkforceTimeClockAdminAIToolTests
             WorkforcePermissions.EditPunches.Name,
             WorkforcePermissions.ManageWorkers.Name);
 
-        return new Setup(team, ana, ben, cara, manager);
+        return new Setup(team, ana, ben, cara, maya, manager);
     }
 
-    private sealed record Setup(Team Team, StaffMember Ana, StaffMember Ben, StaffMember Cara, ClaimsPrincipal Manager);
+    private sealed record Setup(Team Team, StaffMember Ana, StaffMember Ben, StaffMember Cara, StaffMember Maya, ClaimsPrincipal Manager);
 }

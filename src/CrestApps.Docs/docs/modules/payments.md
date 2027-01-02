@@ -340,6 +340,8 @@ The provider also sets `AcceptsExternalAuthentication`: a 3-D Secure result the 
 
 With the [Point of Sale](point-of-sale.md) feature on, the Stripe module adds `StripeTerminalPaymentProvider` (key `stripe-terminal`, *Card on a Stripe reader*), which takes a register's card on a Stripe Terminal reader through Stripe's server-driven integration, and the `pos/terminal/readers` endpoints a till app lists and pairs readers with. A simulated reader (registration code `simulated-wpe`) and a test card presented on it work in test mode. See [Point of Sale](point-of-sale.md#stripe-terminal).
 
+A sale canceled while its card is on the reader cancels the payment at Stripe. When the card was charged just before, the payment is recorded as taken (*Succeeded* in **Payments**), and a payment issue tells staff to refund it in the Stripe dashboard: the site doesn't refund it by itself. While Stripe is still processing the card, the payment stays *Processing*, and the reconciliation sweep asks Stripe about it again on each run.
+
 ### Refunds
 
 <YouTube video="commerce" title="Narrated video of the Payments list, a partial refund, and the Refunds list" start={500} end={534} />

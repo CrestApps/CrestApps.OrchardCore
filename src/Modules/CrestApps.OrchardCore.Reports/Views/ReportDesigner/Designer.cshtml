@@ -76,16 +76,13 @@
 }
 @await Component.InvokeAsync("SessionNotice")
 <script asp-name="CrestApps.OrchardCore.Reports.Builder" at="Foot"></script>
-<script at="Foot">
-    // Building a report makes few requests, so what the person does here is reported as their activity.
-    window.crestAppsSession?.trackActivity(document.querySelector('[data-report-designer]'), ['input', 'change', 'pointerdown', 'keydown']);
-</script>
 
 @Html.AntiForgeryToken()
 
 <script type="application/json" id="report-designer-config">@Html.Raw(JsonSerializer.Serialize(config, ReportDesignerJson.Options))</script>
 
-<div class="report-designer" data-report-designer data-config="report-designer-config"></div>
+@* Building a report makes few requests, so what the person does here is reported as their activity. *@
+<div class="report-designer" data-session-activity="input change pointerdown keydown" data-report-designer data-config="report-designer-config"></div>
 
 <datalist id="report-designer-formats">
     <option value="N0">@T["Whole number with separators"]</option>

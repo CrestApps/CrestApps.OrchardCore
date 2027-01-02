@@ -29,4 +29,4 @@
     <button type="button" class="btn btn-sm btn-secondary" data-repeater-add hidden="@(Model.Steps.Count >= TicketEscalationChainHandler.MaxSteps)"><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add step"]</button>
 </div>
 
-<partial name="_TicketRepeaterScripts" />
+<script asp-name="crestapps-repeater" at="Foot"></script>

@@ -735,15 +735,15 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
 
             if (errors.Count > 0)
             {
-                RemoveUnlocked(response, errors.Keys);
-
+                // The refused answers stay as entered, so the respondent corrects them: "Other" ticked without its text
+                // must not untick the picks beside it. An answer that can't be read was dropped when it was read.
                 // The page is refused: none of its new files are stored, and each question of the screen that kept files
                 // before this post gets its stored answer back, so those files stay referenced and the orphan sweep
                 // leaves them alone.
                 SurveyResponseFiles.DiscardPending(response);
                 RestoreFileAnswers(response, SurveyPlanNavigator.QuestionsOf(response.Plan, response.CurrentPageId).Where(id => !state.HiddenQuestionIds.Contains(id)), storedFileAnswers);
 
-                // The valid answers of a refused page are kept, so they must keep the locked answers too.
+                // The answers of a refused page are kept, so they must keep the locked answers too.
                 if (FindLockBreaks(definition, cacheKey, lockSnapshot, response, screenQuestionIds) is { } refusedBreaks)
                 {
                     return RefuseLockBreak(refusedBreaks);
@@ -864,64 +864,6 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
     }
 
     /// <inheritdoc />
-    public async Task<SurveyEvaluateResult> EvaluateAsync(EvaluatePageRequest request, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        var stored = await FindForRespondentAsync(request.ResponseId, request.Identity, cancellationToken);
-
-        if (stored is null)
-        {
-            return new SurveyEvaluateResult { Error = SurveyErrorCode.NotFound };
-        }
-
-        await _formulas.PrepareAsync();
-        var survey = await _surveyStore.FindByIdAsync(stored.SurveyId, cancellationToken);
-        var version = await _versions.GetAsync(survey, stored, cancellationToken);
-
-        if (version?.Definition is null || stored.Status != SurveyResponseStatus.InProgress)
-        {
-            return new SurveyEvaluateResult { Error = SurveyErrorCode.InvalidState, Response = stored };
-        }
-
-        // The answers are applied to a copy: an evaluation never changes the stored response.
-        var response = Clone(stored);
-        var definition = version.Definition;
-        var cacheKey = SurveyRuntimeVersions.CacheKey(version);
-
-        await ReadScreenAsync(definition, version, response, request, SurveyAnswerReadMode.Draft, pendingFiles: null, cancellationToken);
-        _formulas.ComputeVariables(definition, response, cacheKey);
-
-        var state = _logic.Evaluate(definition, response, cacheKey);
-        var page = _pageViews.Build(definition, response, state, response.CurrentPageId);
-        var result = new SurveyEvaluateResult
-        {
-            Response = stored,
-            HiddenQuestionIds = page.HiddenQuestionIds,
-            HiddenChoiceIds = page.HiddenChoiceIds,
-            Variables = new Dictionary<string, string>(response.Variables, StringComparer.Ordinal),
-
-            // The answers a save or a page post would refuse because they'd take a locked answer off the path or hide
-            // it, so the page can say so as the respondent changes them.
-            Errors = (GuardsLocks(definition, stored) ? FindLockBreaks(definition, cacheKey, stored, response, SurveyPlanNavigator.QuestionsOf(response.Plan, response.CurrentPageId)) : null)
-                ?? new Dictionary<string, List<string>>(StringComparer.Ordinal),
-        };
-
-        foreach (var question in page.Questions)
-        {
-            result.Texts["title:" + question.Id] = question.Title;
-            result.Texts["description:" + question.Id] = question.Description;
-
-            foreach (var choice in question.Choices)
-            {
-                result.Texts["choice:" + question.Id + ":" + choice.Id] = choice.Text;
-            }
-        }
-
-        return result;
-    }
-
-    /// <inheritdoc />
     public async Task<SurveyCheckResult> CheckAnswerAsync(CheckAnswerRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -1003,9 +945,10 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
                 answer.MaxPoints = score.MaxPoints;
 
                 var feedback = scorer.GetFeedback(question, answer, scoring);
-                check.Feedback = SurveyFeedbackFilter.ForCheckedAnswer(feedback, during);
+                var marked = SurveyScoringKeys.MarksAnswers(definition, question, scorer);
+                check.Feedback = SurveyFeedbackFilter.ForCheckedAnswer(feedback, during, marked);
 
-                if ((during & ReviewShows.Score) != 0)
+                if (marked && (during & ReviewShows.Score) != 0)
                 {
                     check.Points = score.Points;
                 }
@@ -1775,47 +1718,6 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
         response.Answers[question.Id] = context.Answer;
     }
 
-    private SurveyLogicState Settle(SurveyDefinition definition, SurveyResponse response, string cacheKey)
-    {
-        _formulas.ComputeVariables(definition, response, cacheKey);
-
-        var state = _logic.Evaluate(definition, response, cacheKey);
-
-        // The answers of questions that are hidden now are dropped: one pass is enough because the evaluation already
-        // resolved the chain of rules. An answer checked with immediate feedback is locked and never dropped or changed,
-        // so hiding its question for a moment can't erase it to answer again, or strip a wrong pick from it.
-        foreach (var questionId in response.Answers.Keys.ToList())
-        {
-            if (response.Answers[questionId]?.CheckedUtc is not null)
-            {
-                continue;
-            }
-
-            if (state.HiddenQuestionIds.Contains(questionId))
-            {
-                response.Answers.Remove(questionId);
-            }
-            else if (state.HiddenChoiceIds.TryGetValue(questionId, out var hiddenChoices) && response.Answers[questionId].Values is { Count: > 0 } values)
-            {
-                values.RemoveAll(hiddenChoices.Contains);
-            }
-        }
-
-        _formulas.ComputeVariables(definition, response, cacheKey);
-
-        // Computing again keeps the answers of calculated questions in step with their values, so a hidden calculated
-        // question gets its answer dropped once more.
-        foreach (var questionId in state.HiddenQuestionIds)
-        {
-            if (response.Answers.TryGetValue(questionId, out var answer) && answer?.CheckedUtc is null)
-            {
-                response.Answers.Remove(questionId);
-            }
-        }
-
-        return state;
-    }
-
     private Task<Dictionary<string, List<string>>> ValidateScreenAsync(SurveyDefinition definition, SurveyResponse response, SurveyLogicState state, Dictionary<string, List<string>> readErrors)
         => ValidateQuestionsAsync(definition, response, state, SurveyPlanNavigator.QuestionsOf(response.Plan, response.CurrentPageId), readErrors);
 
@@ -1893,79 +1795,6 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
         return page?.AllowBack != false
             && !SurveyPageTimer.ScreenTimeIsUp(definition, response, response.PagePath[response.PagePath.Count - 2], utcNow);
     }
-
-    private (string Next, SurveyEnding Ending) NextScreen(SurveyDefinition definition, SurveyResponse response, SurveyLogicState state, string cacheKey)
-    {
-        var step = ChooseNext(definition, response, state, cacheKey, response.CurrentPageId);
-
-        // The answers of the pages a branch skips are dropped, except the locked answers checked with immediate feedback.
-        SkipScreens(response, step);
-
-        // Only a branch names an ending here. Otherwise the completion chooses it once the response is scored, so an
-        // ending (or a rule it reads) on the score sees this response's score.
-        return (step.Next, step.Ending);
-    }
-
-    // Drops the answers of the screens a branch skips, except the locked ones.
-    private static void SkipScreens(SurveyResponse response, NextStep step)
-    {
-        for (var skipped = step.SkipFrom; skipped < step.SkipTo; skipped++)
-        {
-            RemoveUnlocked(response, SurveyPlanNavigator.QuestionsOf(response.Plan, response.Plan.PageOrder[skipped]));
-        }
-    }
-
-    // Chooses the screen after a screen, as a page post forward does: a branch that holds on the last screen of a page,
-    // else the next screen that shows. It changes nothing: the caller drops the answers of the screens a branch skips.
-    private NextStep ChooseNext(SurveyDefinition definition, SurveyResponse response, SurveyLogicState state, string cacheKey, string current)
-    {
-        var plan = response.Plan;
-        var index = plan.PageOrder.IndexOf(current);
-
-        if (SurveyPlanNavigator.IsLastScreenOfPage(plan, current))
-        {
-            var pageId = SurveyPlanNavigator.PageOf(plan, current);
-            var page = definition.Pages?.FirstOrDefault(item => string.Equals(item.Id, pageId, StringComparison.Ordinal));
-
-            foreach (var branch in page?.Branches ?? [])
-            {
-                if (branch is null || !_logic.Holds(definition, response, state, branch.Rule, branch.Formula, cacheKey))
-                {
-                    continue;
-                }
-
-                if (branch.TargetKind == BranchTargetKind.Ending)
-                {
-                    var ending = definition.Endings?.FirstOrDefault(item => string.Equals(item.Id, branch.TargetId, StringComparison.Ordinal));
-
-                    if (ending is not null)
-                    {
-                        return new NextStep(null, ending, 0, 0);
-                    }
-
-                    continue;
-                }
-
-                var targetIndex = plan.PageOrder.FindIndex(index + 1, screen => string.Equals(SurveyPlanNavigator.PageOf(plan, screen), branch.TargetId, StringComparison.Ordinal));
-
-                if (targetIndex < 0)
-                {
-                    // A branch only goes forward; publishing refuses one that does not.
-                    continue;
-                }
-
-                var target = SurveyPlanNavigator.FirstShowing(plan, state, targetIndex);
-
-                return new NextStep(target, null, index + 1, target is null ? plan.PageOrder.Count : plan.PageOrder.IndexOf(target));
-            }
-        }
-
-        return new NextStep(SurveyPlanNavigator.FirstShowing(plan, state, index + 1), null, 0, 0);
-    }
-
-    // The screen after a screen (null at the end), the ending a branch goes to, and the plan positions of the screens a
-    // branch skips (SkipFrom up to, not including, SkipTo).
-    private readonly record struct NextStep(string Next, SurveyEnding Ending, int SkipFrom, int SkipTo);
 
     private async Task<SurveyErrorCode> CompleteCoreAsync(Survey survey, SurveyVersion version, SurveyResponse response, SurveyEnding ending, bool autoSubmitted, SurveyRespondentIdentity identity, IList<Func<Task>> notifications, CancellationToken cancellationToken)
     {
@@ -2230,46 +2059,6 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
 
         // The completion chooses the ending once the response is scored.
         return await CompleteCoreAsync(survey, version, response, ending: null, autoSubmitted: true, identity, notifications, cancellationToken);
-    }
-
-    // Walks on from the screen the respondent is on to the end, choosing each next screen as a page post forward would with
-    // the answers given so far: a branch whose rule holds on those answers is taken (and drops the answers of the screens
-    // it skips, unless locked), a branch point left unanswered takes no branch, so the walk goes on to the next screen
-    // that shows, and a branch to an ending ends it. Returns the screens the walk reached, in order.
-    private List<string> UnreachedScreens(SurveyDefinition definition, SurveyResponse response, SurveyLogicState state, string cacheKey)
-    {
-        var unreached = new List<string>();
-        var plan = response.Plan;
-
-        if (plan?.PageOrder is not { Count: > 0 } || string.IsNullOrEmpty(response.CurrentPageId) || !plan.PageOrder.Contains(response.CurrentPageId))
-        {
-            return unreached;
-        }
-
-        var seen = new HashSet<string>(response.PagePath ?? [], StringComparer.Ordinal) { response.CurrentPageId };
-        var screen = response.CurrentPageId;
-
-        // A next screen is always further on in the plan, so the walk ends; the set stops it on a bad plan too.
-        while (screen is not null)
-        {
-            var step = ChooseNext(definition, response, state, cacheKey, screen);
-
-            if (step.SkipTo > step.SkipFrom)
-            {
-                SkipScreens(response, step);
-                state = Settle(definition, response, cacheKey);
-            }
-
-            if (step.Next is null || !seen.Add(step.Next))
-            {
-                break;
-            }
-
-            unreached.Add(step.Next);
-            screen = step.Next;
-        }
-
-        return unreached;
     }
 
     // Takes back what completing a response counted: the respondent's participation and the quotas it matched. Runs

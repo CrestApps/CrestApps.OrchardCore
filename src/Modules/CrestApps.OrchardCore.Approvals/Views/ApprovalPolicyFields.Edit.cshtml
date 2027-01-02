@@ -18,7 +18,7 @@
 <div class="ocat-wrapper" asp-validation-class-for="Name">
     <label asp-for="Name" class="ocat-label">@T["Technical name"]</label>
     <div class="ocat-end">
-        <input asp-for="Name" class="form-control" maxlength="255" />
+        <input asp-for="Name" class="form-control" maxlength="255" data-technical-name-of="@(Model.IsNew ? Html.IdFor(m => m.Title) : null)" />
         <span asp-validation-for="Name" class="text-danger"></span>
         <span class="hint">@T["Filled from the title; change it only if a workflow or module asks for a particular name, such as PayRunApproval. Letters and digits."]</span>
     </div>
@@ -26,9 +26,7 @@
 @if (Model.IsNew)
 {
     <script asp-name="technical-name-generator" at="Foot"></script>
-    <script at="Foot" depends-on="technical-name-generator">
-        window.initAutoGenerateTechnicalName('@Html.IdFor(m => m.Title)', '@Html.IdFor(m => m.Name)');
-    </script>
+    <script asp-name="crestapps-browser" at="Foot"></script>
 }
 <div class="ocat-wrapper" asp-validation-class-for="Description">
     <label asp-for="Description" class="ocat-label">@T["Description"]</label>

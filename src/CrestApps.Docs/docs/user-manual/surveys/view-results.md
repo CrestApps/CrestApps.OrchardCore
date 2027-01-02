@@ -58,6 +58,8 @@ Select **Results** in the survey's menu (it is missing when the Reports feature 
 <YouTube video="surveys-responses-report-and-export" title="Video of the Survey Responses, Survey Participation and Survey Activity reports" />
 
 
+**Survey Results** starts with how many people completed and started the survey. When some were screened out, it counts them as **Screened out** and leaves them out of the **Completion rate**: they did all the survey asked of them. On an anonymous survey they are counted apart only once there are enough of them.
+
 The filters are **Survey**, **Versions**, **Collector**, **Include test responses** and **Date range**, plus **Compare by** on Survey Results and **Status** and **Page** on Survey Responses; select **Show** to apply them. A test response is stored with the draft's version, so pick **All versions** to see it. The reports start on **Published version**: right after you publish a new version, the responses given to earlier ones are left out until you pick **All versions**. The dates you pick match when a response was finished, or when it started if it isn't finished yet.
 
 <YouTube video="surveys-results" title="Video of filtering and comparing the results" start={162} end={223} />

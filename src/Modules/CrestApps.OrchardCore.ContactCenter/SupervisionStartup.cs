@@ -64,20 +64,6 @@ public sealed class SupervisionStartup : StartupBase
 }
 
 /// <summary>
-/// Maps the live AI calls endpoints of the supervisor dashboard. They read AI profiles and conversations, so they exist
-/// only while the AI feature is on; the dashboard works without it and hides its live AI calls panel.
-/// </summary>
-[Feature(ContactCenterConstants.Feature.Supervision)]
-[RequireFeatures(AIFeatureIds.Area)]
-public sealed class SupervisionAICallsStartup : StartupBase
-{
-    public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
-    {
-        routes.AddSupervisorAICallsEndpoints();
-    }
-}
-
-/// <summary>
 /// Shows a supervisor's own engagement in their soft phone -- the call they are listening to, a mode switcher and Stop --
 /// and makes the phone answer the leg it is rung on for it. This is integration glue that activates whenever the
 /// supervisor dashboard and the Telephony soft phone are both enabled.

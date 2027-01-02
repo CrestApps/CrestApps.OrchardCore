@@ -26,6 +26,7 @@
 @inject IAIProfileStore ProfilesCatalog
 @inject IAIChatSessionPromptStore PromptStore
 @inject IAIDeploymentManager AIDeploymentManager
+@inject CrestApps.OrchardCore.AI.Chat.Core.Services.AIChatProfileAccessEvaluator AIChatProfileAccessEvaluator
 
 @{
     var baseId = Html.IdForModel();
@@ -41,7 +42,8 @@
     // session, so asking it to load, rate, speak or extend the conversation only produced a "Session not found."
     // bubble. The transcript below is rendered from the prompt store instead.
     var isReadOnly = Model.IsReadOnly;
-    var promptGeneratedProfiles = await ProfilesCatalog.GetByTypeAsync(AIProfileType.TemplatePrompt);
+    // Only the templates this user may use are named; the hub refuses the others anyway.
+    var promptGeneratedProfiles = await AIChatProfileAccessEvaluator.GetAccessibleProfilesAsync(User, await ProfilesCatalog.GetByTypeAsync(AIProfileType.TemplatePrompt));
     var shellFeaturesManager = ShellScope.Services.GetRequiredService<IShellFeaturesManager>();
     var enabledFeatures = await shellFeaturesManager.GetEnabledFeaturesAsync();
     var sessionDocumentsFeatureEnabled = enabledFeatures.Any(f => f.Id == AIConstants.Feature.ChatSessionDocuments);
@@ -151,7 +153,7 @@
             }
 
             <div id="@placeholderHtmlId" class="text-center p-3 @((sessionPrompts.Count > 0 || addInitialPrompt) ? "d-none" : string.Empty)">
-                <h1 class="mb-3">
+                <h2 class="h1 mb-3">
                     @if (isReadOnly)
                     {
                         @T["This conversation has no messages."]
@@ -160,7 +162,7 @@
                     {
                         @(addInitialPrompt || string.IsNullOrEmpty(Model.Profile?.WelcomeMessage) ? T["What do you want to know?"] : Model.Profile?.WelcomeMessage)
                     }
-                </h1>
+                </h2>
             </div>
 
             <div id="@chatAppHtmlId"></div>
@@ -206,7 +208,7 @@
                 @if (promptGeneratedProfiles.Any())
                 {
                     <div class="dropdown">
-                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="@T["Tools"]" title="@T["Tools"]">
                             <i class="fa-solid fa-screwdriver-wrench"></i>
                         </button>
                         <ul class="dropdown-menu">
@@ -227,7 +229,7 @@
                     </button>
 
                     @* Send sits with the message box it belongs to. *@
-                    <button class="btn btn-dark" type="button" id="@buttonHtmlId" disabled data-start-icon="<i class='fa-solid fa-arrow-up'></i>" data-stop-icon="<i class='fa-solid fa-stop'></i>">
+                    <button class="btn btn-dark" type="button" id="@buttonHtmlId" aria-label="@T["Send"]" title="@T["Send"]" disabled data-start-icon="<i class='fa-solid fa-arrow-up'></i>" data-stop-icon="<i class='fa-solid fa-stop'></i>">
                         <i class="fa-solid fa-arrow-up"></i>
                     </button>
                 </div>
@@ -353,8 +355,14 @@
     .ai-chat-panel {
         border-radius: var(--ta-radius, var(--bs-border-radius));
     }
+    /* The panel around the message box shows its focus, on the inside because the page clips what is outside. The outline
+       is for high contrast modes, which draw no shadows. */
+    .ai-chat-prompt-container:has(.chat-user-prompt-input:focus) {
+        box-shadow: inset 0 0 0 2px var(--bs-primary);
+    }
     .chat-user-prompt-input:focus {
         border: none;
         box-shadow: none;
+        outline: 2px solid transparent;
     }
 </style>

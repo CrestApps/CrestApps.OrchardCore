@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Commerce.Api;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
 
 namespace CrestApps.OrchardCore.Orders.Api;
 
@@ -240,9 +241,11 @@ internal static class OrderApiMapper
             order.CreatedUtc,
             order.PaidUtc);
 
-    public static ApiOrder ToApi(Order order, bool isOwed, string payUrl)
+    public static ApiOrder ToApi(Order order, bool isOwed, string payUrl, bool forStaff = false)
     {
         var currency = order.Currency;
+        var shownApproval = forStaff ? order.Approval : order.GetOwnApproval();
+        var hidesApproval = !forStaff && shownApproval?.HidesReasonFromBuyer == true;
 
         return new ApiOrder(
             order.ItemId,
@@ -256,13 +259,13 @@ internal static class OrderApiMapper
             order.RegisterName,
             currency,
             order.Culture,
-            order.AccountId,
-            order.PurchaseOrderNumber,
+            forStaff || !order.IsHeldForPayer() ? order.AccountId : null,
+            forStaff ? order.PurchaseOrderNumber : order.GetOwnPurchaseOrderNumber(),
             order.Quote is { } quote
                 ? new ApiOrderQuote(ToCamel(quote.Status.ToString()), quote.Message, quote.RequestedUtc, quote.SentUtc, quote.ExpiresUtc, quote.RespondedUtc)
                 : null,
-            order.Approval is { } approval
-                ? new ApiOrderApproval(ToCamel(approval.Status.ToString()), approval.Reason, ApiMoney.From(approval.Amount, approval.Currency ?? currency), approval.RequestedBy, approval.RequestedUtc, approval.DecidedBy, approval.DecidedUtc, approval.Note)
+            shownApproval is { } approval
+                ? new ApiOrderApproval(ToCamel(approval.Status.ToString()), hidesApproval ? null : approval.Reason, ApiMoney.From(approval.Amount, approval.Currency ?? currency), hidesApproval ? null : approval.RequestedBy, approval.RequestedUtc, hidesApproval ? null : approval.DecidedBy, approval.DecidedUtc, hidesApproval ? null : approval.Note)
                 : null,
             order.CustomerId,
             order.CustomerName,

@@ -27,6 +27,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using CrestApps.OrchardCore.Core.Throttling;
+using CrestApps.OrchardCore.Throttling;
 using OrchardCore.ContentFields.Drivers;
 using OrchardCore.ContentFields.Fields;
 using OrchardCore.ContentFields.Services;
@@ -37,6 +39,7 @@ using OrchardCore.Contents.Models;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
+using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Environment.Shell;
@@ -258,15 +261,16 @@ public sealed class DisplayNameRecipesSchemaStartup : StartupBase
 }
 
 /// <summary>
-/// Signing in with an emailed code.
+/// Signing in with an emailed code. The codes and the services it shares with the confirmation pages come from the
+/// "Confirm email ownership" feature, which it depends on.
 /// </summary>
 [Feature(UsersConstants.Feature.EmailCodeSignIn)]
 public sealed class EmailCodeSignInStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddScoped<EmailSignInCodes>();
         services.AddDisplayDriver<LoginForm, EmailCodeLoginFormDisplayDriver>();
+        services.AddSingleton<EmailCodeSignInPages>();
     }
 }
 

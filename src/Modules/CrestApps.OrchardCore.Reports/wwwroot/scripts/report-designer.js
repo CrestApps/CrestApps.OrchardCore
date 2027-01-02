@@ -873,6 +873,32 @@
 				});
 			}
 		};
+		designer.checksCalculatedFields = function(described) {
+			return (described || []).some(function(field) {
+				return field.key === designer.ROW_COUNT_FIELD;
+			});
+		};
+		designer.undescribedCalculatedFields = function(query, described) {
+			return (query.calculatedFields || []).filter(function(field) {
+				return !(described || []).some(function(candidate) {
+					return candidate.key === field.name;
+				});
+			});
+		};
+		designer.removeCalculatedField = function(design, name) {
+			var query = design.query;
+			query.calculatedFields = (query.calculatedFields || []).filter(function(field) {
+				return field.name !== name;
+			});
+			query.filters = (query.filters || []).filter(function(filter) {
+				return filter.stage === "Result" || filter.field !== name;
+			});
+			(query.columns || []).filter(function(column) {
+				return column.field === name;
+			}).forEach(function(column) {
+				designer.removeColumn(design, column.id);
+			});
+		};
 		function words(text) {
 			return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
 		}
@@ -1436,6 +1462,8 @@
 				columns: [],
 				errors: []
 			};
+			app.plannedFields = [];
+			planCheck++;
 			app.schemas = {};
 			var pending = [];
 			entry.query.dataSets.forEach(function(dataSet) {
@@ -1454,20 +1482,28 @@
 				return column.label + (column.isMeasure ? "#" : "");
 			}).join("");
 		}
+		var planCheck = 0;
 		app.refreshPlan = function() {
+			var check = ++planCheck;
+			var planned = (app.design.query.calculatedFields || []).map(function(field) {
+				return field.name;
+			});
 			return ui.request(app.url("plan"), { body: app.design.query }).then(function(plan) {
+				if (check !== planCheck) return;
 				var pills = pillLabels();
 				app.plan = plan || {
 					fields: [],
 					columns: [],
 					errors: []
 				};
+				app.plannedFields = planned;
 				if (pillLabels() !== pills && app.renderShelves) app.renderShelves();
 				app.renderIssues();
 				app.renderDataPane();
 				app.renderProperties();
 				app.renderVisuals();
 			}).catch(function() {
+				if (check !== planCheck) return;
 				app.plan.errors = [app.t("The design could not be checked. Try again.")];
 				app.renderIssues();
 			});
@@ -2387,7 +2423,39 @@
 				}, ui.icon("fa-pen")));
 				calculatedList.appendChild(item);
 			});
-			if (query.dataSets.length) pane.appendChild(collapsible("calculated", [h("span", { className: "fw-semibold flex-grow-1" }, app.t("Calculated fields")), h("button", {
+			var checked = designer.checksCalculatedFields(app.plan.fields);
+			var reason = checked ? app.t("This field can't be calculated. Correct its formula or delete it.") : app.t("This field is checked once every data set of the report can be read.");
+			var undescribed = designer.undescribedCalculatedFields(query, app.plan.fields).filter(function(definition) {
+				return (app.plannedFields || []).indexOf(definition.name) >= 0 && matches({
+					label: definition.label || definition.name,
+					key: definition.name
+				});
+			});
+			undescribed.forEach(function(definition) {
+				var title = definition.label || definition.name;
+				calculatedList.appendChild(h("li", {
+					className: "list-group-item report-designer-field is-undescribed d-flex align-items-center gap-1 py-1",
+					title: reason
+				}, h("span", { className: checked ? "text-danger" : "text-body-secondary" }, ui.icon(checked ? "fa-triangle-exclamation" : "fa-hourglass-half")), h("span", { className: "flex-grow-1 text-truncate" }, title, h("span", { className: "visually-hidden" }, " " + reason)), h("button", {
+					type: "button",
+					className: "btn btn-link btn-sm p-0 report-designer-field-action",
+					title: app.t("Edit formula"),
+					"aria-label": app.t("Edit formula") + ": " + title,
+					onclick: function() {
+						app.openFormula(definition);
+					}
+				}, ui.icon("fa-pen")), h("button", {
+					type: "button",
+					className: "btn btn-link btn-sm p-0 text-danger report-designer-field-action",
+					title: app.t("Delete calculated field"),
+					"aria-label": app.t("Delete calculated field") + ": " + title,
+					onclick: function() {
+						designer.removeCalculatedField(app.design, definition.name);
+						app.changed();
+					}
+				}, ui.icon("fa-trash"))));
+			});
+			if (query.dataSets.length || undescribed.length) pane.appendChild(collapsible("calculated", [h("span", { className: "fw-semibold flex-grow-1" }, app.t("Calculated fields")), h("button", {
 				type: "button",
 				className: "btn btn-sm btn-link p-0",
 				onclick: function() {
@@ -2737,9 +2805,7 @@
 					type: "button",
 					className: "btn btn-outline-danger me-auto",
 					onclick: function() {
-						query.calculatedFields = query.calculatedFields.filter(function(other) {
-							return other.name !== existing.name;
-						});
+						designer.removeCalculatedField(app.design, existing.name);
 						modal.close();
 						app.changed();
 					}
@@ -5100,6 +5166,11 @@
 				})))));
 			};
 			var loadLinks = function() {
+				if (app.history && app.history.unpublished) {
+					linkCache = [];
+					renderLinks();
+					return;
+				}
 				ui.request(app.url("links", { id: design.id })).then(function(links) {
 					linkCache = links || [];
 					renderLinks();

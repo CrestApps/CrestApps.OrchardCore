@@ -493,6 +493,7 @@ namespace CrestApps.OrchardCore.ContactCenter
     }
     public interface ISecureCaptureTokenSink
     {
+        bool IsConfigured { get; }
         System.Threading.Tasks.Task<CrestApps.OrchardCore.ContactCenter.Models.SecureCaptureTokenResult> TokenizeAsync(CrestApps.OrchardCore.ContactCenter.Models.SecureCaptureField field, string rawValue, string idempotencyKey, System.Threading.CancellationToken cancellationToken = default);
     }
     public static class SpokenLineTiming

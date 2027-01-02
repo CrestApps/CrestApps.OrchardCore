@@ -75,15 +75,17 @@ public sealed class DraftOrderService
     /// </summary>
     public async Task<CartPricing> PriceAsync(DraftOrderInput input, string cartId, string currency, Order existing, CancellationToken cancellationToken = default)
     {
-        var user = await FindUserAsync(input.CustomerEmail);
         var now = _clock.UtcNow;
         var kept = (existing?.Lines ?? []).Where(line => !string.IsNullOrEmpty(line.LineId)).ToDictionary(line => line.LineId, StringComparer.Ordinal);
+
+        // An invoice another module made for the draft doesn't follow it to another currency, and its payment settles it.
+        var documentCurrency = existing is null ? null : await OrderDocumentLinks.GetCurrencyAsync(_serviceProvider?.GetServices<IOrderDocumentSender>(), existing, cancellationToken);
 
         var cart = new Cart
         {
             // An order's own id when it has no cart, such as a quote, so what it holds, such as a booking's dates, counts as its own.
             ItemId = cartId ?? existing?.ItemId ?? UniqueId.GenerateId(),
-            UserId = user is null ? null : await _userManager.GetUserIdAsync(user),
+            UserId = await GetUserIdAsync(input.CustomerEmail, existing),
             Lines = input.Lines
                 .Where(line => line.Quantity > 0 && !string.IsNullOrEmpty(line.ContentItemId))
                 .Select(line => new CartLine
@@ -101,12 +103,20 @@ public sealed class DraftOrderService
                         : null,
                 })
                 .ToList(),
-            Currency = currency,
+            Currency = documentCurrency ?? input.ShownCurrency ?? currency,
             CreatedUtc = now,
             ModifiedUtc = now,
         };
 
-        return await _cartService.PriceAsync(cart, cancellationToken);
+        // Its own currency, or its products' when it was stored without one, not that of a market, such as the one of the
+        // browser staff change it from in a chat.
+        cart.KeepsCurrency = existing is not null || !string.IsNullOrEmpty(cart.Currency);
+
+        // Without a document, it moves to its products' currency once none of them is sold in its own, such as when staff take
+        // out all that were.
+        return documentCurrency is not null
+            ? await _cartService.PriceAsync(cart, cancellationToken)
+            : await _cartService.PriceOrChangeCurrencyAsync(cart, cancellationToken);
     }
 
     /// <summary>
@@ -130,7 +140,7 @@ public sealed class DraftOrderService
             problems.Add(S["The buyer has started paying this order, so it can't be changed now."]);
         }
 
-        var pricing = await PriceAsync(input, existing?.CartId, existing?.Currency ?? input.Currency, existing, cancellationToken);
+        var pricing = await PriceAsync(input, existing?.CartId, existing?.Currency, existing, cancellationToken);
 
         if (pricing.Lines.Count == 0)
         {
@@ -139,9 +149,37 @@ public sealed class DraftOrderService
 
         problems.AddRange(pricing.Lines.Where(line => line.Problem is not null).Select(line => $"{line.Title}: {line.Problem.Value}"));
 
+        if (await GetDocumentProblemAsync(existing, pricing, cancellationToken) is { } documentProblem)
+        {
+            problems.Add(documentProblem);
+        }
+        else if (GetCurrencyProblem(input, existing, pricing) is { } currencyProblem)
+        {
+            problems.Add(currencyProblem);
+        }
+
         if (problems.Count > 0)
         {
             return (null, problems);
+        }
+
+        var hadNoCurrency = existing is not null && string.IsNullOrEmpty(existing.Currency);
+        IReadOnlyList<string> closedPage = [];
+
+        // The pages the buyer has open are closed before the order changes, and its link opens a new one.
+        if (existing is not null && _serviceProvider?.GetService<OrderOpenCheckouts>() is { } checkouts)
+        {
+            var (canChange, hasClosed) = await checkouts.CloseAllAsync(existing, cancellationToken);
+
+            if (hasClosed)
+            {
+                closedPage = [S["The page the buyer had open for this order was closed. The order's link opens a new one."]];
+            }
+
+            if (!canChange)
+            {
+                return (null, [S["The buyer has started a payment for this order that may still go through, so it can't be changed now. Try again later, or make a new order."], .. closedPage]);
+            }
         }
 
         var order = existing;
@@ -175,17 +213,29 @@ public sealed class DraftOrderService
 
             if (refused.Count > 0)
             {
-                return (null, refused);
+                return (null, [.. refused, .. closedPage]);
             }
         }
 
         ApplyPrices(order, input.Lines);
 
+        var previousEmail = order.CustomerEmail;
+        var previousUserId = order.UserId;
+
         order.CustomerEmail = email;
         order.CustomerName = string.IsNullOrWhiteSpace(input.CustomerName) ? order.CustomerName ?? email : input.CustomerName.Trim();
-        order.UserId = pricing.Cart.UserId;
+
+        await ChangeUserAsync(order, pricing.Cart.UserId, previousEmail, cancellationToken);
         order.Invoice.Note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
         order.Invoice.DueUtc = input.DueUtc;
+
+        // An order kept for an approval is the store's from now on, unless it is still for the user who placed it, who finds it
+        // among theirs.
+        if (order.Invoice.IsForApproval && (order.UserId is null || !string.Equals(order.UserId, previousUserId, StringComparison.Ordinal)))
+        {
+            order.Invoice.IsForApproval = false;
+            order.Invoice.CreatedBy = actorName;
+        }
 
         // With Customers enabled, an order for someone with an account belongs to their customer.
         if (order.UserId is not null && _serviceProvider.GetService<ICustomerService>() is { } customers &&
@@ -197,7 +247,32 @@ public sealed class DraftOrderService
         order.ModifiedUtc = _clock.UtcNow;
         await _orderStore.UpdateAsync(order, cancellationToken);
 
+        // Stored before orders kept their currency, and listed for staff until now.
+        if (hadNoCurrency && _serviceProvider?.GetService<OrderCurrencyIssues>() is { } issues)
+        {
+            await issues.CloseAsync(order, actorName, cancellationToken);
+        }
+
         return (order, []);
+    }
+
+    private async Task ChangeUserAsync(Order order, string userId, string previousEmail, CancellationToken cancellationToken)
+    {
+        var previousUserId = order.UserId;
+        var isSameEmail = string.Equals(previousEmail, order.CustomerEmail, StringComparison.OrdinalIgnoreCase);
+
+        order.UserId = userId;
+
+        // Without a user, the email alone says who it is for.
+        if (string.Equals(previousUserId, userId, StringComparison.Ordinal) && (userId is not null || isSameEmail))
+        {
+            return;
+        }
+
+        foreach (var handler in _serviceProvider?.GetServices<IOrderEventHandler>() ?? [])
+        {
+            await handler.UserChangedAsync(new OrderUserChangedContext(order, previousUserId), cancellationToken);
+        }
     }
 
     /// <summary>
@@ -218,6 +293,11 @@ public sealed class DraftOrderService
         if (order.Invoice is null || order.Status is OrderStatus.Paid or OrderStatus.Canceled)
         {
             return new OrderDocumentSendResult().Fail(S["Only a draft order that isn't paid or canceled can be sent."]);
+        }
+
+        if (OrderCurrencyService.IsOnHold(order))
+        {
+            return new OrderDocumentSendResult().Fail(S["This order has no currency, so the buyer couldn't pay it. Edit it, check its prices and save it, then send it."]);
         }
 
         OrderDocumentSendResult handled = null;
@@ -330,6 +410,51 @@ public sealed class DraftOrderService
         order.Subtotal = order.Lines.Sum(line => line.LineTotal);
     }
 
+    /// <summary>
+    /// Returns why the draft has to be looked at again before it's saved: its products moved it to another currency than staff
+    /// were shown, or than it was saved in, or to its first one when it was stored without any. A price they set, or the buyer
+    /// was quoted, would become the same number of it. Returns <see langword="null"/> when it's in the same one.
+    /// </summary>
+    internal string GetCurrencyProblem(DraftOrderInput input, Order existing, CartPricing pricing)
+    {
+        var shown = input.ShownCurrency ?? existing?.Currency;
+
+        if (string.IsNullOrEmpty(pricing.Currency) || string.Equals(shown, pricing.Currency, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrEmpty(shown))
+        {
+            return S["This order was in {0} and is now in {1}. Check its prices, then save it.", shown, pricing.Currency];
+        }
+
+        return existing is null ? null : S["This order had no currency and is now in {0}. Check its prices, then save it.", pricing.Currency];
+    }
+
+    // Why a product priced in another currency can't be on the draft, when that is because of a document made for it: staff can
+    // edit as they like, but only ending the document lets the draft go to another currency.
+    private async Task<string> GetDocumentProblemAsync(Order existing, CartPricing pricing, CancellationToken cancellationToken)
+        => existing is not null &&
+            pricing.Lines.Any(line => line.Price is not null && !string.Equals(line.Price.Currency, pricing.Currency, StringComparison.OrdinalIgnoreCase)) &&
+            await OrderDocumentLinks.GetCurrencyAsync(_serviceProvider?.GetServices<IOrderDocumentSender>(), existing, cancellationToken) is { } currency
+                ? S["An invoice or estimate in {0} was made for this order, which keeps it in {0}. To sell it in another currency, void the invoice or cancel the estimate first. Delete it instead while it's still a draft.", currency]
+                : null;
+
+    /// <summary>
+    /// Returns what a priced line comes to at the price staff entered for each unit, or else the catalog's. A line priced in
+    /// another currency than the order's is refused, so it comes to nothing that can be shown or added up in the order's.
+    /// </summary>
+    internal static decimal? GetLineTotal(CartPricing pricing, CartLinePricing line, decimal? unitPrice)
+    {
+        if (line.Price is not null && !string.Equals(line.Price.Currency, pricing.Currency, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        return unitPrice is { } price ? price * line.Line.Quantity : line.LineTotal;
+    }
+
     internal (string Subject, string Text, string Html) BuildInvoiceEmail(Order order, string payUrl)
     {
         var isQuote = order.Quote is not null;
@@ -388,6 +513,20 @@ public sealed class DraftOrderService
         return (subject, text.ToString(), html.ToString());
     }
 
+    // Who the draft is for. Staff who leave the customer's email as it was keep the customer, also one who signs in with another
+    // email by now. When their user is gone, whoever signed up with the email since gets it.
+    private async Task<string> GetUserIdAsync(string email, Order existing)
+    {
+        var keptId = string.Equals(existing?.CustomerEmail, email?.Trim(), StringComparison.OrdinalIgnoreCase) ? existing?.UserId : null;
+
+        if (keptId is not null && await _userManager.FindByIdAsync(keptId) is not null)
+        {
+            return keptId;
+        }
+
+        return await FindUserAsync(email) is { } user ? await _userManager.GetUserIdAsync(user) : keptId;
+    }
+
     private async Task<IUser> FindUserAsync(string email)
         => string.IsNullOrWhiteSpace(email) || !_emailAddress.IsValid(email.Trim()) ? null : await _userManager.FindByEmailAsync(email.Trim());
 }
@@ -408,10 +547,14 @@ public sealed class DraftOrderInput
     public string AddsToOrderId { get; init; }
 
     /// <summary>
-    /// Gets the currency a new draft is priced in, such as that of the accepted estimate it's made from, or none for
-    /// the store's. A saved draft keeps its own.
+    /// Gets the currency staff were shown the draft in, which the prices they set are in and it's priced in while one of its
+    /// products is sold in it, or <see langword="null"/> for the saved draft's. It's kept in upper case, as currencies are.
     /// </summary>
-    public string Currency { get; init; }
+    public string ShownCurrency
+    {
+        get;
+        init => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToUpperInvariant();
+    }
 
     public IReadOnlyList<DraftOrderLineInput> Lines { get; init; } = [];
 }

@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CrestApps AI MCP configuration",
+  "description": "The settings of the MCP module read from appsettings.json, in the OrchardCore section of the host or a tenant.",
+  "type": "object",
+  "properties": {
+    "OrchardCore": {
+      "type": "object",
+      "properties": {
+        "CrestApps": {
+          "type": "object",
+          "properties": {
+            "AI": {
+              "type": "object",
+              "properties": {
+                "Mcp": {
+                  "type": "object",
+                  "properties": {
+                    "FileResources": {
+                      "type": "object",
+                      "description": "Limits for MCP File resources.",
+                      "additionalProperties": false,
+                      "properties": {
+                        "MaxBytes": {
+                          "type": "integer",
+                          "default": 10485760,
+                          "description": "The largest file, in bytes, a resource reads. A file is read into memory to answer, so a larger one is refused."
+                        }
+                      }
+                    },
+                    "Stdio": {
+                      "type": "object",
+                      "description": "What local (stdio) MCP connections may start. Only the host's operator sets it, never a tenant's administrator.",
+                      "additionalProperties": false,
+                      "properties": {
+                        "AllowedCommands": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "default": [],
+                          "description": "The commands a local connection may start, by file name and without case, such as npx or uvx. Empty allows any command."
+                        },
+                        "AllowedEnvironmentVariables": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "default": [],
+                          "description": "The environment variables a local connection may set while AllowedCommands is set, such as GITHUB_TOKEN or GITHUB_*. A variable that changes which program runs (PATH, NODE_OPTIONS, LD_PRELOAD) is allowed only by its full name."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

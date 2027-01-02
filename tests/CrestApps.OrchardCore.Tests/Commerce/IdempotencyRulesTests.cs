@@ -84,6 +84,120 @@ public sealed class IdempotencyRulesTests
         Assert.Equal(StatusCodes.Status200OK, Assert.IsAssignableFrom<IStatusCodeHttpResult>(corrected).StatusCode);
     }
 
+    /// <summary>
+    /// Issue 1786: a conflict that says when to try again is about the moment, not about the request, so its retry with the
+    /// same key runs. A conflict that doesn't is the request's answer, and <c>Retry-After</c> changes nothing for any other
+    /// kept answer.
+    /// </summary>
+    [Theory]
+    [InlineData(StatusCodes.Status409Conflict, "1", 2)]
+    [InlineData(StatusCodes.Status409Conflict, null, 1)]
+    [InlineData(StatusCodes.Status404NotFound, "1", 1)]
+    [InlineData(StatusCodes.Status200OK, "1", 1)]
+    public async Task AConflictThatSaysWhenToTryAgain_IsntKept_SoItsRetryRuns(int statusCode, string retryAfter, int expectedCalls)
+    {
+        // Arrange
+        var services = Services(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
+        var calls = 0;
+
+        // Act
+        await new IdempotencyEndpointFilter().InvokeAsync(Invocation(services, "cart-1"), Handler);
+        await new IdempotencyEndpointFilter().InvokeAsync(Invocation(services, "cart-1"), Handler);
+
+        // Assert
+        Assert.Equal(expectedCalls, calls);
+
+        ValueTask<object> Handler(EndpointFilterInvocationContext context)
+        {
+            calls++;
+
+            if (retryAfter is not null)
+            {
+                context.HttpContext.Response.Headers.RetryAfter = retryAfter;
+            }
+
+            return ValueTask.FromResult<object>(Results.Json(new { code = "conflict" }, statusCode: statusCode));
+        }
+    }
+
+    [Fact]
+    public async Task ABusyRequest_RunsOnceItIsFree_AndThatAnswerIsKept()
+    {
+        // Arrange: busy twice, then free.
+        var services = Services(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
+        var calls = 0;
+        var done = 0;
+        var statusCodes = new List<int?>();
+
+        // Act
+        for (var i = 0; i < 5; i++)
+        {
+            var result = await new IdempotencyEndpointFilter().InvokeAsync(Invocation(services, "cart-1"), Handler);
+
+            statusCodes.Add(Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
+        }
+
+        // Assert: the work is done once, and the last two sends get its answer back.
+        Assert.Equal([StatusCodes.Status409Conflict, StatusCodes.Status409Conflict, StatusCodes.Status200OK, StatusCodes.Status200OK, StatusCodes.Status200OK], statusCodes);
+        Assert.Equal(3, calls);
+        Assert.Equal(1, done);
+
+        ValueTask<object> Handler(EndpointFilterInvocationContext context)
+        {
+            calls++;
+
+            if (calls <= 2)
+            {
+                context.HttpContext.Response.Headers.RetryAfter = "1";
+
+                return ValueTask.FromResult<object>(Results.Json(new { code = "conflict" }, statusCode: StatusCodes.Status409Conflict));
+            }
+
+            done++;
+
+            return ValueTask.FromResult<object>(TypedResults.Ok(new { done }));
+        }
+    }
+
+    /// <summary>
+    /// The conflicts of the module APIs that take idempotency keys (checkout, inventory, invoicing, orders, point of sale,
+    /// shipping), as they answer them: a problem with a code and no <c>Retry-After</c>. Each is kept as it always was,
+    /// except <c>concurrency</c>, which never was.
+    /// </summary>
+    [Theory]
+    [InlineData(ApiProblems.Codes.NotAvailable, 1)]
+    [InlineData(ApiProblems.Codes.Unsupported, 1)]
+    [InlineData(CommerceProblemCodes.EmptyCart, 1)]
+    [InlineData(CommerceProblemCodes.OutOfStock, 1)]
+    [InlineData(CommerceProblemCodes.InvoiceChanged, 1)]
+    [InlineData(CommerceProblemCodes.PaymentInProgress, 1)]
+    [InlineData("invalid-state", 1)]
+    [InlineData("shift-open", 1)]
+    [InlineData("shift-closed", 1)]
+    [InlineData(ApiProblems.Codes.Concurrency, 2)]
+    public async Task AModuleApisConflict_IsKeptByItsCode(string code, int expectedCalls)
+    {
+        // Arrange
+        var services = Services(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
+        var calls = 0;
+
+        // Act
+        await new IdempotencyEndpointFilter().InvokeAsync(Invocation(services, "cart-1"), Handler);
+
+        var retried = IdempotencyEndpointFilter.Capture(await new IdempotencyEndpointFilter().InvokeAsync(Invocation(services, "cart-1"), Handler));
+
+        // Assert
+        Assert.Equal(expectedCalls, calls);
+        Assert.Equal(StatusCodes.Status409Conflict, retried.StatusCode);
+
+        ValueTask<object> Handler(EndpointFilterInvocationContext context)
+        {
+            calls++;
+
+            return ValueTask.FromResult<object>(ApiProblems.Conflict(code, "It can't be done."));
+        }
+    }
+
     [Fact]
     public async Task AKeySentAgainWithAnotherRequest_IsToldApartFromOneStillRunning()
     {
@@ -115,8 +229,9 @@ public sealed class IdempotencyRulesTests
         var requestKey = IdempotencyEndpointFilter.GetCacheKey(context, "key-1");
         var operationKey = IdempotentOperation.GetCacheKey("scope", "key-1");
 
-        // Assert: answers kept before an upgrade are still found, and apps keep their route, scheme and headers.
-        Assert.Equal("commerce-api-idempotency:" + Hash("|POST|/api/commerce/v1/cart/checkout|cart-1|key-1"), requestKey);
+        // Assert: the key keeps its prefix, with each kind of caller in a scope of its own (a guest's token never shares a
+        // user's scope), and apps keep their route, scheme and headers.
+        Assert.Equal("commerce-api-idempotency:" + Hash("|POST|/api/commerce/v1/cart/checkout|guest:cart-1|key-1"), requestKey);
         Assert.Equal("commerce-idempotent-operation:" + Hash("scope|key-1"), operationKey);
         Assert.Equal("api/commerce/v1", CommerceApi.RoutePrefix);
         Assert.Equal("Api", CommerceApi.AuthenticationScheme);

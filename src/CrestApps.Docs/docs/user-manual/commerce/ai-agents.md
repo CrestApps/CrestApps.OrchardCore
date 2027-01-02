@@ -179,7 +179,7 @@ Open **Settings** → **Commerce** → **Agentic commerce**, change what you nee
 | Field | What it does |
 | --- | --- |
 | **Checkout lifetime (hours)** | How long an agent's checkout holds its items in stock before it expires, from 1 to 72 hours. 6 hours at first, the same as UCP's default. |
-| **Open checkouts per platform** | The most checkouts one platform may keep open at once, so no agent can hold all your stock. 1,000 at first. |
+| **Open checkouts per platform** | The most checkouts one platform may keep open at once, so no agent can hold all your stock. 1,000 at first. With your own AI assistant the shoppers of one network may keep a tenth of it, 100 at first, and never fewer than ten unless you set less. |
 | **Let UCP platforms the store doesn't know buy** | A UCP platform that isn't in your list may buy when it signs its requests with a key from its own published profile. Off at first. |
 | **Allow embedded checkout** | A UCP platform may show your checkout inside its own page, so the buyer finishes without leaving the agent. Only the pages a platform lists under **Embedding origins** may show its own checkouts; every other page of your site still refuses to be shown inside another site. Off at first. |
 
@@ -277,7 +277,7 @@ AI agents also read your products from feeds. **Settings** → **Commerce** → 
 
 Some agents use the Model Context Protocol (MCP) instead of plain web requests. Your administrator turns on **UCP over MCP** or **ACP over MCP** for them. Nothing changes on the platform: it signs in with the same key.
 
-Your own AI assistant can sell too. When the AI features are on, your administrator can pick the **Search store products**, **Get store product**, **Add to store cart**, **Get store cart** and **Start store checkout** tools on an AI profile. The assistant then finds products for a visitor, fills the visitor's own cart, and gives them a link to your checkout. It never pays for them. See [Tools, Agents and Connections](../ai/tools-and-agents.md).
+Your own AI assistant can sell too. When the AI features are on, your administrator can pick the **Search store products**, **Get store product**, **Add to store cart**, **Get store cart** and **Start store checkout** tools on an AI profile. The assistant then finds products for a visitor, fills the visitor's own cart, and gives them a link to your checkout. The shopper opens the link, presses **Continue** and pays; they don't need an account. When they are signed in, the order is under **My orders** in their account. The checkout then stays in that browser, so nobody else who has the link can open it. The assistant never pays for them. See [Tools, Agents and Connections](../ai/tools-and-agents.md).
 
 A shopper's own browser assistant can use the same tools on your store's pages, even when the shopper isn't signed in. Turn on **Offer storefront tools to visitors** on the **WebMCP** card and tick the tools. See [WebMCP](../ai/webmcp.md#let-shoppers-assistants-use-your-store).
 

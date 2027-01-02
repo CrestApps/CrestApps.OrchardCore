@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Payments;
@@ -9,6 +10,7 @@ using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using YesSql;
@@ -26,8 +28,10 @@ namespace CrestApps.OrchardCore.Orders.Services;
 /// </remarks>
 public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefundPlanner
 {
-    private const string StoreCreditRefundPrefix = "store-credit:";
     private const string RefundLockPrefix = "ORDER_REFUND_";
+
+    // How often the note of a cancellation is tried, when the order changes at the same moment.
+    private const int NoteTries = 3;
 
     private static readonly TimeSpan _refundLockTimeout = TimeSpan.FromSeconds(10);
 
@@ -41,9 +45,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
     private readonly ICheckoutEngine _checkoutEngine;
     private readonly ICheckoutTenderLedger _tenderLedger;
     private readonly ICheckoutRefundService _refundService;
-    private readonly IPaymentAttemptStore _attemptStore;
-    private readonly IPaymentRefundStore _refundStore;
-    private readonly ICheckoutPaymentProviderResolver _paymentProviders;
+    private readonly OrderPayments _payments;
     private readonly IDistributedLock _distributedLock;
     private readonly ISession _session;
     private readonly IClock _clock;
@@ -60,9 +62,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         ICheckoutEngine checkoutEngine,
         ICheckoutTenderLedger tenderLedger,
         ICheckoutRefundService refundService,
-        IPaymentAttemptStore attemptStore,
-        IPaymentRefundStore refundStore,
-        ICheckoutPaymentProviderResolver paymentProviders,
+        OrderPayments payments,
         IDistributedLock distributedLock,
         ISession session,
         IClock clock,
@@ -77,9 +77,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         _checkoutEngine = checkoutEngine;
         _tenderLedger = tenderLedger;
         _refundService = refundService;
-        _attemptStore = attemptStore;
-        _refundStore = refundStore;
-        _paymentProviders = paymentProviders;
+        _payments = payments;
         _distributedLock = distributedLock;
         _session = session;
         _clock = clock;
@@ -110,7 +108,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
 
         var money = new OrderMoney { Currency = order.Currency };
 
-        foreach (var (_, remaining) in await GetPaymentsAsync(order, cancellationToken))
+        foreach (var (_, remaining) in await _payments.GetRefundablePaymentsAsync(order, cancellationToken))
         {
             money.Refundable += remaining;
         }
@@ -132,7 +130,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         }
 
         // What was given back as store credit came out of what's refundable, though no payment was refunded.
-        money.Refundable -= (order.Refunds ?? []).Where(refund => refund.RefundId?.StartsWith(StoreCreditRefundPrefix, StringComparison.Ordinal) == true).Sum(refund => refund.Amount);
+        money.Refundable -= (order.Refunds ?? []).Where(refund => refund.RefundId?.StartsWith(OrderConstants.StoreCreditRefundPrefix, StringComparison.Ordinal) == true).Sum(refund => refund.Amount);
         money.Refundable = Money.Round(Math.Max(0m, money.Refundable), order.Currency);
         money.CanRefundAsStoreCredit = money.Refundable > 0m &&
             _serviceProvider.GetService<IOrderStoreCreditRefunder>() is { } refunder &&
@@ -193,6 +191,9 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
     {
         await _session.SaveChangesAsync(cancellationToken);
 
+        // The session hands back the order it already loaded, so that copy is let go first.
+        _session.Detach(order, OrderConstants.CollectionName);
+
         return await _orderStore.FindByIdAsync(order.ItemId, cancellationToken) ?? order;
     }
 
@@ -242,7 +243,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             // Recorded as one of the order's refunds, so what was refunded adds up to its total.
             await _orderService.RecordRefundAsync(order, new OrderRefund
             {
-                RefundId = StoreCreditRefundPrefix + global::OrchardCore.IdGenerator.GenerateId(),
+                RefundId = OrderConstants.StoreCreditRefundPrefix + global::OrchardCore.IdGenerator.GenerateId(),
                 Amount = left,
                 Currency = order.Currency,
                 Reason = reason,
@@ -274,7 +275,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
 
         if (result.Succeeded)
         {
-            left = await RefundTendersAsync(order, left, reason, cancellationToken);
+            left = await RefundTendersAsync(order, left, reason, result, cancellationToken);
         }
 
         result.Refunded = Money.Round((amount ?? money.Refundable) - left, order.Currency);
@@ -315,16 +316,16 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             return plan;
         }
 
-        foreach (var (attempt, remaining) in await GetPaymentsAsync(order, cancellationToken))
+        foreach (var (attempt, remaining) in await _payments.GetRefundablePaymentsAsync(order, cancellationToken))
         {
             if (left <= 0m)
             {
                 break;
             }
 
-            var provider = _paymentProviders.GetProvider(attempt.ProviderKey);
+            var provider = _payments.GetProvider(attempt.ProviderKey);
             var description = string.IsNullOrWhiteSpace(provider?.DisplayName) ? attempt.ProviderKey : provider.DisplayName;
-            var refunds = await _refundStore.GetByOriginalTransactionAsync(attempt.TransactionId, cancellationToken);
+            var refunds = await _payments.GetRefundsAsync(attempt.TransactionId, cancellationToken);
 
             if (refunds.Any(existing => existing.Status == RefundStatus.PendingManualReview))
             {
@@ -451,7 +452,6 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         order = await _orderStore.FindByIdAsync(order.ItemId, cancellationToken) ?? order;
 
         var wasPaid = order.Status == OrderStatus.Paid;
-        var sessionId = order.CheckoutSessionId;
 
         order.CancelNote = note;
 
@@ -462,19 +462,107 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             return result;
         }
 
-        // An unpaid order's checkout is let go too, so what it holds, such as a promotion code's use, goes back. The
-        // order is canceled first, so the checkout's own cancellation finds nothing left to do to it.
-        if (!wasPaid && !string.IsNullOrEmpty(sessionId))
+        // Every checkout of the order that isn't finished is let go too, so none of them can still be paid and what they
+        // hold, such as a promotion code's use, goes back. The order is canceled first, so the checkout's own cancellation
+        // finds nothing left to do to it. One that can't be let go just now is refused by the payment gate, and money
+        // already on its way is recorded for a refund when it arrives. Money a checkout took without completing is recorded
+        // for a refund as the checkout is canceled.
+        var checkouts = (await _payments.GetOpenCheckoutsAsync(order, cancellationToken))
+            .Where(checkoutId => !wasPaid || !string.Equals(checkoutId, order.CheckoutSessionId, StringComparison.Ordinal))
+            .ToList();
+
+        if (checkouts.Count > 0)
         {
-            await _checkoutEngine.CancelAsync(sessionId, S["The store canceled the order."], cancellationToken);
+            // Saved before the checkouts are let go, each in a unit of work of its own. From here on the order is canceled, so
+            // the rest is done even when whoever asked for it is gone.
+            await _session.SaveChangesAsync(cancellationToken);
+            cancellationToken = CancellationToken.None;
         }
 
-        await _orderService.AddNoteAsync(
-            order,
-            note is null ? S["Canceled the order."] : S["Canceled the order: {0}", note],
-            OrderNoteKind.Event,
-            actorName,
-            cancellationToken);
+        foreach (var checkoutId in checkouts)
+        {
+            try
+            {
+                var closed = await CancelCheckoutAsync(checkoutId, cancellationToken);
+
+                if (closed is { Status: not CheckoutCompletionStatus.Canceled })
+                {
+                    _logger.LogWarning("Checkout session '{SessionId}' of canceled order '{OrderNumber}' could not be canceled: {Status}.", checkoutId, order.OrderNumber, closed.Status);
+                }
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Checkout session '{SessionId}' of canceled order '{OrderNumber}' could not be canceled.", checkoutId, order.OrderNumber);
+
+                result.Messages.Add(S["A checkout of this order couldn't be closed. It takes no new payment, but it may have taken one before: look for it under Payments."]);
+            }
+        }
+
+        string canceledNote = note is null ? S["Canceled the order."] : S["Canceled the order: {0}", note];
+
+        if (checkouts.Count > 0)
+        {
+            await NoteSavedCancellationAsync(order, canceledNote, actorName);
+        }
+        else
+        {
+            await _orderService.AddNoteAsync(order, canceledNote, OrderNoteKind.Event, actorName, cancellationToken);
+        }
+
+        return result;
+    }
+
+    // The order is saved as canceled by now, so its note is saved by itself too: somebody who changes the order at that moment
+    // would otherwise make the caller's next save fail, as if nothing had been canceled. The note is written on the order as it
+    // is stored, so what was saved on it while its checkouts were canceled is kept.
+    private async Task NoteSavedCancellationAsync(Order order, string note, string actorName)
+    {
+        if (ShellScope.Current is null)
+        {
+            await _orderService.AddNoteAsync(await ReadAgainAsync(order, CancellationToken.None), note, OrderNoteKind.Event, actorName, CancellationToken.None);
+
+            return;
+        }
+
+        for (var tries = 1; tries <= NoteTries; tries++)
+        {
+            try
+            {
+                await ShellScope.UsingChildScopeAsync(async scope =>
+                {
+                    if (await scope.ServiceProvider.GetRequiredService<IOrderStore>().FindByIdAsync(order.ItemId, CancellationToken.None) is not { } stored)
+                    {
+                        return;
+                    }
+
+                    await scope.ServiceProvider.GetRequiredService<IOrderService>().AddNoteAsync(stored, note, OrderNoteKind.Event, actorName, CancellationToken.None);
+                    await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(CancellationToken.None);
+                });
+
+                return;
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "The note that order '{OrderNumber}' was canceled couldn't be saved at try {Try} of {Tries}.", order.OrderNumber, tries, NoteTries);
+            }
+        }
+    }
+
+    // Each checkout is canceled in a scope of its own. One that fails, or whose work meets someone else's, leaves a session
+    // that saves nothing any more, so the order's other checkouts and its note would be dropped without a word.
+    private async Task<CheckoutCompletionResult> CancelCheckoutAsync(string checkoutId, CancellationToken cancellationToken)
+    {
+        string reason = S["The store canceled the order."];
+
+        if (ShellScope.Current is null)
+        {
+            return await _checkoutEngine.CancelAsync(checkoutId, reason, cancellationToken);
+        }
+
+        CheckoutCompletionResult result = null;
+
+        await ShellScope.UsingChildScopeAsync(async scope =>
+            result = await scope.ServiceProvider.GetRequiredService<ICheckoutEngine>().CancelAsync(checkoutId, reason, cancellationToken));
 
         return result;
     }
@@ -503,14 +591,14 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             return left;
         }
 
-        foreach (var (attempt, remaining) in await GetPaymentsAsync(order, cancellationToken))
+        foreach (var (attempt, remaining) in await _payments.GetRefundablePaymentsAsync(order, cancellationToken))
         {
             if (left <= 0m)
             {
                 break;
             }
 
-            var refunds = await _refundStore.GetByOriginalTransactionAsync(attempt.TransactionId, cancellationToken);
+            var refunds = await _payments.GetRefundsAsync(attempt.TransactionId, cancellationToken);
 
             if (refunds.Any(existing => existing.Status == RefundStatus.PendingManualReview))
             {
@@ -567,19 +655,34 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         return left;
     }
 
-    private async Task<decimal> RefundTendersAsync(Order order, decimal left, string reason, CancellationToken cancellationToken)
+    private async Task<decimal> RefundTendersAsync(Order order, decimal left, string reason, OrderOperationResult result, CancellationToken cancellationToken)
     {
         if (left <= 0m || string.IsNullOrEmpty(order.CheckoutSessionId))
         {
             return left;
         }
 
-        var balances = string.Join(", ", (await _tenderLedger.GetRedeemedAsync(order.CheckoutSessionId, cancellationToken)).Select(hold => hold.Description).Distinct());
+        var before = await _tenderLedger.GetRedeemedAsync(order.CheckoutSessionId, cancellationToken);
+        var balances = string.Join(", ", before.Select(hold => hold.Description).Distinct());
         var returned = await _tenderLedger.ReturnAsync(order.CheckoutSessionId, left, reason ?? S["A refund of order {0}.", order.OrderNumber].Value, cancellationToken);
 
         if (returned <= 0m)
         {
             return left;
+        }
+
+        // What went back on each kind of balance, measured under the order's refund lock, so a till pays out only the cash
+        // this refund put back.
+        var after = await _tenderLedger.GetRedeemedAsync(order.CheckoutSessionId, cancellationToken);
+
+        foreach (var group in before.GroupBy(hold => hold.ProviderKey, StringComparer.Ordinal))
+        {
+            var put = group.Sum(hold => hold.Amount - hold.ReturnedAmount) - after.Where(hold => hold.ProviderKey == group.Key).Sum(hold => hold.Amount - hold.ReturnedAmount);
+
+            if (put > 0m)
+            {
+                result.ReturnedToBalances[group.Key] = put;
+            }
         }
 
         order = await ReadAgainAsync(order, cancellationToken);
@@ -641,41 +744,6 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         return left;
     }
 
-    // The checkout's confirmed payments that moved money, newest first, with what each can still give back. A payment
-    // promised for later (Pay Later) moved nothing; its money is on the order's transaction.
-    private async Task<List<(PaymentAttempt Attempt, decimal Remaining)>> GetPaymentsAsync(Order order, CancellationToken cancellationToken)
-    {
-        var payments = new List<(PaymentAttempt, decimal)>();
-
-        if (string.IsNullOrEmpty(order.CheckoutSessionId))
-        {
-            return payments;
-        }
-
-        foreach (var attempt in (await _attemptStore.GetBySessionAsync(order.CheckoutSessionId, cancellationToken)).OrderByDescending(attempt => attempt.CreatedUtc))
-        {
-            if (attempt.State != PaymentAttemptState.Succeeded ||
-                string.IsNullOrEmpty(attempt.TransactionId) ||
-                _paymentProviders.GetProvider(attempt.ProviderKey)?.Capabilities?.DefersPayment == true)
-            {
-                continue;
-            }
-
-            var refunded = (await _refundStore.GetByOriginalTransactionAsync(attempt.TransactionId, cancellationToken))
-                .Where(refund => refund.Status is not (RefundStatus.Failed or RefundStatus.Canceled))
-                .Sum(refund => refund.RefundGrossAmount);
-
-            var remaining = Money.Round(attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount - refunded, attempt.Currency);
-
-            if (remaining > 0m)
-            {
-                payments.Add((attempt, remaining));
-            }
-        }
-
-        return payments;
-    }
-
     private async Task<IReadOnlyList<Transaction>> GetTransactionsAsync(Order order, CancellationToken cancellationToken)
     {
         if (_serviceProvider.GetService<ITransactionStore>() is not { } transactions)
@@ -694,8 +762,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
 
     private async Task<bool> HasPaymentInFlightAsync(Order order, CancellationToken cancellationToken)
     {
-        if (!string.IsNullOrEmpty(order.CheckoutSessionId) &&
-            (await _attemptStore.GetBySessionAsync(order.CheckoutSessionId, cancellationToken) ?? []).Any(attempt => attempt.IsInFlight()))
+        if (await _payments.HasPaymentInFlightAsync(order, cancellationToken))
         {
             return true;
         }

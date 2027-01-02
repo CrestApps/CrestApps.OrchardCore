@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { exceptionsNotNeeded } from './ratchet-policy.js';
 
 // Every field has a name: a label linked to it, or an aria-label for a field whose name the page shows another way, such
 // as a table cell under its column header or the second box of an input group. Screen readers read that name, a click on
@@ -283,16 +284,20 @@ describe('form fields', () => {
 
     it('have a label on every picker', () => {
         const offenders = [];
+        const counts = new Map();
 
         for (const { key, text } of views()) {
             const lines = key.includes('/Components/') ? [] : unnamedPickers(text);
 
-            if (lines.length !== (reviewedPickers.get(key)?.pickers ?? 0)) {
+            counts.set(key, lines.length);
+
+            if (lines.length > (reviewedPickers.get(key)?.pickers ?? 0)) {
                 offenders.push(`${key}: line ${lines.join(', ')}`);
             }
         }
 
         expect(offenders).toEqual([]);
+        expect(exceptionsNotNeeded(reviewedPickers, 'pickers', key => counts.get(key) ?? 0, __filename), 'Run ./tests/lower-ratchets.ps1').toEqual([]);
     }, 120000);
 
     it('take the id of the field in every shared picker', () => {
@@ -305,15 +310,19 @@ describe('form fields', () => {
 
     it('have a label in every view', () => {
         const offenders = [];
+        const counts = new Map();
 
         for (const { key, text } of views()) {
             const lines = unnamedFields(text);
 
-            if (lines.length !== (reviewedExceptions.get(key)?.fields ?? 0)) {
+            counts.set(key, lines.length);
+
+            if (lines.length > (reviewedExceptions.get(key)?.fields ?? 0)) {
                 offenders.push(`${key}: line ${lines.join(', ')}`);
             }
         }
 
         expect(offenders).toEqual([]);
+        expect(exceptionsNotNeeded(reviewedExceptions, 'fields', key => counts.get(key) ?? 0, __filename), 'Run ./tests/lower-ratchets.ps1').toEqual([]);
     }, 120000);
 });

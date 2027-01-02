@@ -4,7 +4,9 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using OrchardCore.Entities;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 using OrchardCore.Users.Services;
 
 namespace CrestApps.OrchardCore.Memberships.Services;
@@ -13,7 +15,8 @@ namespace CrestApps.OrchardCore.Memberships.Services;
 /// Memberships bought with orders: a paid order makes or extends one and puts the buyer in its roles; a refunded or
 /// canceled order, the end date, or the store ends it and takes them out of the roles nothing else, such as another
 /// membership or a subscription, still gives them. Roles go through <see cref="IRoleGrantService"/>, keyed by the
-/// membership, for its buyer and for each of its people who is a user. It also keeps the people a membership covers,
+/// membership, for its buyer and for each of its people who is a user, and only the roles a purchase may grant
+/// (<see cref="GetGrantableRolesAsync"/>) are given. It also keeps the people a membership covers,
 /// their cards, and the renewal reminders.
 /// </summary>
 public sealed class MembershipService
@@ -21,6 +24,8 @@ public sealed class MembershipService
     private readonly IMembershipStore _memberships;
     private readonly IUserService _userService;
     private readonly IRoleGrantService _roleGrantService;
+    private readonly IRoleGrantPolicy _roleGrantPolicy;
+    private readonly ISiteService _siteService;
     private readonly IClock _clock;
     private readonly IEnumerable<IMembershipObserver> _observers;
     private readonly ILogger _logger;
@@ -29,6 +34,8 @@ public sealed class MembershipService
         IMembershipStore memberships,
         IUserService userService,
         IRoleGrantService roleGrantService,
+        IRoleGrantPolicy roleGrantPolicy,
+        ISiteService siteService,
         IClock clock,
         IEnumerable<IMembershipObserver> observers = null,
         ILogger<MembershipService> logger = null)
@@ -36,6 +43,8 @@ public sealed class MembershipService
         _memberships = memberships;
         _userService = userService;
         _roleGrantService = roleGrantService;
+        _roleGrantPolicy = roleGrantPolicy;
+        _siteService = siteService;
         _clock = clock;
         _observers = observers ?? [];
         _logger = (ILogger)logger ?? NullLogger.Instance;
@@ -80,7 +89,27 @@ public sealed class MembershipService
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(line);
 
-        if (part is null ||
+        // Every path that grants a membership ends here, so the roles a purchase may give are checked here too: a
+        // product saved by a recipe or an API write, not through the editor, still never grants an excluded role or
+        // one outside the store's allowlist. One that names roles of which none may be granted, and counts no visits,
+        // would give its buyer nothing.
+        var roleNames = await GetGrantableRolesAsync(part?.RoleNames);
+
+        if (part is null)
+        {
+            return false;
+        }
+
+        var namedCount = (part.RoleNames ?? []).Where(role => !string.IsNullOrWhiteSpace(role)).Select(role => role.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+
+        if (roleNames.Length < namedCount)
+        {
+            _logger.LogWarning(
+                "Order '{OrderId}' bought the membership '{ContentItemId}', which names roles a purchase may not grant, so its buyer gets only {GrantedCount} of {NamedCount}. Choose other roles on the product, or allow them in the membership settings.",
+                order.ItemId, line.ContentItemId, roleNames.Length, namedCount);
+        }
+
+        if (GivesNothing(part, roleNames) ||
             string.IsNullOrEmpty(order.UserId) ||
             await _userService.GetUserByUniqueIdAsync(order.UserId) is not { } user)
         {
@@ -115,7 +144,7 @@ public sealed class MembershipService
             };
 
             current.OrderIds.Add(order.ItemId);
-            current.RoleNames = [.. part.RoleNames ?? []];
+            current.RoleNames = roleNames;
             current.MaxPeople = Math.Max(1, part.MaxPeople);
             current.VisitsLeft = part.Visits > 0 ? part.Visits * units : null;
             current.ReminderDays = Math.Max(0, part.ReminderDays);
@@ -128,7 +157,7 @@ public sealed class MembershipService
         {
             // One that doesn't end stays so.
             current.EndsUtc = current.EndsUtc is null ? null : MembershipPeriods.Extend(now, current.EndsUtc, part.DurationDays, line.Quantity);
-            current.RoleNames = [.. current.RoleNames.Union(part.RoleNames ?? [], StringComparer.OrdinalIgnoreCase)];
+            current.RoleNames = [.. current.RoleNames.Union(roleNames, StringComparer.OrdinalIgnoreCase)];
             current.MaxPeople = Math.Max(current.MaxPeople, Math.Max(1, part.MaxPeople));
 
             // Visits add up; one whose visits weren't counted stays so.
@@ -151,6 +180,59 @@ public sealed class MembershipService
         await GrantRolesAsync(current);
 
         return true;
+    }
+
+    /// <summary>
+    /// Whether a membership would give its buyer nothing: it names roles, a purchase may grant none of them
+    /// (<see cref="GetGrantableRolesAsync"/>), and it counts no visits. Such a product must not be sold.
+    /// </summary>
+    /// <param name="part">The membership part of the product.</param>
+    public async Task<bool> GivesNothingAsync(MembershipPart part)
+        => part?.RoleNames is { Length: > 0 } && GivesNothing(part, await GetGrantableRolesAsync(part.RoleNames));
+
+    /// <summary>
+    /// Returns the roles of <paramref name="roleNames"/> a membership purchase may grant: never a system role or the
+    /// administrator role, whatever the tenant named it (<see cref="IRoleGrantPolicy.IsGrantableAsync"/>); only the
+    /// store's <see cref="MembershipSettings.GrantableRoles"/> when it names any; and, when it names none, no role that
+    /// holds a security-critical permission, such as managing users or assigning roles
+    /// (<see cref="IRoleGrantPolicy.IsSecurityCriticalAsync"/>).
+    /// </summary>
+    /// <param name="roleNames">The roles a product names.</param>
+    public async Task<string[]> GetGrantableRolesAsync(IEnumerable<string> roleNames)
+    {
+        var candidates = new List<string>();
+
+        foreach (var role in (roleNames ?? []).Where(role => !string.IsNullOrWhiteSpace(role)).Select(role => role.Trim()).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (await _roleGrantPolicy.IsGrantableAsync(role))
+            {
+                candidates.Add(role);
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            return [];
+        }
+
+        var allowed = (await _siteService.GetSettingsAsync<MembershipSettings>()).GrantableRoles;
+
+        if (allowed is { Length: > 0 })
+        {
+            return [.. candidates.Where(role => allowed.Contains(role, StringComparer.OrdinalIgnoreCase))];
+        }
+
+        var grantable = new List<string>();
+
+        foreach (var role in candidates)
+        {
+            if (!await _roleGrantPolicy.IsSecurityCriticalAsync(role))
+            {
+                grantable.Add(role);
+            }
+        }
+
+        return [.. grantable];
     }
 
     /// <summary>
@@ -217,7 +299,7 @@ public sealed class MembershipService
 
         if (GetUserId(member) is { } userId)
         {
-            foreach (var role in membership.RoleNames ?? [])
+            foreach (var role in await GetGrantableRolesAsync(membership.RoleNames))
             {
                 await _roleGrantService.GrantAsync(userId, role, MembershipsConstants.RoleGrantSourceName, membership.ItemId);
             }
@@ -413,14 +495,19 @@ public sealed class MembershipService
         return membership.Members?.Any(member => member.Party == party) == true;
     }
 
+    private static bool GivesNothing(MembershipPart part, string[] grantableRoles)
+        => part.RoleNames is { Length: > 0 } && grantableRoles.Length == 0 && part.Visits <= 0;
+
     private static string GetUserId(MembershipMember member)
         => member.Party.Kind == PartyKinds.User && !string.IsNullOrEmpty(member.Party.Id) ? member.Party.Id : null;
 
     private async Task GrantRolesAsync(Membership membership)
     {
+        var roleNames = await GetGrantableRolesAsync(membership.RoleNames);
+
         foreach (var userId in GetUserIds(membership))
         {
-            foreach (var role in membership.RoleNames ?? [])
+            foreach (var role in roleNames)
             {
                 await _roleGrantService.GrantAsync(userId, role, MembershipsConstants.RoleGrantSourceName, membership.ItemId);
             }

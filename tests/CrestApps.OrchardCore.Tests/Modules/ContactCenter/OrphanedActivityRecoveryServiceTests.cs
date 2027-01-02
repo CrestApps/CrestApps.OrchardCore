@@ -349,8 +349,14 @@ public sealed class OrphanedActivityRecoveryServiceTests
 
         await using var session = store.CreateSession();
         var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
-        var schemaBuilder = new SchemaBuilder(store.Configuration, transaction);
-        await schemaBuilder.CreateMapIndexTableAsync<OmnichannelActivityIndex>(table => table
+        await CreateActivityIndexTableAsync(new SchemaBuilder(store.Configuration, transaction));
+        await transaction.CommitAsync(TestContext.Current.CancellationToken);
+
+        return store;
+    }
+
+    internal static Task CreateActivityIndexTableAsync(ISchemaBuilder schemaBuilder)
+        => schemaBuilder.CreateMapIndexTableAsync<OmnichannelActivityIndex>(table => table
             .Column<string>("ItemId", column => column.WithLength(26))
             .Column<ActivityKind>("Kind")
             .Column<string>("Source", column => column.WithLength(50))
@@ -381,10 +387,6 @@ public sealed class OrphanedActivityRecoveryServiceTests
             .Column<bool>("AiEscalated")
             .Column<string>("TerminalReasonCode", column => column.Nullable().WithLength(64)),
             collection: OmnichannelConstants.CollectionName);
-        await transaction.CommitAsync(TestContext.Current.CancellationToken);
-
-        return store;
-    }
 
     private sealed class Harness
     {

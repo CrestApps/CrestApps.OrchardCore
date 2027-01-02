@@ -39,6 +39,7 @@ internal static class ApiAICompletionEndpoint
     {
         _ = builder.MapPost("api/ai/completion/chat", HandleAsync<T>)
             .AddEndpointFilter(ScopeLogsAsync<T>)
+            .AddEndpointFilter<AICompletionQuotaFilter>()
             .DisableAntiforgery()
             .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AIApiKeys.ApiSchemes })
             .WithTags(AIConversationsApiEndpoints.ChatTag)
@@ -69,6 +70,38 @@ internal static class ApiAICompletionEndpoint
         });
 
         return await next(context);
+    }
+
+    // An existing session still without a title gets one from the prompt: generated when the profile asks for it, and
+    // the prompt itself otherwise.
+    private static async Task SetBlankTitleAsync(
+        AIChatSession chatSession,
+        bool isNew,
+        AIProfile profile,
+        string userPrompt,
+        IAICompletionService completionService,
+        IAICompletionContextBuilder completionContextBuilder,
+        ITemplateService aiTemplateService,
+        IAIDeploymentManager deploymentManager)
+    {
+        if (isNew ||
+            string.IsNullOrWhiteSpace(userPrompt) ||
+            !(string.IsNullOrWhiteSpace(chatSession.Title) || chatSession.Title == AIConstants.DefaultBlankSessionTitle))
+        {
+            return;
+        }
+
+        var titleUserPrompt = BuildTitleUserPrompt(profile, userPrompt);
+
+        if (profile.TitleType == AISessionTitleType.Generated)
+        {
+            chatSession.Title = await GetGeneratedTitleAsync(profile, titleUserPrompt, completionService, completionContextBuilder, aiTemplateService, deploymentManager);
+        }
+
+        if (string.IsNullOrWhiteSpace(chatSession.Title) || chatSession.Title == AIConstants.DefaultBlankSessionTitle)
+        {
+            chatSession.Title = Str.Truncate(titleUserPrompt, 255);
+        }
     }
 
     private static async Task<IResult> HandleAsync<T>(
@@ -160,22 +193,7 @@ internal static class ApiAICompletionEndpoint
             (chatSession, isNew) = await GetSessionsAsync(sessionManager, requestData.SessionId, profile, completionService, userPrompt, completionContextBuilder, aiTemplateService, deploymentManager);
         }
 
-        if (!isNew &&
-            !string.IsNullOrWhiteSpace(userPrompt) &&
-                (string.IsNullOrWhiteSpace(chatSession.Title) || chatSession.Title == AIConstants.DefaultBlankSessionTitle))
-        {
-            var titleUserPrompt = BuildTitleUserPrompt(profile, userPrompt);
-
-            if (profile.TitleType == AISessionTitleType.Generated)
-            {
-                chatSession.Title = await GetGeneratedTitleAsync(profile, titleUserPrompt, completionService, completionContextBuilder, aiTemplateService, deploymentManager);
-            }
-
-            if (string.IsNullOrWhiteSpace(chatSession.Title) || chatSession.Title == AIConstants.DefaultBlankSessionTitle)
-            {
-                chatSession.Title = Str.Truncate(titleUserPrompt, 255);
-            }
-        }
+        await SetBlankTitleAsync(chatSession, isNew, profile, userPrompt, completionService, completionContextBuilder, aiTemplateService, deploymentManager);
 
         AIChatSessionPrompt message;
 
@@ -192,7 +210,7 @@ internal static class ApiAICompletionEndpoint
                 return TypedResults.BadRequest("Unable to resolve a chat deployment for the profile.");
             }
 
-            var completion = await completionService.CompleteAsync(templateDeployment, [new ChatMessage(ChatRole.User, userPrompt)], contextForTemplate);
+            var completion = await CompleteAsProfileAsync(profile, completionService, templateDeployment, userPrompt, contextForTemplate);
 
             var bestChoice = completion?.Messages?.FirstOrDefault();
 
@@ -378,6 +396,7 @@ internal static class ApiAICompletionEndpoint
         }
 
         using var usageScope = AIUsageScope.Begin(purpose: AIUsagePurposes.TitleGeneration);
+        using var agentScope = AIAgentUsageScope.Begin(profile);
         var titleResponse = await completionService.CompleteAsync(
             deployment,
             [
@@ -392,6 +411,14 @@ internal static class ApiAICompletionEndpoint
         : Str.Truncate(userPrompt, 255);
     }
 
+    // The request carries no chat session, so the scope is what says whose usage it is.
+    private static async Task<ChatResponse> CompleteAsProfileAsync(AIProfile profile, IAICompletionService completionService, AIDeployment deployment, string prompt, AICompletionContext context)
+    {
+        using var agentScope = AIAgentUsageScope.Begin(profile);
+
+        return await completionService.CompleteAsync(deployment, [new ChatMessage(ChatRole.User, prompt)], context);
+    }
+
     private static async Task<IResult> GetUtilityMessageAsync(IAICompletionService completionService, AIProfile profile, string prompt, IAICompletionContextBuilder completionContextBuilder, IAIDeploymentManager deploymentManager)
     {
         var context = await completionContextBuilder.BuildAsync(profile);
@@ -404,7 +431,7 @@ internal static class ApiAICompletionEndpoint
         }
 
         using var usageScope = AIUsageScope.Begin(purpose: AIUsageFeaturePurposes.Utility);
-        var completion = await completionService.CompleteAsync(deployment, [new ChatMessage(ChatRole.User, prompt)], context);
+        var completion = await CompleteAsProfileAsync(profile, completionService, deployment, prompt, context);
 
         var result = new AIChatResponse
         {

@@ -235,20 +235,7 @@ public sealed class SetupTenantTool : AIFunction
             return $"The tenant was not set up. {string.Join(' ', errors)}";
         }
 
-        string timeZoneId = null;
-
-        if (arguments.TryGetFirstString("timeZoneId", out var id))
-        {
-            var zone = clock.GetTimeZones()
-                .FirstOrDefault(x => x.TimeZoneId.Equals(id, StringComparison.OrdinalIgnoreCase));
-
-            if (zone is not null)
-            {
-                timeZoneId = zone.TimeZoneId;
-            }
-        }
-
-        timeZoneId ??= clock.GetSystemTimeZone().TimeZoneId;
+        var timeZoneId = ResolveTimeZoneId(arguments, clock);
 
         // The settings the site keeps in memory are not changed: a setup that fails must leave the tenant as it was.
         var newSettings = new ShellSettings(tenantSettings)
@@ -325,5 +312,24 @@ public sealed class SetupTenantTool : AIFunction
         }
 
         return $"The tenant {name} was setup successfully.";
+    }
+
+    // The time zone the arguments name, when the clock knows it; otherwise the system's.
+    private static string ResolveTimeZoneId(AIFunctionArguments arguments, IClock clock)
+    {
+        string timeZoneId = null;
+
+        if (arguments.TryGetFirstString("timeZoneId", out var id))
+        {
+            var zone = clock.GetTimeZones()
+                .FirstOrDefault(x => x.TimeZoneId.Equals(id, StringComparison.OrdinalIgnoreCase));
+
+            if (zone is not null)
+            {
+                timeZoneId = zone.TimeZoneId;
+            }
+        }
+
+        return timeZoneId ?? clock.GetSystemTimeZone().TimeZoneId;
     }
 }

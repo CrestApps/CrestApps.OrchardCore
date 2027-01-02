@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.Deployments.Steps;
 using CrestApps.OrchardCore.Core.Deployments;
 using Microsoft.Extensions.Logging;
@@ -10,8 +11,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AI.Deployments.Sources;
 
 /// <summary>
-/// Writes the selected AI provider connections to a deployment plan. The connection handlers strip the secrets while
-/// each connection is exported.
+/// Writes the selected AI provider connections to a deployment plan, without their keys.
 /// </summary>
 internal sealed class AIProviderConnectionDeploymentSource : CatalogDeploymentSourceBase<AIProviderConnectionDeploymentStep, AIProviderConnection>
 {
@@ -44,6 +44,10 @@ internal sealed class AIProviderConnectionDeploymentSource : CatalogDeploymentSo
 
     protected override JsonObject Export(AIProviderConnection entry)
     {
+        // A key never leaves the site, not even encrypted. A connection of the site's configuration has it at the top.
+        var properties = JsonSerializer.SerializeToNode(entry.Properties);
+        IngestionSourceSecrets.Remove(properties);
+
         var connectionObject = new JsonObject()
         {
             { "ItemId", entry.ItemId },
@@ -53,7 +57,7 @@ internal sealed class AIProviderConnectionDeploymentSource : CatalogDeploymentSo
             { "CreatedUtc", entry.CreatedUtc },
             { "OwnerId", entry.OwnerId },
             { "Author", entry.Author },
-            { "Properties", JsonSerializer.SerializeToNode(entry.Properties) },
+            { "Properties", properties },
         };
 
         var exportingContext = new ExportingAIProviderConnectionContext(entry, connectionObject);

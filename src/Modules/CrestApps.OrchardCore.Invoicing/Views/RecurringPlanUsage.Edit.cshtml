@@ -2,8 +2,8 @@
 @using System.Globalization
 
 @* The plan's usage charges, each with its price tiers, added and removed with the shared repeater. A new charge's tier
-   template carries __TIERKEY__, so adding the charge (which gives __KEY__ the charge's key) leaves it alone; the script
-   below hands it the repeater's own key once the charge is on the page. *@
+   template carries __NESTED_KEY__, so adding the charge (which gives __KEY__ the charge's key) leaves it alone; the
+   repeater then hands the tiers __KEY__ for their own rows. *@
 @{
     IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> meters = Model.Meters ?? [];
 }
@@ -18,25 +18,10 @@
         }
     </div>
     <template data-repeater-template>
-        @await Html.PartialAsync("_RecurringUsageChargeRow", new RecurringUsageChargeRow("__KEY__", 0, new RecurringUsageChargeEditViewModel(), meters, "__TIERKEY__"))
+        @await Html.PartialAsync("_RecurringUsageChargeRow", new RecurringUsageChargeRow("__KEY__", 0, new RecurringUsageChargeEditViewModel(), meters, "__NESTED_KEY__"))
     </template>
     <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add usage charge"]</button>
 </div>
 <span class="hint">@T["Usage is recorded under 'Commerce' > 'Usage meters' or through the API."]</span>
 
 <script asp-name="crestapps-repeater" at="Foot"></script>
-<script at="Foot">
-    document.addEventListener('crestapps:repeater-added', function (event) {
-        const row = event.detail && event.detail.row;
-
-        if (!row || !row.querySelector('template[data-repeater-template]')) {
-            return;
-        }
-
-        row.querySelectorAll('template[data-repeater-template]').forEach(function (template) {
-            template.innerHTML = template.innerHTML.split('__TIERKEY__').join('__KEY__');
-        });
-
-        window.crestAppsRepeater.init(row);
-    });
-</script>

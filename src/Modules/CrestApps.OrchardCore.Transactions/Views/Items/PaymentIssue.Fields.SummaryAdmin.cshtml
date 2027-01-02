@@ -6,11 +6,21 @@
 
 @{
     var issue = Model.Value;
-    var title = issue.Kind switch
+    // A module that records a kind of its own names it itself.
+    var kindTitle = issue.Kind switch
     {
         PaymentIssueKinds.RefundFailed => T["A refund failed"],
         PaymentIssueKinds.GatewaySubscriptionChangeFailed => T["The payment provider did not change a subscription"],
         PaymentIssueKinds.DiscountRedemptionFailed => T["A promotion code's use was not recorded"],
+        PaymentIssueKinds.PaymentShortOfInvoice => T["A payment no longer covered its checkout"],
+        PaymentIssueKinds.SuspectedCardTesting => T["Suspected card testing"],
+        PaymentIssueKinds.DeclineSpike => T["Card declines across the store"],
+        PaymentIssueKinds.PaymentNotConfirmed => T["A payment was never confirmed before its checkout expired"],
+        PaymentIssueKinds.SoldWithoutStock => T["A paid order was sold without the stock to fill it"],
+        PaymentIssueKinds.CompletionNotAnnounced => T["A paid-off installment plan's purchase was not released"],
+        PaymentIssueKinds.OrderNotDelivered => T["A paid order was not fully delivered"],
+        PaymentIssueKinds.OrderWithoutCurrency => T["An order has no currency"],
+        PaymentIssueKinds.OrderChargedInAnotherCurrency => T["An order was charged in another currency than its prices"],
         PaymentIssueKinds.AutoChargeFailed => T["A saved payment method could not be charged"],
         PaymentIssueKinds.PaymentReturned => T["A payment was returned or taken back"],
         PaymentIssueKinds.PaymentUnresolved => T["The outcome of a payment is unknown"],
@@ -18,6 +28,7 @@
         PaymentIssueKinds.PayerNotTold => T["Nobody was told about a payment"],
         _ => T["A payment operation failed"],
     };
+    var title = string.IsNullOrWhiteSpace(issue.Title) ? kindTitle.Value : issue.Title;
 }
 
 @* What failed is the title of the row. An issue has no page of its own, so it is plain text. *@

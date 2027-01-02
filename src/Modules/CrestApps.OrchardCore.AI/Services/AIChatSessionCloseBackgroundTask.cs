@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Chat.Services;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Webhooks;
 using CrestApps.OrchardCore.AI.Workflows.Models;
@@ -156,7 +157,12 @@ public sealed class AIChatSessionCloseBackgroundTask : IBackgroundTask
             }
 
             var prompts = await promptStore.GetPromptsAsync(chatSession.SessionId);
-            await postCloseProcessor.ProcessAsync(profile, chatSession, prompts, cancellationToken);
+
+            using (AIAgentUsageScope.Begin(profile))
+            {
+                await postCloseProcessor.ProcessAsync(profile, chatSession, prompts, cancellationToken);
+            }
+
             await sessionStore.SaveAsync(chatSession, cancellationToken);
             run.AddItems(1, "post_processing_retried");
 

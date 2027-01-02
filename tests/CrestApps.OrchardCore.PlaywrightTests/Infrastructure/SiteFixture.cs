@@ -1,8 +1,12 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Ach;
+using CrestApps.OrchardCore.PlaywrightTests.AI;
 using CrestApps.OrchardCore.PlaywrightTests.Banking;
 using CrestApps.OrchardCore.PlaywrightTests.FollowUps;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.PlaywrightTests.Marketplace;
+using CrestApps.OrchardCore.PlaywrightTests.Orders;
+using CrestApps.OrchardCore.PlaywrightTests.Shipping;
 using CrestApps.OrchardCore.Psa.IntegrationTests;
 using CrestApps.OrchardCore.Telephony.Extensions;
 using CrestApps.OrchardCore.Testing;
@@ -65,6 +69,7 @@ public sealed class SiteFixture : IAsyncLifetime
         "CrestApps.OrchardCore.AI.Mcp.Resources.Sftp",
         "CrestApps.OrchardCore.Approvals",
         "CrestApps.OrchardCore.KnowledgeBase.Lifecycle",
+        "CrestApps.OrchardCore.AgenticCommerce",
         SiteTheme,
     ];
 
@@ -77,6 +82,11 @@ public sealed class SiteFixture : IAsyncLifetime
         services => services.AddJourneyFollowUps(),
         services => services.AddAchFileTransport<JourneyBankConnection>(),
         services => services.AddTelephonyProvider<TestPhoneProvider>(TestPhoneProvider.ProviderName),
+        services => services.AddJourneyAIModel(),
+        services => services.AddJourneyShipping(),
+        services => services.AddJourneyVendorPayouts(),
+        services => services.AddInterruptedCheckouts(),
+        services => services.AddJourneyProviders(),
     ];
 
     // The Blank recipe sets no site theme, and a public page has no layout without one.

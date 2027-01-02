@@ -162,7 +162,7 @@ internal sealed class LatePaymentHarness
             Clock,
             NullLogger<DefaultCheckoutEngine>.Instance,
             sp.GetServices<ICheckoutPaymentGate>(),
-            issues.Object));
+            new CheckoutPaymentRecorders(issues.Object)));
         services.AddSingleton<ITransactionCommandService>(sp => TransactionCommandServiceFactory.Create(
             sp.GetRequiredService<ITransactionManager>(),
             Clock,

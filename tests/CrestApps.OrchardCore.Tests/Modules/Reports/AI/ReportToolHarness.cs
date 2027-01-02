@@ -181,6 +181,8 @@ internal sealed class ReportToolHarness : IAsyncDisposable
             CreateLock(),
             Options.Create(new ReportQueryLimits()),
             CreateClock(),
+            null,
+            null,
             NullLogger<ReportViewSnapshotRefresher>.Instance,
             new PassThroughStringLocalizer<ReportViewSnapshotRefresher>()));
 

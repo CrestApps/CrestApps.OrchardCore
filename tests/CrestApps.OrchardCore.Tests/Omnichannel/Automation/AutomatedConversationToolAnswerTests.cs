@@ -9,6 +9,7 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
 using CrestApps.Core.Templates.Services;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Omnichannel.Automation;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
@@ -96,6 +97,23 @@ public sealed class AutomatedConversationToolAnswerTests
         Assert.Equal(ActivityStatus.AwaitingCustomerAnswer, harness.Activity.Status);
     }
 
+    /// <summary>
+    /// The judgement whether a reply is due, the reply, and the summary for the person who takes over: only the reply is
+    /// asked for with the conversation's session, and all three are what the profile costs.
+    /// </summary>
+    [Fact]
+    public async Task EveryRequestOfATurn_IsTheProfilesUsage()
+    {
+        // Arrange
+        var harness = new Harness { ToolCall = Transfer(null, "I'm connecting you with Ann's team.") };
+
+        // Act
+        await harness.ReceiveAsync("Can I talk to a person?");
+
+        // Assert
+        Assert.Equal([ProfileId, ProfileId, ProfileId], harness.AskedAs);
+    }
+
     private static ToolCallingCompletion Transfer(string remark, string answer)
         => new()
         {
@@ -144,6 +162,11 @@ public sealed class AutomatedConversationToolAnswerTests
         public int Handoffs { get; private set; }
 
         public int Completions { get; private set; }
+
+        /// <summary>
+        /// Gets the profile each request to the model was counted as, in order.
+        /// </summary>
+        public List<string> AskedAs { get; } = [];
 
         public Task ReceiveAsync(string content)
             => _handler.HandleAsync(
@@ -196,6 +219,7 @@ public sealed class AutomatedConversationToolAnswerTests
                 .Returns((AIDeployment _, IEnumerable<ChatMessage> messages, AICompletionContext context, CancellationToken token) =>
                 {
                     Completions++;
+                    AskedAs.Add(AIAgentUsageScope.Current?.ProfileId);
 
                     return ToolCall.CompleteAsync(context, messages, CreateToolServices(), token);
                 });
@@ -206,6 +230,7 @@ public sealed class AutomatedConversationToolAnswerTests
             var client = new Mock<IChatClient>();
             client
                 .Setup(value => value.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
+                .Callback(() => AskedAs.Add(AIAgentUsageScope.Current?.ProfileId))
                 .ReturnsAsync(() => new ChatResponse(new ChatMessage(ChatRole.Assistant, judgement)));
 
             var clientFactory = new Mock<IAIClientFactory>();

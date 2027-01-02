@@ -83,7 +83,7 @@ else
                     <form method="post" asp-area="CrestApps.OrchardCore.Projects" asp-controller="ProjectPortal" asp-action="Decide" asp-route-projectId="@Model.Id" asp-route-changeOrderId="@changeOrder.Id" class="row g-2 align-items-end">
                         <div class="col-md">
                             <label class="form-label small" for="note-@changeOrder.Id">@T["Note"]</label>
-                            <input class="form-control form-control-sm" id="note-@changeOrder.Id" name="note" />
+                            <textarea class="form-control form-control-sm" id="note-@changeOrder.Id" name="note" rows="1"></textarea>
                         </div>
                         <div class="col-md-auto">
                             <button type="submit" name="approve" value="true" class="btn btn-sm btn-success">@T["Approve"]</button>

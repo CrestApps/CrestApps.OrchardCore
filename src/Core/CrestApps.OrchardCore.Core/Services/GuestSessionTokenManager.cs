@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using OrchardCore.Modules;
@@ -66,7 +67,7 @@ public sealed class GuestSessionTokenManager
             return null;
         }
 
-        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(TokenByteLength));
+        var token = SecretTokens.Create(TokenByteLength);
 
         var tokens = ReadTokens(scope, httpContext);
 
@@ -100,15 +101,14 @@ public sealed class GuestSessionTokenManager
             return false;
         }
 
-        if (!ReadTokens(scope, httpContext).TryGetValue(sessionId, out var token) || string.IsNullOrEmpty(token))
-        {
-            return false;
-        }
-
-        return CryptographicOperations.FixedTimeEquals(
-            Encoding.UTF8.GetBytes(Hash(token)),
-            Encoding.UTF8.GetBytes(storedHash));
+        return ReadTokens(scope, httpContext).TryGetValue(sessionId, out var token) && Matches(token, storedHash);
     }
+
+    private static bool Matches(string token, string storedHash)
+        => !string.IsNullOrEmpty(token) &&
+            CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(Hash(token)),
+                Encoding.UTF8.GetBytes(storedHash));
 
     /// <summary>
     /// Gets the hash of the token this browser holds for a session, or <see langword="null"/> when it holds
@@ -131,6 +131,44 @@ public sealed class GuestSessionTokenManager
         return ReadTokens(scope, httpContext).TryGetValue(sessionId, out var token) && !string.IsNullOrEmpty(token)
             ? Hash(token)
             : null;
+    }
+
+    /// <summary>
+    /// Lets this browser go on with a session that replaced one of its own and took over that one's stored hash: the token
+    /// it holds for the one before counts for this one too.
+    /// </summary>
+    /// <param name="scope">The cookie scope.</param>
+    /// <param name="sessionId">The session that replaced another one.</param>
+    /// <param name="storedHash">The hash stored on it.</param>
+    /// <returns>Whether this browser holds a token that matches the stored hash.</returns>
+    public bool CarryOver(GuestSessionTokenScope scope, string sessionId, string storedHash)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentException.ThrowIfNullOrEmpty(sessionId);
+
+        var httpContext = _httpContextAccessor.HttpContext;
+
+        if (httpContext is null || string.IsNullOrEmpty(storedHash))
+        {
+            return false;
+        }
+
+        var tokens = ReadTokens(scope, httpContext);
+        var token = tokens.Values.FirstOrDefault(value => Matches(value, storedHash));
+
+        if (token is null)
+        {
+            return false;
+        }
+
+        if (!tokens.TryGetValue(sessionId, out var current) || !string.Equals(current, token, StringComparison.Ordinal))
+        {
+            tokens[sessionId] = token;
+
+            WriteTokens(scope, httpContext, tokens);
+        }
+
+        return true;
     }
 
     /// <summary>

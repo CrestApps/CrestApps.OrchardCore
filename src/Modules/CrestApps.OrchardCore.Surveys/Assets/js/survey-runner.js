@@ -5,7 +5,7 @@
 // feedback, and keeps a page from being submitted twice. The server decides everything again when the page is posted,
 // and the page works without this script.
 
-import { debounce, evaluateRules, formatTimeLeft, isLockedMarker, isQuestionHidden, isRetryable, kioskActivityEvents, lockAttribute, needsConfirm, readAnswers, retryDelay, submitsAtTimeUp } from './survey-runner-logic.js';
+import { debounce, evaluateRules, formatTimeLeft, isChoiceHidden, isLockedMarker, isQuestionHidden, isRetryable, kioskActivityEvents, lockAttribute, needsConfirm, readAnswers, retryDelay, ruledItems, submitsAtTimeUp } from './survey-runner-logic.js';
 
 const autosaveDelay = 10000;
 const evaluateDelay = 300;
@@ -116,9 +116,11 @@ function setText(target, key, text) {
 
 /**
  * @param {HTMLFormElement} form
- * @param {{ questions: Set<string>, choices: Map<string, Set<string>> }} hidden
+ * @param {{ questions: Set<string>, choices: Map<string, Set<string>> }} hidden the questions and choices to hide
+ * @param {{ questions: Set<string>, choices: Map<string, Set<string>> }} [ruled] the only questions and choices that may
+ * change, or undefined when `hidden` is the server's answer, which covers every one
  */
-function applyVisibility(form, hidden) {
+function applyVisibility(form, hidden, ruled) {
     // A preview with Show hidden questions shows every question and choice, whatever the rules say.
     if (form.dataset.showHidden === 'true') {
         return;
@@ -130,14 +132,15 @@ function applyVisibility(form, hidden) {
 
         const locked = isLockedMarker(element.getAttribute('data-survey-locked'));
 
-        element.hidden = isQuestionHidden(id, locked, element.hidden === true, hidden.questions);
+        element.hidden = isQuestionHidden(id, locked, element.hidden === true, hidden.questions, ruled?.questions);
 
         // The choices of a locked answer stay as the server showed them too.
         if (locked) {
             continue;
         }
 
-        const hiddenChoices = hidden.choices.get(id) ?? new Set();
+        const hiddenChoices = hidden.choices.get(id);
+        const ruledChoices = ruled ? ruled.choices.get(id) ?? new Set() : undefined;
 
         for (const input of element.querySelectorAll('input[type="radio"], input[type="checkbox"], option')) {
             const choice = /** @type {HTMLInputElement | HTMLOptionElement} */ (input);
@@ -147,7 +150,7 @@ function applyVisibility(form, hidden) {
             }
 
             const wrapper = /** @type {HTMLElement} */ (choice.closest('.form-check') ?? choice);
-            wrapper.hidden = hiddenChoices.has(choice.value);
+            wrapper.hidden = isChoiceHidden(choice.value, wrapper.hidden === true, hiddenChoices, ruledChoices);
         }
 
         // The items of a ranking list are choices too. A hidden item isn't ranked, as the server ranks only the items
@@ -156,7 +159,7 @@ function applyVisibility(form, hidden) {
             const input = /** @type {HTMLInputElement} */ (item);
             const list = /** @type {HTMLElement | null} */ (input.closest('[data-ranking-list]'));
             const row = /** @type {HTMLElement | null} */ (input.closest('li'));
-            const hide = hiddenChoices.has(input.value);
+            const hide = isChoiceHidden(input.value, row?.hidden === true, hiddenChoices, ruledChoices);
 
             if (row) {
                 row.hidden = hide;
@@ -165,6 +168,22 @@ function applyVisibility(form, hidden) {
             if (list && !list.hidden) {
                 input.disabled = hide;
             }
+        }
+    }
+}
+
+/**
+ * Notes which questions a rule of the server hides, for the rules the page evaluates itself. A checked (locked) answer
+ * keeps what the server first said, as its visibility does.
+ * @param {HTMLFormElement} form
+ * @param {Set<string>} withheld the questions a rule hides
+ */
+function markWithheld(form, withheld) {
+    for (const question of form.querySelectorAll('[data-question-id]')) {
+        const element = /** @type {HTMLElement} */ (question);
+
+        if (!isLockedMarker(element.getAttribute('data-survey-locked'))) {
+            element.dataset.surveyWithheld = withheld.has(element.dataset.questionId ?? '') ? 'true' : '';
         }
     }
 }
@@ -193,9 +212,14 @@ function initForm(form) {
         .filter((control) => !(/** @type {HTMLInputElement | null} */ (control.querySelector('[data-slider-set]'))?.checked ?? true))
         .map((control) => /** @type {HTMLElement} */ (control).dataset.questionId ?? ''));
 
+    const ruled = ruledItems(rules);
+
+    // The page's own rules change only the questions and choices they decide: the rest keep what the server decided.
     const evaluateLocal = () => {
         if (Object.keys(rules).length > 0) {
-            applyVisibility(form, evaluateRules(rules, readAnswers(new FormData(form).entries(), unsetQuestions()), questionIds));
+            const withheldNow = new Set(Array.from(form.querySelectorAll('[data-question-id][data-survey-withheld="true"]')).map((element) => /** @type {HTMLElement} */ (element).dataset.questionId ?? ''));
+
+            applyVisibility(form, evaluateRules(rules, readAnswers(new FormData(form).entries(), unsetQuestions()), questionIds, withheldNow), ruled);
         }
     };
 
@@ -240,6 +264,7 @@ function initForm(form) {
 
         const choices = new Map(Object.entries(result.hiddenChoiceIds ?? {}).map(([key, value]) => [key, new Set(/** @type {string[]} */ (value))]));
         applyVisibility(form, { questions: new Set(result.hiddenQuestionIds ?? []), choices });
+        markWithheld(form, new Set(result.withheldQuestionIds ?? []));
 
         for (const [key, text] of Object.entries(result.texts ?? {})) {
             const target = form.querySelector(`[data-survey-text="${CSS.escape(key)}"]`);

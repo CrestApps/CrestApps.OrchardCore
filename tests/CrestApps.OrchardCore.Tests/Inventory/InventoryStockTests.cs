@@ -48,22 +48,25 @@ public sealed class InventoryStockTests : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    private static IClock Clock()
+    private static IClock Clock(DateTime? now = null)
     {
         var clock = new Mock<IClock>();
-        clock.Setup(value => value.UtcNow).Returns(_now);
+        clock.Setup(value => value.UtcNow).Returns(now ?? _now);
 
         return clock.Object;
     }
 
-    private static DefaultInventoryService CreateService(ISession session)
-        => new(session, new StockItemStore(session), new StockMovementStore(session), Clock());
+    private static DefaultInventoryService CreateService(ISession session, IClock clock = null)
+        => new(session, new StockItemStore(session), new StockMovementStore(session), clock ?? Clock());
 
     // One unit of work, committed, as a request or a checkout would.
-    private async Task<T> InSessionAsync<T>(Func<DefaultInventoryService, Task<T>> work)
+    private Task<T> InSessionAsync<T>(Func<DefaultInventoryService, Task<T>> work)
+        => InSessionAsync((service, _) => work(service));
+
+    private async Task<T> InSessionAsync<T>(Func<DefaultInventoryService, ISession, Task<T>> work)
     {
         await using var session = _store.CreateSession();
-        var result = await work(CreateService(session));
+        var result = await work(CreateService(session), session);
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         return result;
@@ -502,6 +505,275 @@ public sealed class InventoryStockTests : IAsyncLifetime
         Assert.Equal(1, (await FindAsync(itemId)).Reserved);
     }
 
+    /// <summary>
+    /// SEC-C14 (round 5): a paid order is sold even without a hold, since refusing it would mean a refund, but it was
+    /// silent: an order whose hold ran out and whose units another order took meanwhile drove the stock below zero and
+    /// nobody was told. The sale now records a payment issue, once.
+    /// </summary>
+    [Fact]
+    public async Task AnOrderPaidAfterItsUnitsWereSoldElsewhere_IsSoldAnyway_AndStaffAreToldOnce()
+    {
+        // Arrange: order-a's hold was let go, and order-b bought the last unit.
+        var itemId = await AddItemAsync();
+        await StockedServiceAsync(itemId, 1);
+        await InSessionAsync(service => service.ReserveAsync("order-a", [new StockRequest("mug", null, 1)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.ReleaseAsync("order-a", "replaced", TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.ReserveAsync("order-b", [new StockRequest("mug", null, 1)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.CommitAsync("order-b", [new StockRequest("mug", null, 1)], TestContext.Current.CancellationToken));
+
+        var issues = new Mock<global::CrestApps.OrchardCore.Transactions.Services.IPaymentIssueRecorder>();
+        issues.Setup(recorder => recorder.RecordAsync(It.IsAny<global::CrestApps.OrchardCore.Transactions.Models.PaymentIssue>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        // Act: order-a is paid, and its completion is retried.
+        await InSessionAsync(service => PayOrderAsync(service, issues.Object, "order-a"));
+        await InSessionAsync(service => PayOrderAsync(service, issues.Object, "order-a"));
+
+        // Assert
+        Assert.Equal(-1, (await FindAsync(itemId)).OnHand);
+        issues.Verify(recorder => recorder.RecordAsync(
+            It.Is<global::CrestApps.OrchardCore.Transactions.Models.PaymentIssue>(issue =>
+                issue.Kind == global::CrestApps.OrchardCore.Transactions.Models.PaymentIssueKinds.SoldWithoutStock &&
+                issue.ReferenceType == global::CrestApps.OrchardCore.Checkout.CheckoutReferenceTypes.Order &&
+                issue.ReferenceId == "order-a" &&
+                issue.Message.Contains("Mug (1 sold, 0 were left)")),
+            It.IsAny<CancellationToken>()), Times.Once());
+    }
+
+    [Fact]
+    public async Task AnOrderPaidWithItsHold_OrWithoutOneWhileUnitsAreLeft_TellsNoOne()
+    {
+        // Arrange: order-a holds its unit; order-b's hold was let go, but units are left.
+        var itemId = await AddItemAsync();
+        await StockedServiceAsync(itemId, 5);
+        await InSessionAsync(service => service.ReserveAsync("order-a", [new StockRequest("mug", null, 1)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.ReserveAsync("order-b", [new StockRequest("mug", null, 1)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.ReleaseAsync("order-b", "replaced", TestContext.Current.CancellationToken));
+
+        var issues = new Mock<global::CrestApps.OrchardCore.Transactions.Services.IPaymentIssueRecorder>();
+
+        // Act
+        await InSessionAsync(service => PayOrderAsync(service, issues.Object, "order-a"));
+        await InSessionAsync(service => PayOrderAsync(service, issues.Object, "order-b"));
+
+        // Assert
+        Assert.Equal(3, (await FindAsync(itemId)).OnHand);
+        issues.VerifyNoOtherCalls();
+    }
+
+    // Pays an order of one mug through the Inventory order handler, as the checkout's completion does.
+    private static async Task<bool> PayOrderAsync(DefaultInventoryService service, global::CrestApps.OrchardCore.Transactions.Services.IPaymentIssueRecorder issues, string orderId)
+    {
+        var site = new global::OrchardCore.Settings.SiteSettings();
+        global::OrchardCore.Entities.EntityExtensions.Put(site, new InventorySettings());
+
+        var siteService = new Mock<global::OrchardCore.Settings.ISiteService>();
+        siteService.Setup(value => value.GetSiteSettingsAsync()).ReturnsAsync(site);
+
+        var services = new ServiceCollection()
+            .AddSingleton<IInventoryService>(service)
+            .AddSingleton(siteService.Object)
+            .AddSingleton(Clock())
+            .AddSingleton(issues)
+            .AddSingleton(typeof(Microsoft.Extensions.Localization.IStringLocalizer<>), typeof(CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<>))
+            .BuildServiceProvider();
+
+        var handler = ActivatorUtilities.CreateInstance<global::CrestApps.OrchardCore.Inventory.Handlers.InventoryOrderEventHandler>(services);
+        var order = new global::CrestApps.OrchardCore.Orders.Core.Models.Order
+        {
+            ItemId = orderId,
+            OrderNumber = "1001",
+            Total = 20m,
+            Currency = "USD",
+            Lines = [new global::CrestApps.OrchardCore.Orders.Core.Models.OrderLine { LineId = "l1", ContentItemId = "mug", Quantity = 1 }],
+        };
+
+        await handler.PaidAsync(new global::CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext(order), TestContext.Current.CancellationToken);
+
+        return true;
+    }
+
+    [Fact]
+    public async Task PaymentGate_AnOrderWhoseHoldEndedAndWhoseStockWasSold_IsRefusedBeforePayment()
+    {
+        // Arrange: order-a's hold ran out and was let go; then someone else bought the last unit.
+        var itemId = await AddItemAsync();
+        await StockedServiceAsync(itemId, 1);
+        await InSessionAsync(service => service.ReserveAsync("order-a", [new StockRequest("mug", null, 1)], _now.AddMinutes(-1), TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.ReleaseExpiredAsync(100, TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.ReserveAsync("order-b", [new StockRequest("mug", null, 1)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.CommitAsync("order-b", [new StockRequest("mug", null, 1)], TestContext.Current.CancellationToken));
+
+        // Act
+        var context = await InSessionAsync((_, session) => BeginPaymentAsync(session, "order-a", 1));
+
+        // Assert
+        Assert.True(context.IsRefused);
+    }
+
+    [Fact]
+    public async Task PaymentGate_AnOrderWhoseHoldEndedWithStockLeft_IsHeldAgainBeforePayment()
+    {
+        // Arrange
+        var itemId = await AddItemAsync();
+        await StockedServiceAsync(itemId, 5);
+        await InSessionAsync(service => service.ReserveAsync("order-a", [new StockRequest("mug", null, 2)], _now.AddMinutes(-1), TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.ReleaseExpiredAsync(100, TestContext.Current.CancellationToken));
+
+        // Act
+        var context = await InSessionAsync((_, session) => BeginPaymentAsync(session, "order-a", 2));
+
+        // Assert
+        Assert.False(context.IsRefused);
+        Assert.Equal(2, (await FindAsync(itemId)).Reserved);
+    }
+
+    /// <summary>
+    /// SEC-C14: the gate placed holds only for lines that had none, so a hold with seconds left, or one past its end but
+    /// not swept yet, passed the gate and was let go during 3-D Secure; the unit could then be sold to someone else and
+    /// the paid order sold again without a hold. The gate now extends the order's holds for the payment.
+    /// </summary>
+    [Fact]
+    public async Task PaymentGate_AHoldAboutToEnd_IsExtendedForThePayment()
+    {
+        // Arrange: order-a's hold ended a minute ago, and the sweep has not run yet.
+        var itemId = await AddItemAsync();
+        await StockedServiceAsync(itemId, 5);
+        await InSessionAsync(service => service.ReserveAsync("order-a", [new StockRequest("mug", null, 2)], _now.AddMinutes(-1), TestContext.Current.CancellationToken));
+
+        // Act
+        var context = await InSessionAsync((_, session) => BeginPaymentAsync(session, "order-a", 2));
+        var released = await InSessionAsync(service => service.ReleaseExpiredAsync(100, TestContext.Current.CancellationToken));
+
+        // Assert: the sweep that runs during the payment leaves the hold alone.
+        Assert.False(context.IsRefused);
+        Assert.Equal(0, released);
+        Assert.Equal(2, (await FindAsync(itemId)).Reserved);
+    }
+
+    /// <summary>
+    /// Issue 1798, item 10: a hold is extended when its payment begins, and the sweep that lets expired holds go may have
+    /// read it just before. Neither looked whether the other had changed it. The sweep committed first: the payment wrote its
+    /// own copy over the released hold, which then held units that were free for anyone to buy. The payment is refused
+    /// instead, before a provider is asked, and trying again holds the units again.
+    /// </summary>
+    [Fact]
+    public async Task APaymentThatExtendsAHoldTheSweepJustReleased_IsRefused_AndTheNextTryHoldsTheUnitsAgain()
+    {
+        // Arrange: two units held for order-a, for one more minute.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var itemId = await AddItemAsync();
+        await StockedServiceAsync(itemId, 5);
+        await InSessionAsync(service => service.ReserveAsync("order-a", [new StockRequest("mug", null, 2)], _now.AddMinutes(1), cancellationToken));
+
+        await using var paying = _store.CreateSession();
+
+        // Act: the sweep, a minute later by its own clock, commits while the payment's hold is read and not yet saved.
+        var context = await BeginPaymentAsync(paying, "order-a", 2, session => new DefaultInventoryService(
+            session,
+            new InterceptingItemStore(new StockItemStore(session), async () =>
+            {
+                await using var sweeping = _store.CreateSession();
+                Assert.Equal(1, await CreateService(sweeping, Clock(_now.AddMinutes(2))).ReleaseExpiredAsync(100, cancellationToken));
+                await sweeping.SaveChangesAsync(cancellationToken);
+            }),
+            new StockMovementStore(session),
+            Clock()));
+
+        // Assert: nothing is held by a hold that counts no units.
+        Assert.True(context.IsRefused);
+        Assert.Equal(0, (await FindAsync(itemId)).Reserved);
+        Assert.DoesNotContain(await ListHoldsAsync("order-a"), hold => hold.Status == StockReservationStatus.Held);
+
+        // The request that was refused goes on: what it saves afterwards, such as an agent checkout's message, is kept.
+        await CreateService(paying, Clock()).ReserveAsync("order-b", [new StockRequest("mug", null, 1)], _now.AddMinutes(60), cancellationToken);
+        await paying.SaveChangesAsync(cancellationToken);
+        Assert.Single(await ListHoldsAsync("order-b"), hold => hold.Status == StockReservationStatus.Held);
+        await InSessionAsync(service => service.ReleaseAsync("order-b", "The test is over.", cancellationToken));
+
+        var again = await InSessionAsync((_, session) => BeginPaymentAsync(session, "order-a", 2));
+
+        Assert.False(again.IsRefused);
+        Assert.Equal(2, (await FindAsync(itemId)).Reserved);
+        Assert.Single(await ListHoldsAsync("order-a"), hold => hold.Status == StockReservationStatus.Held);
+    }
+
+    /// <summary>
+    /// Issue 1798, item 10, the other order: the payment extended the hold and committed, and the sweep released its own old
+    /// copy over it, so the units were sold to someone else while the buyer was paying. The sweep's work is dropped instead,
+    /// and its next run finds a hold that is still on time.
+    /// </summary>
+    [Fact]
+    public async Task ASweepThatReadAHoldBeforeAPaymentExtendedIt_ReleasesNothing()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var itemId = await AddItemAsync();
+        await StockedServiceAsync(itemId, 5);
+        await InSessionAsync(service => service.ReserveAsync("order-a", [new StockRequest("mug", null, 2)], _now.AddMinutes(1), cancellationToken));
+
+        await using var sweeping = _store.CreateSession();
+        await CreateService(sweeping, Clock(_now.AddMinutes(2))).ReleaseExpiredAsync(100, cancellationToken);
+
+        // Act: the payment begins, and its hold is committed, before the sweep commits.
+        var context = await InSessionAsync((_, session) => BeginPaymentAsync(session, "order-a", 2));
+        await Assert.ThrowsAsync<ConcurrencyException>(() => sweeping.SaveChangesAsync(cancellationToken));
+
+        // Assert
+        Assert.False(context.IsRefused);
+        Assert.Equal(2, (await FindAsync(itemId)).Reserved);
+        Assert.Equal(StockReservationStatus.Held, Assert.Single(await ListHoldsAsync("order-a")).Status);
+    }
+
+    private async Task<StockReservation[]> ListHoldsAsync(string orderId)
+    {
+        await using var session = _store.CreateSession();
+
+        return (await session.Query<StockReservation, StockReservationIndex>(index => index.OrderId == orderId, InventoryConstants.CollectionName).ListAsync(TestContext.Current.CancellationToken)).ToArray();
+    }
+
+    // Asks the Inventory payment gate whether order-a's checkout may be paid, as the checkout does before payment. The gate
+    // gets the request's session, and a session of its own for the holds.
+    private async Task<global::CrestApps.OrchardCore.Checkout.Services.CheckoutPaymentBeginningContext> BeginPaymentAsync(ISession request, string orderId, int quantity, Func<ISession, IInventoryService> createService = null)
+    {
+        var order = new global::CrestApps.OrchardCore.Orders.Core.Models.Order
+        {
+            ItemId = orderId,
+            OrderNumber = "1001",
+            Lines = [new global::CrestApps.OrchardCore.Orders.Core.Models.OrderLine { LineId = "l1", ContentItemId = "mug", Quantity = quantity }],
+        };
+
+        var orders = new Mock<global::CrestApps.OrchardCore.Orders.Core.Services.IOrderStore>();
+        orders.Setup(store => store.FindByIdAsync(orderId, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+
+        var site = new global::OrchardCore.Settings.SiteSettings();
+        global::OrchardCore.Entities.EntityExtensions.Put(site, new InventorySettings());
+
+        var siteService = new Mock<global::OrchardCore.Settings.ISiteService>();
+        siteService.Setup(value => value.GetSiteSettingsAsync()).ReturnsAsync(site);
+
+        var services = new ServiceCollection()
+            .AddScoped(_ => _store.CreateSession())
+            .AddScoped(provider => createService?.Invoke(provider.GetRequiredService<ISession>()) ?? CreateService(provider.GetRequiredService<ISession>(), Clock()))
+            .AddSingleton(orders.Object)
+            .AddSingleton(siteService.Object)
+            .AddSingleton(Clock())
+            .AddSingleton(typeof(Microsoft.Extensions.Localization.IStringLocalizer<>), typeof(CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<>));
+
+        var checkout = new global::CrestApps.OrchardCore.Checkout.CheckoutSession
+        {
+            SessionId = "session-a",
+            ReferenceType = global::CrestApps.OrchardCore.Checkout.CheckoutReferenceTypes.Order,
+            ReferenceId = orderId,
+        };
+        var context = new global::CrestApps.OrchardCore.Checkout.Services.CheckoutPaymentBeginningContext(new global::CrestApps.OrchardCore.Checkout.CheckoutFlow(checkout), "card");
+
+        await TestShellScope.RunAsync(services, provider => ActivatorUtilities
+            .CreateInstance<global::CrestApps.OrchardCore.Inventory.Handlers.InventoryHoldPaymentGate>(provider, request)
+            .BeginningAsync(context, TestContext.Current.CancellationToken));
+
+        return context;
+    }
+
     [Fact]
     public async Task CancelingLetsTheHoldGo_AndExpiredHoldsAreLetGoBySweeping()
     {
@@ -634,5 +906,49 @@ public sealed class InventoryStockTests : IAsyncLifetime
         });
 
         return shirt;
+    }
+
+    // Runs an action the first time a product's stock item is looked up, then answers as the store does.
+    private sealed class InterceptingItemStore : IStockItemStore
+    {
+        private readonly StockItemStore _inner;
+        private Func<Task> _before;
+
+        public InterceptingItemStore(StockItemStore inner, Func<Task> before)
+        {
+            _inner = inner;
+            _before = before;
+        }
+
+        public async Task<StockItem> FindAsync(string contentItemId, string variantId, string locationId = InventoryConstants.DefaultLocationId, CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Exchange(ref _before, null) is { } before)
+            {
+                await before();
+            }
+
+            return await _inner.FindAsync(contentItemId, variantId, locationId, cancellationToken);
+        }
+
+        public ValueTask<StockItem> FindByIdAsync(string stockItemId, CancellationToken cancellationToken = default)
+            => _inner.FindByIdAsync(stockItemId, cancellationToken);
+
+        public Task<IReadOnlyList<StockItem>> ListByProductAsync(string contentItemId, CancellationToken cancellationToken = default)
+            => _inner.ListByProductAsync(contentItemId, cancellationToken);
+
+        public Task<StockItem> FindBySkuAsync(string sku, string locationId = InventoryConstants.DefaultLocationId, CancellationToken cancellationToken = default)
+            => _inner.FindBySkuAsync(sku, locationId, cancellationToken);
+
+        public Task<IReadOnlyList<StockItem>> ListForExportAsync(int skip, int take, CancellationToken cancellationToken = default)
+            => _inner.ListForExportAsync(skip, take, cancellationToken);
+
+        public Task<(int Count, IReadOnlyList<StockItem> Items)> PageAsync(StockItemQuery query, int skip, int take, CancellationToken cancellationToken = default)
+            => _inner.PageAsync(query, skip, take, cancellationToken);
+
+        public ValueTask CreateAsync(StockItem item, CancellationToken cancellationToken = default)
+            => _inner.CreateAsync(item, cancellationToken);
+
+        public ValueTask UpdateAsync(StockItem item, CancellationToken cancellationToken = default)
+            => _inner.UpdateAsync(item, cancellationToken);
     }
 }

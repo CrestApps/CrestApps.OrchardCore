@@ -1,4 +1,7 @@
+using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Products.Core;
 using CrestApps.OrchardCore.Products.Core.Indexes;
 using CrestApps.OrchardCore.Products.Core.Models;
@@ -19,7 +22,8 @@ namespace CrestApps.OrchardCore.Products.AI;
 /// <summary>
 /// Lists products, the content items whose type has the Product part, as Commerce › Products does: the latest version
 /// of each, of every product type. Units available come from the stock providers
-/// (<see cref="IProductAvailabilityProvider"/>) and are left out when nothing counts stock.
+/// (<see cref="IProductAvailabilityProvider"/>) and are left out when nothing counts stock. It lists the products its
+/// caller may open, when a feature restricts single items (<see cref="IContentListRestriction"/>).
 /// </summary>
 internal sealed class ListProductsTool : ProductsAIToolBase
 {
@@ -151,6 +155,11 @@ internal sealed class ListProductsTool : ProductsAIToolBase
                 break;
         }
 
+        var restrictions = services.GetServices<IContentListRestriction>().ToArray();
+        var caller = AIToolCallerPrincipal.GetRightsHolder(services);
+
+        query = await KeepReadableAsync(query, restrictions, caller, cancellationToken);
+
         var now = services.GetRequiredService<IClock>().UtcNow;
         var onSale = ReadBool(arguments, "onSale");
         IReadOnlyList<ContentItem> items;
@@ -173,6 +182,8 @@ internal sealed class ListProductsTool : ProductsAIToolBase
             total = matching.Count;
             items = [.. matching.Skip((page - 1) * pageSize).Take(pageSize)];
         }
+
+        items = await KeepReadableAsync(items, restrictions, caller, cancellationToken);
 
         var ids = items.Where(item => !item.Published).Select(item => item.ContentItemId).ToArray();
         var publishedIds = ids.Length == 0
@@ -219,6 +230,43 @@ internal sealed class ListProductsTool : ProductsAIToolBase
             truncated = page * pageSize < total,
             note = scanLimited ? $"The on-sale filter read the {MaxOnSaleScan} most recently changed products only; narrow the list with query, sku or contentType." : null,
         });
+    }
+
+    // The products whose live version the caller may open, in the query, so the pages are full.
+    private static async Task<IQuery<ContentItem, ContentItemIndex>> KeepReadableAsync(IQuery<ContentItem, ContentItemIndex> query, IContentListRestriction[] restrictions, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    {
+        foreach (var restriction in restrictions)
+        {
+            if (await restriction.GetReadablePredicateAsync(caller, cancellationToken) is { } readable)
+            {
+                query = query.Where(readable);
+            }
+        }
+
+        return query;
+    }
+
+    // Each version found is checked with its own roles: a draft can be for others than the live version the query knows.
+    private static async Task<IReadOnlyList<ContentItem>> KeepReadableAsync(IReadOnlyList<ContentItem> items, IContentListRestriction[] restrictions, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    {
+        var readable = new List<ContentItem>();
+
+        foreach (var item in items)
+        {
+            var hidden = false;
+
+            foreach (var restriction in restrictions)
+            {
+                hidden |= !await restriction.IsReadableAsync(item, caller, cancellationToken);
+            }
+
+            if (!hidden)
+            {
+                readable.Add(item);
+            }
+        }
+
+        return readable;
     }
 
     // On sale now: the product's sale price, or one of its variants', applies at this moment.

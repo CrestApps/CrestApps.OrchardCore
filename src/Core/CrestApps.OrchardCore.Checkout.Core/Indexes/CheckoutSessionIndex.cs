@@ -9,6 +9,11 @@ namespace CrestApps.OrchardCore.Checkout.Core.Indexes;
 public sealed class CheckoutSessionIndex : MapIndex
 {
     /// <summary>
+    /// The id of the checkout session's document. Unlike the id of the row, it stays the same when the session is saved.
+    /// </summary>
+    public long DocumentId { get; set; }
+
+    /// <summary>
     /// The checkout session id.
     /// </summary>
     public string SessionId { get; set; }
@@ -52,4 +57,11 @@ public sealed class CheckoutSessionIndex : MapIndex
     /// The UTC time the session completed, when applicable.
     /// </summary>
     public DateTime? CompletedUtc { get; set; }
+
+    /// <summary>
+    /// A hash of the network the checkout's payment was begun from (<see cref="CheckoutSessionIndexProvider.HashNetwork(string)"/>),
+    /// so the card-testing protection can find the live checkouts of a network it just blocked. Empty for a checkout that
+    /// began no payment, and for one begun through a proxy every buyer shares, which is never blocked as a network.
+    /// </summary>
+    public string ClientNetworkHash { get; set; }
 }

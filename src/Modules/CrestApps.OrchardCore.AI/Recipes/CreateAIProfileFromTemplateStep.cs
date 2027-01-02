@@ -3,11 +3,14 @@ using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Services;
 using CrestApps.Core.Services;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Core.Recipes;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
@@ -22,6 +25,7 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
 
     private readonly IAIProfileManager _profileManager;
     private readonly INamedSourceCatalogManager<AIProfileTemplate> _templateManager;
+    private readonly AIProfileTemplateProfileFactory _profileFactory;
     private readonly IEnumerable<IAIProfileTemplateApplicationHandler> _handlers;
     private readonly ILogger _logger;
 
@@ -30,6 +34,7 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
     public CreateAIProfileFromTemplateStep(
         IAIProfileManager profileManager,
         INamedSourceCatalogManager<AIProfileTemplate> templateManager,
+        AIProfileTemplateProfileFactory profileFactory,
         IEnumerable<IAIProfileTemplateApplicationHandler> handlers,
         ILogger<CreateAIProfileFromTemplateStep> logger,
         IStringLocalizer<CreateAIProfileFromTemplateStep> stringLocalizer)
@@ -37,6 +42,7 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
     {
         _profileManager = profileManager;
         _templateManager = templateManager;
+        _profileFactory = profileFactory;
         _handlers = handlers;
         _logger = logger;
         S = stringLocalizer;
@@ -49,7 +55,6 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
 
         foreach (var token in tokens)
         {
-            var isNew = false;
             var templateId = token[nameof(CreateAIProfileFromTemplateModel.TemplateId)]?.GetValue<string>()?.Trim();
 
             if (string.IsNullOrEmpty(templateId))
@@ -76,26 +81,30 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
             var tokenOverrides = token.DeepClone() as JsonObject ?? [];
             tokenOverrides.Remove(nameof(CreateAIProfileFromTemplateModel.TemplateId));
 
-            var profile = await GetExistingProfileAsync(tokenOverrides);
+            var existing = await GetExistingProfileAsync(tokenOverrides);
+            var isNew = existing is null;
 
-            if (profile is null)
-            {
-                isNew = true;
-                profile = await _profileManager.NewAsync(new JsonObject());
-            }
+            // The template and the overrides are applied to a profile that isn't stored (a copy of the existing one),
+            // which is validated before anything is written, as the AI profile step checks an update on a detached
+            // copy: the manager writes a profile as it applies JSON to it.
+            var candidate = isNew ? await _profileManager.NewAsync(new JsonObject()) : existing.Clone();
 
-            AIProfileTemplateApplicator.Apply(profile, template);
+            // As on the page, the tools and agents of the template that this site doesn't have are left out. The ones the
+            // overrides name are the recipe's own choice and stay.
+            await _profileFactory.ApplyAsync(candidate, template);
 
-            await _profileManager.UpdateAsync(profile, tokenOverrides);
+            var leftOut = AIProfileTemplateProfileFactory.GetLeftOut(candidate, template);
+
+            await CatalogEntryDetachedUpdate.ApplyAsync(candidate, tokenOverrides);
 
             var id = tokenOverrides[nameof(AIProfile.ItemId)]?.GetValue<string>();
 
-            if (!string.IsNullOrEmpty(id) && UniqueId.IsValid(id))
+            if (isNew && !string.IsNullOrEmpty(id) && UniqueId.IsValid(id))
             {
-                profile.ItemId = id;
+                candidate.ItemId = id;
             }
 
-            var validationResult = await _profileManager.ValidateAsync(profile);
+            var validationResult = await _profileManager.ValidateAsync(candidate);
 
             if (!validationResult.Succeeded)
             {
@@ -108,14 +117,47 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
             }
 
             // As the editor's factory does: every template handler finishes the profile before it is saved, so a
-            // profile made by a recipe is the same as one made on the page.
-            await _handlers.InvokeAsync((handler, ctx) => handler.AppliedAsync(ctx), new AIProfileTemplateAppliedContext(profile, template), _logger);
+            // profile made by a recipe is the same as one made on the page, and what the handlers change is saved.
+            await _handlers.InvokeAsync((handler, ctx) => handler.AppliedAsync(ctx), new AIProfileTemplateAppliedContext(candidate, template) { IsNew = isNew }, _logger);
 
             if (isNew)
             {
-                await _profileManager.CreateAsync(profile);
+                await _profileManager.CreateAsync(candidate);
+            }
+            else
+            {
+                CopyTo(candidate, existing);
+
+                await _profileManager.UpdateAsync(existing);
+            }
+
+            if (leftOut.Length > 0 && _logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "The AI template '{TemplateId}' names tools or agents this site doesn't have, so the profile '{ProfileName}' didn't get them from it: {Names}.",
+                    templateId.SanitizeLogValue(),
+                    candidate.Name.SanitizeLogValue(),
+                    string.Join(", ", leftOut).SanitizeLogValue());
             }
         }
+    }
+
+    // The stored profile takes what the template, the overrides and the template handlers gave the copy. Its own
+    // version number stays: the update numbers the next version once.
+    private static void CopyTo(AIProfile candidate, AIProfile existing)
+    {
+        // It leaves out what identifies a profile and who made it, which a recipe may set, as the AI profile step does.
+        AIProfileVersionRestorer.Restore(existing, candidate);
+
+        existing.Name = candidate.Name;
+        existing.Type = candidate.Type;
+        existing.Source = candidate.Source;
+        existing.OwnerId = candidate.OwnerId;
+        existing.Author = candidate.Author;
+        existing.CreatedUtc = candidate.CreatedUtc;
+#pragma warning disable CS0618 // Type or member is obsolete - an older profile, and a recipe exported from it, still name a connection.
+        existing.ConnectionName = candidate.ConnectionName;
+#pragma warning restore CS0618
     }
 
     private async Task<AIProfile> GetExistingProfileAsync(JsonObject token)

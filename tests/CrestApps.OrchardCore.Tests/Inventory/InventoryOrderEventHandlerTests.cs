@@ -6,9 +6,12 @@ using CrestApps.OrchardCore.Inventory.Handlers;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Tests.Utilities;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Tests.Inventory;
 
@@ -122,7 +125,7 @@ public sealed class InventoryOrderEventHandlerTests
         var context = PaymentBeginning(order);
 
         // Act
-        await CreateGate(order).BeginningAsync(context, TestContext.Current.CancellationToken);
+        await RunGateAsync(order, context);
 
         // Assert
         Assert.Equal(refusal, context.ErrorMessage);
@@ -136,7 +139,7 @@ public sealed class InventoryOrderEventHandlerTests
         order.Status = OrderStatus.Paid;
         var context = PaymentBeginning(order);
 
-        await CreateGate(order).BeginningAsync(context, TestContext.Current.CancellationToken);
+        await RunGateAsync(order, context);
 
         Assert.False(context.IsRefused);
         _inventory.Verify(service => service.RenewHoldsAsync(It.IsAny<string>(), It.IsAny<IEnumerable<StockRequest>>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -145,7 +148,7 @@ public sealed class InventoryOrderEventHandlerTests
     private static CheckoutPaymentBeginningContext PaymentBeginning(Order order)
         => new(new CheckoutFlow(new CheckoutSession { ReferenceType = CheckoutReferenceTypes.Order, ReferenceId = order.ItemId }), "test");
 
-    private InventoryHoldPaymentGate CreateGate(Order order)
+    private Task RunGateAsync(Order order, CheckoutPaymentBeginningContext context)
     {
         var clock = new Mock<IClock>();
         clock.Setup(value => value.UtcNow).Returns(_now);
@@ -159,7 +162,11 @@ public sealed class InventoryOrderEventHandlerTests
         var orders = new Mock<IOrderStore>();
         orders.Setup(store => store.FindByIdAsync(order.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(order);
 
-        return new InventoryHoldPaymentGate(_inventory.Object, orders.Object, siteService.Object, clock.Object, new PassThroughStringLocalizer<InventoryHoldPaymentGate>());
+        var gate = new InventoryHoldPaymentGate(orders.Object, siteService.Object, clock.Object, Mock.Of<ISession>(), new PassThroughStringLocalizer<InventoryHoldPaymentGate>());
+
+        return TestShellScope.RunAsync(
+            new ServiceCollection().AddSingleton(_inventory.Object).AddSingleton(Mock.Of<ISession>()),
+            _ => gate.BeginningAsync(context, TestContext.Current.CancellationToken));
     }
 
     [Fact]

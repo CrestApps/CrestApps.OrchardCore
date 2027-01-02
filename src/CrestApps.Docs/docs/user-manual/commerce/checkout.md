@@ -98,10 +98,12 @@ If the card's bank asks the cardholder to approve the payment, the approval wind
 The **Promotion code** box sits under the order summary on the **Payment** step.
 
 1. Type the code in **Enter a code** (or **Add another code** once one is applied). Capital letters do not matter.
-2. Click **Apply**. The page refreshes the order summary; no payment is taken.
+2. Click **Apply**, or press Enter. The page refreshes the order summary; no payment is taken.
 3. The box lists each code with what it took off, for example *$10 off*, and the summary shows the new total.
 
 The summary lists a code's discount as *Discount (CODE)*, and an automatic discount by its description, such as *Summer sale*; an automatic discount needs no code. A discount comes off the items, unless it is free shipping, and tax is worked out on the discounted prices.
+
+A code that is typed but not applied isn't used: **Pay now** takes the total the summary shows.
 
 A buyer can apply up to five codes; a sixth shows *A checkout takes up to 5 codes. Remove one to add another.* When codes can't all be used together, the buyer gets the combination that takes off the most, and a code that isn't used shows *Not used: it can't be combined with* and the discount it gave way to. A code accepted that takes nothing off this order shows *Nothing off this order.* A buyer who opened a [discount link](coupons.md#share-a-discount-link) finds its code already in the box.
 
@@ -117,7 +119,7 @@ With the [Gift Cards](gift-cards.md), [Store Credit](store-credit-and-rewards.md
 
 | Box | Who sees it | What the buyer does |
 | --- | --- | --- |
-| **Gift card** | Every buyer, while there's something left to pay. | Types the code in **Enter a gift card code** (or **Add another gift card**) and clicks **Apply**. The card is listed by its last four characters, with what it pays (*$30 used*) and what will be left on it (*$20 left after this order*). |
+| **Gift card** | Every buyer, while there's something left to pay. | Types the code in **Enter a gift card code** (or **Add another gift card**) and clicks **Apply** or presses Enter. The card is listed by its last four characters, with what it pays (*$30 used*) and what will be left on it (*$20 left after this order*). |
 | **Store credit** | A signed-in buyer with store credit in the order's currency. | Reads *You have $25 of store credit.* and clicks **Use my store credit**. The box then shows *$25 used* and what's left after this order. |
 | Your rewards program's name, such as **Rewards** | A signed-in buyer with points. | Reads *You have 1,250 points, worth $12.50.* and clicks **Use my points**. The box then shows *$12.50 paid with your points*. With too few points it says *You have 40 points. Spend them once you have 100.* |
 

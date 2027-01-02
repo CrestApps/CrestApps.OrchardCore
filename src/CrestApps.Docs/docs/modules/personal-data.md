@@ -92,7 +92,7 @@ services.AddPersonalDataContributor<MyPersonalDataContributor>();
 - Clear the fields your records keep personal data in by name, rather than scrubbing a whole document. `subject.ScrubJson(node, replacement)` is there for free-form settings: it scrubs the strings of a JSON document and clears values that are one of the person's phone numbers written another way, but it never touches a value under a property whose name ends with `Id` or `Ids` (`ContentItemId`, `UserIds`, `StatusId`) or a value that looks like an id (a 26-character lowercase id or a GUID).
 - Give the contributor a lower `Order` when it finds records through links another contributor erases.
 - Leave `TakesPartInRetentionExpiry` at `false` unless the records belong to the retention window the request comes from (commerce records for the guest expiry). Opting in means the nightly expiry anonymizes them without anyone asking.
-- Find records through an indexed column. When the index has no column for the person, add one with an additive migration and fill it in for older records with `CatalogIndexBackfill.ReindexAsync<TRecord, TIndex>()` from a deferred task, as Bookings and Point of Sale do.
+- Find records through an indexed column. When the index has no column for the person, add one with an additive migration and fill it in for older records in a resumable step (`IResumableStep`) the migration asks for, built on `CatalogIndexBackfill.RunBatchAsync<TRecord, TIndex>()`, as Agentic Commerce's `AgentPlatformHostsStep` does. A restart then goes on where it stopped.
 
 ## Contributors that ship
 

@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
+using CrestApps.OrchardCore.Subscriptions.Models;
 using Moq;
 using OrchardCore.ContentManagement;
 using Xunit;
@@ -23,7 +24,7 @@ public sealed class SubscriptionPlanPricingTests
         var resolver = Resolver(result: null);
 
         // Act
-        var pricing = await SubscriptionPlanPricing.ResolveAsync(resolver, Plan(), selection: null);
+        var pricing = await SubscriptionPlanPricing.ResolveAsync(resolver, SubscriptionRoleGrantPolicies.Create(), Plan(), selection: null);
 
         // Assert
         Assert.False(pricing.CanBeBought);
@@ -38,7 +39,7 @@ public sealed class SubscriptionPlanPricingTests
         var resolver = Resolver(new PriceResult(10m, "USD", 1, price));
 
         // Act
-        var pricing = await SubscriptionPlanPricing.ResolveAsync(resolver, Plan(), new CheckoutPriceSelection { PriceId = "once" });
+        var pricing = await SubscriptionPlanPricing.ResolveAsync(resolver, SubscriptionRoleGrantPolicies.Create(), Plan(), new CheckoutPriceSelection { PriceId = "once" });
 
         // Assert
         Assert.False(pricing.CanBeBought);
@@ -52,12 +53,38 @@ public sealed class SubscriptionPlanPricingTests
         var resolver = Resolver(new PriceResult(9.99m, "USD", 1, null));
 
         // Act
-        var pricing = await SubscriptionPlanPricing.ResolveAsync(resolver, Plan(), selection: null);
+        var pricing = await SubscriptionPlanPricing.ResolveAsync(resolver, SubscriptionRoleGrantPolicies.Create(), Plan(), selection: null);
 
         // Assert
         Assert.True(pricing.CanBeBought);
         Assert.Equal(DurationType.Month, pricing.Recurrence.DurationType);
         Assert.Equal(1, pricing.Recurrence.BillingDuration);
+    }
+
+    /// <summary>
+    /// A plan whose roles a purchase may not give would take the buyer's money for a role they never get.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "Administrator")]
+    [InlineData(false, SubscriptionRoleGrantPolicies.SecurityCriticalRole)]
+    [InlineData(false, "Administrator", " ", SubscriptionRoleGrantPolicies.SecurityCriticalRole)]
+    [InlineData(true, "Member")]
+    [InlineData(true, "Administrator", "Member")]
+    [InlineData(true, " ")]
+    [InlineData(true)]
+    public async Task ResolveAsync_ForAPlanThatNamesRoles_CanBeBought_WhenAPurchaseMayGiveOne(bool expected, params string[] roles)
+    {
+        // Arrange
+        var resolver = Resolver(new PriceResult(9.99m, "USD", 1, null));
+        var plan = Plan();
+        plan.Apply(nameof(SubscriptionEntitlementPart), new SubscriptionEntitlementPart { RoleNames = roles });
+
+        // Act
+        var pricing = await SubscriptionPlanPricing.ResolveAsync(resolver, SubscriptionRoleGrantPolicies.Create(), plan, selection: null);
+
+        // Assert
+        Assert.Equal(expected, pricing.CanBeBought);
+        Assert.Equal(expected ? SubscriptionPlanPriceProblem.None : SubscriptionPlanPriceProblem.NoGrantableRole, pricing.Problem);
     }
 
     private static IPriceResolver Resolver(PriceResult result)

@@ -98,5 +98,5 @@ internal sealed class SubscribedTenantFailedSetupEventSchema : SubscriptionEvent
 
     protected override string DisplayText => "Subscribed Tenant Failed Setup Event";
 
-    protected override string Description => "Starts when setting up the tenant provisioned for a subscription is abandoned.";
+    protected override string Description => "Starts when setting up the tenant provisioned for a subscription is abandoned, or is refused until a person acts.";
 }

@@ -99,6 +99,14 @@ public sealed class AgentSiteUrls
     }
 
     /// <summary>
+    /// Returns whether a link opens a checkout in the store's own checkout, whichever token it carries. Its host isn't
+    /// compared: a store can have several, and a background task has none.
+    /// </summary>
+    /// <param name="url">The link.</param>
+    internal static bool IsHandoffUrl(string url)
+        => Uri.TryCreate(url, UriKind.Absolute, out var link) && link.AbsolutePath.Contains($"/{HandoffPath}/", StringComparison.Ordinal);
+
+    /// <summary>
     /// Returns the agent checkout a hand-off token names, or <see langword="null"/> when it is not valid any more.
     /// </summary>
     /// <param name="token">The token.</param>

@@ -16,6 +16,7 @@ using CrestApps.OrchardCore.Tests.SigningKeys;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.DataConnectors;
@@ -93,8 +94,10 @@ public sealed class DataConnectionSecretServerTests
         connection.Put(new SqlServerConnectionSettings { Server = "sql01.example.com", Database = "Warehouse", UserName = "reader" });
         await UseNamedSecretAsync(connection, SqlServerDataConnector.PasswordSecret, canViewSecrets);
         var driver = new SqlServerConnectionDisplayDriver(
-            Manager(new SqlServerDataConnector(Options.Create(new DataConnectorNetworkOptions()))),
+            Manager(new SqlServerDataConnector(Options.Create(new DataConnectorNetworkOptions()), new ShellSettings { Name = ShellSettings.DefaultShellName }, Options.Create(new SqlServerHostIdentityOptions()))),
             _secretManager,
+            new ShellSettings { Name = ShellSettings.DefaultShellName },
+            Options.Create(new SqlServerHostIdentityOptions()),
             new PassThroughStringLocalizer<SqlServerConnectionDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new SqlServerConnectionViewModel
         {
@@ -196,8 +199,8 @@ public sealed class DataConnectionSecretServerTests
         var connection = new DataConnection { ItemId = "c1", Name = "Warehouse", Connector = SqlServerDataConnector.Name };
         connection.Put(new SqlServerConnectionSettings { Server = "sql01.example.com", Database = "Warehouse", UserName = "reader" });
         _secretManager.Set(connection, SqlServerDataConnector.PasswordSecret, "stored");
-        var connector = new SqlServerDataConnector(Options.Create(new DataConnectorNetworkOptions()));
-        var driver = new SqlServerConnectionDisplayDriver(Manager(connector), _secretManager, new PassThroughStringLocalizer<SqlServerConnectionDisplayDriver>());
+        var connector = new SqlServerDataConnector(Options.Create(new DataConnectorNetworkOptions()), new ShellSettings { Name = ShellSettings.DefaultShellName }, Options.Create(new SqlServerHostIdentityOptions()));
+        var driver = new SqlServerConnectionDisplayDriver(Manager(connector), _secretManager, new ShellSettings { Name = ShellSettings.DefaultShellName }, Options.Create(new SqlServerHostIdentityOptions()), new PassThroughStringLocalizer<SqlServerConnectionDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new SqlServerConnectionViewModel
         {
             Server = server,
@@ -243,8 +246,10 @@ public sealed class DataConnectionSecretServerTests
         connection.Put(new SqlServerConnectionSettings { Server = "sql01.example.com", Database = "Warehouse", UserName = "client", Authentication = SqlServerAuthenticationType.EntraServicePrincipal });
         _secretManager.Set(connection, SqlServerDataConnector.PasswordSecret, "client-secret");
         var driver = new SqlServerConnectionDisplayDriver(
-            Manager(new SqlServerDataConnector(Options.Create(new DataConnectorNetworkOptions()))),
+            Manager(new SqlServerDataConnector(Options.Create(new DataConnectorNetworkOptions()), new ShellSettings { Name = ShellSettings.DefaultShellName }, Options.Create(new SqlServerHostIdentityOptions()))),
             _secretManager,
+            new ShellSettings { Name = ShellSettings.DefaultShellName },
+            Options.Create(new SqlServerHostIdentityOptions()),
             new PassThroughStringLocalizer<SqlServerConnectionDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new SqlServerConnectionViewModel
         {

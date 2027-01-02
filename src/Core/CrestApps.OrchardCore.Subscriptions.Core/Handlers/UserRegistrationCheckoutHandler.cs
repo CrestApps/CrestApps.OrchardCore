@@ -2,9 +2,11 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Handlers;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -37,10 +39,11 @@ public sealed class UserRegistrationCheckoutHandler : CheckoutHandlerBase
 
     private readonly UserManager<IUser> _userManager;
     private readonly SignInManager<IUser> _signInManager;
-    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly GuestSessionTokenManager _guestTokenManager;
     private readonly PaymentSessionCache _paymentSessionCache;
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly ISiteService _siteService;
+    private readonly IRoleGrantPolicy _roleGrantPolicy;
     private readonly DocumentJsonSerializerOptions _documentJsonSerializerOptions;
 
     // The accounts this scope created, by checkout session, so only the account a checkout created is signed in or
@@ -54,28 +57,31 @@ public sealed class UserRegistrationCheckoutHandler : CheckoutHandlerBase
     /// </summary>
     /// <param name="userManager">The user manager.</param>
     /// <param name="signInManager">The sign-in manager.</param>
-    /// <param name="httpContextAccessor">The HTTP context accessor.</param>
+    /// <param name="guestTokenManager">Tells whether the current request comes from the browser that holds the checkout.</param>
     /// <param name="paymentSessionCache">The cache that holds the password outside the database.</param>
     /// <param name="dataProtectionProvider">The data protection provider used to protect the password.</param>
     /// <param name="siteService">The site service used to read the subscription role settings.</param>
+    /// <param name="roleGrantPolicy">The policy that says which roles a purchase may give.</param>
     /// <param name="documentJsonSerializerOptions">The document serializer options.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public UserRegistrationCheckoutHandler(
         UserManager<IUser> userManager,
         SignInManager<IUser> signInManager,
-        IHttpContextAccessor httpContextAccessor,
+        GuestSessionTokenManager guestTokenManager,
         PaymentSessionCache paymentSessionCache,
         IDataProtectionProvider dataProtectionProvider,
         ISiteService siteService,
+        IRoleGrantPolicy roleGrantPolicy,
         IOptions<DocumentJsonSerializerOptions> documentJsonSerializerOptions,
         IStringLocalizer<UserRegistrationCheckoutHandler> stringLocalizer)
     {
         _userManager = userManager;
         _signInManager = signInManager;
-        _httpContextAccessor = httpContextAccessor;
+        _guestTokenManager = guestTokenManager;
         _paymentSessionCache = paymentSessionCache;
         _dataProtectionProvider = dataProtectionProvider;
         _siteService = siteService;
+        _roleGrantPolicy = roleGrantPolicy;
         _documentJsonSerializerOptions = documentJsonSerializerOptions.Value;
         S = stringLocalizer;
     }
@@ -145,9 +151,12 @@ public sealed class UserRegistrationCheckoutHandler : CheckoutHandlerBase
 
         var roleSettings = await _siteService.GetSettingsAsync<SubscriptionRoleSettings>();
 
-        if (roleSettings.RoleNames is not null)
+        // Never the administrator role, under whatever name, nor a role that can manage users, roles or security,
+        // whatever the settings were saved with: an account a purchase creates is a customer's.
+        foreach (var roleName in roleSettings.RoleNames ?? [])
         {
-            foreach (var roleName in roleSettings.RoleNames)
+            if (!string.IsNullOrWhiteSpace(roleName) &&
+                await SubscriptionRoles.CanGrantAsync(_roleGrantPolicy, roleName))
             {
                 step.User.RoleNames.Add(roleName);
             }
@@ -172,7 +181,8 @@ public sealed class UserRegistrationCheckoutHandler : CheckoutHandlerBase
     /// <inheritdoc/>
     public override async Task CompletedAsync(CheckoutFlowCompletedContext context)
     {
-        var sessionId = context.Flow.Session.SessionId;
+        var session = context.Flow.Session;
+        var sessionId = session.SessionId;
 
         if (!_createdUserIds.Remove(sessionId, out var userId))
         {
@@ -181,9 +191,11 @@ public sealed class UserRegistrationCheckoutHandler : CheckoutHandlerBase
 
         await _paymentSessionCache.RemoveAsync(sessionId, PasswordPurpose);
 
-        // Only a request can sign the new account in afterwards. A completion driven by the sweep or a
-        // webhook has no request, and the account is simply there for the customer next time they visit.
-        if (_httpContextAccessor.HttpContext is null)
+        // The new account is signed in only in the browser that was given this checkout, which proves it with the same token
+        // that lets it open the checkout. Completed any other way, such as by the reconciliation sweep, the account is there
+        // for the customer's next visit.
+        if (session is not CheckoutSession { GuestTokenHash: var guestTokenHash } ||
+            !_guestTokenManager.Verify(CheckoutSessionStore.GuestTokenScope, sessionId, guestTokenHash))
         {
             return;
         }

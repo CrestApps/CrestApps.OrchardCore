@@ -1,9 +1,11 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Carts.Core.Models;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using static CrestApps.OrchardCore.StringTruncation;
@@ -18,6 +20,11 @@ namespace CrestApps.OrchardCore.Accounts.B2B.Services;
 public sealed class PunchoutService
 {
     public const string CookieName = "punchout";
+
+    /// <summary>
+    /// The claim a punchout session carries, with the account's id, so the session can be recognized and limited.
+    /// </summary>
+    public const string ClaimType = "punchout";
 
     // A key is 32 random bytes, as base64url.
     private const int KeyBytes = 32;
@@ -36,11 +43,12 @@ public sealed class PunchoutService
     /// </summary>
     public static (string Key, string Hash) NewKey()
     {
-        var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(KeyBytes)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var key = SecretTokens.Create(KeyBytes);
 
         return (key, Hash(key));
     }
 
+    // Upper-case hex, as the stored hashes already are.
     public static string Hash(string key)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key ?? string.Empty)));
 
@@ -63,12 +71,12 @@ public sealed class PunchoutService
                 : null;
 
     /// <summary>
-    /// Remembers the punchout for this browser: the account, and where its cart goes back to.
+    /// Remembers the punchout for this browser: the account, the buyer it signed in, and where its cart goes back to.
     /// </summary>
-    public void Start(string accountId, Uri hookUrl, string target)
+    public void Start(string accountId, string userId, Uri hookUrl, string target)
     {
         var httpContext = _httpContextAccessor.HttpContext ?? throw new InvalidOperationException("A punchout starts in a request.");
-        var payload = JsonSerializer.Serialize(new PunchoutSession(accountId, hookUrl.AbsoluteUri, SafeTarget(target)));
+        var payload = JsonSerializer.Serialize(new PunchoutSession(accountId, hookUrl.AbsoluteUri, SafeTarget(target), userId));
 
         httpContext.Response.Cookies.Append(CookieName, _protector.Protect(payload), new CookieOptions
         {
@@ -81,18 +89,30 @@ public sealed class PunchoutService
     }
 
     /// <summary>
-    /// Returns this browser's punchout, or <see langword="null"/>.
+    /// Returns this browser's punchout, or <see langword="null"/>: only in the session the punchout signed in, as the buyer
+    /// it signed in, carrying its <see cref="ClaimType"/> for the same account. A cookie left behind after signing out,
+    /// after signing in as somebody else, or after the buyer signed in on their own (with a password, a code or a passkey)
+    /// sends no cart to the procurement system (review 4).
     /// </summary>
     public PunchoutSession GetCurrent()
     {
-        if (_httpContextAccessor.HttpContext?.Request.Cookies[CookieName] is not { Length: > 0 } cookie)
+        var httpContext = _httpContextAccessor.HttpContext;
+
+        if (httpContext?.Request.Cookies[CookieName] is not { Length: > 0 } cookie ||
+            httpContext.User?.Identity?.IsAuthenticated != true ||
+            httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) is not { Length: > 0 } userId)
         {
             return null;
         }
 
         try
         {
-            return JsonSerializer.Deserialize<PunchoutSession>(_protector.Unprotect(cookie));
+            return JsonSerializer.Deserialize<PunchoutSession>(_protector.Unprotect(cookie)) is { } session &&
+                string.Equals(session.UserId, userId, StringComparison.Ordinal) &&
+                !string.IsNullOrEmpty(session.AccountId) &&
+                httpContext.User.HasClaim(ClaimType, session.AccountId)
+                    ? session
+                    : null;
         }
         catch (Exception exception) when (exception is CryptographicException or JsonException)
         {
@@ -157,4 +177,4 @@ public sealed class PunchoutService
 /// <summary>
 /// A browser's punchout: the account it's for, and where the cart goes back to.
 /// </summary>
-public sealed record PunchoutSession(string AccountId, string HookUrl, string Target);
+public sealed record PunchoutSession(string AccountId, string HookUrl, string Target, string UserId = null);

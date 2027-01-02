@@ -25,13 +25,19 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
     private readonly ICheckoutPaymentProviderResolver _providerResolver;
     private readonly IClock _clock;
     private readonly ILogger<CheckoutReconciliationService> _logger;
+    private readonly IPaymentDeclineRecorder _declineRecorder;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CheckoutReconciliationService"/> class.
+    /// </summary>
     public CheckoutReconciliationService(
         IPaymentAttemptStore attemptStore,
         ICheckoutPaymentProviderResolver providerResolver,
         IClock clock,
-        ILogger<CheckoutReconciliationService> logger)
+        ILogger<CheckoutReconciliationService> logger,
+        IPaymentDeclineRecorder declineRecorder = null)
     {
+        _declineRecorder = declineRecorder;
         _attemptStore = attemptStore;
         _providerResolver = providerResolver;
         _clock = clock;
@@ -53,6 +59,11 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
         // for its obligation, if the invoice still has one.
         var attempts = (await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken)).Where(attempt => !attempt.IsSuperseded).ToList();
 
+        // The payments the buyer made that were declined before this check, so nobody has to hear of them again.
+        var declinedEarlier = attempts
+            .Where(attempt => attempt.State == PaymentAttemptState.Failed && !attempt.IsOffSession)
+            .ToHashSet();
+
         foreach (var attempt in attempts)
         {
             if (attempt.State is PaymentAttemptState.Succeeded
@@ -69,6 +80,8 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
             {
                 CheckoutTelemetry.RecordReconcileAttempt(CrestAppsOrchardCoreTelemetry.Unknown, CheckoutTelemetry.ReconcileNoProvider);
                 _logger.LogWarning("No checkout payment provider registered for key '{ProviderKey}'; attempt '{AttemptId}' cannot be verified and its obligation stays outstanding.", attempt.ProviderKey, attempt.ItemId);
+
+                result.HasPaymentUnderWay |= MayBeOnItsWay(attempt, awaitsPayer: false);
 
                 continue;
             }
@@ -94,7 +107,9 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
                 throw;
             }
 
-            CheckoutTelemetry.RecordReconcileAttempt(providerTag, await ApplyVerificationAsync(attempt, verification, cancellationToken));
+            CheckoutTelemetry.RecordReconcileAttempt(providerTag, await ApplyVerificationAsync(session, attempt, verification, cancellationToken));
+
+            result.HasPaymentUnderWay |= MayBeOnItsWay(attempt, verification.AwaitsPayer);
 
             // A provider that had to look the payment up names it on the attempt. What it found is kept whatever the outcome.
             if (!string.Equals(knownReference, attempt.ProviderReference, StringComparison.Ordinal))
@@ -107,6 +122,7 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
 
         var settled = new HashSet<string>(StringComparer.Ordinal);
         var failed = new HashSet<string>(StringComparer.Ordinal);
+        var open = new HashSet<string>(StringComparer.Ordinal);
 
         // An obligation is only settled by an attempt that is both succeeded and carries a provider
         // transaction id. This keeps obligation evaluation in lock-step with the payment-metadata
@@ -122,13 +138,25 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
             {
                 failed.Add(attempt.ObligationId);
             }
+            else if (attempt.State is PaymentAttemptState.Created or PaymentAttemptState.Pending)
+            {
+                open.Add(attempt.ObligationId);
+            }
         }
+
+        // An attempt that ended (a declined card, a payment canceled after too many declined cards) doesn't fail an
+        // obligation the buyer is paying again with a newer attempt that can still succeed at the provider.
+        failed.ExceptWith(open);
 
         // Evaluate the union of the caller's expected obligations and every obligation that actually has a
         // durable attempt, so a charge that exists but was omitted from the expected set can never be
-        // silently dropped and reported as fully settled.
+        // silently dropped and reported as fully settled. A payment that ended without taking anything is no such charge: when
+        // the invoice doesn't ask for its obligation any more, such as after a gift card paid everything, nobody owes it.
         var universe = new HashSet<string>(expectedObligationIds.Where(id => !string.IsNullOrEmpty(id)), StringComparer.Ordinal);
-        universe.UnionWith(attempts.Select(a => a.ObligationId).Where(id => !string.IsNullOrEmpty(id)));
+        var standing = attempts.Where(attempt => attempt.State is not (PaymentAttemptState.Failed or PaymentAttemptState.Canceled)).ToList();
+        universe.UnionWith(standing
+            .Select(attempt => attempt.ObligationId)
+            .Where(id => !string.IsNullOrEmpty(id)));
 
         foreach (var obligationId in universe)
         {
@@ -147,13 +175,21 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
         }
 
         result.IsFullySettled = result.OutstandingObligationIds.Count == 0 && result.FailedObligationIds.Count == 0;
-        result.HasAttempts = attempts.Count > 0;
+        result.HasAttempts = standing.Count > 0;
+        result.HasOnlyEarlierDeclines = result.FailedObligationIds.Count > 0 &&
+            attempts.Where(attempt => result.FailedObligationIds.Contains(attempt.ObligationId)).All(declinedEarlier.Contains);
 
         return result;
     }
 
+    // A payment that isn't settled yet is taken for being on its way, unless it holds nothing at its provider or the provider
+    // says that it only waits for the payer.
+    private static bool MayBeOnItsWay(PaymentAttempt attempt, bool awaitsPayer)
+        => attempt.IsInFlight() || (attempt.IsOpen() && DefaultCheckoutEngine.ReachedProvider(attempt) && !awaitsPayer);
+
     // Applies what the provider said to the attempt, and returns the reconciliation result for the telemetry.
     private async Task<string> ApplyVerificationAsync(
+        CheckoutSession session,
         PaymentAttempt attempt,
         PaymentVerificationResult verification,
         CancellationToken cancellationToken)
@@ -194,6 +230,9 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
                 return CheckoutTelemetry.ReconcileSettled;
 
             case PaymentStatus.Failed:
+                var previousState = attempt.State;
+                var wasSettling = attempt.SettlingUtc.HasValue;
+
                 attempt.State = PaymentAttemptState.Failed;
 
                 // The payer is told why. What an unanswered charge has is the error of the connection, which isn't why it failed.
@@ -202,6 +241,14 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
                 attempt.IsUnanswered = false;
                 attempt.SettlingUtc = null;
                 await _attemptStore.UpdateAsync(attempt, cancellationToken);
+
+                // Only non-terminal attempts are verified, so this is the attempt's one transition to failed. A charge the
+                // server made without the payer present has no card tester behind it, and neither does a payment the bank
+                // returned after days of settling, or one that ended without a card being declined, so they count nothing.
+                if (_declineRecorder is not null && !verification.EndedWithoutDecline && !attempt.IsOffSession && !wasSettling && PaymentDeclineRecorder.IsNewDecline(previousState, attempt.State))
+                {
+                    await _declineRecorder.RecordAsync(session, attempt, cancellationToken);
+                }
 
                 return CheckoutTelemetry.ReconcileFailed;
 

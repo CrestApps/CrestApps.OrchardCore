@@ -55,7 +55,7 @@ The page shows what's been raised toward the goal, how many have given, and the 
 
 ## Receipts
 
-Each donor is emailed a receipt with your organization, tax ID and statement. <YouTube video="fundraising" title="Video of a donor's Donations and receipt" start={244} end={271} />
+Each donor is emailed a receipt with your organization, tax ID and statement. A donor who chose to pay later gets it, and counts toward the goal, once their payment is in. <YouTube video="fundraising" title="Video of a donor's Donations and receipt" start={244} end={271} />
 
 They also find their donations under **Donations** in their account, with the date, who it honors, the amount and the receipt number. Each receipt opens to print.
 

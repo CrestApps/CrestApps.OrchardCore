@@ -173,7 +173,7 @@ public static class AIConversationTools
             .Where(entry => entry is not null)
             .Select(entry => entry.CreateAsync is null
                 ? entry
-                : Wrap(entry, function => new RecordedAIFunction(function, ran)))
+                : entry.Wrap(function => new RecordedAIFunction(function, ran)))
             .ToList();
     }
 
@@ -205,7 +205,7 @@ public static class AIConversationTools
             .Where(entry => entry is not null)
             .Select(entry => entry.CreateAsync is null || !earlier.Contains(entry.Name ?? string.Empty)
                 ? entry
-                : Wrap(entry, function => new ReplayedAIFunction(function, [.. earlier[entry.Name]], entry.Kind == AIToolKind.Read)))
+                : entry.Wrap(function => new ReplayedAIFunction(function, [.. earlier[entry.Name]], entry.Kind == AIToolKind.Read)))
             .ToList();
     }
 
@@ -232,7 +232,7 @@ public static class AIConversationTools
             .Where(entry => entry is not null)
             .Select(entry => entry.CreateAsync is null || !mocks.TryGetValue(entry.Name ?? string.Empty, out var result)
                 ? entry
-                : Wrap(entry, function => new MockedAIFunction(function, result)))
+                : entry.Wrap(function => new MockedAIFunction(function, result)))
             .ToList();
     }
 
@@ -275,24 +275,10 @@ public static class AIConversationTools
             await accessGate.CanOfferAsync(entry.AccessSubject, AIToolCaller.Visitor, cancellationToken);
 
     private static ToolRegistryEntry Limit(ToolRegistryEntry entry, TimeSpan timeout, Action<string> started, Action<string> finished)
-        => Wrap(entry, function => function is TimeLimitedAIFunction
+        => entry.Wrap(function => function is TimeLimitedAIFunction
             ? function
             : new TimeLimitedAIFunction(function, timeout, started, finished)
             {
                 ToolSource = AIModuleTelemetry.GetToolSource(entry.Source),
             });
-
-    // A copy, never the registry's own entry: a registry may hand the same instance to every request. It keeps every
-    // property, because CrestApps.Core reads the approval ones to decide whether the tool may run at all.
-    private static ToolRegistryEntry Wrap(ToolRegistryEntry entry, Func<AIFunction, AIFunction> wrap)
-    {
-        var create = entry.CreateAsync;
-
-        return entry.Copy(async serviceProvider =>
-        {
-            var tool = await create(serviceProvider);
-
-            return tool is AIFunction function ? wrap(function) : tool;
-        });
-    }
 }

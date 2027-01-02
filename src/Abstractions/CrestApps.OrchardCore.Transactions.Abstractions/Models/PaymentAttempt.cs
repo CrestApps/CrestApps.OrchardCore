@@ -130,7 +130,8 @@ public sealed class PaymentAttempt : CatalogItem, ITimestampedModel
 
     /// <summary>
     /// Gets or sets whether the server made the charge with a payment method kept earlier, without the payer present.
-    /// Nobody can finish or repeat it in a browser, so while it is open it stands for the debt it pays.
+    /// Nobody can finish or repeat it in a browser, so while it is open it stands for the debt it pays. Its declines are
+    /// never counted by the card-testing protection, whichever path reports them.
     /// </summary>
     public bool IsOffSession { get; set; }
 

@@ -1,3 +1,4 @@
+using OrchardCore.RateLimits;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
@@ -10,7 +11,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using OrchardCore;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Ucp;
 
@@ -22,7 +25,7 @@ public static class UcpCatalogEndpoints
     /// <summary>
     /// The storage key that marks an agent checkout record as a UCP cart.
     /// </summary>
-    public const string CartKindProperty = "ucp.kind";
+    public const string CartKindProperty = AgentCheckout.KindProperty;
 
     /// <summary>
     /// Maps the catalog and cart endpoints.
@@ -35,24 +38,25 @@ public static class UcpCatalogEndpoints
             .DisableAntiforgery()
             .AddEndpointFilter<UcpRequestFilter>();
 
-        group.MapPost("catalog/search", SearchAsync).WithName("UcpCatalogSearch");
-        group.MapPost("catalog/lookup", LookupAsync).WithName("UcpCatalogLookup");
-        group.MapPost("catalog/product", ProductAsync).WithName("UcpCatalogProduct");
-        group.MapPost("carts", CreateCartAsync).WithIdempotency(UcpEndpoints.Idempotency).WithName("UcpCreateCart");
-        group.MapGet("carts/{id}", GetCartAsync).WithName("UcpGetCart");
-        group.MapPut("carts/{id}", UpdateCartAsync).WithIdempotency(UcpEndpoints.Idempotency).WithName("UcpUpdateCart");
-        group.MapPost("carts/{id}/cancel", CancelCartAsync).WithIdempotency(UcpEndpoints.Idempotency).WithName("UcpCancelCart");
+        group.MapPost("catalog/search", SearchAsync).WithName("UcpCatalogSearch").WithRateLimitGroup(AgenticCommerceConstants.RateLimitGroups.Checkout);
+        group.MapPost("catalog/lookup", LookupAsync).WithName("UcpCatalogLookup").WithRateLimitGroup(AgenticCommerceConstants.RateLimitGroups.Checkout);
+        group.MapPost("catalog/product", ProductAsync).WithName("UcpCatalogProduct").WithRateLimitGroup(AgenticCommerceConstants.RateLimitGroups.Checkout);
+        group.MapPost("carts", CreateCartAsync).WithIdempotency(UcpEndpoints.Idempotency).WithName("UcpCreateCart").WithRateLimitGroup(AgenticCommerceConstants.RateLimitGroups.Checkout);
+        group.MapGet("carts/{id}", GetCartAsync).WithName("UcpGetCart").WithRateLimitGroup(AgenticCommerceConstants.RateLimitGroups.Checkout);
+        group.MapPut("carts/{id}", UpdateCartAsync).WithIdempotency(UcpEndpoints.Idempotency).WithName("UcpUpdateCart").WithRateLimitGroup(AgenticCommerceConstants.RateLimitGroups.Checkout);
+        group.MapPost("carts/{id}/cancel", CancelCartAsync).WithIdempotency(UcpEndpoints.Idempotency).WithName("UcpCancelCart").WithRateLimitGroup(AgenticCommerceConstants.RateLimitGroups.Checkout);
 
         return routes;
     }
 
+    // The catalog is read as a visitor: a platform shows it to anyone it serves, so the platform's own sign-in opens nothing.
     private static async Task<IResult> SearchAsync(HttpContext httpContext, UcpCatalog catalog)
     {
         var request = AgentRequest.Get(httpContext);
         var body = request.Json as JsonObject ?? [];
         var limit = AgentJson.Int(body["pagination"], "limit") ?? 20;
         var skip = int.TryParse(AgentJson.String(body["pagination"], "cursor"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var offset) ? offset : 0;
-        var (products, total) = await catalog.SearchAsync(AgentJson.String(body, "query"), skip, limit, AgentJson.String(body["context"], "currency"), httpContext.RequestAborted);
+        var (products, total) = await catalog.SearchAsync(AgentJson.String(body, "query"), skip, limit, AgentJson.String(body["context"], "currency"), reader: null, httpContext.RequestAborted);
         var json = new JsonObject
         {
             ["ucp"] = Ucp(request, UcpConstants.Capabilities.CatalogSearch),
@@ -92,7 +96,7 @@ public static class UcpCatalogEndpoints
         return UcpResults.Json(new JsonObject
         {
             ["ucp"] = Ucp(request, UcpConstants.Capabilities.CatalogLookup),
-            ["products"] = await catalog.WriteAsync(contentItemIds, AgentJson.String(request.Json?["context"], "currency"), httpContext.RequestAborted),
+            ["products"] = await catalog.WriteAsync(contentItemIds, AgentJson.String(request.Json?["context"], "currency"), reader: null, httpContext.RequestAborted),
         });
     }
 
@@ -107,7 +111,7 @@ public static class UcpCatalogEndpoints
         }
 
         var contentItemId = (await items.ResolveAsync(id, httpContext.RequestAborted))?.ContentItemId ?? id;
-        var products = await catalog.WriteAsync([contentItemId], AgentJson.String(request.Json?["context"], "currency"), httpContext.RequestAborted);
+        var products = await catalog.WriteAsync([contentItemId], AgentJson.String(request.Json?["context"], "currency"), reader: null, httpContext.RequestAborted);
 
         if (products.Count == 0)
         {
@@ -121,7 +125,7 @@ public static class UcpCatalogEndpoints
         });
     }
 
-    private static async Task<IResult> CreateCartAsync(HttpContext httpContext, IAgentCheckoutService checkouts, IAgentCheckoutStore store, IClock clock)
+    private static async Task<IResult> CreateCartAsync(HttpContext httpContext, IAgentCheckoutService checkouts, IAgentCheckoutStore store, ISiteService siteService, IDistributedLock distributedLock, global::YesSql.ISession session, IClock clock)
     {
         var request = AgentRequest.Get(httpContext);
 
@@ -144,8 +148,34 @@ public static class UcpCatalogEndpoints
             ExpiresUtc = now.AddDays(1),
         };
 
-        cart.SetProperty(CartKindProperty, "cart");
-        await store.CreateAsync(cart, httpContext.RequestAborted);
+        cart.SetProperty(CartKindProperty, AgentCheckout.CartKind);
+
+        // An unregistered platform's carts count against the share of its profile's origin, which is read from here.
+        cart.SetProperty(AgentCheckout.ProfileUrlProperty, request.Context.GetProperty(AgentCheckout.ProfileUrlProperty));
+
+        // Carts count against the platform's cap on open checkouts, so an agent can't keep making them without end. The
+        // count and the new cart are one step under the platform's lock, the cart committed before the lock is let go;
+        // pricing the cart for the answer comes after.
+        var settings = await siteService.GetSettingsAsync<AgenticCommerceSettings>();
+        var allowance = await store.EnterAllowanceAsync(distributedLock, request.Context, settings, httpContext.RequestAborted);
+
+        await using (allowance)
+        {
+            if (allowance.IsBusy)
+            {
+                httpContext.Response.Headers.RetryAfter = "1";
+
+                return UcpResults.Error(StatusCodes.Status409Conflict, "conflict", "Another cart or checkout is being opened for this platform. Try again in a moment.");
+            }
+
+            if (allowance.IsFull)
+            {
+                return UcpResults.Error(UcpOperationResult.RateLimitedStatusCode, UcpOperationResult.RateLimitedCode, "Too many carts and checkouts are open. Complete or cancel some first.");
+            }
+
+            await store.CreateAsync(cart, httpContext.RequestAborted);
+            await session.SaveChangesAsync(httpContext.RequestAborted);
+        }
 
         return UcpResults.Json(await WriteCartAsync(request, cart, checkouts, httpContext.RequestAborted), StatusCodes.Status201Created);
     }
@@ -216,7 +246,7 @@ public static class UcpCatalogEndpoints
         var cart = await store.FindByIdAsync(id, cancellationToken);
 
         return cart is not null &&
-            cart.GetProperty(CartKindProperty) == "cart" &&
+            cart.GetProperty(CartKindProperty) == AgentCheckout.CartKind &&
             string.Equals(cart.PlatformId, request.Platform.ItemId, StringComparison.Ordinal)
             ? cart
             : null;

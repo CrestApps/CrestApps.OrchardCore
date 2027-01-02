@@ -52,7 +52,7 @@ Make a product an upgrade with the **Classified upgrade** part:
 - **Feature** puts the listing at the top of searches, with a Featured badge, for its days.
 - **Bump** moves it to the top once, as if just posted.
 
-Owners buy upgrades from **My listings**, through the cart and checkout. The upgrade applies when the order is paid.
+Owners buy upgrades from **My listings**, through the cart and checkout. The upgrade applies when the order is paid; for an order paid offline, when its payment is received.
 
 ## The search
 
