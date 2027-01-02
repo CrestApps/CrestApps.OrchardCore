@@ -240,7 +240,7 @@ public sealed class MoodleBackupRecordSourceTests
         }
     }
 
-    private static async Task<MoodleBackupRecordSource> OpenAsync(TempFolder folder, string version, string[] courses, (string Name, string Value)? setting = null)
+    private static async Task<IMoodleRecordSource> OpenAsync(TempFolder folder, string version, string[] courses, (string Name, string Value)? setting = null)
     {
         var folders = new List<string>();
 
@@ -289,7 +289,7 @@ public sealed class MoodleBackupRecordSourceTests
         File.WriteAllText(file, text[..from] + value + text[to..]);
     }
 
-    private static async Task<List<MoodleRecord>> ReadAsync(MoodleBackupRecordSource source, string table)
+    private static async Task<List<MoodleRecord>> ReadAsync(IMoodleRecordSource source, string table)
     {
         var records = new List<MoodleRecord>();
 

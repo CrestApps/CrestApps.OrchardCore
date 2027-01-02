@@ -114,6 +114,15 @@ internal static class MoodleRecordXml
             reader.Read();
         }
 
+        // Where a row was found is surer than what it says: a feedback leaves its course at 0.
+        foreach (var (name, value) in constants)
+        {
+            if (value is not null)
+            {
+                values[name] = value;
+            }
+        }
+
         var id = ids[^1] ?? Key(part, values);
 
         return string.IsNullOrEmpty(id) ? null : new MoodleRecord(part.Table, id, values);

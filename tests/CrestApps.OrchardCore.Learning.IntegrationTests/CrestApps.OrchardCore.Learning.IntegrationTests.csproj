@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Targets/CrestApps.OrchardCore.Cms.Core.Targets/CrestApps.OrchardCore.Cms.Core.Targets.csproj" />
+    <ProjectReference Include="../../utilities/CrestApps.OrchardCore.MoodleExporter/CrestApps.OrchardCore.MoodleExporter.csproj" />
     <ProjectReference Include="../CrestApps.OrchardCore.Testing/CrestApps.OrchardCore.Testing.csproj" />
   </ItemGroup>
 
@@ -35,6 +36,7 @@
     <!-- The synthetic Moodle backups are shared with the unit tests. -->
     <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/MoodleBackupBuilder.cs" Link="Moodle/MoodleBackupBuilder.cs" />
     <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/MoodleLabBackups.cs" Link="Moodle/MoodleLabBackups.cs" />
+    <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/SitePackages/MoodleLabSitePackages.cs" Link="Moodle/MoodleLabSitePackages.cs" />
     <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/TempFolder.cs" Link="Moodle/TempFolder.cs" />
     <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/Moves/MoodleCarrying.cs" Link="Moodle/MoodleCarrying.cs" />
     <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/Moves/StubRecordSource.cs" Link="Moodle/StubRecordSource.cs" />
@@ -43,6 +45,9 @@
   <ItemGroup>
     <!-- Course backups made by the real Moodle sites of the test lab. -->
     <None Include="../moodle-lab/backups/**/*.mbz" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Packages the exporter made of the same sites, and the database of one of them. -->
+    <None Include="../moodle-lab/site-packages/**/*.moodle.*" LinkBase="moodle-lab/site-packages" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../moodle-lab/databases/**/*.sql.gz" LinkBase="moodle-lab/databases" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../moodle-lab/expected.json" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../moodle-lab/check_report.py" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

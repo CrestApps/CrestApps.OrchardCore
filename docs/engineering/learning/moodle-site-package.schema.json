@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://crestapps.com/schemas/moodle-site-package.json",
+  "title": "The manifest of a package of a Moodle site",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "packageId",
+    "snapshotUtc",
+    "site",
+    "tables",
+    "volumes"
+  ],
+  "properties": {
+    "format": {
+      "const": "crestapps-moodle-site"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The version of the format. A reader refuses one it doesn't know."
+    },
+    "packageId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{7,99}$",
+      "description": "The name of the package, which the names of its files begin with."
+    },
+    "exporter": {
+      "type": "string",
+      "description": "The version of the exporter."
+    },
+    "snapshotUtc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the records were read. All tables are of this moment."
+    },
+    "site": {
+      "type": "object",
+      "required": [
+        "identifierHash"
+      ],
+      "properties": {
+        "wwwRoot": {
+          "type": "string",
+          "description": "The address of the site."
+        },
+        "identifierHash": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The hash of the site's identifier, as its course backups have it."
+        },
+        "release": {
+          "type": "string",
+          "description": "The release of Moodle."
+        }
+      }
+    },
+    "hasPasswords": {
+      "type": "boolean",
+      "description": "Whether the hashes of passwords are in the package."
+    },
+    "activeSinceUtc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "People who weren't on the site since are left out."
+    },
+    "tables": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "rows",
+          "counted"
+        ],
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The rows in the package."
+          },
+          "counted": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The rows a query of its own counted. A table without rows here and with some there is only counted."
+          },
+          "missingColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Columns this Moodle doesn't have."
+          },
+          "unknownColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Columns the exporter doesn't know and left behind."
+          }
+        }
+      }
+    },
+    "missingTables": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "courses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,19}$"
+          },
+          "shortName": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "madeUtc": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When its backup was made."
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The size of its backup, or 0 when there is none."
+          },
+          "failure": {
+            "type": "string",
+            "description": "Why there is no backup."
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "earlier": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The files an earlier package has."
+        },
+        "missing": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The rows whose file Moodle itself doesn't have."
+        }
+      }
+    },
+    "basedOn": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{7,99}$"
+      },
+      "description": "The packages that have the files this one leaves out, the newest first."
+    },
+    "encryption": {
+      "type": "object",
+      "required": [
+        "cipher",
+        "iterations",
+        "salt",
+        "check"
+      ],
+      "properties": {
+        "cipher": {
+          "const": "AES-256-GCM"
+        },
+        "iterations": {
+          "type": "integer",
+          "minimum": 600000,
+          "maximum": 10000000
+        },
+        "salt": {
+          "type": "string",
+          "contentEncoding": "base64"
+        },
+        "check": {
+          "type": "string",
+          "contentEncoding": "base64"
+        }
+      }
+    },
+    "volumes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{7,99}-[0-9]{4,}\\.moodle\\.vol$"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1073741824
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

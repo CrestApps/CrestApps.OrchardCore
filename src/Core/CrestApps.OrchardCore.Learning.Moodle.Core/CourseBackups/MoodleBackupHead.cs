@@ -81,9 +81,17 @@ internal sealed class MoodleBackupHead
         return new MoodleBackupHead
         {
             Information = information,
-            SiteKey = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(site)))[..12],
+            SiteKey = GetSiteKey(site),
         };
     }
+
+    /// <summary>
+    /// Gets the key of a Moodle. It is the same for a course backup and for a package of the whole site.
+    /// </summary>
+    /// <param name="site">The hash of its identifier, or its address when a backup doesn't have that.</param>
+    /// <returns>The key.</returns>
+    public static string GetSiteKey(string site)
+        => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(site)))[..12];
 
     /// <summary>
     /// Gets what the person who made the backup chose for a setting of the whole backup.

@@ -140,7 +140,7 @@ public sealed class MoodleArchiveReadersTests
     private static MoodleBackupBuilder Course()
         => new MoodleBackupBuilder(93, "Archive course") { IncludesPeople = true }.Section(1, 1, "Start");
 
-    private static async Task<MoodleBackupRecordSource> OpenAsync(TempFolder folder, MoodleBackupBuilder course, string activity, Dictionary<string, string> files)
+    private static async Task<IMoodleRecordSource> OpenAsync(TempFolder folder, MoodleBackupBuilder course, string activity, Dictionary<string, string> files)
     {
         using var backup = new MemoryStream(course.BuildZip());
         var extracted = MoodleBackupReader.ExtractAndRead(backup, folder.Path, new MoodleBackupLimits(), TestContext.Current.CancellationToken);
@@ -159,7 +159,7 @@ public sealed class MoodleArchiveReadersTests
         return result.Source;
     }
 
-    private static async Task<List<MoodleArchiveDraft>> BuildAsync(IMoodleArchiveReader reader, MoodleBackupRecordSource source)
+    private static async Task<List<MoodleArchiveDraft>> BuildAsync(IMoodleArchiveReader reader, IMoodleRecordSource source)
     {
         Assert.True(reader.CanRead(source));
 
@@ -174,7 +174,7 @@ public sealed class MoodleArchiveReadersTests
         return drafts;
     }
 
-    private static async Task<List<MoodleRecord>> ReadAsync(MoodleBackupRecordSource source, string table)
+    private static async Task<List<MoodleRecord>> ReadAsync(IMoodleRecordSource source, string table)
     {
         var records = new List<MoodleRecord>();
 

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.Learning.Moodle.SitePackages</RootNamespace>
+    <Title>CrestApps OrchardCore Learning Moodle Site Packages Core</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      The package of a whole Moodle site: its manifest, its volumes, their encryption, and how they are written and
+      read. It references nothing else, so the exporter that runs beside Moodle stays small.
+    </Description>
+    <PackageTags>$(PackageTags) Learning LMS Moodle Core</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CrestApps.OrchardCore.Tests" />
+  </ItemGroup>
+
+</Project>

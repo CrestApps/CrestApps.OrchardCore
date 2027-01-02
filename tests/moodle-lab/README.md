@@ -12,6 +12,7 @@ You need Docker, about 2 GB of disk and a connection to `packaging.moodle.org` f
 ./lab.sh up 4.5                    # installs Moodle 4.5, fills it, backs up its courses, and leaves it running
 ./lab.sh up 5.3 --db postgres      # the same version on the other database
 ./lab.sh up 4.1 --prefix abc_      # another table prefix
+./lab.sh export 4.5                # makes a package of the whole running site with the exporter
 ./lab.sh shell 4.5                 # a shell in the Moodle container
 ./lab.sh down 4.5                  # removes the site (give the same --db as with "up")
 ./lab.sh all                       # every version, one after another
@@ -34,6 +35,8 @@ A run takes about a minute. Its results are in `output/<version>-<database>/`, w
 | 5.3 | 8.4 | MariaDB 11.4 |
 
 The newest release of each version is downloaded once into `~/.cache/crestapps-moodle-lab` (or `$MOODLE_LAB_CACHE`). Delete a folder there to get a newer one.
+
+`site-packages/<version>` has the packages of the three sites, made by `./lab.sh export`. The exporter runs inside Moodle's container as the web server's user, with a database account that can only read. `databases/4.5-postgres.sql.gz` has the tables the exporter reads, from the 4.5 site, without its settings and with the hashes of passwords replaced, for the tests that run the exporter without Docker.
 
 `check_report.py` checks the list of records a move downloads against the backups, without sharing code with the product: every record of Moodle has to be in it exactly once.
 

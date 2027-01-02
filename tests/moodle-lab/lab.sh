@@ -3,6 +3,7 @@
 #
 #   ./lab.sh up 4.5            installs a Moodle, seeds it, writes its backups and its expected answers, and leaves it running
 #   ./lab.sh down 4.5          removes it
+#   ./lab.sh export 4.5        makes a package of the running site and keeps it in site-packages/4.5
 #   ./lab.sh all               does "up" and "down" for every version, one after another
 #   ./lab.sh shell 4.5         opens a shell in the Moodle container
 #
@@ -12,7 +13,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 command="${1:-}"; shift || usage
 version=""; db=""; prefix="mdl_"
@@ -78,10 +79,33 @@ up() {
   fi
 }
 
+# Runs the exporter inside Moodle's container, as the web server's user and with an account that can only read.
+export_site() {
+  local exporter="$LAB_OUTPUT/exporter" reader="moodle_reader" folder="$PWD/site-packages/$version"
+  dotnet publish ../../utilities/CrestApps.OrchardCore.MoodleExporter -c Release -r linux-x64 -v q -nologo -o "$exporter"
+
+  if [ "$LAB_DB" = postgres ]; then
+    "${compose[@]}" exec -T postgres psql -q -U moodle moodle -c "DROP OWNED BY $reader; DROP ROLE $reader" > /dev/null 2>&1 || true
+    "${compose[@]}" exec -T postgres psql -q -U moodle moodle -c "CREATE ROLE $reader LOGIN PASSWORD 'reader'; GRANT USAGE ON SCHEMA public TO $reader; GRANT SELECT ON ALL TABLES IN SCHEMA public TO $reader"
+  else
+    "${compose[@]}" exec -T mariadb mariadb -uroot -pmoodle -e "CREATE OR REPLACE USER $reader IDENTIFIED BY 'reader'; GRANT SELECT ON moodle.* TO $reader"
+  fi
+
+  "${compose[@]}" cp "$exporter/moodle-exporter" moodle:/tmp/moodle-exporter
+  moodle rm -rf /tmp/site-package
+  "${compose[@]}" exec -T -u www-data -e MOODLE_DB_PASSWORD=reader moodle /tmp/moodle-exporter --moodle /var/www/html \
+    --db-type "$LAB_DBTYPE" --db-host "$LAB_DB" --db-prefix "$prefix" --db-user "$reader" --output /tmp/site-package --yes < /dev/null
+
+  rm -rf "$folder"; mkdir -p "$folder"
+  "${compose[@]}" exec -T moodle tar cf - -C /tmp/site-package . | tar xf - -C "$folder" --exclude='*.files.txt' --no-same-permissions --no-same-owner
+  chmod 755 "$folder"; chmod 644 "$folder"/*
+}
+
 down() { "${compose[@]}" down -v --remove-orphans; }
 
 case "$command" in
   up) configure; up ;;
+  export) configure; export_site ;;
   down) configure; down ;;
   shell) configure; "${compose[@]}" exec -u www-data moodle bash ;;
   all) for version in 4.1 4.5 5.3; do configure; up; down; done ;;

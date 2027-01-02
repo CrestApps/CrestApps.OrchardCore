@@ -48,7 +48,7 @@ public sealed class MoodleBackupRecordSource : IMoodleRecordSource
     /// <param name="folders">The folders the backups were extracted into.</param>
     /// <param name="limits">The limits.</param>
     /// <returns>The source, or why the backups were refused.</returns>
-    public static MoodleBackupRecordSourceResult Open(IReadOnlyCollection<string> folders, MoodleBackupLimits limits)
+    public static MoodleRecordSourceResult Open(IReadOnlyCollection<string> folders, MoodleBackupLimits limits)
     {
         ArgumentNullException.ThrowIfNull(folders);
         ArgumentNullException.ThrowIfNull(limits);
@@ -61,7 +61,7 @@ public sealed class MoodleBackupRecordSource : IMoodleRecordSource
 
             if (head.Error is not null)
             {
-                return new MoodleBackupRecordSourceResult { Error = head.Error, ErrorDetail = head.ErrorDetail };
+                return new MoodleRecordSourceResult { Error = head.Error, ErrorDetail = head.ErrorDetail };
             }
 
             backups.Add(new CourseBackup(Path.GetFullPath(folder), head));
@@ -69,19 +69,19 @@ public sealed class MoodleBackupRecordSource : IMoodleRecordSource
 
         if (backups.Count == 0)
         {
-            return new MoodleBackupRecordSourceResult { Error = MoodleBackupErrors.NoBackupFile };
+            return new MoodleRecordSourceResult { Error = MoodleBackupErrors.NoBackupFile };
         }
 
         if (backups.FirstOrDefault(backup => backup.Head.SiteKey != backups[0].Head.SiteKey) is { } other)
         {
-            return new MoodleBackupRecordSourceResult { Error = MoodleBackupErrors.SeveralSites, ErrorDetail = other.Head.WwwRoot };
+            return new MoodleRecordSourceResult { Error = MoodleBackupErrors.SeveralSites, ErrorDetail = other.Head.WwwRoot };
         }
 
         // The newest first: what several backups have, such as a person, is as the newest one has it.
         var ordered = backups.OrderByDescending(backup => backup.Head.MadeUtc).ToList();
         var newest = ordered.DistinctBy(backup => backup.Course.Id, StringComparer.Ordinal).ToList();
 
-        return new MoodleBackupRecordSourceResult
+        return new MoodleRecordSourceResult
         {
             Source = new MoodleBackupRecordSource(newest, limits),
             Older = [.. ordered.Except(newest).Select(backup => backup.Course)],

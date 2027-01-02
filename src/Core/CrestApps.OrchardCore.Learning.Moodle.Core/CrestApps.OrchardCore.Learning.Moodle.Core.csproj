@@ -33,6 +33,7 @@
     <ProjectReference Include="..\CrestApps.OrchardCore.ContentTransfer.Core\CrestApps.OrchardCore.ContentTransfer.Core.csproj" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Core\CrestApps.OrchardCore.Core.csproj" />
     <ProjectReference Include="..\CrestApps.OrchardCore.FileStorage.Core\CrestApps.OrchardCore.FileStorage.Core.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Learning.Moodle.SitePackages.Core\CrestApps.OrchardCore.Learning.Moodle.SitePackages.Core.csproj" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Surveys.Core\CrestApps.OrchardCore.Surveys.Core.csproj" />
   </ItemGroup>
 

@@ -1,17 +1,17 @@
 namespace CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 
 /// <summary>
-/// The outcome of opening course backups as one source.
+/// The outcome of opening course backups, or the package of a whole site, as a source.
 /// </summary>
-public sealed class MoodleBackupRecordSourceResult
+public sealed class MoodleRecordSourceResult
 {
     /// <summary>
     /// Gets the source, or <see langword="null"/> when it was refused.
     /// </summary>
-    public MoodleBackupRecordSource Source { get; init; }
+    public IMoodleRecordSource Source { get; init; }
 
     /// <summary>
-    /// Gets why the backups were refused, one of <see cref="MoodleBackupErrors"/>.
+    /// Gets why it was refused, one of <see cref="MoodleBackupErrors"/> or of the errors of a package.
     /// </summary>
     public string Error { get; init; }
 

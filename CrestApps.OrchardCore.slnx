@@ -140,6 +140,7 @@
     <Project Path="src/Core/CrestApps.OrchardCore.Learning.Programs.Core/CrestApps.OrchardCore.Learning.Programs.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Learning.Commerce.Core/CrestApps.OrchardCore.Learning.Commerce.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Learning.Moodle.Core/CrestApps.OrchardCore.Learning.Moodle.Core.csproj" />
+    <Project Path="src/Core/CrestApps.OrchardCore.Learning.Moodle.SitePackages.Core/CrestApps.OrchardCore.Learning.Moodle.SitePackages.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Payroll.Core/CrestApps.OrchardCore.Payroll.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.SiteBackups.Core/CrestApps.OrchardCore.SiteBackups.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.SiteLimits.Core/CrestApps.OrchardCore.SiteLimits.Core.csproj" />
@@ -427,6 +428,7 @@
     <Project Path="tests/CrestApps.OrchardCore.Tests/CrestApps.OrchardCore.Tests.csproj" />
   </Folder>
   <Folder Name="/utilities/">
+    <Project Path="utilities/CrestApps.OrchardCore.MoodleExporter/CrestApps.OrchardCore.MoodleExporter.csproj" />
     <Project Path="utilities/CrestApps.OrchardCore.RecipeSchemaExporter/CrestApps.OrchardCore.RecipeSchemaExporter.csproj" />
   </Folder>
 </Solution>

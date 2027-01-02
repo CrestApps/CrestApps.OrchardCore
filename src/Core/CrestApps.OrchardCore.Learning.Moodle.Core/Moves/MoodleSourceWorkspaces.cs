@@ -62,7 +62,7 @@ public sealed class MoodleSourceWorkspaces : IDisposable
     /// <param name="source">The source.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The records, or why they can't be read.</returns>
-    public async Task<MoodleBackupRecordSourceResult> OpenAsync(MoodleSource source, CancellationToken cancellationToken = default)
+    public async Task<MoodleRecordSourceResult> OpenAsync(MoodleSource source, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
 
@@ -78,12 +78,12 @@ public sealed class MoodleSourceWorkspaces : IDisposable
 
                 if (archive is null)
                 {
-                    return new MoodleBackupRecordSourceResult { Error = MoodleBackupErrors.NoBackupFile, ErrorDetail = file.Name };
+                    return new MoodleRecordSourceResult { Error = MoodleBackupErrors.NoBackupFile, ErrorDetail = file.Name };
                 }
 
                 if (await ExtractAsync(source.ItemId, file.Id, archive, cancellationToken) is { } refused)
                 {
-                    return new MoodleBackupRecordSourceResult { Error = refused.Error, ErrorDetail = refused.ErrorDetail };
+                    return new MoodleRecordSourceResult { Error = refused.Error, ErrorDetail = refused.ErrorDetail };
                 }
             }
 
@@ -147,7 +147,7 @@ public sealed class MoodleSourceWorkspaces : IDisposable
     /// <param name="sourceId">The source.</param>
     /// <param name="fileId">The backup.</param>
     /// <returns>The backup alone, as a source, or why it can't be read.</returns>
-    public MoodleBackupRecordSourceResult Inspect(string sourceId, string fileId)
+    public MoodleRecordSourceResult Inspect(string sourceId, string fileId)
         => MoodleBackupRecordSource.Open([GetFolder(sourceId, fileId)], _limits);
 
     /// <summary>

@@ -59,6 +59,8 @@
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Programs.Core/CrestApps.OrchardCore.Learning.Programs.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Commerce.Core/CrestApps.OrchardCore.Learning.Commerce.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Moodle.Core/CrestApps.OrchardCore.Learning.Moodle.Core.csproj" />
+    <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Moodle.SitePackages.Core/CrestApps.OrchardCore.Learning.Moodle.SitePackages.Core.csproj" />
+    <ProjectReference Include="../../utilities/CrestApps.OrchardCore.MoodleExporter/CrestApps.OrchardCore.MoodleExporter.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Pdf.Core/CrestApps.OrchardCore.Pdf.Core.csproj" />
     <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.Learning.Abstractions/CrestApps.OrchardCore.Learning.Abstractions.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Assessments.Core/CrestApps.OrchardCore.Learning.Assessments.Core.csproj" />
@@ -355,6 +357,9 @@
   <ItemGroup>
     <!-- Course backups made by the real Moodle sites of the test lab. -->
     <None Include="../moodle-lab/backups/**/*.mbz" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Packages the exporter made of the same sites. -->
+    <None Include="../moodle-lab/site-packages/**/*.moodle.*" LinkBase="moodle-lab/site-packages" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/engineering/learning/moodle-site-package.schema.json" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../moodle-lab/expected.json" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
