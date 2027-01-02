@@ -687,6 +687,72 @@ public sealed class DefaultSubscriptionLifecycleServiceTests
         Assert.Null(subscription.GraceEndsUtc);
     }
 
+    /// <summary>
+    /// A cheaper plan starts with the period after the one that is paid, whoever notices it first.
+    /// </summary>
+    [Fact]
+    public async Task RecordRenewalAsync_PutsTheSubscriptionOnThePlanItChangesTo()
+    {
+        // Arrange
+        var seed = CreateSubscription();
+        seed.PlanChange = CreateWaitingChange(seed.CurrentPeriodEndUtc);
+        var handler = new RecordingLifecycleHandler();
+        var (service, _) = CreateService(seed, handler);
+
+        // Act
+        var subscription = await service.RecordRenewalAsync("sub-1", seed.CurrentPeriodEndUtc, new SubscriptionRenewalContext { TransactionId = "in_2", AmountPaid = 50m }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(("Light", 50m, 0m, DurationType.Year), (subscription.Title, subscription.Amount, subscription.TaxAmount, subscription.DurationType));
+        Assert.Equal(subscription.CurrentPeriodStartUtc.AddYears(1), subscription.CurrentPeriodEndUtc);
+        Assert.Equal("Membership", Assert.Single(handler.Contexts).PlanChanged.PreviousTitle);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CancelAsync_DropsAPlanChangeThatWaits(bool atPeriodEnd)
+    {
+        var seed = CreateSubscription();
+        seed.PlanChange = CreateWaitingChange(seed.CurrentPeriodEndUtc);
+        var (service, _) = CreateService(seed);
+
+        var subscription = await service.CancelAsync("sub-1", atPeriodEnd, "The customer canceled.", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal((null, "Membership"), (subscription.PlanChange, subscription.Title));
+    }
+
+    /// <summary>
+    /// A gateway calls what is left of a paid period a trial when the next period has another length.
+    /// </summary>
+    [Theory]
+    [InlineData(1, SubscriptionStatus.Active)]
+    [InlineData(0, SubscriptionStatus.Trialing)]
+    public async Task SyncFromProviderAsync_KeepsASubscriptionThatWasPaidActive(int cyclesBilled, SubscriptionStatus expected)
+    {
+        var seed = CreateSubscription();
+        seed.CyclesBilled = cyclesBilled;
+        var (service, _) = CreateService(seed);
+
+        var subscription = await service.SyncFromProviderAsync("sub-1", new SubscriptionProviderSyncContext { Status = SubscriptionStatus.Trialing }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, subscription.Status);
+    }
+
+    private static SubscriptionPlanChange CreateWaitingChange(DateTime effectiveUtc)
+        => new()
+        {
+            Id = "change-1",
+            State = SubscriptionPlanChangeState.Scheduled,
+            PlanId = "light",
+            Title = "Light",
+            Amount = 50m,
+            DurationType = DurationType.Year,
+            AtPeriodEnd = true,
+            EffectiveUtc = effectiveUtc,
+            ProrationUtc = _now,
+        };
+
     private static Subscription CreateSubscription()
         => new()
         {

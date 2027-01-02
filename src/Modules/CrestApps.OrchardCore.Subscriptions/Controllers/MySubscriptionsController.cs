@@ -86,7 +86,8 @@ public sealed class MySubscriptionsController : Controller
         [FromServices] IOptions<PagerOptions> pagerOptions,
         [FromServices] IShapeFactory shapeFactory,
         [FromServices] SubscriptionDisplayText displayText,
-        [FromServices] SubscriptionCardService cards)
+        [FromServices] SubscriptionCardService cards,
+        [FromServices] SubscriptionPlanPages plans)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageOwnSubscriptions))
         {
@@ -119,6 +120,13 @@ public sealed class MySubscriptionsController : Controller
         var utcNow = _clock.UtcNow;
         var page = subscriptions.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray();
 
+        var rows = new List<CustomerSubscription>();
+
+        foreach (var subscription in page)
+        {
+            rows.Add(new CustomerSubscription(subscription, subscription.IsCurrent(utcNow), cards.CanChange(subscription), await plans.HasChoiceAsync(subscription, HttpContext.RequestAborted)));
+        }
+
         // The status filter renders at the end of the list's toolbar.
         var filters = await shapeFactory.CreateAsync("MySubscriptionsListFilters", Arguments.From(new
         {
@@ -130,7 +138,7 @@ public sealed class MySubscriptionsController : Controller
             Subscriptions = page,
             List =new AdminListContext<CustomerSubscription>
             {
-                Source = page.Select(subscription => new CustomerSubscription(subscription, subscription.IsCurrent(utcNow), cards.CanChange(subscription))).ToArray(),
+                Source = rows,
                 ToolbarActions = filters,
                 Pager = await shapeFactory.PagerAsync(pager, subscriptions.Length, routeData),
             },

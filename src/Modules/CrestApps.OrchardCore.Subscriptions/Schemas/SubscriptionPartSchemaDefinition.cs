@@ -58,6 +58,9 @@ public sealed class SubscriptionPartSchemaDefinition : PartSchemaDefinitionBase
                 ("Sort", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Integer | SchemaValueType.Null)
                     .Description("The sort position for displaying the subscription.")),
+                ("PlanGroup", new JsonSchemaBuilder()
+                    .Type(SchemaValueType.String | SchemaValueType.Null)
+                    .Description("The name of the group of plans a subscriber can change between. Without one, a subscriber can only change to another price of the same plan.")),
                 ("PlaceholderPrice", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Number | SchemaValueType.Null)
                     .Description("The plan's price when it is only an example. While the product part has this same price, payments for real money are refused and the store is asked to decide the price.")))

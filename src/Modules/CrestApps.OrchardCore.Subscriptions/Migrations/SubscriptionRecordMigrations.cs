@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Indexes;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.YesSql.Core.Migrations;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using OrchardCore.Data.Migration;
 using YesSql.Sql;
 
@@ -79,8 +80,9 @@ internal sealed class SubscriptionRecordMigrations : DataMigration
         );
 
         await CreateReportIndexAsync();
+        await LeasedWorkItemIndexSchema.CreateAsync(SchemaBuilder, SubscriptionConstants.SubscriptionCollectionName);
 
-        return 2;
+        return 3;
     }
 
     /// <summary>
@@ -93,6 +95,17 @@ internal sealed class SubscriptionRecordMigrations : DataMigration
         await CreateReportIndexAsync();
 
         return 2;
+    }
+
+    /// <summary>
+    /// Adds the queue of entitlements that are tried again.
+    /// </summary>
+    /// <returns>The next migration version number.</returns>
+    public async Task<int> UpdateFrom2Async()
+    {
+        await LeasedWorkItemIndexSchema.CreateAsync(SchemaBuilder, SubscriptionConstants.SubscriptionCollectionName);
+
+        return 3;
     }
 
     private Task<bool> CreateReportIndexAsync()

@@ -36,6 +36,14 @@ public interface IStripeSubscriptionService
     Task<SubscriptionDetails> UpdateAsync(UpdateSubscriptionRequest model);
 
     /// <summary>
+    /// Asks Stripe what it would invoice for a change, without making it.
+    /// </summary>
+    /// <param name="model">The change.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The amounts.</returns>
+    Task<SubscriptionChangePreview> PreviewUpdateAsync(UpdateSubscriptionRequest model, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Suspends or resumes collection on a Stripe subscription without ending it.
     /// </summary>
     /// <param name="model">The pause request.</param>

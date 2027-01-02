@@ -151,4 +151,31 @@ public sealed class SubscriptionDisplayText
     /// <param name="providerKey">The stored provider key.</param>
     public string PaymentMethodName(string providerKey)
         => _paymentProviders.GetPaymentMethodName(providerKey);
+
+    /// <summary>
+    /// Says why a plan can't be changed, in words for the subscriber and for staff.
+    /// </summary>
+    /// <param name="problem">The problem.</param>
+    /// <returns>A sentence, or <see langword="null"/> when nothing is wrong.</returns>
+    public string PlanChangeProblem(SubscriptionPlanChangeProblem problem)
+        => problem switch
+        {
+            SubscriptionPlanChangeProblem.None => null,
+            SubscriptionPlanChangeProblem.NotRunning => S["Only a subscription that is running and paid can be changed to another plan."],
+            SubscriptionPlanChangeProblem.Ending => S["This subscription ends at the end of the paid period, so its plan can't be changed."],
+            SubscriptionPlanChangeProblem.FixedTerm => S["This subscription was bought for a fixed number of payments, so its plan can't be changed."],
+            SubscriptionPlanChangeProblem.SeveralItems => S["This subscription bills more than one item, so its plan can't be changed here."],
+            SubscriptionPlanChangeProblem.NotSupported => S["The plan of this subscription can't be changed online, because of the way it is paid."],
+            SubscriptionPlanChangeProblem.NotReady => S["What was bought with this subscription is still being made. Try again when it is ready."],
+            SubscriptionPlanChangeProblem.ChangeWaiting => S["A change of plan is already waiting. Take it back first to choose another plan."],
+            SubscriptionPlanChangeProblem.NotOffered => S["This plan is no longer offered. Choose another one."],
+            SubscriptionPlanChangeProblem.SamePlan => S["The subscription is on this plan already."],
+            SubscriptionPlanChangeProblem.QuoteOutdated => S["The amounts on the page were no longer right, so nothing was changed. Look at the plan again and confirm it."],
+            SubscriptionPlanChangeProblem.PaymentRefused => S["The card was refused, so nothing was changed. Change the card and try again."],
+            SubscriptionPlanChangeProblem.ProviderRefused => S["The payment provider didn't accept the change, so nothing was changed."],
+            SubscriptionPlanChangeProblem.ProviderUnavailable => S["The payment provider can't be reached at the moment. Try again in a few minutes."],
+            SubscriptionPlanChangeProblem.InProgress => S["The change is being made. The new plan shows here as soon as the payment provider confirms it; there is no need to ask again."],
+            SubscriptionPlanChangeProblem.Busy => S["Something else is changing this subscription. Try again in a moment."],
+            _ => S["The plan can't be changed at the moment."],
+        };
 }

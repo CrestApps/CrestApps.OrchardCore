@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Subscriptions.Core.Handlers;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Transactions;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,5 +23,8 @@ public sealed class TransactionsStartup : StartupBase
 
         // One restored after it expired is invoiced again from that day: the renewal sweep had stopped its schedule for good.
         services.AddScoped<ISubscriptionLifecycleHandler, SubscriptionRestoredScheduleHandler>();
+
+        // A change of plan of a subscription this site invoices itself.
+        services.AddScoped<SubscriptionPlanLedger>();
     }
 }

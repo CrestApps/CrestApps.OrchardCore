@@ -55,6 +55,7 @@ The **Subscription** part has these fields:
 | **Billing cycle limit** | Optionally stop the subscription after this many billing cycles. Leave it empty to bill until the subscription is cancelled. |
 | **Free trial days** | Give the subscriber this many days free before the first cycle is billed. The payment method is still collected up front, so the trial converts without asking them to buy again. Leave it empty for no trial. |
 | **Subscription day delay** | Delay the first recurring payment by this many days after sign-up. Leave it empty or set it to 0 to start billing immediately. |
+| **Plan group** | The name shared by the plans a subscriber can change between, such as *Membership*. Type the same name on each of them. See [Change a subscriber's plan](#change-a-subscribers-plan). |
 
 The **Product** part has the **Price**, its **Currency** (empty uses the default currency), an optional **SKU**, and **Featured** and **Position**. **Position** is where the plan appears among your plans when a listing sorts them by **Recommended**: lower numbers come first, and plans without a position come after them. See [Products and currencies](products-and-currencies.md).
 
@@ -155,6 +156,18 @@ Click a title or **Manage** to open a subscription.
 | **What is billed** | Each line of the subscription with its quantity and price. |
 | **History** | Everything that happened to the subscription, newest first, such as **Started**, **Renewed**, **Payment failed**, **Billing paused**, **Billing resumed** and **Canceled**. |
 
+### Change a subscriber's plan
+
+1. Open the subscription and click **Change plan** under **Actions**.
+2. Choose a plan. Only plans with the same **Plan group** and currency are listed, and the other prices of the plan itself.
+3. Check **Starts**, **To pay today** and **What the subscriber is told**, and click **Confirm the change**, or **Confirm and pay** when the saved card is charged.
+
+A plan that costs more starts at once, and the subscriber pays the difference for the days that are left. A plan that costs less starts when the paid period ends. Until then **Next plan** shows it, and **Keep the current plan** under **Change plan** takes it back.
+
+Subscribers can do the same themselves. They get an e-mail when the new plan starts; write its text under **Settings** → **Commerce** → **Emails**, kind **Subscription plan changed**.
+
+A subscription can't be changed while it is unpaid, paused or about to end, or when it was bought for a fixed number of payments.
+
 ### Cancel a subscription
 
 1. Open the subscription.
@@ -241,6 +254,14 @@ Use the status filter in the list header to show one status, or **Any status** f
 3. Choose **Change your card**, or **Enter a card and pay**, and enter the card on the payment provider's page. Your site never sees it.
 
 An overdue payment is charged to the new card right away. The link in an e-mail about an overdue payment opens the same page, without signing in, for 30 days.
+
+### Change your plan
+
+1. Sign in, open your account and choose **Subscriptions**, then **Change plan** on the subscription.
+2. Choose a plan. The next page says when it starts, what you pay today, what you pay next and what changes. Nothing changes until you confirm it.
+3. Choose **Confirm the change**, or **Confirm and pay**.
+
+A plan that costs more starts right away. One that costs less starts when the period you paid for ends; until then you can choose **Keep the current plan**. If your card is refused, nothing changes: choose **Change card** first and try again.
 
 ### Cancel your plan
 

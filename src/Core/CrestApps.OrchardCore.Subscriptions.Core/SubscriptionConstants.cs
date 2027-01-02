@@ -24,6 +24,11 @@ public static class SubscriptionConstants
         /// Accepting the terms of a site: 20 a minute per client.
         /// </summary>
         public const string SiteTerms = "site-terms";
+
+        /// <summary>
+        /// Working out and making a change of plan: 20 a minute per client.
+        /// </summary>
+        public const string SubscriptionPlanChange = "subscription-plan-change";
     }
 
     /// <summary>

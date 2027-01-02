@@ -268,7 +268,7 @@ public sealed class ChildLimitsController : Controller
     // What was posted is shown again as it was typed.
     private async Task<ChildLimitsViewModel> BuildAsync(ChildTenantInfo info, IList<ChildLimitRowViewModel> posted)
     {
-        var usages = await _broker.GetChildUsageAsync(info.Entry.EntryId, HttpContext.RequestAborted);
+        var usages = await _broker.GetChildUsageAsync(info.Entry.EntryId, cancellationToken: HttpContext.RequestAborted);
         var limits = info.Entry.Plan?.Limits ?? [];
         var model = new ChildLimitsViewModel
         {
@@ -307,7 +307,7 @@ public sealed class ChildLimitsController : Controller
 
     private async Task<RaiseLimitViewModel> PopulateAsync(ChildTenantInfo info, RaiseLimitViewModel model)
     {
-        var names = (await _broker.GetChildUsageAsync(info.Entry.EntryId, HttpContext.RequestAborted)).ToDictionary(usage => usage.Kind, usage => usage.Name, StringComparer.OrdinalIgnoreCase);
+        var names = (await _broker.GetChildUsageAsync(info.Entry.EntryId, cancellationToken: HttpContext.RequestAborted)).ToDictionary(usage => usage.Kind, usage => usage.Name, StringComparer.OrdinalIgnoreCase);
 
         model.Info = info;
         model.Labels = _labelsProvider.GetLabels();

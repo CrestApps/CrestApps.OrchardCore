@@ -1,9 +1,12 @@
+using System.Net;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Payments.Models;
 using CrestApps.OrchardCore.Stripe.Core;
 using CrestApps.OrchardCore.Stripe.Core.Models;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Stripe;
 
 namespace CrestApps.OrchardCore.Stripe.Services;
 
@@ -20,7 +23,7 @@ namespace CrestApps.OrchardCore.Stripe.Services;
 /// Every write carries the attempt's idempotency key, so a retried begin resumes the same subscription
 /// instead of billing the customer a second time.
 /// </remarks>
-public sealed class StripeRecurringPaymentProvider : ICheckoutRecurringPaymentProvider
+public sealed class StripeRecurringPaymentProvider : ICheckoutRecurringPaymentProvider, ICheckoutRecurringChangePreviewProvider
 {
     /// <summary>
     /// The key the client script uses to hand over the tokenized payment method the agreement is created
@@ -37,6 +40,7 @@ public sealed class StripeRecurringPaymentProvider : ICheckoutRecurringPaymentPr
     private readonly IStripeSubscriptionService _subscriptionService;
     private readonly IStripeCheckoutCustomerResolver _customerResolver;
     private readonly ILogger _logger;
+    private readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StripeRecurringPaymentProvider"/> class.
@@ -44,14 +48,17 @@ public sealed class StripeRecurringPaymentProvider : ICheckoutRecurringPaymentPr
     /// <param name="subscriptionService">The Stripe subscription service.</param>
     /// <param name="customerResolver">The resolver for the customer this checkout belongs to.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="stringLocalizer">The string localizer.</param>
     public StripeRecurringPaymentProvider(
         IStripeSubscriptionService subscriptionService,
         IStripeCheckoutCustomerResolver customerResolver,
-        ILogger<StripeRecurringPaymentProvider> logger)
+        ILogger<StripeRecurringPaymentProvider> logger,
+        IStringLocalizer<StripeRecurringPaymentProvider> stringLocalizer)
     {
         _subscriptionService = subscriptionService;
         _customerResolver = customerResolver;
         _logger = logger;
+        S = stringLocalizer;
     }
 
     /// <inheritdoc/>
@@ -226,31 +233,86 @@ public sealed class StripeRecurringPaymentProvider : ICheckoutRecurringPaymentPr
 
         try
         {
-            var details = await _subscriptionService.UpdateAsync(new UpdateSubscriptionRequest
-            {
-                SubscriptionId = context.ProviderSubscriptionId,
-                Quantity = context.Quantity <= 0 ? 1 : context.Quantity,
-                IdempotencyKey = context.IdempotencyKey,
-                ProrationBehavior = MapProration(context.Proration),
-                Price = new SubscriptionInlinePrice
-                {
-                    UnitAmount = context.Amount,
-                    Currency = context.Currency,
-                    Interval = interval,
-                    IntervalCount = context.Interval.Duration <= 0 ? 1 : context.Interval.Duration,
-                    ProductName = context.Description,
-                },
-            });
+            var details = await _subscriptionService.UpdateAsync(CreateUpdateRequest(context, interval));
 
             return RecurringUpdateResult.Success(details?.CurrentPeriodEndUtc);
+        }
+        catch (StripeException exception) when (StripePaymentIntentService.IsFinal(exception.StripeError, exception.HttpStatusCode))
+        {
+            _logger.LogWarning(exception, "Stripe refused to change the subscription '{SubscriptionId}'.", context.ProviderSubscriptionId);
+
+            var isPaymentRefused = exception.StripeError?.Type == "card_error" || exception.HttpStatusCode == HttpStatusCode.PaymentRequired;
+            var refused = RecurringUpdateResult.Failure(isPaymentRefused ? S["The card was refused."] : S["Stripe did not accept the change."]);
+
+            refused.IsPaymentRefused = isPaymentRefused;
+
+            return refused;
         }
         catch (Exception exception)
         {
             _logger.LogError(exception, "Failed to update Stripe subscription '{SubscriptionId}'.", context.ProviderSubscriptionId);
 
-            return RecurringUpdateResult.Failure(exception.Message);
+            var failure = RecurringUpdateResult.Failure(S["Stripe did not confirm the change."]);
+
+            // Stripe may have made the change: only asking again with the same key tells.
+            failure.IsUncertain = exception is StripeException or HttpRequestException or OperationCanceledException or IOException;
+
+            return failure;
         }
     }
+
+    /// <inheritdoc/>
+    public async Task<RecurringChangePreview> PreviewUpdateAsync(UpdateRecurringPaymentContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentException.ThrowIfNullOrEmpty(context.ProviderSubscriptionId);
+        ArgumentNullException.ThrowIfNull(context.Interval);
+
+        if (MapInterval(context.Interval.Type) is not { } interval)
+        {
+            return RecurringChangePreview.Failure($"Stripe cannot bill on a '{context.Interval.Type}' interval.");
+        }
+
+        try
+        {
+            var preview = await _subscriptionService.PreviewUpdateAsync(CreateUpdateRequest(context, interval), cancellationToken);
+
+            return new RecurringChangePreview
+            {
+                Succeeded = true,
+                Charge = preview.Charge,
+                Credit = preview.Credit,
+                DueNow = preview.DueNow,
+            };
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "Stripe could not say what changing the subscription '{SubscriptionId}' costs.", context.ProviderSubscriptionId);
+
+            return RecurringChangePreview.Failure(S["Stripe could not say what the change costs."]);
+        }
+    }
+
+    private static UpdateSubscriptionRequest CreateUpdateRequest(UpdateRecurringPaymentContext context, string interval)
+        => new()
+        {
+            SubscriptionId = context.ProviderSubscriptionId,
+            Quantity = context.Quantity <= 0 ? 1 : context.Quantity,
+            IdempotencyKey = context.IdempotencyKey,
+            ProrationBehavior = MapProration(context.Proration),
+            ProrationUtc = context.ProrationUtc,
+            FirstBillingUtc = context.FirstBillingUtc,
+            RequiresPayment = context.RequiresPayment,
+            Metadata = context.Metadata?.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
+            Price = new SubscriptionInlinePrice
+            {
+                UnitAmount = context.Amount,
+                Currency = context.Currency,
+                Interval = interval,
+                IntervalCount = context.Interval.Duration <= 0 ? 1 : context.Interval.Duration,
+                ProductName = context.Description,
+            },
+        };
 
     // Stripe expects the interval as its own vocabulary, and it has no concept of an interval outside these
     // four. An unmappable one is reported rather than silently coerced into a different billing period.

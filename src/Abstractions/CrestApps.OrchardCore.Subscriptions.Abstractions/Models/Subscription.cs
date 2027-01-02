@@ -71,6 +71,17 @@ public sealed class Subscription : CatalogItem, ITimestampedModel
     public string ReferenceVersionId { get; set; }
 
     /// <summary>
+    /// Gets or sets the price of the plan that was bought, for a plan that lists several. Agreements made before this was
+    /// recorded have none.
+    /// </summary>
+    public string PriceId { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many of the plan are billed each cycle.
+    /// </summary>
+    public int PlanQuantity { get; set; } = 1;
+
+    /// <summary>
     /// Gets or sets the checkout session the subscription was created from.
     /// </summary>
     public string CheckoutSessionId { get; set; }
@@ -221,6 +232,16 @@ public sealed class Subscription : CatalogItem, ITimestampedModel
     /// Gets the entitlements this subscription grants while it is current.
     /// </summary>
     public IList<SubscriptionEntitlement> Entitlements { get; init; } = [];
+
+    /// <summary>
+    /// Gets or sets the change of plan that isn't finished: it is being made, or waits for the end of the paid period.
+    /// </summary>
+    public SubscriptionPlanChange PlanChange { get; set; }
+
+    /// <summary>
+    /// Gets or sets the UTC time the plan was changed last, or <see langword="null"/> when it never was.
+    /// </summary>
+    public DateTime? PlanChangedUtc { get; set; }
 
     /// <summary>
     /// Gets the total billed each cycle, including tax.

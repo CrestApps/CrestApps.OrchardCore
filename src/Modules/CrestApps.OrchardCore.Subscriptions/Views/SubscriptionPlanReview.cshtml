@@ -1,0 +1,107 @@
+@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Subscriptions.Models
+@using CrestApps.OrchardCore.Subscriptions.Services
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@model SubscriptionPlanReviewViewModel
+@inject SubscriptionDisplayText DisplayText
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@functions {
+    // Stored times are UTC; people read them in the site's time zone.
+    private async Task<DateTime> LocalAsync(DateTime utc)
+        => (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
+}
+
+@{
+    var subscription = Model.Subscription;
+    var quote = Model.Quote;
+    var offer = quote.Offer;
+    var price = T["{0} {1}", CurrencyFormat.WithCode(offer.Amount, offer.Currency), DisplayText.BillingInterval(offer.BillingDuration, offer.DurationType)];
+    var starts = await LocalAsync(quote.EffectiveUtc);
+    var next = await LocalAsync(quote.NextBillingUtc);
+    var dueNow = CurrencyFormat.WithCode(quote.DueNow, offer.Currency);
+}
+
+@* What another plan costs today and from then on, and what it changes, with the button that makes the change. *@
+
+<form action="@Model.ChangeUrl" method="post" data-once>
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="token" value="@quote.Token" />
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-5">@T["Current plan"]</dt>
+                <dd class="col-sm-7">@subscription.Title<br /><span class="text-body-secondary">@T["{0} {1}", CurrencyFormat.WithCode(subscription.TotalAmount, subscription.Currency), DisplayText.BillingInterval(subscription.BillingDuration, subscription.DurationType)]</span></dd>
+
+                <dt class="col-sm-5">@T["New plan"]</dt>
+                <dd class="col-sm-7"><span class="fw-semibold">@offer.Title</span><br /><span class="text-body-secondary">@price</span></dd>
+
+                <dt class="col-sm-5">@T["Starts"]</dt>
+                <dd class="col-sm-7">
+                    @if (quote.AtPeriodEnd)
+                    {
+                        @T["On {0:D}, when the period that is already paid ends", starts]
+                    }
+                    else
+                    {
+                        @T["Now"]
+                    }
+                </dd>
+
+                @if (!quote.AtPeriodEnd && !quote.InTrial)
+                {
+                    <dt class="col-sm-5">@T["New plan, until {0:D}", next]</dt>
+                    <dd class="col-sm-7">@CurrencyFormat.WithCode(quote.Charge, offer.Currency)</dd>
+
+                    <dt class="col-sm-5">@T["Already paid and not used"]</dt>
+                    <dd class="col-sm-7">&minus;@CurrencyFormat.WithCode(quote.Credit, offer.Currency)</dd>
+                }
+
+                <dt class="col-sm-5">@T["To pay today"]</dt>
+                <dd class="col-sm-7 fw-semibold">@dueNow</dd>
+
+                <dt class="col-sm-5">@T["Next payment"]</dt>
+                <dd class="col-sm-7 mb-0">@T["{0} on {1:D}", CurrencyFormat.WithCode(offer.Amount, offer.Currency), next]</dd>
+            </dl>
+        </div>
+    </div>
+
+    @if (quote.Notes.Count > 0)
+    {
+        <h2 class="h5">@(Model.IsStaff ? T["What the subscriber is told"] : T["What changes"])</h2>
+        <ul class="list-unstyled mb-3">
+            @foreach (var note in quote.Notes.OrderByDescending(note => note.Kind))
+            {
+                var (icon, tone, label) = note.Kind switch
+                {
+                    SubscriptionPlanChangeNoteKind.Gain => ("fa-circle-plus", "text-success", T["More"]),
+                    SubscriptionPlanChangeNoteKind.StopsGrowing => ("fa-triangle-exclamation", "text-warning", T["Attention"]),
+                    _ => ("fa-circle-minus", "text-body-secondary", T["Less"]),
+                };
+
+                <li class="d-flex gap-2 mb-2">
+                    <i class="fa-solid @icon @tone mt-1" aria-hidden="true"></i>
+                    <span><span class="visually-hidden">@label:</span> @note.Text</span>
+                </li>
+            }
+        </ul>
+    }
+
+    <p class="small text-body-secondary">
+        @if (quote.DueNow > 0)
+        {
+            @(quote.IsInvoiced ? T["The amount to pay today is added to the subscription's invoices."] : T["The saved card is charged when you confirm."])
+        }
+        @if (quote.AtPeriodEnd)
+        {
+            @T["Until then you can take the change back."]
+        }
+    </p>
+
+    <div class="@(Model.IsStaff ? "action-bar-bottom" : "d-flex flex-wrap gap-2")">
+        <button type="submit" class="btn btn-primary">@(quote.DueNow > 0 && !quote.IsInvoiced ? T["Confirm and pay {0}", dueNow] : T["Confirm the change"])</button>
+        <a class="btn btn-secondary" href="@Model.BackUrl">@T["Back"]</a>
+    </div>
+</form>
+<script asp-name="crestapps-browser" at="Foot"></script>

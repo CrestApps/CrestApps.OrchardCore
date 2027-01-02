@@ -130,6 +130,7 @@ public sealed class SubscriptionPartDisplayDriver : ContentPartDisplayDriver<Sub
             model.BillingCycleLimit = part.BillingCycleLimit;
             model.SubscriptionDayDelay = part.SubscriptionDayDelay;
             model.TrialDays = part.TrialDays;
+            model.PlanGroup = part.PlanGroup;
             model.HasPlaceholderPrice = part.ContentItem.HasPlaceholderPrice();
             model.DurationTypes =
             [
@@ -190,6 +191,7 @@ public sealed class SubscriptionPartDisplayDriver : ContentPartDisplayDriver<Sub
         part.BillingCycleLimit = model.BillingCycleLimit;
         part.SubscriptionDayDelay = model.SubscriptionDayDelay;
         part.TrialDays = model.TrialDays;
+        part.PlanGroup = string.IsNullOrWhiteSpace(model.PlanGroup) ? null : model.PlanGroup.Trim();
 
         if (model.KeepsPlaceholderPrice)
         {

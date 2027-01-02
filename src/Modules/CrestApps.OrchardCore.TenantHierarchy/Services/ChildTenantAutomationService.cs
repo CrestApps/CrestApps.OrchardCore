@@ -62,6 +62,10 @@ public sealed class ChildTenantAutomationService : IChildTenantProvisioner
         => _shellSettings.IsParentTenant() ? await _broker.GetFeatureProfilesAsync(cancellationToken) : [];
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<ChildTenantUsage>> GetUsageAsync(string entryId, IReadOnlyCollection<KeyValuePair<string, long>> amounts = null, CancellationToken cancellationToken = default)
+        => _shellSettings.IsParentTenant() && !string.IsNullOrEmpty(entryId) ? await _broker.GetChildUsageAsync(entryId, amounts, cancellationToken) : [];
+
+    /// <inheritdoc/>
     public async Task<ChildTenantRequestCheck> CheckAsync(CreateChildTenantRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

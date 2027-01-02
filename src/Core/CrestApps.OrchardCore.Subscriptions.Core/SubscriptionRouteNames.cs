@@ -24,4 +24,19 @@ public static class SubscriptionRouteNames
     /// Sends the signed-in owner of a subscription to the page where they change its card.
     /// </summary>
     public const string AccountSubscriptionCard = "AccountSubscriptionCard";
+
+    /// <summary>
+    /// Where the signed-in owner of a subscription chooses another plan.
+    /// </summary>
+    public const string AccountSubscriptionPlan = "AccountSubscriptionPlan";
+
+    /// <summary>
+    /// What another plan costs and changes, before the signed-in owner agrees to it.
+    /// </summary>
+    public const string AccountSubscriptionPlanReview = "AccountSubscriptionPlanReview";
+
+    /// <summary>
+    /// Takes back a change of plan that waits for the end of the paid period.
+    /// </summary>
+    public const string AccountSubscriptionPlanKeep = "AccountSubscriptionPlanKeep";
 }

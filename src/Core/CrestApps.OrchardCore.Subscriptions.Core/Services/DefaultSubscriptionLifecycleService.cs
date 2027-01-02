@@ -24,11 +24,6 @@ namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
 /// </remarks>
 public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycleService
 {
-    private const string LockPrefix = "SUBSCRIPTION_";
-
-    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
-
     private readonly ISubscriptionManager _subscriptionManager;
     private readonly IDistributedLock _distributedLock;
     private readonly ISiteService _siteService;
@@ -67,7 +62,10 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
 
     /// <inheritdoc/>
     public Task<Subscription> RecordRenewalAsync(string subscriptionId, DateTime periodStartUtc, SubscriptionRenewalContext context = null, CancellationToken cancellationToken = default)
-        => MutateAsync(SubscriptionsTelemetry.OperationRenew, subscriptionId, subscription =>
+    {
+        SubscriptionPlanChanged planChanged = null;
+
+        return MutateAsync(SubscriptionsTelemetry.OperationRenew, subscriptionId, subscription =>
         {
             // A webhook and the renewal sweep both report the same cycle. Advancing on the second report
             // would move the customer a whole period ahead and skip a payment.
@@ -88,6 +86,12 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             }
 
             var now = _clock.UtcNow;
+
+            // The period that starts is the first of the plan the subscriber changed to.
+            if (SubscriptionPlanChanges.IsDue(subscription, periodStartUtc))
+            {
+                planChanged = SubscriptionPlanChanges.Complete(subscription, now);
+            }
 
             subscription.CyclesBilled++;
             subscription.CurrentPeriodStartUtc = periodStartUtc;
@@ -113,7 +117,8 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             });
 
             return SubscriptionTransition.Changed;
-        }, cancellationToken);
+        }, cancellationToken, getPlanChanged: () => planChanged);
+    }
 
     /// <inheritdoc/>
     public Task<Subscription> MarkPastDueAsync(string subscriptionId, string reason, CancellationToken cancellationToken = default)
@@ -187,6 +192,7 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
 
             subscription.Status = SubscriptionStatus.Canceled;
             subscription.CancelAtPeriodEnd = atPeriodEnd;
+            DropWaitingPlanChange(subscription);
             subscription.CanceledUtc = now;
             subscription.CancellationReason = reason;
 
@@ -329,6 +335,7 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
 
             subscription.Status = SubscriptionStatus.Expired;
             subscription.NextBillingUtc = null;
+            DropWaitingPlanChange(subscription);
             subscription.GraceEndsUtc = null;
 
             if (subscription.CurrentPeriodEndUtc > now)
@@ -387,7 +394,11 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
                 changed = true;
             }
 
-            if (context.Status.HasValue && context.Status.Value != subscription.Status)
+            // A change of plan that waits for the end of the paid period can have the gateway call the rest of that period a
+            // trial. The subscriber has paid for it, so here it is active.
+            var reported = context.Status == SubscriptionStatus.Trialing && subscription.CyclesBilled > 0 ? SubscriptionStatus.Active : context.Status;
+
+            if (reported.HasValue && reported.Value != subscription.Status)
             {
                 // The provider is what actually bills, so its status wins — except where this site has made
                 // a decision the provider has no way to express.
@@ -398,11 +409,11 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
                 // that answer win would quietly resume a suspension the operator asked for, the moment any
                 // unrelated change arrived.
                 var localDecision = subscription.Status is SubscriptionStatus.Canceled or SubscriptionStatus.Paused;
-                var providerEnded = context.Status.Value is SubscriptionStatus.Canceled or SubscriptionStatus.Expired;
+                var providerEnded = reported.Value is SubscriptionStatus.Canceled or SubscriptionStatus.Expired;
 
                 if (!localDecision || providerEnded)
                 {
-                    subscription.Status = context.Status.Value;
+                    subscription.Status = reported.Value;
                     changed = true;
 
                     // Current again at the provider means the renewal was paid. Left behind, the dates of this failure made the
@@ -432,6 +443,16 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
         }, cancellationToken, context.Source);
     }
 
+    // Nothing is billed anymore, so there is nothing left to change. One the payment provider is being asked about stays, so
+    // its answer is still recorded.
+    private static void DropWaitingPlanChange(Subscription subscription)
+    {
+        if (subscription.PlanChange is { State: SubscriptionPlanChangeState.Scheduled })
+        {
+            subscription.PlanChange = null;
+        }
+    }
+
     private async Task<DateTime> GetGraceEndAsync(DateTime pastDueSinceUtc)
     {
         var settings = await _siteService.GetSettingsAsync<SubscriptionSettings>();
@@ -439,16 +460,16 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
         return pastDueSinceUtc.AddDays(Math.Max(0, settings.DunningGraceDays));
     }
 
-    private Task<Subscription> MutateAsync(string operation, string subscriptionId, Func<Subscription, SubscriptionTransition> mutate, CancellationToken cancellationToken, string source = null)
-        => MutateAsync(operation, subscriptionId, subscription => Task.FromResult(mutate(subscription)), cancellationToken, source);
+    private Task<Subscription> MutateAsync(string operation, string subscriptionId, Func<Subscription, SubscriptionTransition> mutate, CancellationToken cancellationToken, string source = null, Func<SubscriptionPlanChanged> getPlanChanged = null)
+        => MutateAsync(operation, subscriptionId, subscription => Task.FromResult(mutate(subscription)), cancellationToken, source, getPlanChanged);
 
-    private async Task<Subscription> MutateAsync(string operation, string subscriptionId, Func<Subscription, Task<SubscriptionTransition>> mutate, CancellationToken cancellationToken, string source = null)
+    private async Task<Subscription> MutateAsync(string operation, string subscriptionId, Func<Subscription, Task<SubscriptionTransition>> mutate, CancellationToken cancellationToken, string source = null, Func<SubscriptionPlanChanged> getPlanChanged = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(subscriptionId);
 
         using var activity = SubscriptionsTelemetry.StartTransition(operation, subscriptionId);
 
-        var (locker, locked) = await _distributedLock.TryAcquireLockAsync(LockPrefix + subscriptionId, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _distributedLock.TryAcquireLockAsync(SubscriptionLocks.GetKey(subscriptionId), SubscriptionLocks.Timeout, SubscriptionLocks.Expiration);
 
         if (!locked)
         {
@@ -494,7 +515,7 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
 
         await _handlers.InvokeAsync(
             (handler, context) => handler.ChangedAsync(context),
-            new SubscriptionLifecycleContext(subscription, before, source),
+            new SubscriptionLifecycleContext(subscription, before, source) { PlanChanged = getPlanChanged?.Invoke() },
             _logger);
 
         return subscription;

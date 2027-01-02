@@ -49,6 +49,11 @@ public sealed class SubscriptionLifecycleContext(Subscription subscription, Subs
     public string Source { get; } = source;
 
     /// <summary>
+    /// Gets the change of plan that took effect with this transition, or <see langword="null"/>.
+    /// </summary>
+    public SubscriptionPlanChanged PlanChanged { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether the transition changed the status, as opposed to only changing dates
     /// or amounts.
     /// </summary>

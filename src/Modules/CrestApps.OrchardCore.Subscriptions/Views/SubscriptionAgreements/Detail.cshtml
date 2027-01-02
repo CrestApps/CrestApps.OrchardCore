@@ -51,6 +51,12 @@
                 }
             </dd>
 
+            @if (subscription.PlanChange is { State: SubscriptionPlanChangeState.Scheduled } planChange)
+            {
+                <dt class="col-sm-3">@T["Next plan"]</dt>
+                <dd class="col-sm-9">@planChange.Title, @T["from"] @await DisplayAsync(await New.DateTime(Utc: planChange.EffectiveUtc, Format: "d"))</dd>
+            }
+
             @if (subscription.GraceEndsUtc.HasValue)
             {
                 <dt class="col-sm-3">@T["Grace ends"]</dt>
@@ -95,6 +101,13 @@
 <div class="card mb-3">
     <div class="card-header">@T["Actions"]</div>
     <div class="card-body">
+        @if (subscription.Status is SubscriptionStatus.Active or SubscriptionStatus.Trialing)
+        {
+            <div class="mb-3">
+                <a asp-action="Index" asp-controller="SubscriptionAgreementPlan" asp-route-itemId="@subscription.ItemId" class="btn btn-primary">@T["Change plan"]</a>
+            </div>
+        }
+
         @if (subscription.Status != SubscriptionStatus.Canceled && subscription.Status != SubscriptionStatus.Expired)
         {
             <form asp-action="Cancel" asp-route-itemId="@subscription.ItemId" method="post" class="row gx-2 align-items-center mb-3">

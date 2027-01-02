@@ -29,6 +29,16 @@ internal static class SoldSiteStore
     public const string PlanId = "soldsiteplan00000000000001";
 
     /// <summary>
+    /// A cheaper plan of the same group, with room for one user.
+    /// </summary>
+    public const string LightPlanId = "soldsiteplan00000000000002";
+
+    /// <summary>
+    /// A dearer plan of the same group, with room for fifty users.
+    /// </summary>
+    public const string PlusPlanId = "soldsiteplan00000000000003";
+
+    /// <summary>
     /// The features the store needs.
     /// </summary>
     public static readonly string[] Features =
@@ -100,7 +110,7 @@ internal static class SoldSiteStore
                   "ContentType": "SitePlan", "ContentItemId": "{{PlanId}}", "ContentItemVersionId": "soldsiteplanversion0000001", "DisplayText": "Hosted site", "Latest": true, "Published": true,
                   "TitlePart": { "Title": "Hosted site" },
                   "ProductPart": { "Price": 29.0, "Currency": "USD" },
-                  "SubscriptionPart": { "BillingDuration": 1, "DurationType": "Month" },
+                  "SubscriptionPart": { "BillingDuration": 1, "DurationType": "Month", "PlanGroup": "Hosted sites" },
                   "TenantOnboardingPart": { "RecipeName": "{{OrchardTestHost.BlankRecipe}}", "FeatureProfile": "sold-site" }
                 }
               ]
@@ -108,6 +118,49 @@ internal static class SoldSiteStore
           ]
         }
         """).AsObject());
+
+    /// <summary>
+    /// Adds the plans a subscriber can change to.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="storeName">The name of the tenant that sells the sites.</param>
+    public static Task SeedOtherPlansAsync(OrchardTestHost host, string storeName = ShellSettings.DefaultShellName)
+        => host.RunRecipeAsync(storeName, JsonNode.Parse(
+        $$"""
+        {
+          "name": "OtherPlans",
+          "steps": [
+            {
+              "name": "content",
+              "data": [
+                {
+                  "ContentType": "SitePlan", "ContentItemId": "{{LightPlanId}}", "ContentItemVersionId": "soldsiteplanversion0000002", "DisplayText": "Hosted site light", "Latest": true, "Published": true,
+                  "TitlePart": { "Title": "Hosted site light" },
+                  "ProductPart": { "Price": 9.0, "Currency": "USD" },
+                  "SubscriptionPart": { "BillingDuration": 1, "DurationType": "Month", "PlanGroup": "Hosted sites", "Sort": 1 },
+                  "TenantOnboardingPart": { "RecipeName": "{{OrchardTestHost.BlankRecipe}}", "FeatureProfile": "sold-site", "Limits": { "Staff": 1 } }
+                },
+                {
+                  "ContentType": "SitePlan", "ContentItemId": "{{PlusPlanId}}", "ContentItemVersionId": "soldsiteplanversion0000003", "DisplayText": "Hosted site plus", "Latest": true, "Published": true,
+                  "TitlePart": { "Title": "Hosted site plus" },
+                  "ProductPart": { "Price": 59.0, "Currency": "USD" },
+                  "SubscriptionPart": { "BillingDuration": 1, "DurationType": "Month", "PlanGroup": "Hosted sites", "Sort": 3 },
+                  "TenantOnboardingPart": { "RecipeName": "{{OrchardTestHost.BlankRecipe}}", "FeatureProfile": "sold-site", "Limits": { "Staff": 50 } }
+                }
+              ]
+            }
+          ]
+        }
+        """).AsObject());
+
+    /// <summary>
+    /// Runs the task that finishes changes of plan, once.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="storeName">The name of the tenant that sells the sites.</param>
+    public static Task RunPlanChangesAsync(OrchardTestHost host, string storeName = ShellSettings.DefaultShellName)
+        => host.InTenantAsync(storeName, services => services.GetServices<IBackgroundTask>().Single(task => task.GetType().Name == "SubscriptionPlanChangeBackgroundTask")
+            .DoWorkAsync(services, TestContext.Current.CancellationToken));
 
     /// <summary>
     /// Runs the task that builds the sites that were paid for, once.

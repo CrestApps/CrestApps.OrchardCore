@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 /// declined, ask the one who cancelled why, tell a channel. Hard-coding any of them would be wrong, and a
 /// setting per reaction would never end.
 ///
-/// Only a genuine status change raises an event. Firing on every write would send a customer a "your
+/// Only a genuine change of status or plan raises an event. Firing on every write would send a customer a "your
 /// payment failed" message each time a sweep touched their record.
 /// </remarks>
 public sealed class WorkflowSubscriptionLifecycleHandler : SubscriptionLifecycleHandlerBase
@@ -41,19 +41,24 @@ public sealed class WorkflowSubscriptionLifecycleHandler : SubscriptionLifecycle
     {
         // The backlog of canceled and finished subscriptions expired once after the upgrade is not news: an "expired" e-mail
         // would reach everyone who ever canceled or finished a fixed term.
-        if (context is null || !context.StatusChanged ||
-            string.Equals(context.Source, SubscriptionConstants.LapsedBacklogSource, StringComparison.Ordinal))
+        if (context is null || string.Equals(context.Source, SubscriptionConstants.LapsedBacklogSource, StringComparison.Ordinal))
         {
             return;
         }
 
-        var eventName = ResolveEventName(context);
-
-        if (eventName is null)
+        if (context.PlanChanged is not null)
         {
-            return;
+            await RaiseAsync(SubscriptionPlanChangedEvent.EventName, context);
         }
 
+        if (context.StatusChanged && ResolveEventName(context) is { } eventName)
+        {
+            await RaiseAsync(eventName, context);
+        }
+    }
+
+    private async Task RaiseAsync(string eventName, SubscriptionLifecycleContext context)
+    {
         var subscription = context.Subscription;
 
         try
@@ -71,6 +76,8 @@ public sealed class WorkflowSubscriptionLifecycleHandler : SubscriptionLifecycle
                     ["Amount"] = subscription.TotalAmount,
                     ["CurrentPeriodEndUtc"] = subscription.CurrentPeriodEndUtc,
                     ["GraceEndsUtc"] = subscription.GraceEndsUtc,
+                    ["PreviousPlanId"] = context.PlanChanged?.PreviousPlanId,
+                    ["PreviousTitle"] = context.PlanChanged?.PreviousTitle,
                 },
 
                 // Correlating by the subscription lets a workflow wait for a later stage of the same

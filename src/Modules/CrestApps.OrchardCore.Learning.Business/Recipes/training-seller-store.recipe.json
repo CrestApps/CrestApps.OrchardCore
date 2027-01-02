@@ -64,6 +64,7 @@
             "BillingDuration": 1,
             "DurationType": "Month",
             "Sort": 1,
+            "PlanGroup": "Training site",
             "PlaceholderPrice": 49.0
           },
           "TenantOnboardingPart": {
@@ -105,6 +106,7 @@
             "BillingDuration": 1,
             "DurationType": "Month",
             "Sort": 2,
+            "PlanGroup": "Training site",
             "PlaceholderPrice": 99.0
           },
           "TenantOnboardingPart": {
@@ -146,6 +148,7 @@
             "BillingDuration": 1,
             "DurationType": "Month",
             "Sort": 3,
+            "PlanGroup": "Training site",
             "PlaceholderPrice": 199.0
           },
           "TenantOnboardingPart": {

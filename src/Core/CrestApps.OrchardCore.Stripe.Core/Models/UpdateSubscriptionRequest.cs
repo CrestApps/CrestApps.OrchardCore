@@ -25,4 +25,25 @@ public sealed class UpdateSubscriptionRequest : StripeWriteRequest
     /// <c>always_invoice</c>.
     /// </summary>
     public string ProrationBehavior { get; set; } = "create_prorations";
+
+    /// <summary>
+    /// Gets or sets the moment the change is prorated from.
+    /// </summary>
+    public DateTime? ProrationUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the changed subscription bills for the first time, when that is later than now. Stripe keeps the
+    /// time until then free, as it does in a trial, so it must already be paid for.
+    /// </summary>
+    public DateTime? FirstBillingUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether Stripe refuses the change when its invoice can't be paid.
+    /// </summary>
+    public bool RequiresPayment { get; set; }
+
+    /// <summary>
+    /// Gets or sets the metadata to add to the subscription.
+    /// </summary>
+    public Dictionary<string, string> Metadata { get; set; }
 }

@@ -171,6 +171,31 @@ public sealed class UpdateRecurringPaymentContext
     /// Gets or sets the deterministic idempotency key so a retried change is applied once.
     /// </summary>
     public string IdempotencyKey { get; set; }
+
+    /// <summary>
+    /// Gets or sets the moment the change is prorated from. A preview and the change that follows it name the same moment,
+    /// so the customer is charged what they were shown. Without it the provider takes the time it is asked.
+    /// </summary>
+    public DateTime? ProrationUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the changed agreement bills for the first time, when that is not at once: the end of the period
+    /// that is paid for. It is only needed when <see cref="Interval"/> changes, because a provider otherwise starts a new
+    /// period on the day the interval changes.
+    /// </summary>
+    public DateTime? FirstBillingUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the change is refused when what it charges today can't be collected, rather
+    /// than made and left unpaid.
+    /// </summary>
+    public bool RequiresPayment { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the provider keeps with the agreement and sends back with its notices. It lets a change that was
+    /// made at the provider, and not yet recorded here, be recognized.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Metadata { get; set; }
 }
 
 /// <summary>
@@ -278,6 +303,17 @@ public sealed class RecurringUpdateResult
     /// Gets or sets the error message when the provider could not apply the change.
     /// </summary>
     public string ErrorMessage { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the provider may have made the change although it gave no answer, for
+    /// example after a timeout. Only asking again with the same idempotency key is then safe.
+    /// </summary>
+    public bool IsUncertain { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the change was refused because the payment for it was.
+    /// </summary>
+    public bool IsPaymentRefused { get; set; }
 
     /// <summary>
     /// Creates a confirmed update result.

@@ -50,7 +50,8 @@ public sealed class WorkflowRecipesSchemaStartup : StartupBase
             .AddWorkflowActivitySchema<SubscriptionRenewedEventSchema>()
             .AddWorkflowActivitySchema<SubscriptionPastDueEventSchema>()
             .AddWorkflowActivitySchema<SubscriptionCanceledEventSchema>()
-            .AddWorkflowActivitySchema<SubscriptionExpiredEventSchema>();
+            .AddWorkflowActivitySchema<SubscriptionExpiredEventSchema>()
+            .AddWorkflowActivitySchema<SubscriptionPlanChangedEventSchema>();
     }
 }
 

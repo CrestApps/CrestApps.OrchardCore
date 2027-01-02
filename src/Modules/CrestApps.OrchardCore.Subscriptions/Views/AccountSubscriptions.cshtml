@@ -70,14 +70,22 @@ else
                                 @T["Ended {0:D}.", await LocalAsync(subscription.CurrentPeriodEndUtc)]
                             }
                         </div>
+                        @if (subscription.PlanChange is { State: SubscriptionPlanChangeState.Scheduled } change)
+                        {
+                            <div class="small">@T["Changes to '{0}' on {1:D}.", change.Title, await LocalAsync(change.EffectiveUtc)]</div>
+                        }
                     </div>
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
                         <span class="badge text-bg-@tone">@DisplayText.StatusName(subscription.Status)</span>
                         @if (entry.CanChangeCard && !subscription.CancelAtPeriodEnd)
                         {
                             var isPaymentDue = SubscriptionCardService.IsPaymentDue(subscription);
 
                             <a class="btn btn-sm @(isPaymentDue ? "btn-primary" : "btn-outline-secondary")" href="@Url.RouteUrl(SubscriptionRouteNames.AccountSubscriptionCard, new { itemId = subscription.ItemId })">@(isPaymentDue ? T["Pay now"] : T["Change card"])</a>
+                        }
+                        @if (entry.CanChangePlan)
+                        {
+                            <a class="btn btn-sm btn-outline-secondary" href="@Url.RouteUrl(SubscriptionRouteNames.AccountSubscriptionPlan, new { itemId = subscription.ItemId })" aria-label="@T["Change the plan of {0}", subscription.Title]">@T["Change plan"]</a>
                         }
                         @if (canCancel)
                         {

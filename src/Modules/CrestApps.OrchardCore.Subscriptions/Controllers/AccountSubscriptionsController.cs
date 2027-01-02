@@ -52,7 +52,7 @@ public sealed class AccountSubscriptionsController : Controller
     }
 
     [HttpGet("account/subscriptions", Name = SubscriptionRouteNames.AccountSubscriptions)]
-    public async Task<IActionResult> Index([FromServices] SubscriptionCardService cards)
+    public async Task<IActionResult> Index([FromServices] SubscriptionCardService cards, [FromServices] SubscriptionPlanPages plans)
     {
         var ownerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -62,11 +62,14 @@ public sealed class AccountSubscriptionsController : Controller
         }
 
         var now = _clock.UtcNow;
-        var subscriptions = (await _subscriptionManager.GetByOwnerAsync(ownerId))
+        var subscriptions = new List<CustomerSubscription>();
+
+        foreach (var subscription in (await _subscriptionManager.GetByOwnerAsync(ownerId))
             .OrderBy(subscription => subscription.Status is SubscriptionStatus.Canceled or SubscriptionStatus.Expired ? 1 : 0)
-            .ThenByDescending(subscription => subscription.CurrentPeriodEndUtc)
-            .Select(subscription => new CustomerSubscription(subscription, subscription.IsCurrent(now), cards.CanChange(subscription)))
-            .ToArray();
+            .ThenByDescending(subscription => subscription.CurrentPeriodEndUtc))
+        {
+            subscriptions.Add(new CustomerSubscription(subscription, subscription.IsCurrent(now), cards.CanChange(subscription), await plans.HasChoiceAsync(subscription, HttpContext.RequestAborted)));
+        }
 
         return View(await _shapeFactory.CreateAsync<AccountSubscriptionsViewModel>("AccountSubscriptions", model =>
         {

@@ -115,8 +115,9 @@ public interface ITenantHierarchyBroker
     /// Returns what a child tenant counts for its plan. A child tenant without a plan, or that is not running, counts nothing.
     /// </summary>
     /// <param name="entryId">The registry entry identifier.</param>
+    /// <param name="amounts">Amounts of a kind, such as the limits of another plan, to write as people read them.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    Task<IReadOnlyList<ChildTenantUsage>> GetChildUsageAsync(string entryId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ChildTenantUsage>> GetChildUsageAsync(string entryId, IReadOnlyCollection<KeyValuePair<string, long>> amounts = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets where the data of a child tenant is, for the parent's own work on it, such as a backup. Callers check the

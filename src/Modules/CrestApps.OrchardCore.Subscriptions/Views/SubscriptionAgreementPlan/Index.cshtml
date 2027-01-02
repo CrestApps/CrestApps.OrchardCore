@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Subscriptions.Core
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@model SubscriptionAgreementPlanViewModel
+
+<zone Name="Title">
+    <breadcrumb name="SubscriptionAgreementPlanIndex" title="@T["Change plan"]">
+        <breadcrumb-item id="SubscriptionsAgreements" action="Index" controller="SubscriptionAgreements" area="CrestApps.OrchardCore.Subscriptions" permission="@SubscriptionPermissions.ManageSubscriptions.Name">@T["Agreements"]</breadcrumb-item>
+        <breadcrumb-item id="SubscriptionsAgreementsDetail" action="Detail" controller="SubscriptionAgreements" area="CrestApps.OrchardCore.Subscriptions" route-itemId="@Model.Subscription.ItemId" permission="@SubscriptionPermissions.ManageSubscriptions.Name">@Model.Subscription.Title</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@await DisplayAsync(Model.Content)

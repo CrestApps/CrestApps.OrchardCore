@@ -15,7 +15,6 @@ using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using OrchardCore.ContentManagement;
 using OrchardCore.Entities;
 using OrchardCore.Locking;
 using Xunit;
@@ -217,7 +216,7 @@ public sealed class SubscriptionPaymentDeferralTests
         return new SubscriptionActivationCheckoutHandler(
             new InMemoryPaymentAttemptStore(attempt),
             manager,
-            Mock.Of<IContentManager>(),
+            SubscriptionTestHandlers.Plans(),
             [handler],
             new TestClock(_now),
             NullLogger<SubscriptionActivationCheckoutHandler>.Instance,

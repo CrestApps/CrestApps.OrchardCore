@@ -386,6 +386,7 @@ namespace CrestApps.OrchardCore.Transactions.Models
         public CrestApps.OrchardCore.Payments.Models.DurationType DurationType { get; set; }
         public bool NextCycleCreated { get; set; }
         public System.DateTime? NextPeriodStartUtc { get; set; }
+        public string NextTitle { get; set; }
         public System.DateTime PeriodEndUtc { get; set; }
         public System.DateTime PeriodStartUtc { get; set; }
         public System.DateTime Advance(System.DateTime from) { }

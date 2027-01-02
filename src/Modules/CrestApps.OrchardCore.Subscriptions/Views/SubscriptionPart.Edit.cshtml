@@ -71,3 +71,12 @@
         <span asp-validation-for="SubscriptionDayDelay"></span>
     </div>
 </div>
+
+<div class="ocat-wrapper" asp-validation-class-for="PlanGroup">
+    <label asp-for="PlanGroup" class="ocat-label">@T["Plan group"]</label>
+    <div class="ocat-end">
+        <input type="text" asp-for="PlanGroup" class="form-control" />
+        <span class="hint">@T["Subscribers can change between the plans that have the same plan group, for example 'Training site'. Without one, they can only change to another price of this plan, such as from monthly to yearly."]</span>
+        <span asp-validation-for="PlanGroup"></span>
+    </div>
+</div>

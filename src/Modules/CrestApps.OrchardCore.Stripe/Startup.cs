@@ -200,6 +200,7 @@ public sealed class CheckoutStartup : StartupBase
         services.AddScoped<ICheckoutPaymentRefundProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutSavedPaymentMethodProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutRecurringPaymentProvider, StripeRecurringPaymentProvider>();
+        services.AddScoped<ICheckoutRecurringChangePreviewProvider, StripeRecurringPaymentProvider>();
         services.AddScoped<ICheckoutRecurringPaymentMethodProvider, StripeRecurringPaymentMethodProvider>();
 
         // Adds a card without a payment from a payment methods page, on Stripe's own page.

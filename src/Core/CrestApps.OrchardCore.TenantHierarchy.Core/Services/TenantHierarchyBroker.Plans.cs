@@ -35,7 +35,7 @@ public sealed partial class TenantHierarchyBroker
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<ChildTenantUsage>> GetChildUsageAsync(string entryId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ChildTenantUsage>> GetChildUsageAsync(string entryId, IReadOnlyCollection<KeyValuePair<string, long>> amounts = null, CancellationToken cancellationToken = default)
     {
         EnsureParent();
 
@@ -61,7 +61,15 @@ public sealed partial class TenantHierarchyBroker
                 .. from usage in await limits.MeasureAllAsync(cancellationToken)
                    where meters.ContainsKey(usage.Kind)
                    let meter = meters[usage.Kind]
-                   select new ChildTenantUsage(meter.Kind, meter.DisplayName, meter.Description, usage.Used is { } used ? meter.Format(used) : null),
+                   select new ChildTenantUsage(meter.Kind, meter.DisplayName, meter.Description, usage.Used is { } used ? meter.Format(used) : null)
+                   {
+                       Amount = usage.Used,
+                       Texts = (amounts ?? [])
+                           .Where(amount => string.Equals(amount.Key, meter.Kind, StringComparison.OrdinalIgnoreCase))
+                           .Select(amount => amount.Value)
+                           .Distinct()
+                           .ToDictionary(amount => amount, meter.Format),
+                   },
             ];
         }) ?? [];
     }

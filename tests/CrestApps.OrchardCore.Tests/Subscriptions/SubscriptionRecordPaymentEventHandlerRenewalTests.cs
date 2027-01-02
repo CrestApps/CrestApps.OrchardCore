@@ -5,10 +5,12 @@ using CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
+using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using OrchardCore.Locking;
 
 namespace CrestApps.OrchardCore.Tests.Subscriptions;
@@ -95,7 +97,34 @@ public sealed class SubscriptionRecordPaymentEventHandlerRenewalTests
         Assert.Equal(2, Assert.Single(store.Subscriptions).CyclesBilled);
     }
 
-    private static (SubscriptionRecordPaymentEventHandler Handler, InMemorySubscriptionStore Store) CreateHandler()
+    /// <summary>
+    /// The process stopped after the gateway changed the plan and before the agreement recorded it.
+    /// </summary>
+    [Theory]
+    [InlineData("change-1", true, 1)]
+    [InlineData("change-1", false, 0)]
+    [InlineData(null, true, 0)]
+    public async Task ANoticeThatNamesAPlanChange_FinishesTheOneThatIsPending(string mark, bool isPending, int times)
+    {
+        // Arrange
+        var changes = new Mock<ISubscriptionPlanChangeService>();
+        var (handler, store) = CreateHandler(changes.Object);
+        Assert.Single(store.Subscriptions).PlanChange = isPending ? new SubscriptionPlanChange { Id = "change-1" } : null;
+        var context = new SubscriptionStatusChangedContext { SubscriptionId = "sub_1", Status = RemoteSubscriptionStatus.Active };
+
+        if (mark is not null)
+        {
+            context.Data[SubscriptionPlanBilling.ChangeMetadataKey] = mark;
+        }
+
+        // Act
+        await handler.SubscriptionStatusChangedAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        changes.Verify(service => service.ContinueAsync("subscription-1", mark, It.IsAny<CancellationToken>()), Times.Exactly(times));
+    }
+
+    private static (SubscriptionRecordPaymentEventHandler Handler, InMemorySubscriptionStore Store) CreateHandler(ISubscriptionPlanChangeService planChanges = null)
     {
         var store = new InMemorySubscriptionStore(new Subscription
         {
@@ -130,6 +159,7 @@ public sealed class SubscriptionRecordPaymentEventHandlerRenewalTests
         var handler = new SubscriptionRecordPaymentEventHandler(
             manager,
             lifecycle,
+            planChanges ?? Mock.Of<ISubscriptionPlanChangeService>(),
             new TestClock(_now),
             NullLogger<SubscriptionRecordPaymentEventHandler>.Instance);
 

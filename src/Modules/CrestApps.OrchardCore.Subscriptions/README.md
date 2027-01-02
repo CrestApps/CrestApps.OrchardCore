@@ -53,6 +53,13 @@ agreement it changes, re-reads it inside the lock, and is idempotent:
 - a second payment failure inside the same dunning window does not restart the grace clock;
 - a gateway status arriving after a local cancellation cannot revive it and start billing somebody who left.
 
+## Changing plan
+
+`ISubscriptionPlanChangeService` moves a running agreement to another plan of the same **Plan group**: now when the new plan costs
+more than what is left of the paid period, at its end when it costs less. The gateway is changed first and the agreement after its
+answer. The entitlements, and the limits of a sold site, follow the plan. Implement `ISubscriptionPlanChangeRule` to refuse or
+describe a change, and `ISubscriptionEntitlementSource` with `ISubscriptionEntitlementApplier` to grant something of your own.
+
 ## Access is not status
 
 Whether a subscriber has access is a separate question from the agreement's status, and asking the status

@@ -30,7 +30,7 @@ public sealed class SubscriptionActivationCheckoutHandler : CheckoutHandlerBase
 {
     private readonly IPaymentAttemptStore _attemptStore;
     private readonly ISubscriptionManager _subscriptionManager;
-    private readonly IContentManager _contentManager;
+    private readonly SubscriptionPlanReader _plans;
     private readonly IEnumerable<ISubscriptionLifecycleHandler> _lifecycleHandlers;
     private readonly IClock _clock;
     private readonly ILogger _logger;
@@ -41,7 +41,7 @@ public sealed class SubscriptionActivationCheckoutHandler : CheckoutHandlerBase
     /// </summary>
     /// <param name="attemptStore">The durable payment attempt ledger.</param>
     /// <param name="subscriptionManager">The subscription manager.</param>
-    /// <param name="contentManager">The content manager used to read what the plan entitles a subscriber to.</param>
+    /// <param name="plans">Reads the plan that was bought.</param>
     /// <param name="lifecycleHandlers">The handlers notified that the agreement now exists and is current.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
@@ -49,7 +49,7 @@ public sealed class SubscriptionActivationCheckoutHandler : CheckoutHandlerBase
     public SubscriptionActivationCheckoutHandler(
         IPaymentAttemptStore attemptStore,
         ISubscriptionManager subscriptionManager,
-        IContentManager contentManager,
+        SubscriptionPlanReader plans,
         IEnumerable<ISubscriptionLifecycleHandler> lifecycleHandlers,
         IClock clock,
         ILogger<SubscriptionActivationCheckoutHandler> logger,
@@ -58,7 +58,7 @@ public sealed class SubscriptionActivationCheckoutHandler : CheckoutHandlerBase
         _paymentProviderResolver = paymentProviderResolver;
         _attemptStore = attemptStore;
         _subscriptionManager = subscriptionManager;
-        _contentManager = contentManager;
+        _plans = plans;
         _lifecycleHandlers = lifecycleHandlers;
         _clock = clock;
         _logger = logger;
@@ -92,7 +92,7 @@ public sealed class SubscriptionActivationCheckoutHandler : CheckoutHandlerBase
             .ToDictionary(attempt => attempt.ObligationId ?? string.Empty, StringComparer.Ordinal);
 
         var now = _clock.UtcNow;
-        var plan = await ReadPlanAsync(session);
+        var plan = await _plans.FindAsync(session.ReferenceId, session.ReferenceVersionId);
 
         // Paid by a promise (Pay Later, a bank transfer): the agreement waits for its first transaction to be paid before
         // it grants anything, unless the plan is delivered before payment. Without this a buyer took the plan's roles and
@@ -166,6 +166,13 @@ public sealed class SubscriptionActivationCheckoutHandler : CheckoutHandlerBase
         subscription.ReferenceType = session.ReferenceType;
         subscription.ReferenceId = session.ReferenceId;
         subscription.ReferenceVersionId = session.ReferenceVersionId;
+
+        if (session.TryGet<CheckoutPriceSelection>(out var selection))
+        {
+            subscription.PriceId = selection.PriceId;
+            subscription.PlanQuantity = Math.Max(1, selection.Quantity);
+        }
+
         subscription.CheckoutSessionId = session.SessionId;
         subscription.ObligationId = attempt.ObligationId;
         subscription.ProviderKey = attempt.ProviderKey;
@@ -234,7 +241,10 @@ public sealed class SubscriptionActivationCheckoutHandler : CheckoutHandlerBase
             });
         }
 
-        AddEntitlements(subscription, plan);
+        foreach (var entitlement in await _plans.ReadEntitlementsAsync(plan))
+        {
+            subscription.Entitlements.Add(entitlement);
+        }
 
         subscription.Events.Add(new SubscriptionEvent
         {
@@ -245,54 +255,6 @@ public sealed class SubscriptionActivationCheckoutHandler : CheckoutHandlerBase
         });
 
         return subscription;
-    }
-
-    private async Task<ContentItem> ReadPlanAsync(CheckoutSession session)
-    {
-        if (string.IsNullOrEmpty(session.ReferenceId))
-        {
-            return null;
-        }
-
-        try
-        {
-            return await _contentManager.GetAsync(session.ReferenceId);
-        }
-        catch (Exception exception)
-        {
-            // A checkout that is not for a content item, or a plan that has been removed, is not a reason to
-            // fail the activation. The subscription is still real; it simply grants nothing on its own.
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                _logger.LogDebug(exception, "Could not read the plan '{ReferenceId}' while creating a subscription.", session.ReferenceId);
-            }
-
-            return null;
-        }
-    }
-
-    // Copies what the plan grants onto the subscription rather than reading the plan later. Editing a plan
-    // afterwards must not silently change what an existing subscriber was sold.
-    private static void AddEntitlements(Subscription subscription, ContentItem plan)
-    {
-        if (plan is null || !plan.TryGet<SubscriptionEntitlementPart>(out var part))
-        {
-            return;
-        }
-
-        foreach (var roleName in part.RoleNames ?? [])
-        {
-            if (string.IsNullOrWhiteSpace(roleName))
-            {
-                continue;
-            }
-
-            subscription.Entitlements.Add(new SubscriptionEntitlement
-            {
-                Kind = SubscriptionConstants.EntitlementKinds.Role,
-                Value = roleName.Trim(),
-            });
-        }
     }
 
     private static string BuildTitle(IEnumerable<CheckoutLineItem> lineItems)

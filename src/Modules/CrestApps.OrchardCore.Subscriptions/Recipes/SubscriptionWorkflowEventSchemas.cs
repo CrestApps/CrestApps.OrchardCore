@@ -100,3 +100,15 @@ internal sealed class SubscribedTenantFailedSetupEventSchema : SubscriptionEvent
 
     protected override string Description => "Starts when setting up the tenant provisioned for a subscription is abandoned, or is refused until a person acts.";
 }
+
+/// <summary>
+/// Describes the <c>SubscriptionPlanChangedEvent</c> workflow event.
+/// </summary>
+internal sealed class SubscriptionPlanChangedEventSchema : SubscriptionEventSchemaBase
+{
+    public override string Name => SubscriptionPlanChangedEvent.EventName;
+
+    protected override string DisplayText => "Subscription Plan Changed Event";
+
+    protected override string Description => "Starts when a subscription is put on another plan or another price. The input carries the subscription id, title, owner, status, amount and the date access runs through, and the previous plan's id and title; the workflow is correlated by the subscription id.";
+}

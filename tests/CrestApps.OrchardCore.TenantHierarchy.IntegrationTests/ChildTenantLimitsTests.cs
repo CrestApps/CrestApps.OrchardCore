@@ -72,7 +72,7 @@ public sealed class ChildTenantLimitsTests : IAsyncDisposable
         var member = await CreateAsync(child.TenantName, "member");
         var promoted = await ChangeAsync(child.TenantName, "member", user => user.RoleNames.Add(Editor));
         var saved = await ChangeAsync(child.TenantName, "second", user => user.Email = "second-new@example.com");
-        var usage = await InFirmAsync(services => services.GetRequiredService<ITenantHierarchyBroker>().GetChildUsageAsync(child.EntryId, Token));
+        var usage = await InFirmAsync(services => services.GetRequiredService<ITenantHierarchyBroker>().GetChildUsageAsync(child.EntryId, [new(SiteLimitKinds.Staff, 1200)], Token));
         await InFirmAsync(services => services.GetRequiredService<ChildTenantManager>().RaiseLimitAsync(
             child.EntryId,
             new ChildTenantLimitException { Kind = SiteLimitKinds.Staff, Limit = used + 2, EndsOn = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(7), Reason = "Campaign" },
@@ -85,7 +85,8 @@ public sealed class ChildTenantLimitsTests : IAsyncDisposable
         Assert.True(member.Succeeded);
         Assert.Contains(promoted.Errors, error => error.Code == "StaffLimitReached");
         Assert.True(saved.Succeeded, string.Join(' ', saved.Errors.Select(error => error.Description)));
-        Assert.Equal((used + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), Assert.Single(usage, item => item.Kind == SiteLimitKinds.Staff).Used);
+        var staff = Assert.Single(usage, item => item.Kind == SiteLimitKinds.Staff);
+        Assert.Equal(((used + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), (long)used + 1, "1,200"), (staff.Used, staff.Amount, staff.Texts[1200]));
         Assert.True(afterwards.Succeeded, string.Join(' ', afterwards.Errors.Select(error => error.Description)));
     }
 

@@ -231,6 +231,13 @@ public sealed class StripeSubscriptionService : IStripeSubscriptionService
             new SubscriptionUpdateOptions
             {
                 ProrationBehavior = model.ProrationBehavior,
+                ProrationDate = model.ProrationUtc,
+                PaymentBehavior = model.RequiresPayment ? "error_if_incomplete" : null,
+                Metadata = model.Metadata,
+
+                // The new price of another interval would start a new period today. What is paid for runs on instead, and
+                // the first invoice of the new price is made when it ends.
+                TrialEnd = model.FirstBillingUtc is { } firstBilling ? firstBilling : null,
                 Items =
                 [
                     new SubscriptionItemOptions
@@ -244,6 +251,63 @@ public sealed class StripeSubscriptionService : IStripeSubscriptionService
             model.ToRequestOptions());
 
         return ToDetails(updated);
+    }
+
+    /// <inheritdoc/>
+    public async Task<SubscriptionChangePreview> PreviewUpdateAsync(UpdateSubscriptionRequest model, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentException.ThrowIfNullOrEmpty(model.SubscriptionId);
+        ArgumentNullException.ThrowIfNull(model.Price);
+
+        var subscription = await new SubscriptionService(_stripeClient).GetAsync(model.SubscriptionId, cancellationToken: cancellationToken);
+
+        var existingItem = subscription.Items?.Data?.FirstOrDefault()
+            ?? throw new InvalidOperationException($"The Stripe subscription '{model.SubscriptionId}' has no items to change.");
+
+        var price = await BuildPriceDataAsync(model.Price);
+        var invoice = await new InvoiceService(_stripeClient).CreatePreviewAsync(
+            new InvoiceCreatePreviewOptions
+            {
+                Subscription = model.SubscriptionId,
+                SubscriptionDetails = new InvoiceSubscriptionDetailsOptions
+                {
+                    ProrationBehavior = model.ProrationBehavior,
+                    ProrationDate = model.ProrationUtc,
+                    Items =
+                    [
+                        new InvoiceSubscriptionDetailsItemOptions
+                        {
+                            Id = existingItem.Id,
+                            Quantity = model.Quantity,
+                            PriceData = new InvoiceSubscriptionDetailsItemPriceDataOptions
+                            {
+                                Currency = price.Currency,
+                                UnitAmount = price.UnitAmount,
+                                Product = price.Product,
+                                Recurring = new InvoiceSubscriptionDetailsItemPriceDataRecurringOptions
+                                {
+                                    Interval = price.Recurring.Interval,
+                                    IntervalCount = price.Recurring.IntervalCount,
+                                },
+                            },
+                        },
+                    ],
+                },
+            },
+            cancellationToken: cancellationToken);
+
+        // A discount of the time already paid for is part of the line that gives it back.
+        var lines = invoice.Lines?.Data ?? [];
+        var currency = invoice.Currency ?? model.Price.Currency;
+        var net = lines.Select(line => line.Amount - (line.DiscountAmounts ?? []).Sum(discount => discount.Amount)).ToArray();
+
+        return new SubscriptionChangePreview
+        {
+            Charge = StripeCurrency.FromMinorUnits(net.Where(amount => amount > 0).Sum(), currency),
+            Credit = StripeCurrency.FromMinorUnits(-net.Where(amount => amount < 0).Sum(), currency),
+            DueNow = StripeCurrency.FromMinorUnits(invoice.AmountDue, currency),
+        };
     }
 
     /// <inheritdoc/>

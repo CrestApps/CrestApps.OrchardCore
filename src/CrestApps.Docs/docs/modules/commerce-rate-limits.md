@@ -165,6 +165,7 @@ policy for the same group. A refused API call gets a `429` problem+json body wit
 | `Cart` | The cart forms and API (Carts) | 120 a minute per client |
 | `find-order` | Find my order, Track your order, and making an account from an order (Orders) | 10 per 10 minutes per network |
 | `subscription-card` | The page where a subscriber changes the card of a subscription (Subscriptions) | 20 a minute per client |
+| `subscription-plan-change` | Changing the plan of a subscription, by its subscriber (Subscriptions) | 20 a minute per client |
 | `site-terms` | Accepting the terms of a site (Site Terms) | 20 a minute per client |
 | `installment-payment` | An installment plan's down payment (Subscriptions) | 60 a minute per user |
 | `agent-checkout`, `agent-checkout-complete` | The ACP and UCP routes, MCP and A2A (Agentic Commerce) | 120 a minute; completing over REST 30 per 5 minutes; per network. MCP and A2A complete on their one route, so their completions count against the `agent-checkout-complete` attempt policy instead, as REST ones do while this feature is off; raise both together |

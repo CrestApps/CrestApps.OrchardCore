@@ -35,7 +35,9 @@ using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core;
+using CrestApps.OrchardCore.WorkQueues;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -131,6 +133,23 @@ public sealed class Startup : StartupBase
         services.AddScoped<ISubscriptionLifecycleService, DefaultSubscriptionLifecycleService>();
         services.AddScoped<ISubscriptionAccessService, DefaultSubscriptionAccessService>();
         services.AddScoped<ISubscriptionLifecycleHandler, EntitlementSubscriptionLifecycleHandler>();
+        services.AddScoped<SubscriptionEntitlementRunner>();
+        services.AddScoped<SubscriptionPlanReader>();
+
+        // What could not be granted or taken back is tried again.
+        services.AddLeasedWorkQueue<SubscriptionEntitlementWork>(options =>
+        {
+            options.CollectionName = SubscriptionConstants.SubscriptionCollectionName;
+            options.MaxAttempts = 50;
+            options.RemoveCompletedItems = true;
+        });
+        services.AddLeasedWorkRunner<SubscriptionEntitlementWork, SubscriptionEntitlementWorkHandler>(options =>
+        {
+            options.MaxPerRun = 50;
+            options.Lease = TimeSpan.FromMinutes(5);
+            options.Backoff = LeasedWorkBackoff.Exponential(TimeSpan.FromMinutes(2), TimeSpan.FromHours(6));
+        });
+        services.AddSingleton<IBackgroundTask, SubscriptionEntitlementBackgroundTask>();
 
         // A cancellation that never reaches the gateway keeps billing the customer, so this is registered
         // wherever agreements are, not only where a gateway happens to be configured.
@@ -166,6 +185,8 @@ public sealed class RolesStartup : StartupBase
         // long as a subscription is current is what makes member-only access enforceable without any of
         // those gates knowing subscriptions exist.
         services.AddScoped<ISubscriptionEntitlementApplier, RoleSubscriptionEntitlementApplier>();
+        services.AddScoped<ISubscriptionEntitlementSource, RoleSubscriptionEntitlementSource>();
+        services.AddScoped<ISubscriptionPlanChangeRule, RoleSubscriptionPlanChangeRule>();
         services.AddRoleGrants();
         services.AddScoped<IRoleGrantSource, SubscriptionRoleGrantSource>();
 
@@ -254,6 +275,7 @@ public sealed class SubscriptionWorkflowsStartup : StartupBase
         services.AddActivity<SubscriptionPastDueEvent, SubscriptionPastDueEventDisplayDriver>();
         services.AddActivity<SubscriptionCanceledEvent, SubscriptionCanceledEventDisplayDriver>();
         services.AddActivity<SubscriptionExpiredEvent, SubscriptionExpiredEventDisplayDriver>();
+        services.AddActivity<SubscriptionPlanChangedEvent, SubscriptionPlanChangedEventDisplayDriver>();
 
         services.AddScoped<ISubscriptionLifecycleHandler, WorkflowSubscriptionLifecycleHandler>();
     }
@@ -340,6 +362,9 @@ public sealed class TenantProvisioningStartup : StartupBase
         // A site that keeps serving after the customer stops paying costs the owner money indefinitely, so
         // the site's state follows the subscription's.
         services.AddScoped<ISubscriptionEntitlementApplier, TenantSubscriptionEntitlementApplier>();
+
+        // A site keeps its recipe and its data when its plan changes, and gets the new plan's limits.
+        services.AddScoped<ISubscriptionPlanChangeRule, SoldSitePlanChangeRule>();
 
         // The subscriber is told by e-mail when that suspends their site.
         services.AddCustomersCore();

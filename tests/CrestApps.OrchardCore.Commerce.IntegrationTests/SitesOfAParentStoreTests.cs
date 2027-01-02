@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 /// <summary>
 /// A store in a parent tenant sells sites that are its child tenants, from the sign-up button to the end of the subscription.
 /// </summary>
-public sealed class SitesOfAParentStoreTests : IClassFixture<ParentStoreFixture>
+public sealed partial class SitesOfAParentStoreTests : IClassFixture<ParentStoreFixture>
 {
     private readonly ParentStoreFixture _store;
 

@@ -245,6 +245,14 @@ The site then stays on until its agreement changes again. Nothing is billed for 
 
 Nothing is deleted when a site is suspended.
 
+## When a customer changes plan
+
+Give the plans a customer may change between the same **Plan group** and the same **Recipe**. The three plans of the ready store have it already. Customers then find **Change plan** under **Your account** → **Subscriptions**, and you find it on their agreement; see [Change a subscriber's plan](subscriptions.md#change-a-subscribers-plan).
+
+- The site gets the limits of the new plan when that plan starts: right away for a plan that costs more, at the end of the paid period for one that costs less.
+- Nothing in the site is deleted. When it uses more than the new plan allows, for example 60 learners on a plan for 50, everyone keeps their place and the site only takes nobody new. The page says so before the customer confirms.
+- The address, the content and the people of the site stay as they are.
+
 ## When the subscription ends
 
 <YouTube video="selling-sites" title="Video of the statuses and what happens when the subscription ends" start={241} end={301} />

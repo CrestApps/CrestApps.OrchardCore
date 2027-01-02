@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.TenantHierarchy.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
+using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Models;
 using OrchardCore.Environment.Shell.Scope;
@@ -27,12 +28,16 @@ namespace CrestApps.OrchardCore.Subscriptions.Services;
 /// </remarks>
 public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlementApplier
 {
+    // Where Orchard Core reads the feature profile of a tenant.
+    private const string FeatureProfileSetting = "FeatureProfile";
+
     private readonly IShellHost _shellHost;
     private readonly IShellSettingsManager _shellSettingsManager;
     private readonly ShellSettings _shellSettings;
     private readonly ITenantProvisioningJobStore _jobStore;
     private readonly ILogger _logger;
     private readonly SoldChildTenants _children;
+    private readonly SubscriptionPlanReader _plans;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantSubscriptionEntitlementApplier"/> class.
@@ -43,13 +48,15 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
     /// <param name="jobStore">The provisioning jobs, which tell which site a subscription bought.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="children">The child tenants a parent tenant sells.</param>
+    /// <param name="plans">Reads the plan a subscriber changed to.</param>
     public TenantSubscriptionEntitlementApplier(
         IShellHost shellHost,
         IShellSettingsManager shellSettingsManager,
         ShellSettings shellSettings,
         ITenantProvisioningJobStore jobStore,
         ILogger<TenantSubscriptionEntitlementApplier> logger,
-        SoldChildTenants children = null)
+        SoldChildTenants children = null,
+        SubscriptionPlanReader plans = null)
     {
         _shellHost = shellHost;
         _shellSettingsManager = shellSettingsManager;
@@ -57,6 +64,7 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
         _jobStore = jobStore;
         _logger = logger;
         _children = children;
+        _plans = plans;
     }
 
     /// <inheritdoc/>
@@ -124,11 +132,24 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
             TellSubscriber(context, job);
         }
 
+        if (state == TenantState.Running && await FindChangedPlanAsync(context.Subscription) is { } plan &&
+            !(string.Equals(child.Entry.Plan?.PlanId, plan.ContentItemId, StringComparison.Ordinal) &&
+                string.Equals(child.Entry.Plan?.PlanVersionId, plan.ContentItemVersionId, StringComparison.Ordinal)))
+        {
+            await _children.SetPlanAsync(child, SoldChildTenants.CreatePlan(plan));
+        }
+
         if (!changed)
         {
             _logger.LogWarning("The site '{TenantName}' stays suspended although subscription '{SubscriptionId}' is current, because a person suspended it.", tenantName, context.Subscription?.ItemId);
         }
     }
+
+    // A site keeps the plan it was made with until its subscriber changes plan: an operator can have given it another since.
+    private Task<ContentItem> FindChangedPlanAsync(Subscription subscription)
+        => _plans is null || subscription?.PlanChangedUtc is null
+            ? Task.FromResult<ContentItem>(null)
+            : _plans.FindAsync(subscription.ReferenceId, subscription.ReferenceVersionId);
 
     // After the change is saved, so nobody is told of one that was not.
     private static void TellSubscriber(SubscriptionEntitlementContext context, TenantProvisioningJob job)
@@ -222,6 +243,17 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
         if (settings.IsUninitialized())
         {
             return;
+        }
+
+        if (state == TenantState.Running && settings.IsRunning() && await FindChangedPlanAsync(context.Subscription) is { } plan)
+        {
+            var profile = SoldChildTenants.CreatePlan(plan).FeatureProfile;
+
+            if (!string.Equals(settings[FeatureProfileSetting] ?? string.Empty, profile ?? string.Empty, StringComparison.Ordinal))
+            {
+                settings[FeatureProfileSetting] = profile;
+                await _shellHost.UpdateShellSettingsAsync(settings);
+            }
         }
 
         if (settings.State == state)

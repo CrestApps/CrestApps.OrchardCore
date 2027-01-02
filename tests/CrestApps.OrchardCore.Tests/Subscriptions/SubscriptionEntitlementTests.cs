@@ -179,7 +179,7 @@ public sealed class SubscriptionEntitlementTests
     }
 
     private static EntitlementSubscriptionLifecycleHandler CreateHandler(params ISubscriptionEntitlementApplier[] appliers)
-        => new(appliers, new TestClock(_now), NullLogger<EntitlementSubscriptionLifecycleHandler>.Instance);
+        => SubscriptionTestHandlers.Entitlements(appliers, new TestClock(_now));
 
     private sealed class RecordingApplier : ISubscriptionEntitlementApplier
     {

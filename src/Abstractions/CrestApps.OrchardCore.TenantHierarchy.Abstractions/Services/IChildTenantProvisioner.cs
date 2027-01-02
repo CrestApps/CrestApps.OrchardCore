@@ -74,6 +74,15 @@ public interface IChildTenantProvisioner
     Task<IReadOnlyList<TenantFeatureProfile>> GetFeatureProfilesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns what a child tenant uses of what its plan counts.
+    /// </summary>
+    /// <param name="entryId">The registry entry identifier.</param>
+    /// <param name="amounts">Amounts of a kind, such as the limits of another plan, to write as people read them.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>What is used, empty when the child tenant doesn't run or counts nothing.</returns>
+    Task<IReadOnlyList<ChildTenantUsage>> GetUsageAsync(string entryId, IReadOnlyCollection<KeyValuePair<string, long>> amounts = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Makes sure child tenants are on a plan. Set <see cref="ChildTenantPlan.ManagedBy"/> so that only the caller changes it
     /// from then on. Features the plan doesn't include stay on, and <see cref="ChildTenantChange.FeaturesOutsidePlan"/> lists
     /// them. The higher limits a person granted stay, unless the plan names its own.

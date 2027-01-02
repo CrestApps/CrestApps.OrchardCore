@@ -51,6 +51,7 @@ Set a content type's stereotype to **Subscription** and it gets both **`Subscrip
 | `BillingCycleLimit` | Optional cap on how many cycles are billed before payments stop. |
 | `SubscriptionDayDelay` | Optional number of days to delay the start of the subscription. |
 | `TrialDays` | Optional free trial, in days, before the first cycle is billed. Not the same as a delayed start — see [Free trials](#free-trials). |
+| `PlanGroup` | The name shared by the plans a subscriber can change between. Without it only the other prices of the same plan are offered. See [Changing plan](#changing-plan). |
 | `Sort` | A stored order for the plan. A plan whose **Product** part has no **Position** is placed by it in a listing's **Recommended** sort. |
 
 Each content item of that type becomes a purchasable plan, editable and securable like any other Orchard Core content.
@@ -207,6 +208,39 @@ Each recorded subscription carries a `SubscriptionLifecycleStatus` (`Active`, `T
 Grace-period enforcement, cancellation, pausing, and the revocation of whatever a plan granted are handled by the subscription agreement described above — an agreement that stops being current has its entitlements revoked by the same handler that applied them. The subscriber is told about an unpaid renewal by the notices below.
 :::
 
+## Changing plan
+
+A subscriber moves from one plan to another under **Your account** → **Subscriptions** → **Change plan**, and staff do it for them from the agreement's page. Both go through `ISubscriptionPlanChangeService`: `GetOffersAsync` lists the plans, `PreviewAsync` says what a change costs and what it changes, and `ChangeAsync` makes the change that was confirmed.
+
+**What is offered.** The other published plans with the same **Plan group** and the same currency, and the other prices of the plan itself. A plan that sells a site is offered only to a subscription whose site was made with the same recipe. A new plan brings no setup fee and no new free trial.
+
+**When it starts.**
+
+| The new plan | Starts | To pay today |
+| --- | --- | --- |
+| Costs at least what is left of the paid period | Now | The price for the days that are left, less what was paid for them |
+| Costs less | At the end of the paid period | Nothing |
+| Is billed on another cycle and costs at least what is left | Now, with a new period from today | The full price, less what was paid for the days that are left |
+| Is chosen during a free trial | Now | Nothing; the trial keeps its end |
+
+A change that waits for the end of the period is shown on the subscription with its date, and can be taken back until then. Another plan can be chosen only after that.
+
+**What can't change.** A subscription that is not running and paid, one that ends with its period, one sold for a fixed number of payments, and one that bills several items. A provider that can't change a running agreement is refused too.
+
+**Who is asked first.** When a gateway bills the agreement, the gateway is changed first (`ICheckoutRecurringPaymentProvider.UpdateRecurringAsync`) and the agreement only after its answer, so a refused card changes nothing. The change is recorded before the gateway is asked. When the answer is lost, `SubscriptionPlanChangeBackgroundTask` asks again with the same key until it is known what happened. Amounts shown for a gateway's agreement are the gateway's own, when it implements `ICheckoutRecurringChangePreviewProvider`. A confirmed page is valid for 30 minutes, and only while its amounts still hold.
+
+An agreement this site bills itself gets a transaction for the difference and its next invoices at the new price. That transaction is an ordinary one: it is followed up like any other, and it does not make the subscription past due.
+
+**What changes with it.** The entitlements are read from the new plan, what the old plan gave is taken away when the new one starts, and a [sold site](#limits-of-a-sold-site) gets the limits of the new plan in the same step. Nothing in a site is deleted when its use is above a new limit: it only stops growing, and the page says so before the subscriber confirms.
+
+To say what a change means for something your module grants, implement **`ISubscriptionPlanChangeRule`**: `CheckAsync` leaves out plans that don't fit, and `DescribeAsync` adds a line to **What changes**.
+
+The subscriber gets the e-mail `subscription-plan-changed` when the new plan starts. Its values are those of the notices below with `PreviousPlan` and `NextPayment`.
+
+:::note[Cards that ask for a confirmation]
+A change is refused when the bank wants the cardholder to confirm the payment (3-D Secure), because nobody is at the gateway's page at that moment. The subscriber first gives the card again under **Change card** and then changes the plan.
+:::
+
 ## Notices to the subscriber
 
 With the **Follow-ups** and **Email** features on, the subscriber is told by e-mail before something happens to their subscription. Each notice is a kind of follow-up (see [Follow-ups](follow-ups.md)), so the site turns it on or off and sets its days and its send window on **Settings** → **Follow-ups**, and its text is a template of **Settings** → **Commerce** → **Emails**. Without Follow-ups nothing is sent, and a subscription's life is the same.
@@ -217,7 +251,7 @@ With the **Follow-ups** and **Email** features on, the subscriber is told by e-m
 | Last warning before an unpaid subscription ends | `SubscriptionGraceEnding` | `subscription-grace-ending` | 1 day before the grace window ends |
 | Free trial ending | `SubscriptionTrialEnding` | `subscription-trial-ending` | 7 days and 1 day before the trial ends |
 
-A fourth e-mail, `subscription-site-suspended`, needs no Follow-ups: see [Selling sites](#selling-sites).
+Two other e-mails need no Follow-ups: `subscription-site-suspended` (see [Selling sites](#selling-sites)) and `subscription-plan-changed` (see [Changing plan](#changing-plan)).
 
 - The notices of a subscription are scheduled and stopped in the same unit of work as its change (`SubscriptionFollowUpScheduler`), and each one looks at the subscription again before it is sent (`SubscriptionNoticeHandler`), so a customer who paid a minute ago is not asked again.
 - The e-mail is written in the language the customer bought in (`Subscription.Culture`), with dates in the site's time zone.
@@ -254,7 +288,12 @@ To ask the question from your own code, inject **`ISubscriptionAccessService`**:
 
 Ask it rather than reading a subscription's status: status and access are not the same thing, and a status check locks out exactly the paying customers you least want to lose.
 
-To grant something other than a role, implement **`ISubscriptionEntitlementApplier`** for your own kind and register it. The subscription decides whether the entitlement is current; your applier decides what that means. An applier that throws is logged and does not roll the transition back — the agreement's state is the fact, and a side effect that failed is something to retry.
+To grant something other than a role, implement two interfaces for your own kind and register them:
+
+- **`ISubscriptionEntitlementSource`** reads what a plan grants from the version that was bought, when the agreement is made and again when its plan changes. A plan edited after the purchase changes nothing for those who have it.
+- **`ISubscriptionEntitlementApplier`** gives or takes it. The subscription decides whether the entitlement is current; your applier decides what that means. It must be safe to run twice.
+
+An applier that throws does not roll the transition back: the agreement's state is the fact. What failed is put in a work queue and tried again by `SubscriptionEntitlementBackgroundTask`, with the state the subscription has by then, until it succeeds. The site a plan sells keeps its own way in, because the entitlement names the site, which is known only once it is made.
 
 ## Reacting to what happens
 
@@ -266,6 +305,7 @@ would be wrong, and a setting for each would never end, so the module raises wor
 | --- | --- |
 | **Subscription started** | A subscriber's first payment settles and the agreement is created. |
 | **Subscription renewed** | A cycle is paid, including a recovery from past due. |
+| **Subscription plan changed** | Another plan starts. It carries the plan before it in `PreviousPlanId` and `PreviousTitle`. |
 | **Subscription past due** | A renewal payment fails and the dunning window starts. |
 | **Subscription canceled** | The customer, an administrator, or the gateway ends the agreement. |
 | **Subscription expired** | The grace window elapses, or the last of the agreed cycles ends. |

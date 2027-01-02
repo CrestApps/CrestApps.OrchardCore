@@ -1,7 +1,9 @@
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
+using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
 
 namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
@@ -168,6 +170,63 @@ public sealed class SoldChildTenants
         return invited.Succeeded
             ? (null, ProvisioningNext.Retry)
             : ($"The site was created, but its administrator could not be invited: {invited.Error} Send the invitation under 'Child tenants'. Once the job is abandoned, use 'Mark as created'.", ProvisioningNext.SiteExists);
+    }
+
+    /// <summary>
+    /// Describes what a plan allows the site that is sold with it.
+    /// </summary>
+    /// <param name="plan">The plan as a content item.</param>
+    /// <returns>The plan as the child tenant gets it.</returns>
+    public static ChildTenantPlan CreatePlan(ContentItem plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+
+        plan.TryGet<TenantOnboardingPart>(out var onboarding);
+
+        return new ChildTenantPlan
+        {
+            PlanId = plan.ContentItemId,
+            PlanVersionId = plan.ContentItemVersionId,
+            Name = plan.DisplayText,
+            FeatureProfile = string.IsNullOrWhiteSpace(onboarding?.FeatureProfile) ? null : onboarding.FeatureProfile,
+            Limits = new Dictionary<string, long>(onboarding?.Limits ?? [], StringComparer.OrdinalIgnoreCase),
+            ManagedBy = PlanManager,
+        };
+    }
+
+    /// <summary>
+    /// Gives a site the features and limits of the plan its subscriber changed to. Nothing on the site is removed: a lower
+    /// limit only stops it from growing.
+    /// </summary>
+    /// <param name="child">The site.</param>
+    /// <param name="plan">The plan.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when the site has the plan.</returns>
+    public async Task SetPlanAsync(ChildTenantInfo child, ChildTenantPlan plan, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(child);
+        ArgumentNullException.ThrowIfNull(plan);
+
+        var changes = await _provisioner.EnsurePlanAsync(new ChildTenantTarget(child.Entry.EntryId, default), plan, _actor, cancellationToken);
+
+        if (!changes.Succeeded)
+        {
+            throw new InvalidOperationException($"The site '{child.Entry.TenantName}' could not get the plan '{plan.Name}': {changes.GetError()}");
+        }
+    }
+
+    /// <summary>
+    /// Returns what a site uses of what its plan counts.
+    /// </summary>
+    /// <param name="child">The site.</param>
+    /// <param name="amounts">Limits to write as people read them.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>What is used.</returns>
+    public Task<IReadOnlyList<ChildTenantUsage>> GetUsageAsync(ChildTenantInfo child, IReadOnlyCollection<KeyValuePair<string, long>> amounts, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(child);
+
+        return _provisioner.GetUsageAsync(child.Entry.EntryId, amounts, cancellationToken);
     }
 
     /// <summary>

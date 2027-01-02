@@ -24,4 +24,9 @@ public static class SubscriptionEmailKinds
     /// The site that was bought with a subscription was suspended.
     /// </summary>
     public const string SiteSuspended = "subscription-site-suspended";
+
+    /// <summary>
+    /// A subscription was changed to another plan.
+    /// </summary>
+    public const string PlanChanged = "subscription-plan-changed";
 }
