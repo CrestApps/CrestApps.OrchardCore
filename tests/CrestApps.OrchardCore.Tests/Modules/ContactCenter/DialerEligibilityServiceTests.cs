@@ -421,11 +421,10 @@ public sealed class DialerEligibilityServiceTests
             }
 
             var service = new DefaultDialerEligibilityService(
-                workStates,
                 _contentManager.Object,
                 new DefaultPhoneNumberService(),
                 _contactMethods.Object,
-                new ActivityOutboundRequests(Campaigns.Object),
+                new DialerContactRequests(workStates, new ActivityOutboundRequests(Campaigns.Object), new DefaultPhoneNumberService()),
                 Outbound.Gate,
                 Outbound.Describer,
                 NullLogger<DefaultDialerEligibilityService>.Instance);

@@ -1,0 +1,3 @@
+@model ShapeViewModel<OutboundPreviewEntry>
+
+@await DisplayAsync(await New.OutboundOutcomeBadge(Outcome: Model.Value.Finding.Outcome))

@@ -1,3 +1,5 @@
+using OrchardCore.ContentManagement;
+
 namespace CrestApps.OrchardCore.Omnichannel.Core.Models;
 
 /// <summary>
@@ -52,4 +54,11 @@ public sealed class ActivityBatchLoadContext
     /// Gets or sets why the load stopped without loading, when it did, in words the operator can act on.
     /// </summary>
     public string StopReason { get; set; }
+
+    /// <summary>
+    /// Gets or sets what is told about each record a preview would load: the contact and the activity it would get. It
+    /// answers whether the preview goes on to the next record. A preview that is a resume starts after the batch's
+    /// <see cref="OmnichannelActivityBatch.LoadCursor"/> and keeps its counts, so a list can be read in pages.
+    /// </summary>
+    public Func<ContentItem, OmnichannelActivity, bool> OnPreviewed { get; init; }
 }

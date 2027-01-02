@@ -23,7 +23,7 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
 {
     private readonly IMessagingBroadcastStore _broadcastStore;
     private readonly IOutreachEngine _outreachEngine;
-    private readonly IEnumerable<IOutreachAudienceProvider> _audienceProviders;
+    private readonly MessagingBroadcastRuns _runs;
     private readonly IEnumerable<IBulkSendCheck> _bulkSendChecks;
     private readonly IClock _clock;
     private readonly ILogger _logger;
@@ -33,21 +33,21 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
     /// </summary>
     /// <param name="broadcastStore">The broadcast store.</param>
     /// <param name="outreachEngine">The outreach engine that sends the broadcasts.</param>
-    /// <param name="audienceProviders">The audiences a broadcast can be sent to, such as a mailing list.</param>
+    /// <param name="runs">Describes what a broadcast sends and to whom.</param>
     /// <param name="bulkSendChecks">The checks a sending address must pass to send bulk mail.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public MessagingBroadcastService(
         IMessagingBroadcastStore broadcastStore,
         IOutreachEngine outreachEngine,
-        IEnumerable<IOutreachAudienceProvider> audienceProviders,
+        MessagingBroadcastRuns runs,
         IEnumerable<IBulkSendCheck> bulkSendChecks,
         IClock clock,
         ILogger<MessagingBroadcastService> logger)
     {
         _broadcastStore = broadcastStore;
         _outreachEngine = outreachEngine;
-        _audienceProviders = audienceProviders;
+        _runs = runs;
         _bulkSendChecks = bulkSendChecks;
         _clock = clock;
         _logger = logger;
@@ -104,39 +104,9 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
             return;
         }
 
-        // A broadcast that was half sent before the engine existed carries its counts over; its audience source leaves
-        // out the recipients it already processed.
-        var run = new OutreachRun
-        {
-            Name = broadcast.Name,
-            OwnerType = MessagingOutreachConstants.BroadcastOwnerType,
-            OwnerId = broadcast.ItemId,
-            AudienceSource = MessagingOutreachConstants.BroadcastAudienceSource,
-            Sender = MessagingOutreachConstants.Sender,
-            Channel = broadcast.Channel,
+        var run = await _runs.CreateAsync(broadcast, cancellationToken);
 
-            // The engine asks the consent service about the broadcast's channel, so a recipient who opted out (a STOP,
-            // a do-not-text flag on any record holding the number) is skipped rather than sent and refused.
-            ConsentChannel = broadcast.Channel,
-            ConsentContactKind = ConsentContactKinds.Contact,
-            SenderAddress = broadcast.ServiceAddress,
-            ActorId = broadcast.OwnerAgentId,
-            Template = new OutreachTemplate { Subject = broadcast.Subject, Body = broadcast.Body },
-            Sent = broadcast.SentCount,
-            Queued = broadcast.QueuedCount,
-            Failed = broadcast.FailedCount,
-            Skipped = broadcast.SkippedCount,
-        };
-
-        if (!string.IsNullOrEmpty(broadcast.ContactPurpose))
-        {
-            run.Properties[MessagingOutreachConstants.ContactPurposeProperty] = broadcast.ContactPurpose;
-            run.Properties[MessagingOutreachConstants.ContactPurposeSetByProperty] = broadcast.ContactPurposeSetBy;
-        }
-
-        // A broadcast to an audience, such as a mailing list, lets the audience's provider set the run up: what it reads,
-        // the consent it asks for, and each message's unsubscribe link.
-        if (!string.IsNullOrEmpty(broadcast.AudienceProvider) && !await ConfigureAudienceAsync(broadcast, run, cancellationToken))
+        if (run is null)
         {
             broadcast.Status = MessagingBroadcastStatus.Failed;
             broadcast.CompletedUtc = _clock.UtcNow;
@@ -160,14 +130,5 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
         {
             _logger.BroadcastStarted(broadcast.ItemId.SanitizeLogValue(), broadcast.Channel.SanitizeLogValue(), run.ItemId.SanitizeLogValue());
         }
-    }
-
-    private async Task<bool> ConfigureAudienceAsync(MessagingBroadcast broadcast, OutreachRun run, CancellationToken cancellationToken)
-    {
-        var provider = _audienceProviders.FirstOrDefault(candidate => string.Equals(candidate.Name, broadcast.AudienceProvider, StringComparison.Ordinal));
-
-        return provider is not null
-            && provider.Supports(broadcast.Channel)
-            && await provider.ConfigureAsync(run, broadcast.AudienceId, cancellationToken);
     }
 }

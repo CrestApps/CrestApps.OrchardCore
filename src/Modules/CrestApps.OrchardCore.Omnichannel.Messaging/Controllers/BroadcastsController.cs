@@ -115,7 +115,7 @@ public sealed class BroadcastsController : Controller
     [HttpPost]
     [ActionName(nameof(Create))]
     [Admin("messaging/broadcasts/create", "MessagingBroadcastsCreate")]
-    public async Task<IActionResult> CreatePost(BroadcastCreateViewModel model)
+    public async Task<IActionResult> CreatePost(BroadcastCreateViewModel model, [FromForm(Name = "submit.Draft")] bool isDraft = false)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MessagingPermissions.SendGroupMessages))
         {
@@ -222,11 +222,15 @@ public sealed class BroadcastsController : Controller
         broadcast.AudienceProvider = audienceProvider?.Name;
         broadcast.AudienceId = audienceId;
         broadcast.OwnerAgentId = agent?.ItemId;
-        broadcast.Status = MessagingBroadcastStatus.Queued;
+        broadcast.Status = isDraft ? MessagingBroadcastStatus.Draft : MessagingBroadcastStatus.Queued;
 
         await _manager.CreateAsync(broadcast);
 
-        if (toAudience)
+        if (isDraft)
+        {
+            await _notifier.SuccessAsync(H["The broadcast was saved as a draft. Nothing is sent until you send it."]);
+        }
+        else if (toAudience)
         {
             await _notifier.SuccessAsync(H["The broadcast was queued and will be sent to everyone on {0}.", (await audienceProvider.FindAsync(audienceId, HttpContext.RequestAborted))?.DisplayText]);
         }

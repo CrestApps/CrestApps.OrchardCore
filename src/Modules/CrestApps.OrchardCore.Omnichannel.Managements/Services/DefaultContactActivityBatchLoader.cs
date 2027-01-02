@@ -701,18 +701,7 @@ public sealed class DefaultContactActivityBatchLoader : IActivityBatchLoader
                     activitySource = dialerProfile?.ActivitySource ?? activitySource;
                     interactionType = ActivityInteractionType.Manual;
                     channel = OmnichannelConstants.Channels.Phone;
-                    automatedSettings.AIProfileId = null;
-                    automatedSettings.SpeechToTextDeploymentName = null;
-                    automatedSettings.TextToSpeechDeploymentName = null;
-                    automatedSettings.TextToSpeechVoiceId = null;
-                    automatedSettings.UseCallAmbience = false;
-                    automatedSettings.AllowAIToUpdateContact = false;
-                    automatedSettings.AllowAIToUpdateSubject = false;
-                    automatedSettings.ResponseDelayMode = OmnichannelResponseDelayMode.None;
-                    automatedSettings.ResponseDelaySeconds = 0;
-                    automatedSettings.ResponseDelayJitterSeconds = 0;
-                    automatedSettings.BusinessHoursCalendarId = null;
-                    automatedSettings.CadenceId = null;
+                    automatedSettings = new AutomatedVoiceActivitySettings { AllowAIToUpdateSubject = false };
                 }
 
                 activity.Kind = GetActivityKind(channel);
@@ -837,6 +826,11 @@ public sealed class DefaultContactActivityBatchLoader : IActivityBatchLoader
 
                 if (preview)
                 {
+                    if (context.OnPreviewed?.Invoke(contact, activity) == false)
+                    {
+                        return;
+                    }
+
                     continue;
                 }
 

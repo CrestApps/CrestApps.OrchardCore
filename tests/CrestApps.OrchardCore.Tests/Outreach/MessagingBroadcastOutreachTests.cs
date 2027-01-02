@@ -467,6 +467,7 @@ public sealed class MessagingBroadcastOutreachTests
                 services.AddSingleton(bulkSendCheck);
             }
 
+            services.AddScoped<MessagingBroadcastRuns>();
             services.AddScoped<IMessagingBroadcastService, MessagingBroadcastService>();
             services
                 .AddOutreachAudienceSource<MessagingBroadcastAudienceSource>()

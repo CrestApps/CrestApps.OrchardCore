@@ -1,0 +1,32 @@
+@model OutboundPreviewContactViewModel
+@inject OutboundRuleNames Names
+
+<zone Name="Title">
+    <breadcrumb name="OutboundPreviewContact" title="@T["Check of {0}", string.IsNullOrWhiteSpace(Model.Name) ? Model.Answer.Number : Model.Name]">
+        <breadcrumb-item id="OutboundPreview" action="Index" controller="OutboundPreviews" area="@OutboundRulesConstants.FeatureId" route-source="@Model.SourceKey" route-id="@Model.SubjectId" permission="@OutboundRulesPermissions.ViewOutboundDecisions.Name">@T["Check of {0}", Model.Subject.Title]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<partial name="_OutboundNumberAnswer" model="Model.Answer" />
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Contact"]</span>
+    <div class="ocat-end text-break">
+        @if (!string.IsNullOrWhiteSpace(Model.Name))
+        {
+            <div>@Model.Name</div>
+        }
+        <div>@Names.DescribeSource(Model.Request.SourceKey)</div>
+        @if (!string.IsNullOrEmpty(Model.Answer.Results.Decision.Purpose))
+        {
+            <div class="text-body-secondary">@Names.DescribePurpose(Model.Answer.Results.Decision.Purpose)</div>
+        }
+    </div>
+</div>
+
+<partial name="_OutboundNumberObligations" model="Model.Answer.Results.Decision" />
+<partial name="_OutboundDecisionResults" model="Model.Answer.Results" />
+
+<div class="action-bar-bottom">
+    <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-source="@Model.SourceKey" asp-route-id="@Model.SubjectId">@T["Back to contacts"]</a>
+</div>

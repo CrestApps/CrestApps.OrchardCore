@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Drivers;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services;
@@ -95,6 +96,7 @@ public sealed class Startup : StartupBase
 
         services.AddDisplayDriver<OmnichannelChannelEndpoint, SmsEndpointProviderDisplayDriver>();
         services.AddDisplayDriver<OmnichannelChannelEndpoint, SmsSenderRegistrationDisplayDriver>();
+        services.AddDisplayDriver<MessagingBroadcast, BroadcastRulesDisplayDriver>();
 
         // Adds a "Send SMS" button next to phone-number fields on admin pages (mirrors the soft-phone dial button
         // and its PhoneFieldDialerShapeTableProvider). Injected from the phone field's own rendering via the shape

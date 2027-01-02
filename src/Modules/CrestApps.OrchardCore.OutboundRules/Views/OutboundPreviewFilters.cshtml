@@ -1,0 +1,10 @@
+@model OutboundPreviewFiltersViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="d-flex flex-wrap gap-2 filter">
+    <div class="btn-group">
+        <select name="Options.Reason" asp-items="Model.Reasons" class="selectpicker show-tick" data-size="10" data-style="btn-sm" data-width="fit" data-header="@T["Filter by reason"]" data-dropdown-align-right="auto" aria-label="@T["Reason"]"></select>
+    </div>
+</div>

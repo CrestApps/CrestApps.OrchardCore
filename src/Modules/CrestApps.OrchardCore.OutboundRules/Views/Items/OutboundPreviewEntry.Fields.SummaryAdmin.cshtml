@@ -1,0 +1,12 @@
+@model ShapeViewModel<OutboundPreviewEntry>
+@inject OutboundRuleNames Names
+
+@{
+    var finding = Model.Value.Finding;
+    var number = Names.DescribeNumber(finding.Request.Destination);
+}
+<a asp-action="Contact" asp-controller="OutboundPreviews" asp-route-area="@OutboundRulesConstants.FeatureId" asp-route-source="@Model.Value.SourceKey" asp-route-id="@Model.Value.SubjectId" asp-route-position="@finding.Position" class="text-break">@(string.IsNullOrWhiteSpace(finding.Name) ? number : finding.Name)</a>
+@if (!string.IsNullOrWhiteSpace(finding.Name))
+{
+    <span class="admin-list-secondary text-nowrap">@number</span>
+}

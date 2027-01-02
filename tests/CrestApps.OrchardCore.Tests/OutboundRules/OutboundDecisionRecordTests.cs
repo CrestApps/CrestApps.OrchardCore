@@ -28,7 +28,7 @@ public sealed class OutboundDecisionRecordTests
         await node.Gate.DecideAsync(Selling() with { AttemptKey = "other", Destination = PhoneNumbers.PhoneNumber.FromE164("+13055550102") }, cancellationToken);
         var hasher = new Mock<IKeyedHasher>();
         hasher.Setup(item => item.Hash(OutboundRulesConstants.DestinationHashPurpose, Destination.Value)).Returns("hash");
-        var contributor = new OutboundDecisionPersonalDataContributor(node.Session, new DefaultPhoneNumberService(), hasher.Object, new ReassignedNumberStore(node.Session));
+        var contributor = new OutboundDecisionPersonalDataContributor(node.Session, new DefaultPhoneNumberService(), hasher.Object, new ReassignedNumberStore(node.Session), node.CreatePreviews());
         var subject = new PersonalDataSubject(phoneNumber: Destination.Value);
         var result = new PersonalDataAnonymizeResult();
 

@@ -20,6 +20,7 @@ public static class MessagingOutboundRulesServiceCollectionExtensions
 
         return services
             .AddSenderRegistrationProvider<EndpointSenderRegistrationProvider>()
+            .AddOutboundPreviewSource<BroadcastPreviewSource>()
             .AddOutboundSource(MessagingOutboundSources.Reply, source =>
             {
                 source.DisplayName = LocalizationSource.Create("Text by an agent", typeof(MessagingOutboundSources));

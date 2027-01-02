@@ -1,0 +1,9 @@
+@model ShapeViewModel<MessagingBroadcast>
+
+<a asp-action="Send"
+   asp-controller="BroadcastDrafts"
+   asp-route-id="@Model.Value.ItemId"
+   class="btn btn-primary btn-sm"
+   data-url-af="RemoveUrl UnsafeUrl"
+   data-title="@T["Send broadcast"]"
+   data-message="@T["Are you sure you want to send this broadcast?"]">@T["Send"]</a>

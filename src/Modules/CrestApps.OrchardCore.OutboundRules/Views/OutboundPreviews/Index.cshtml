@@ -1,0 +1,157 @@
+@model OutboundPreviewViewModel
+@inject OutboundRuleNames Names
+@inject IOutboundDecisionDescriber Describer
+
+@{
+    const int shownHours = 12;
+
+    var preview = Model.Preview;
+    var isRunning = preview?.State == OutboundPreviewState.Running;
+    var hours = (preview?.Hours ?? []).OrderBy(hour => hour.StartUtc).ToArray();
+    var most = hours.Length == 0 ? 0 : hours.Max(hour => hour.Count);
+}
+
+<zone Name="Title">
+    <breadcrumb name="OutboundPreview" title="@T["Check of {0}", Model.Subject.Title]" />
+</zone>
+
+@if (preview is null)
+{
+    <div class="alert alert-info">
+        @T["See which contacts the calling rules would refuse, and when the others can first be reached. Nobody is called or texted."]
+    </div>
+}
+else
+{
+    @if (isRunning)
+    {
+        <div class="alert alert-info" role="status" data-preview-state="Running">
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+            @(preview.Checked == 0 ? T["The check starts within a minute. You can leave this page and come back."] : T.Plural(preview.Checked, "1 contact is checked so far. You can leave this page and come back.", "{0} contacts are checked so far. You can leave this page and come back."))
+        </div>
+    }
+    else if (preview.State == OutboundPreviewState.Failed)
+    {
+        <div class="alert alert-danger" role="status" data-preview-state="Failed">
+            <div class="fw-semibold">@T["Not every contact could be checked"]</div>
+            @preview.Problem
+        </div>
+    }
+    else
+    {
+        <p class="text-body-secondary" data-preview-state="Done">
+            @T["Checked"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(preview.EndedUtc ?? preview.CreatedUtc, DateTimeKind.Utc), Format: "g"))<br />
+            @T["Every rule counts here, also those that are only recorded. Consent, stop requests and the time of day can change the answer before the campaign runs."]
+        </p>
+    }
+
+    @if (!isRunning && preview.Checked == 0 && preview.State == OutboundPreviewState.Done)
+    {
+        <div class="alert alert-warning">@T["This campaign has no contacts that are called or texted."]</div>
+    }
+
+    @if (preview.Checked > 0)
+    {
+        <div class="row row-cols-1 row-cols-sm-3 g-3 mb-3">
+            @foreach (var (key, label, count, tone, icon) in new[]
+            {
+                ("Allowed", T["Can be contacted now"], preview.Allowed, "success", "fa-circle-check"),
+                ("Later", T["Can be contacted later"], preview.Later, "warning", "fa-clock"),
+                ("Refused", T["Can't be contacted"], preview.Refused, "danger", "fa-ban"),
+            })
+            {
+                <div class="col">
+                    <div class="card h-100" data-preview-count="@key">
+                        <div class="card-body">
+                            <div class="fs-3 fw-semibold"><i class="fa-solid @icon text-@tone fs-5" aria-hidden="true"></i> @count.ToString("N0")</div>
+                            <div class="text-body-secondary">@label</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (preview.Reasons.Count > 0)
+        {
+            <div class="card mb-3" data-preview-reasons>
+                <h2 class="card-header h6 mb-0">@T["What keeps contacts back"]</h2>
+                <div class="card-body">
+                    @foreach (var reason in preview.Reasons.OrderByDescending(item => item.Count).ThenBy(item => item.ReasonCode, StringComparer.Ordinal))
+                    {
+                        <div class="d-flex justify-content-between gap-3 mb-2">
+                            <div class="text-break">
+                                @Describer.DescribeReason(reason.ReasonCode)
+                                <div class="small text-body-secondary">@Names.DescribeFamily(reason.Family)@(string.IsNullOrEmpty(reason.Jurisdiction) ? null : ", " + Names.DescribePlace(reason.Jurisdiction))</div>
+                            </div>
+                            <div class="fw-semibold text-nowrap">@reason.Count.ToString("N0")</div>
+                        </div>
+                    }
+                    <div class="form-text">@T["A contact can be kept back for more than one reason."]</div>
+                </div>
+            </div>
+        }
+
+        @if (hours.Length > 0)
+        {
+            <div class="card mb-3" data-preview-hours>
+                <h2 class="card-header h6 mb-0">@T["When contacts can first be reached"]</h2>
+                <div class="card-body">
+                    @foreach (var hour in hours.Take(shownHours))
+                    {
+                        <div class="row gx-3 align-items-center mb-2">
+                            <div class="col-6 col-md-3">@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(hour.StartUtc, DateTimeKind.Utc), Format: "g"))</div>
+                            <div class="col">
+                                <div class="progress" aria-hidden="true">
+                                    <div class="progress-bar" style="width: @((hour.Count * 100 / most).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                                </div>
+                            </div>
+                            <div class="col-auto fw-semibold">@hour.Count.ToString("N0")</div>
+                        </div>
+                    }
+                    @if (hours.Length > shownHours)
+                    {
+                        <div>@T.Plural(hours.Skip(shownHours).Sum(hour => hour.Count), "1 contact later than that", "{0} contacts later than that")</div>
+                    }
+                    <div class="form-text">@T["Each line is one hour in your time zone. Rules that change until then aren't known yet."]</div>
+                </div>
+            </div>
+        }
+    }
+}
+
+@if (preview?.Findings.Count > 0)
+{
+    <form asp-action="Index" asp-route-source="@Model.SourceKey" asp-route-id="@Model.SubjectId" method="post" class="no-multisubmit" data-list-management data-client-side-search="false">
+        <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
+
+        <h2 class="h5 mt-4">@T["Contacts that can't be reached now"]</h2>
+        @if (preview.Allowed + preview.Findings.Count < preview.Checked)
+        {
+            <p class="text-body-secondary">@T["The first {0} are listed. The numbers above count everybody.", preview.Findings.Count.ToString("N0")]</p>
+        }
+
+        <admin-list name="OutboundPreviewContacts" context="Model.List"
+                    show-select-all="false"
+                    empty-message="@T["No contact is kept back for this reason."]">
+            <admin-list-list item-css-class="list-group-item" />
+            <admin-list-grid>
+                <admin-list-column name="Contact" position="10" title="@T["Contact"]" />
+                <admin-list-column name="Outcome" position="20" title="@T["Decision"]" width="auto" />
+                <admin-list-column name="Reason" position="30" title="@T["Reason"]" />
+                <admin-list-column type="Actions" title="@T["Actions"]" />
+            </admin-list-grid>
+        </admin-list>
+    </form>
+
+    <script asp-name="list-management-ui" at="Foot"></script>
+}
+
+<form asp-action="Start" asp-route-source="@Model.SourceKey" asp-route-id="@Model.SubjectId" method="post" class="no-multisubmit">
+    <div class="action-bar-bottom">
+        @if (!isRunning)
+        {
+            <button class="btn btn-primary" type="submit">@(preview is null ? T["Check contacts"] : T["Check again"])</button>
+        }
+        <a class="btn btn-secondary cancel" role="button" href="@Url.Content(Model.Subject.Url)">@T["Back"]</a>
+    </div>
+</form>

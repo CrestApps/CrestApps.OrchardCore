@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.OutboundRules.Core.Services;
 using CrestApps.OrchardCore.OutboundRules.Core.Texts;
 using CrestApps.OrchardCore.OutboundRules.Services;
 using CrestApps.OrchardCore.Parties;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Localization;
 using OrchardCore.Notifications;
@@ -72,6 +73,8 @@ public static class OutboundRulesCoreServiceCollectionExtensions
         services.AddPartyBillingProfiles();
         services.TryAddScoped<IReassignedNumberStore, ReassignedNumberStore>();
         services.TryAddScoped<OutboundPurposeClaims>();
+        services.TryAddScoped<OutboundPreviews>();
+        services.AddResumableStep<OutboundPreviewStep>();
 
         return services
             .AddOutboundRulesGate()

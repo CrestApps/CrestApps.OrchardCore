@@ -1,0 +1,37 @@
+@model OutboundNumberAnswerViewModel
+
+@* Whether a number can be contacted, the deciding reason and the first time it can. *@
+@{
+    var decision = Model.Results.Decision;
+    var (tone, icon) = decision.Outcome switch
+    {
+        OutboundOutcome.Allowed => ("success", "fa-circle-check"),
+        OutboundOutcome.NotBefore => ("warning", "fa-clock"),
+        _ => ("danger", "fa-ban"),
+    };
+}
+
+<section class="alert alert-@tone" role="status" data-answer="@decision.Outcome">
+    <h2 class="h5 alert-heading"><i class="fa-solid @icon" aria-hidden="true"></i> @(decision.Outcome switch
+    {
+        OutboundOutcome.Allowed => T["{0} can be contacted now", Model.Number],
+        OutboundOutcome.NotBefore => T["{0} can't be contacted yet", Model.Number],
+        _ => T["{0} can't be contacted", Model.Number],
+    })</h2>
+    @if (Model.Reason is not null)
+    {
+        <p class="mb-1">@Model.Reason</p>
+    }
+    @if (!decision.IsAllowed)
+    {
+        @if (Model.FirstAllowedUtc is { } first)
+        {
+            <div class="fw-semibold">@T["First possible time"]</div>
+            @await DisplayAsync(await New.OutboundContactTime(Utc: first, TimeZoneIds: Model.TimeZoneIds))
+        }
+        else if (decision.Outcome == OutboundOutcome.Refused)
+        {
+            <div>@T["Waiting doesn't change this."]</div>
+        }
+    }
+</section>

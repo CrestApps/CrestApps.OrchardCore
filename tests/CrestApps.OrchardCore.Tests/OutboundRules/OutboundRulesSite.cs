@@ -8,7 +8,9 @@ using CrestApps.OrchardCore.OutboundRules.Migrations;
 using CrestApps.OrchardCore.OutboundRules.Models;
 using CrestApps.OrchardCore.OutboundRules.Rules;
 using CrestApps.OrchardCore.OutboundRules.Services;
+using CrestApps.OrchardCore.Tests.AgenticCommerce;
 using CrestApps.OrchardCore.Tests.Utilities;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -37,6 +39,8 @@ internal sealed class OutboundRulesSite : IAsyncDisposable
 
     public IStore Store { get; private set; }
 
+    public InMemoryDocumentManager<ResumableStepsDocument> PendingSteps { get; } = new();
+
     public DateTime NowUtc { get; set; } = new(2026, 11, 10, 17, 0, 0, DateTimeKind.Utc);
 
     public List<OutboundFact> Facts { get; set; } = OutboundRulesKit.Facts("US-FL");
@@ -52,7 +56,7 @@ internal sealed class OutboundRulesSite : IAsyncDisposable
         var site = new OutboundRulesSite();
         site.Sources.Add(SourceKey, source => source.Technology = OutboundTechnology.HumanDialed);
         site.Store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={site._databasePath};Pooling=False"));
-        site.Store.RegisterIndexes([new OutboundDecisionIndexProvider(), new ReassignedNumberIndexProvider()], OutboundRulesConstants.CollectionName);
+        site.Store.RegisterIndexes([new OutboundDecisionIndexProvider(), new ReassignedNumberIndexProvider(), new OutboundPreviewIndexProvider()], OutboundRulesConstants.CollectionName);
 
         await site.Store.InitializeAsync(cancellationToken);
         await site.Store.InitializeCollectionAsync(OutboundRulesConstants.CollectionName, cancellationToken);
@@ -62,6 +66,7 @@ internal sealed class OutboundRulesSite : IAsyncDisposable
 
         await new OutboundDecisionMigrations { SchemaBuilder = new SchemaBuilder(site.Store.Configuration, transaction) }.CreateAsync();
         await new ReassignedNumberMigrations { SchemaBuilder = new SchemaBuilder(site.Store.Configuration, transaction) }.CreateAsync();
+        await new OutboundPreviewMigrations { SchemaBuilder = new SchemaBuilder(site.Store.Configuration, transaction) }.CreateAsync();
         await transaction.CommitAsync(cancellationToken);
 
         return site;
@@ -95,12 +100,17 @@ internal sealed class OutboundRulesSite : IAsyncDisposable
 
     internal sealed class Node : IAsyncDisposable
     {
+        private readonly OutboundRulesSite _site;
+        private readonly IClock _clock;
+
         public Node(OutboundRulesSite site)
         {
+            _site = site;
             Session = site.Store.CreateSession();
 
             var clock = new Mock<IClock>();
             clock.SetupGet(item => item.UtcNow).Returns(() => site.NowUtc);
+            _clock = clock.Object;
 
             var siteService = new Mock<ISiteService>();
             siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(() => site._siteSettings);
@@ -138,6 +148,9 @@ internal sealed class OutboundRulesSite : IAsyncDisposable
         public IOutboundLegGuard Guard { get; }
 
         public OutboundAttemptReporter Reporter { get; }
+
+        public OutboundPreviews CreatePreviews(params IOutboundPreviewSource[] sources)
+            => new(sources, new ResumableSteps(_site.PendingSteps), _site.Store, _clock, new DefaultIdGenerator());
 
         public ValueTask DisposeAsync()
             => Session.DisposeAsync();

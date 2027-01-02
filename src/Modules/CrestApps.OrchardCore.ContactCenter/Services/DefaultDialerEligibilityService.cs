@@ -24,11 +24,10 @@ namespace CrestApps.OrchardCore.ContactCenter.Services;
 /// </summary>
 public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
 {
-    private readonly IContactCenterWorkStateService _workStateService;
     private readonly IContentManager _contentManager;
     private readonly IPhoneNumberService _phoneNumberService;
     private readonly IContactMethodsAccessor _contactMethods;
-    private readonly ActivityOutboundRequests _requests;
+    private readonly DialerContactRequests _requests;
     private readonly IOutboundRulesGate _gate;
     private readonly IOutboundDecisionDescriber _describer;
     private readonly ILogger _logger;
@@ -36,7 +35,6 @@ public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
     /// <summary>
     /// Initializes a new instance of the <see cref="DefaultDialerEligibilityService"/> class.
     /// </summary>
-    /// <param name="workStateService">Knows how often the record was dialed.</param>
     /// <param name="contentManager">Reads the contact.</param>
     /// <param name="phoneNumberService">Reads a phone number.</param>
     /// <param name="contactMethods">Reads the contact's numbers.</param>
@@ -45,16 +43,14 @@ public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
     /// <param name="describer">Describes a refusal.</param>
     /// <param name="logger">The logger.</param>
     public DefaultDialerEligibilityService(
-        IContactCenterWorkStateService workStateService,
         IContentManager contentManager,
         IPhoneNumberService phoneNumberService,
         IContactMethodsAccessor contactMethods,
-        ActivityOutboundRequests requests,
+        DialerContactRequests requests,
         IOutboundRulesGate gate,
         IOutboundDecisionDescriber describer,
         ILogger<DefaultDialerEligibilityService> logger)
     {
-        _workStateService = workStateService;
         _contentManager = contentManager;
         _phoneNumberService = phoneNumberService;
         _contactMethods = contactMethods;
@@ -110,7 +106,7 @@ public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
                 "The activity destination is not a valid phone number, so it cannot be checked for compliance.");
         }
 
-        var request = await CreateRequestAsync(context, destination, cancellationToken);
+        var request = await _requests.CreateAsync(context, destination, cancellationToken);
         var decision = context.IsPreview
             ? await _gate.PreviewAsync(request, cancellationToken: cancellationToken)
             : await _gate.DecideAsync(request, cancellationToken);
@@ -124,90 +120,6 @@ public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
             DialerSuppressionReasons.FromCode(decision.ReasonCode),
             await _describer.DescribeAsync(decision, cancellationToken),
             decision.GetRetryUtc());
-    }
-
-    private async Task<OutboundContactRequest> CreateRequestAsync(
-        DialerEligibilityContext context,
-        PhoneNumber destination,
-        CancellationToken cancellationToken)
-    {
-        var profile = context.Profile;
-        var activity = context.Activity;
-        var isCallback = QueueCallbackDialerProfile.IsCallbackProfile(profile.ItemId);
-        var workState = await _workStateService.GetAsync(activity.ItemId, cancellationToken);
-
-        // The pre-attempt check looks at the attempt about to be made: the activity's own attempt number on its first
-        // call, the one after it on a further call. The dispatch re-validation runs after that attempt was recorded,
-        // so it checks the recorded attempt itself, or a single-attempt profile would suppress its only call.
-        var attemptNumber = context.AttemptAlreadyCounted
-            ? Math.Max(1, workState?.Attempts ?? activity.Attempts)
-            : ContactCenterWorkState.NextAttemptNumber(workState, activity.Attempts);
-        var dialNumber = (workState?.DialCount ?? 0) + (context.AttemptAlreadyCounted ? 0 : 1);
-
-        var request = await _requests.CreateAsync(activity, GetSourceKey(profile), destination, cancellationToken);
-
-        request = request with
-        {
-            CallerId = PhoneNumber.TryFromE164(context.CallerId?.Trim(), out var callerId) ? callerId : default,
-            DialerProfileId = profile.ItemId,
-            AttemptKey = DialerAttemptKeys.Get(activity.ItemId, dialNumber),
-            Properties = new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                [ContactCenterOutboundProperties.AttemptNumber] = attemptNumber.ToString(CultureInfo.InvariantCulture),
-                [ContactCenterOutboundProperties.AgentIsWaiting] = context.AgentIsWaiting ? bool.TrueString : bool.FalseString,
-            },
-        };
-
-        if (profile.EnforceCallingWindow)
-        {
-            request = request with
-            {
-                HoursScheduleId = ResolveCallingCalendarId(profile, _phoneNumberService.GetRegionCode(destination)),
-                HoursScheduleAtPersonsPlace = true,
-            };
-        }
-
-        if (!isCallback)
-        {
-            return request;
-        }
-
-        // The campaign a callback belongs to says nothing about it: the person asked for this call.
-        request = request with
-        {
-            Purpose = null,
-            PurposeClaimedBy = null,
-        };
-
-        return activity.TryGet<RequestedCallback>(out var callback)
-            ? request with
-            {
-                CallbackRequest = new OutboundCallbackRequest
-                {
-                    RequestedUtc = callback.RequestedUtc,
-                    Number = _phoneNumberService.TryParse(callback.Number, profile.DefaultRegionCode, out var requested) ? requested : default,
-                    AskedIn = callback.AskedIn,
-                    RecordId = callback.CallbackRequestId,
-                },
-            }
-            : request;
-    }
-
-    private static string GetSourceKey(DialerProfile profile)
-        => QueueCallbackDialerProfile.IsCallbackProfile(profile.ItemId)
-            ? ContactCenterOutboundSources.Callback
-            : profile.Mode.IsAutomated() ? ContactCenterOutboundSources.PacedDial : ContactCenterOutboundSources.PreviewDial;
-
-    private static string ResolveCallingCalendarId(DialerProfile profile, string regionCode)
-    {
-        if (!string.IsNullOrWhiteSpace(regionCode) &&
-            profile.RegionalCallingCalendarIds.TryGetValue(regionCode, out var regionalCalendarId) &&
-            !string.IsNullOrWhiteSpace(regionalCalendarId))
-        {
-            return regionalCalendarId;
-        }
-
-        return profile.CallingCalendarId;
     }
 
     private async Task<string> FindContactPhoneNumberAsync(OmnichannelActivity activity, CancellationToken cancellationToken)

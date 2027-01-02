@@ -1,0 +1,13 @@
+@model ShapeViewModel<OutboundPreviewEntry>
+@inject IOutboundDecisionDescriber Describer
+
+@{
+    var finding = Model.Value.Finding;
+}
+<div class="admin-list-secondary text-break">
+    @Describer.DescribeReason(finding.ReasonCode)
+    @if (finding.FirstAllowedUtc is { } first)
+    {
+        <div>@T["First possible time:"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(first, DateTimeKind.Utc), Format: "g"))</div>
+    }
+</div>

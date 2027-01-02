@@ -1,8 +1,11 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Indexes;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
+using CrestApps.OrchardCore.OutboundRules.Models;
+using CrestApps.OrchardCore.PhoneNumbers;
 using Microsoft.Extensions.Options;
 using OrchardCore.Locking.Distributed;
 using YesSql;
@@ -22,6 +25,7 @@ public sealed class ContactCenterActivityDialerContributor : IActivityDialerCont
     private readonly ISession _session;
     private readonly IDistributedLock _distributedLock;
     private readonly ContactCenterCoordinationOptions _coordinationOptions;
+    private readonly DialerContactRequests _contactRequests;
 
     // How many activity ids one in-flight query names, well inside every engine's parameter limit.
     private const int InFlightQueryBatchSize = 500;
@@ -36,6 +40,7 @@ public sealed class ContactCenterActivityDialerContributor : IActivityDialerCont
     /// <param name="session">The YesSql session, used to read the queue items of many activities at once.</param>
     /// <param name="distributedLock">The distributed lock, used to move a record while routing cannot offer it.</param>
     /// <param name="coordinationOptions">The coordination options that time the queue lock.</param>
+    /// <param name="contactRequests">Writes what the dialer asks the outbound rules.</param>
     public ContactCenterActivityDialerContributor(
         IDialerProfileManager dialerProfileManager,
         IActivityQueueService activityQueueService,
@@ -43,7 +48,8 @@ public sealed class ContactCenterActivityDialerContributor : IActivityDialerCont
         IQueuedWorkWithdrawalService withdrawalService,
         ISession session,
         IDistributedLock distributedLock,
-        IOptions<ContactCenterCoordinationOptions> coordinationOptions)
+        IOptions<ContactCenterCoordinationOptions> coordinationOptions,
+        DialerContactRequests contactRequests)
     {
         _dialerProfileManager = dialerProfileManager;
         _activityQueueService = activityQueueService;
@@ -52,6 +58,7 @@ public sealed class ContactCenterActivityDialerContributor : IActivityDialerCont
         _session = session;
         _distributedLock = distributedLock;
         _coordinationOptions = coordinationOptions.Value;
+        _contactRequests = contactRequests;
     }
 
     /// <inheritdoc/>
@@ -61,6 +68,32 @@ public sealed class ContactCenterActivityDialerContributor : IActivityDialerCont
         var profiles = await _dialerProfileManager.GetAllAsync(cancellationToken);
 
         return profiles.Select(CreateDescriptor);
+    }
+
+    /// <inheritdoc/>
+    public async Task<OutboundContactRequest> CreateContactRequestAsync(
+        OmnichannelActivity activity,
+        string profileId,
+        PhoneNumber destination,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+
+        var profile = string.IsNullOrWhiteSpace(profileId)
+            ? null
+            : await _dialerProfileManager.FindByIdAsync(profileId.Trim(), cancellationToken);
+
+        return profile is null
+            ? null
+            : await _contactRequests.CreateAsync(
+                new DialerEligibilityContext
+                {
+                    Profile = profile,
+                    Activity = activity,
+                    AgentIsWaiting = true,
+                },
+                destination,
+                cancellationToken);
     }
 
     /// <inheritdoc/>

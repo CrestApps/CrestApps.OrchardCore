@@ -1,0 +1,3 @@
+@model ShapeViewModel<OutboundPreviewEntry>
+
+<a asp-action="Contact" asp-controller="OutboundPreviews" asp-route-area="@OutboundRulesConstants.FeatureId" asp-route-source="@Model.Value.SourceKey" asp-route-id="@Model.Value.SubjectId" asp-route-position="@Model.Value.Finding.Position" class="btn btn-primary btn-sm">@T["View"]</a>

@@ -60,9 +60,12 @@ public sealed class Startup : StartupBase
             .AddDataMigration<OutboundDecisionMigrations>()
             .AddIndexProvider<OutboundDecisionIndexProvider>()
             .AddDataMigration<ReassignedNumberMigrations>()
-            .AddIndexProvider<ReassignedNumberIndexProvider>();
+            .AddIndexProvider<ReassignedNumberIndexProvider>()
+            .AddDataMigration<OutboundPreviewMigrations>()
+            .AddIndexProvider<OutboundPreviewIndexProvider>();
         services.AddRetentionPolicy<OutboundDecisionRetentionPolicy>();
         services.AddRetentionPolicy<ReassignedNumberRetentionPolicy>();
+        services.AddRetentionPolicy<OutboundPreviewRetentionPolicy>();
         services.AddPersonalDataContributor<OutboundDecisionPersonalDataContributor>();
         services.AddPermissionProvider<OutboundRulesPermissionsProvider>();
 
@@ -70,6 +73,8 @@ public sealed class Startup : StartupBase
         services
             .AddDisplayDriver<OutboundRuleEntry, OutboundRuleEntryDisplayDriver>()
             .AddDisplayDriver<OutboundDecisionRecord, OutboundDecisionRecordDisplayDriver>()
+            .AddDisplayDriver<OutboundPreviewEntry, OutboundPreviewEntryDisplayDriver>()
+            .AddScoped<OutboundNumberAnswers>()
             .AddDisplayDriver<OutboundReviewViewModel, OutboundReviewDisplayDriver>()
             .AddDisplayDriver<OutboundNumberCheckViewModel, OutboundNumberCheckDisplayDriver>();
         services.AddSiteDisplayDriver<OutboundRulesSettingsDisplayDriver>();

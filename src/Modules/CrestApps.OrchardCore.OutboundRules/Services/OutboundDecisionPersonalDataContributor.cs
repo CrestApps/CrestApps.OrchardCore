@@ -28,6 +28,7 @@ internal sealed class OutboundDecisionPersonalDataContributor : IPersonalDataCon
     private readonly IPhoneNumberService _phoneNumbers;
     private readonly IKeyedHasher _hasher;
     private readonly IReassignedNumberStore _reassignedNumbers;
+    private readonly OutboundPreviews _previews;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OutboundDecisionPersonalDataContributor"/> class.
@@ -36,16 +37,19 @@ internal sealed class OutboundDecisionPersonalDataContributor : IPersonalDataCon
     /// <param name="phoneNumbers">Brings a number into the form it is stored in.</param>
     /// <param name="hasher">The hasher with the site's key.</param>
     /// <param name="reassignedNumbers">The answers about reassigned numbers.</param>
+    /// <param name="previews">The checks of whole campaigns.</param>
     public OutboundDecisionPersonalDataContributor(
         ISession session,
         IPhoneNumberService phoneNumbers,
         IKeyedHasher hasher,
-        IReassignedNumberStore reassignedNumbers)
+        IReassignedNumberStore reassignedNumbers,
+        OutboundPreviews previews)
     {
         _session = session;
         _phoneNumbers = phoneNumbers;
         _hasher = hasher;
         _reassignedNumbers = reassignedNumbers;
+        _previews = previews;
     }
 
     /// <inheritdoc/>
@@ -81,10 +85,16 @@ internal sealed class OutboundDecisionPersonalDataContributor : IPersonalDataCon
             erased++;
         }
 
-        foreach (var number in GetNumbers(context.Subject))
+        var numbers = GetNumbers(context.Subject);
+
+        foreach (var number in numbers)
         {
             await _reassignedNumbers.DeleteAsync(number, cancellationToken);
         }
+
+        // What was written so far is kept first: the checks are on a session of their own, and SQLite has one writer.
+        await _session.SaveChangesAsync(cancellationToken);
+        await _previews.EraseAsync([.. numbers.Where(PhoneNumber.IsE164).Select(PhoneNumber.FromE164)], cancellationToken);
 
         context.Result.Count(DecisionKind, erased);
     }

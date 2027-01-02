@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.OutboundRules.Models;
+using CrestApps.OrchardCore.PhoneNumbers;
 
 namespace CrestApps.OrchardCore.Omnichannel.Core.Services;
 
@@ -86,4 +88,20 @@ public interface IActivityDialerContributor
     Task<IReadOnlySet<string>> GetActivitiesInFlightAsync(
         IEnumerable<string> activityIds,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns what the dialer would ask the outbound rules about an activity of a load, so the load can be checked before
+    /// it runs.
+    /// </summary>
+    /// <param name="activity">The activity the load would create.</param>
+    /// <param name="profileId">The dialer profile of the load.</param>
+    /// <param name="destination">The number.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The question, or nothing when the profile doesn't exist or the dialer can't say.</returns>
+    Task<OutboundContactRequest> CreateContactRequestAsync(
+        OmnichannelActivity activity,
+        string profileId,
+        PhoneNumber destination,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<OutboundContactRequest>(null);
 }

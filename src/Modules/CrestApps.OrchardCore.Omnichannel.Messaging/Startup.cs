@@ -87,19 +87,7 @@ public sealed class Startup : StartupBase
             .AddScoped<ICatalogEntryHandler<MessageTemplate>, MessageTemplateHandler>()
             .AddScoped<IMessageTemplateRenderer, LiquidMessageTemplateRenderer>();
 
-        // Broadcast catalog + fan-out.
-        services
-            .AddScoped<IMessagingBroadcastStore, MessagingBroadcastStore>()
-            .AddScoped<IMessagingBroadcastManager, MessagingBroadcastManager>()
-            .AddScoped<IMessagingBroadcastService, MessagingBroadcastService>()
-            .AddScoped<ICatalogEntryHandler<MessagingBroadcast>, MessagingBroadcastHandler>();
-
-        // Broadcasts are sent by the outreach engine: their recipient list is the audience, the messaging channels are
-        // the sender, the engine skips recipients who opted out of the channel, and the run's progress is copied back onto the broadcast.
-        services
-            .AddOutreachAudienceSource<MessagingBroadcastAudienceSource>()
-            .AddOutreachChannelSender<MessagingOutreachChannelSender>()
-            .AddOutreachRunObserver<MessagingBroadcastRunObserver>();
+        services.AddMessagingBroadcasts();
 
         // Two-way send, through whichever channel the conversation runs on.
         services.AddScoped<IMessagingConversationService, MessagingConversationService>();

@@ -56,6 +56,8 @@ public static class ContactCenterOutboundRulesServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.TryAddScoped<DialerContactRequests>();
+
         services.TryAddScoped<DialerProfileReader>();
         services.TryAddScoped<IDialerCampaignAnswerReader, DialerCampaignAnswerReader>();
 

@@ -1,6 +1,21 @@
 @using CrestApps.OrchardCore.Omnichannel.Core.Models
+@using CrestApps.OrchardCore.Omnichannel.Managements.Services
+@using CrestApps.OrchardCore.OutboundRules
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
 
 @model ShapeViewModel<OmnichannelActivityBatch>
+
+@* Who the calling rules would refuse, before anybody is loaded or called. *@
+@if (await AuthorizationService.AuthorizeAsync(User, OutboundRulesPermissions.ViewOutboundDecisions))
+{
+    <a asp-action="Index"
+       asp-controller="OutboundPreviews"
+       asp-route-area="@OutboundRulesConstants.FeatureId"
+       asp-route-source="@ActivityLoadPreviewSource.SourceKey"
+       asp-route-id="@Model.Value.ItemId"
+       class="dropdown-item">@T["Check the calling rules"]</a>
+}
 
 @if (Model.Value.Status == OmnichannelActivityBatchStatus.New)
 {

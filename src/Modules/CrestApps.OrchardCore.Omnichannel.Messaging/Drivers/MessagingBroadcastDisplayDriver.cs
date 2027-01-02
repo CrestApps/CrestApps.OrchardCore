@@ -89,7 +89,13 @@ internal sealed class MessagingBroadcastDisplayDriver : DisplayDriver<MessagingB
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Progress:1"),
             View("MessagingBroadcast_DefaultMeta_SummaryAdmin", broadcast)
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Meta:5")
-                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Created:5"));
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Created:5"),
+            View("MessagingBroadcast_Buttons_SummaryAdmin", broadcast)
+                .Location("Actions:5")
+                .RenderWhen(() => Task.FromResult(broadcast.Status == MessagingBroadcastStatus.Draft)),
+            View("MessagingBroadcast_ActionsMenuItems_SummaryAdmin", broadcast)
+                .Location("ActionsMenu:10")
+                .RenderWhen(() => Task.FromResult(broadcast.Status == MessagingBroadcastStatus.Draft)));
     }
 
     // The same words the status badge shows.

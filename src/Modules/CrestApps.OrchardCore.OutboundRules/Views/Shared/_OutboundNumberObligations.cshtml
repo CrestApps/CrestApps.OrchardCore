@@ -1,0 +1,14 @@
+@model OutboundDecision
+@inject OutboundRuleNames Names
+
+@* What a contact that may be made has to do. *@
+@if (Model.Obligations.Count > 0)
+{
+    <h2 class="h5 mt-4">@T["What the contact has to do"]</h2>
+    <ul>
+        @foreach (var obligation in Model.Obligations.Select(item => Names.DescribeObligation(item.Kind, item.Value)).Distinct())
+        {
+            <li>@obligation</li>
+        }
+    </ul>
+}

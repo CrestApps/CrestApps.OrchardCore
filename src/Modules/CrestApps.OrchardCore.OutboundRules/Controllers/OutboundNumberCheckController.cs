@@ -78,8 +78,7 @@ public sealed class OutboundNumberCheckController : Controller
     /// <param name="displayManager">The display manager.</param>
     /// <param name="updateModelAccessor">The update model accessor.</param>
     /// <param name="check">The check.</param>
-    /// <param name="describer">Says in words why a contact would be refused.</param>
-    /// <param name="factTexts">Says in words what was known.</param>
+    /// <param name="answers">Describes the answer.</param>
     [HttpPost]
     [ActionName(nameof(Index))]
     [Admin("outbound-rules/check", "OutboundNumberCheck")]
@@ -87,8 +86,7 @@ public sealed class OutboundNumberCheckController : Controller
         [FromServices] IDisplayManager<OutboundNumberCheckViewModel> displayManager,
         [FromServices] IUpdateModelAccessor updateModelAccessor,
         [FromServices] OutboundNumberCheck check,
-        [FromServices] IOutboundDecisionDescriber describer,
-        [FromServices] OutboundFactTexts factTexts)
+        [FromServices] OutboundNumberAnswers answers)
     {
         if (!await _authorizationService.AuthorizeAsync(User, OutboundRulesPermissions.ViewOutboundDecisions))
         {
@@ -133,18 +131,7 @@ public sealed class OutboundNumberCheckController : Controller
             },
         }, HttpContext.RequestAborted);
 
-        model.Answer = new OutboundNumberAnswerViewModel
-        {
-            Number = _names.DescribeNumber(number),
-            Reason = result.Decision.IsAllowed ? null : describer.DescribeReason(result.Decision.ReasonCode),
-            FirstAllowedUtc = result.FirstAllowedUtc,
-            TimeZoneIds = OutboundContactTimes.GetTimeZoneIds(result.Decision.Facts),
-            Results = new OutboundDecisionResultsViewModel
-            {
-                Decision = result.Decision,
-                Facts = await factTexts.DescribeAsync(result.Decision.Facts),
-            },
-        };
+        model.Answer = await answers.CreateAsync(number, result);
 
         return View(model);
     }

@@ -1,0 +1,11 @@
+@using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
+@using CrestApps.OrchardCore.Omnichannel.Messaging.Sms.OutboundRules
+@using CrestApps.OrchardCore.OutboundRules
+@model ShapeViewModel<MessagingBroadcast>
+
+<a asp-action="Index"
+   asp-controller="OutboundPreviews"
+   asp-route-area="@OutboundRulesConstants.FeatureId"
+   asp-route-source="@BroadcastPreviewSource.SourceKey"
+   asp-route-id="@Model.Value.ItemId"
+   class="dropdown-item">@T["Check the calling rules"]</a>

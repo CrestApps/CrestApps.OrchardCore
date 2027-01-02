@@ -1,9 +1,13 @@
 using System.Text.Json.Nodes;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Core.OutboundRules;
+using CrestApps.OrchardCore.PhoneNumbers.Core.Services;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter;
@@ -29,7 +33,8 @@ public sealed class ContactCenterActivityDialerContributorTests
             Mock.Of<IQueuedWorkWithdrawalService>(),
             Mock.Of<global::YesSql.ISession>(),
             Mock.Of<global::OrchardCore.Locking.Distributed.IDistributedLock>(),
-            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()));
+            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()),
+            CreateContactRequests());
 
         // Act
         var descriptors = (await contributor.GetProfilesAsync(TestContext.Current.CancellationToken)).ToArray();
@@ -66,7 +71,8 @@ public sealed class ContactCenterActivityDialerContributorTests
             Mock.Of<IQueuedWorkWithdrawalService>(),
             Mock.Of<global::YesSql.ISession>(),
             Mock.Of<global::OrchardCore.Locking.Distributed.IDistributedLock>(),
-            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()));
+            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()),
+            CreateContactRequests());
 
         // Act
         var descriptor = await contributor.FindByIdAsync(
@@ -89,7 +95,8 @@ public sealed class ContactCenterActivityDialerContributorTests
             Mock.Of<IQueuedWorkWithdrawalService>(),
             Mock.Of<global::YesSql.ISession>(),
             Mock.Of<global::OrchardCore.Locking.Distributed.IDistributedLock>(),
-            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()));
+            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()),
+            CreateContactRequests());
         var profile = new ActivityDialerProfileDescriptor
         {
             ProfileId = "profile-1",
@@ -127,7 +134,8 @@ public sealed class ContactCenterActivityDialerContributorTests
             Mock.Of<IQueuedWorkWithdrawalService>(),
             Mock.Of<global::YesSql.ISession>(),
             Mock.Of<global::OrchardCore.Locking.Distributed.IDistributedLock>(),
-            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()));
+            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()),
+            CreateContactRequests());
         var profile = new ActivityDialerProfileDescriptor
         {
             ProfileId = "profile-1",
@@ -173,7 +181,8 @@ public sealed class ContactCenterActivityDialerContributorTests
             Mock.Of<IQueuedWorkWithdrawalService>(),
             Mock.Of<global::YesSql.ISession>(),
             Mock.Of<global::OrchardCore.Locking.Distributed.IDistributedLock>(),
-            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()));
+            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()),
+            CreateContactRequests());
 
         // Act
         await contributor.EnqueueAsync(
@@ -219,7 +228,8 @@ public sealed class ContactCenterActivityDialerContributorTests
             Mock.Of<IQueuedWorkWithdrawalService>(),
             Mock.Of<global::YesSql.ISession>(),
             Mock.Of<global::OrchardCore.Locking.Distributed.IDistributedLock>(),
-            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()));
+            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()),
+            CreateContactRequests());
 
         // Act
         var records = await contributor.GetWaitingRecordsAsync("campaign-1", TestContext.Current.CancellationToken);
@@ -393,6 +403,13 @@ public sealed class ContactCenterActivityDialerContributorTests
             Mock.Of<IQueuedWorkWithdrawalService>(),
             Mock.Of<global::YesSql.ISession>(),
             distributedLock.Object,
-            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()));
+            global::Microsoft.Extensions.Options.Options.Create(new ContactCenterCoordinationOptions()),
+            CreateContactRequests());
     }
+
+    private static DialerContactRequests CreateContactRequests()
+        => new(
+            new FakeContactCenterWorkStateService(),
+            new ActivityOutboundRequests(Mock.Of<ICatalog<OmnichannelCampaign>>()),
+            new DefaultPhoneNumberService());
 }

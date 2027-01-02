@@ -147,4 +147,19 @@ public static class OutboundRulesServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Registers a kind of campaign whose contacts can be checked ahead of time.
+    /// </summary>
+    /// <typeparam name="TSource">The type.</typeparam>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddOutboundPreviewSource<TSource>(this IServiceCollection services)
+        where TSource : class, IOutboundPreviewSource
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IOutboundPreviewSource, TSource>());
+
+        return services;
+    }
 }
