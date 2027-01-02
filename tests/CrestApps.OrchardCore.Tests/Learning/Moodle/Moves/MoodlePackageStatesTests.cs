@@ -1,5 +1,5 @@
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
-using CrestApps.OrchardCore.Learning.Moodle.Moves.Packages;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.CoursePackages;
 using CrestApps.OrchardCore.Learning.Packages;
 using CrestApps.OrchardCore.Learning.Packages.Models;
 

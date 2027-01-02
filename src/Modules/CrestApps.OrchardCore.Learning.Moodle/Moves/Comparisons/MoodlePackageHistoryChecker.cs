@@ -2,7 +2,7 @@ using System.Globalization;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Comparisons;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
-using CrestApps.OrchardCore.Learning.Moodle.Moves.Packages;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.CoursePackages;
 using CrestApps.OrchardCore.Learning.Packages.Core.Services;
 using CrestApps.OrchardCore.Learning.Packages.Models;
 using OrchardCore.Modules;

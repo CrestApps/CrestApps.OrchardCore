@@ -1,7 +1,7 @@
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using Microsoft.Extensions.DependencyInjection;
 
-using CrestApps.OrchardCore.Learning.Moodle.Moves.Packages;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.CoursePackages;
 
 namespace CrestApps.OrchardCore.Learning.Moodle.Moves.Attempts;
 
