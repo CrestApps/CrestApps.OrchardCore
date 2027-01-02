@@ -64,6 +64,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../Abstractions/CrestApps.OrchardCore.Abstractions/CrestApps.OrchardCore.Abstractions.csproj" />
+    <ProjectReference Include="../../Abstractions/CrestApps.OrchardCore.Consent.Abstractions/CrestApps.OrchardCore.Consent.Abstractions.csproj" />
+    <ProjectReference Include="../../Abstractions/CrestApps.OrchardCore.OutboundRules.Abstractions/CrestApps.OrchardCore.OutboundRules.Abstractions.csproj" />
     <ProjectReference Include="../../Core/CrestApps.OrchardCore.Users.Core/CrestApps.OrchardCore.Users.Core.csproj" />
     <ProjectReference Include="../../Core/CrestApps.OrchardCore.AI.Core/CrestApps.OrchardCore.AI.Core.csproj" />
   </ItemGroup>
@@ -75,6 +77,7 @@
       This guarantees the module functions correctly and resolves the feature dependency.
     -->
     <ProjectReference Include="../CrestApps.OrchardCore.AI/CrestApps.OrchardCore.AI.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../CrestApps.OrchardCore.OutboundRules/CrestApps.OrchardCore.OutboundRules.csproj" PrivateAssets="none" />
     <ProjectReference Include="../CrestApps.OrchardCore.Recipes/CrestApps.OrchardCore.Recipes.csproj" PrivateAssets="none" />
   </ItemGroup>
 

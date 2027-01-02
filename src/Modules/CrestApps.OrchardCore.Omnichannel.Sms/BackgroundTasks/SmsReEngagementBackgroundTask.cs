@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat;
@@ -12,9 +13,12 @@ using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Core.OutboundRules;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
 using CrestApps.OrchardCore.Omnichannel.Sms.Services;
+using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -33,9 +37,9 @@ namespace CrestApps.OrchardCore.Omnichannel.Sms.BackgroundTasks;
 /// <remarks>
 /// When a contact does not reply for longer than the configured silence window, this task sends an AI-composed
 /// follow-up to invite a response, up to the configured maximum. Every send here is background-initiated, so it is
-/// gated by the campaign's business-hours calendar evaluated in the contact's local time zone — we never nudge a
-/// contact after hours. (A live reply to a contact who is actively messaging goes through the inbound webhook, not
-/// this task, and is never gated.) The per-conversation lock and the single-active-generation registry are honored so
+/// decided by the outbound rules: the lawful hours where the contact is, and the campaign's business-hours calendar read
+/// there as well. (A live reply to a contact who is actively messaging goes through the inbound webhook, not
+/// this task, and is allowed at any hour.) The per-conversation lock and the single-active-generation registry are honored so
 /// a nudge can never collide with a live reply.
 /// </remarks>
 [BackgroundTask(
@@ -92,15 +96,11 @@ public sealed class SmsReEngagementBackgroundTask : IBackgroundTask
         var completionService = serviceProvider.GetRequiredService<IAICompletionService>();
         var endpointCatalog = serviceProvider.GetRequiredService<ICatalog<OmnichannelChannelEndpoint>>();
         var cadenceCatalog = serviceProvider.GetRequiredService<ICatalog<Cadence>>();
-        var contentManager = serviceProvider.GetRequiredService<IContentManager>();
-        var optOutResolver = serviceProvider.GetRequiredService<IContactOptOutResolver>();
-        var smsService = serviceProvider.GetRequiredService<ISmsProviderRouter>();
+        var texts = serviceProvider.GetRequiredService<AutomatedTextSender>();
         var omnichannelActivityStore = serviceProvider.GetRequiredService<IOmnichannelActivityStore>();
         var subjectFlowSettingsService = serviceProvider.GetRequiredService<ISubjectFlowSettingsService>();
         var localLock = serviceProvider.GetRequiredService<ILocalLock>();
 
-        // Without the business hours feature the gate is the always-open default, so no nudge is held back.
-        var businessHoursGate = serviceProvider.GetRequiredService<IBusinessHoursGate>();
         var conversationGate = serviceProvider.GetRequiredService<IAutomatedConversationGate>();
 
         var deadline = clock.UtcNow.AddMilliseconds(_leaseMilliseconds * 0.6);
@@ -151,13 +151,10 @@ public sealed class SmsReEngagementBackgroundTask : IBackgroundTask
                         completionService,
                         endpointCatalog,
                         cadenceCatalog,
-                        contentManager,
-                        optOutResolver,
-                        smsService,
+                        texts,
                         omnichannelActivityStore,
                         subjectFlowSettingsService,
                         localLock,
-                        businessHoursGate,
                         conversationGate,
                         logger,
                         cancellationToken);
@@ -182,6 +179,14 @@ public sealed class SmsReEngagementBackgroundTask : IBackgroundTask
         }
     }
 
+    private static string GetResult(OutboundDecision decision)
+        => decision.ReasonCode switch
+        {
+            OutboundReasonCodes.OptedOut => MessagingTelemetry.ReEngagementResults.OptedOut,
+            _ when decision.NotBeforeUtc.HasValue => MessagingTelemetry.ReEngagementResults.OutsideHours,
+            _ => MessagingTelemetry.ReEngagementResults.NotPermitted,
+        };
+
     // Returns what became of the conversation's nudge, from MessagingTelemetry.ReEngagementResults, or null when it
     // is not due one.
     private static async Task<string> TryReEngageAsync(
@@ -195,13 +200,10 @@ public sealed class SmsReEngagementBackgroundTask : IBackgroundTask
         IAICompletionService completionService,
         ICatalog<OmnichannelChannelEndpoint> endpointCatalog,
         ICatalog<Cadence> cadenceCatalog,
-        IContentManager contentManager,
-        IContactOptOutResolver optOutResolver,
-        ISmsProviderRouter smsService,
+        AutomatedTextSender texts,
         IOmnichannelActivityStore omnichannelActivityStore,
         ISubjectFlowSettingsService subjectFlowSettingsService,
         ILocalLock localLock,
-        IBusinessHoursGate businessHoursGate,
         IAutomatedConversationGate conversationGate,
         ILogger logger,
         CancellationToken cancellationToken)
@@ -272,57 +274,21 @@ public sealed class SmsReEngagementBackgroundTask : IBackgroundTask
             return null;
         }
 
-        // Resolve the contact's local time zone so business hours are evaluated where the customer actually is.
-        string contactTimeZoneId = null;
-        var contact = await contentManager.GetAsync(activity.ContactContentItemId, VersionOptions.Latest);
+        // A follow-up is a contact like any other, so the outbound rules decide whether it is still welcome and lawful:
+        // a person who said stop since, the hours where they are, and the calendar the activity was loaded with. They are
+        // asked before the AI writes anything, and again right before the text leaves. One step keeps its key, so it is
+        // sent once.
+        var attemptKey = string.Create(CultureInfo.InvariantCulture, $"ai-text-reminder:{activity.ItemId}:{chatSession.LastActivityUtc.Ticks}:{activity.ReEngagementAttempts}");
+        var decision = await texts.DecideAsync(activity, OmnichannelOutboundSources.AITextReminder, attemptKey, endpoint.Value, cancellationToken);
 
-        if (contact is not null)
-        {
-            contactTimeZoneId = contact.Get<OmnichannelContactPart>(nameof(OmnichannelContactPart))?.TimeZoneId;
-        }
-
-        // A follow-up is a message like any other, and this task never asked whether it was still welcome. The
-        // conversation it is reviving began when the contact was willing to hear from us; somebody who has since
-        // said stop is exactly the person a cadence would otherwise keep messaging, on a schedule, for days. Asked
-        // of everybody reachable at the number, because a stop said on another record that holds it is theirs too.
-        if (await optOutResolver.HasOptedOutAsync(contact, activity.Channel, cancellationToken) ||
-            await optOutResolver.HasAddressOptedOutAsync(activity.Channel, activity.PreferredDestination, cancellationToken))
+        if (!decision.IsAllowed)
         {
             if (logger.IsEnabled(LogLevel.Debug))
             {
-                logger.LogDebug("Skipping SMS re-engagement for Activity {ActivityId}: the contact has opted out of text messages.", activity.ItemId.SanitizeLogValue());
+                logger.LogDebug("Skipping SMS re-engagement for Activity {ActivityId}: {Reason}.", activity.ItemId.SanitizeLogValue(), decision.ReasonCode);
             }
 
-            return MessagingTelemetry.ReEngagementResults.OptedOut;
-        }
-
-        // Every send here is background-initiated, so it must respect business hours. An activity that names a
-        // calendar nothing can evaluate — the business-hours feature is off, or the calendar was deleted — is
-        // declined rather than nudged, because the alternative is an after-hours message sent on the strength of
-        // a calendar nobody can read.
-        if (!string.IsNullOrWhiteSpace(activity.BusinessHoursCalendarId))
-        {
-            var calendars = await businessHoursGate.GetCalendarOptionsAsync(cancellationToken);
-
-            if (!calendars.Any(calendar => string.Equals(calendar.Id, activity.BusinessHoursCalendarId, StringComparison.OrdinalIgnoreCase)))
-            {
-                if (logger.IsEnabled(LogLevel.Debug))
-                {
-                    logger.LogDebug("Skipping SMS re-engagement for Activity {ActivityId}: its business-hours calendar cannot be evaluated.", activity.ItemId.SanitizeLogValue());
-                }
-
-                return MessagingTelemetry.ReEngagementResults.OutsideHours;
-            }
-        }
-
-        if (!await businessHoursGate.IsOpenAsync(activity.BusinessHoursCalendarId, now, contactTimeZoneId, cancellationToken))
-        {
-            if (logger.IsEnabled(LogLevel.Debug))
-            {
-                logger.LogDebug("Skipping SMS re-engagement for Activity {ActivityId}: outside business hours.", activity.ItemId.SanitizeLogValue());
-            }
-
-            return MessagingTelemetry.ReEngagementResults.OutsideHours;
+            return GetResult(decision);
         }
 
         var profileId = string.IsNullOrWhiteSpace(chatSession.ProfileId) ? activity.AIProfileId : chatSession.ProfileId;
@@ -414,14 +380,19 @@ public sealed class SmsReEngagementBackgroundTask : IBackgroundTask
             }
 
             // The nudge leaves through the provider that owns the endpoint's number, as the conversation's replies do.
-            var result = await SmsAutomatedSend.SendAsync(smsService, new SmsMessage
+            var result = await texts.SendAsync(currentActivity, OmnichannelOutboundSources.AITextReminder, attemptKey, new SmsMessage
             {
                 To = currentActivity.PreferredDestination,
                 From = endpoint.Value,
                 Body = message,
             }, cancellationToken);
 
-            if (!result.Succeeded)
+            if (result.IsRefused)
+            {
+                return GetResult(result.Decision);
+            }
+
+            if (!result.Succeeded && !result.WasSentBefore)
             {
                 logger.LogWarning("The SMS provider reported a failed re-engagement send for Activity {ActivityId}.", activity.ItemId.SanitizeLogValue());
 
@@ -433,7 +404,7 @@ public sealed class SmsReEngagementBackgroundTask : IBackgroundTask
                 ItemId = UniqueId.GenerateId(),
                 SessionId = chatSession.SessionId,
                 Role = ChatRole.Assistant,
-                Content = message,
+                Content = result.Body,
                 CreatedUtc = now,
             }, cancellationToken);
 

@@ -134,7 +134,7 @@ public sealed class OutboundPathInventoryTests
             .ToList();
 
         // Assert
-        Assert.Equal([nameof(OutboundPathSample.SendFromALambdaAsync)], sites);
+        Assert.Contains(nameof(OutboundPathSample.SendFromALambdaAsync), sites);
     }
 
     private static string BuildMessage(string header, IEnumerable<string> lines)

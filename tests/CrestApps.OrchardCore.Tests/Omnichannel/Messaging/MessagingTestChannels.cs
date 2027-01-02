@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
@@ -43,7 +44,7 @@ internal static class MessagingTestChannels
         var dispatcher = new Mock<ISmsDispatcher>();
 
         dispatcher
-            .Setup(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
+            .Setup(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(MessageDispatchResult.Success());
 
         return dispatcher;
@@ -53,7 +54,7 @@ internal static class MessagingTestChannels
     /// Creates the SMS channel over the specified dispatcher.
     /// </summary>
     public static SmsMessagingChannel Sms(ISmsDispatcher dispatcher, ISession session = null, IContactOptOutResolver optOutResolver = null)
-        => new(new Lazy<ISmsDispatcher>(() => dispatcher), session ?? Mock.Of<ISession>(), new PassThroughStringLocalizer<SmsMessagingChannel>(), Mock.Of<IOmnichannelContactTypeProvider>(), new DefaultPhoneNumberService(), global::CrestApps.OrchardCore.Tests.Modules.Omnichannel.TestContactMethods.Accessor, ContactPhoneTestStore.CreateEmptyLookup(), global::CrestApps.OrchardCore.Tests.Doubles.ConsentDoubles.Over(optOutResolver ?? new SharedNumberOptOutResolver()));
+        => new(new Lazy<ISmsTextSender>(() => TestTexts.Sender(dispatcher)), session ?? Mock.Of<ISession>(), new PassThroughStringLocalizer<SmsMessagingChannel>(), Mock.Of<IOmnichannelContactTypeProvider>(), new DefaultPhoneNumberService(), global::CrestApps.OrchardCore.Tests.Modules.Omnichannel.TestContactMethods.Accessor, ContactPhoneTestStore.CreateEmptyLookup(), global::CrestApps.OrchardCore.Tests.Doubles.ConsentDoubles.Over(optOutResolver ?? new SharedNumberOptOutResolver()));
 
     /// <summary>
     /// Creates a registry holding only the SMS channel over the specified dispatcher.

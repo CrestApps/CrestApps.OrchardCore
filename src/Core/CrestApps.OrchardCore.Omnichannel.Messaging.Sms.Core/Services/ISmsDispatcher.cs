@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
+using CrestApps.OrchardCore.OutboundRules;
 using OrchardCore.Sms;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services;
@@ -19,9 +20,10 @@ public interface ISmsDispatcher
     /// Resolves the provider that owns the message's <c>From</c> number and sends the message through it.
     /// </summary>
     /// <param name="message">The message to send. Its <see cref="SmsMessage.From"/> selects the provider.</param>
+    /// <param name="permit">The permit of the text, which the outbound rules gave.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The dispatch outcome, carrying the provider message identifier when the provider reports one.</returns>
-    Task<MessageDispatchResult> SendAsync(SmsMessage message, CancellationToken cancellationToken = default);
+    Task<MessageDispatchResult> SendAsync(SmsMessage message, OutboundPermit permit, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Resolves the provider that owns the message's <c>From</c> number and sends the message through it as a picture
@@ -30,10 +32,11 @@ public interface ISmsDispatcher
     /// than delivering the text without them.
     /// </summary>
     /// <param name="message">The message to send. Its <see cref="SmsMessage.From"/> selects the provider.</param>
+    /// <param name="permit">The permit of the text, which the outbound rules gave.</param>
     /// <param name="mediaUrls">The public links the provider downloads the pictures from. Empty sends a plain text.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The dispatch outcome, carrying the provider message identifier when the provider reports one.</returns>
-    Task<MessageDispatchResult> SendAsync(SmsMessage message, IReadOnlyList<string> mediaUrls, CancellationToken cancellationToken = default);
+    Task<MessageDispatchResult> SendAsync(SmsMessage message, OutboundPermit permit, IReadOnlyList<string> mediaUrls, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Resolves the technical name of the provider that would be used to send from the specified number,

@@ -1,6 +1,7 @@
 using System.Net;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.Sms;
@@ -21,7 +22,7 @@ public sealed class TelnyxSmsProviderOptOutTests
         var provider = CreateProvider(new StubHttpMessageHandler(HttpStatusCode.BadRequest, Body));
 
         // Act
-        var result = await provider.DispatchAsync(Message(), TestContext.Current.CancellationToken);
+        var result = await provider.DispatchAsync(Message(), await TestOutbound.Allowing.PermitAsync(Message()), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
@@ -36,7 +37,7 @@ public sealed class TelnyxSmsProviderOptOutTests
         var provider = CreateProvider(new StubHttpMessageHandler(HttpStatusCode.BadRequest, Body));
 
         // Act
-        var result = await provider.DispatchAsync(Message(), TestContext.Current.CancellationToken);
+        var result = await provider.DispatchAsync(Message(), await TestOutbound.Allowing.PermitAsync(Message()), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);

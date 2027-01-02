@@ -263,6 +263,12 @@ public static class OmnichannelConstants
         /// address is slowed down instead.
         /// </summary>
         public const string SenderBlocked = "sender_blocked";
+
+        /// <summary>
+        /// The outbound rules refuse the message: the person may not be contacted this way. Retrying the same message
+        /// cannot succeed.
+        /// </summary>
+        public const string NotPermitted = "not_permitted";
     }
 
     /// <summary>

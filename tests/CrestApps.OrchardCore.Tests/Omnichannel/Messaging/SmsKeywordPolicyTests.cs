@@ -49,7 +49,7 @@ public sealed class SmsKeywordPolicyTests
 
     [Theory]
     [InlineData("stopping by the shop later")]
-    [InlineData("please stop")]
+    [InlineData("stop by the shop later")]
     [InlineData("can you help me with my order")]
     [InlineData("start of the month works")]
     [InlineData("")]
@@ -57,18 +57,18 @@ public sealed class SmsKeywordPolicyTests
     public void Classify_DoesNotFireOnOrdinaryProse(string body)
     {
         // Assert
-        // HELP and START must be the whole message, and an opt-out keyword only counts as the first word.
+        // HELP and START must be the whole message. A stop is a request to stop, not every sentence with the word in it.
         Assert.Equal(SmsKeyword.None, SmsKeywordPolicy.Classify(body));
     }
 
     [Theory]
     [InlineData("STOP please")]
     [InlineData("stop.")]
-    [InlineData("stop by the shop later")]
-    public void Classify_OptsOut_WhenTheFirstWordIsAStopKeyword(string body)
+    [InlineData("please stop")]
+    public void Classify_OptsOut_WhenThePersonAsksToStop(string body)
     {
         // Assert
-        // An opt-out errs on the side of the person texting, as the automated SMS path always did.
+        // The law lets a person say stop in any reasonable words, so the keyword needn't come first.
         Assert.Equal(SmsKeyword.Stop, SmsKeywordPolicy.Classify(body));
     }
 

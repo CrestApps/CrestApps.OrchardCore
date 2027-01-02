@@ -1,6 +1,8 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -31,6 +33,11 @@ public sealed class SendSmsTool : AIFunction
         "body": {
           "type": "string",
           "description": "The text message body to send."
+        },
+        "purpose": {
+          "type": "string",
+          "enum": ["Marketing", "Informational", "Transactional"],
+          "description": "What the text is for: Transactional for something the person ordered, booked or asked for; Informational for other news that offers nothing; Marketing for everything else. The calling and texting laws that apply follow from it, so never call an offer anything but Marketing. Leave it out in a conversation with the customer."
         }
       },
       "additionalProperties": false,
@@ -39,6 +46,13 @@ public sealed class SendSmsTool : AIFunction
       ]
     }
     """);
+
+    private static readonly string[] _purposes =
+    [
+        ConsentPurposes.Marketing,
+        ConsentPurposes.Informational,
+        ConsentPurposes.Transactional,
+    ];
 
     public override string Name => TheName;
 
@@ -116,6 +130,19 @@ public sealed class SendSmsTool : AIFunction
             Body = body,
         };
 
+        // A text to the customer of the running call or conversation answers them. Any other is judged by what the caller
+        // says it is for, and as marketing when it says nothing.
+        var isToCustomer = AIConversationScope.Current is { Channel: AIConversationChannels.Phone or AIConversationChannels.Sms } current &&
+            string.Equals(current.CustomerAddress, phone, StringComparison.Ordinal);
+
+        arguments.TryGetFirstString("purpose", out var statedPurpose);
+
+        var purpose = isToCustomer
+            ? ConsentPurposes.ConversationReply
+            : _purposes.FirstOrDefault(known => string.Equals(known, statedPurpose, StringComparison.OrdinalIgnoreCase)) ?? ConsentPurposes.Marketing;
+
+        using var scope = OutboundPurposeScope.Begin(purpose, AIToolTexts.SourceKey);
+
         var result = await smsService.SendAsync(message, cancellationToken);
 
         if (result.Succeeded)
@@ -130,6 +157,6 @@ public sealed class SendSmsTool : AIFunction
 
         logger.LogWarning("AI tool '{ToolName}' failed to send SMS to '{Phone}'.", Name, phone);
 
-        return $"The SMS message was not sent successfully due to the following: {string.Join(' ', result.Errors)}";
+        return $"The SMS message was not sent successfully due to the following: {string.Join(' ', result.Errors.Select(error => error.Message))}";
     }
 }

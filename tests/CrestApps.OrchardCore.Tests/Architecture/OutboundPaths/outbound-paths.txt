@@ -50,7 +50,8 @@ site | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Core | CrestApps.OrchardC
 site | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Core | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services.SmsDispatcher | DispatchAsync | sms-provider | T1, T2, T3, T4, T5, T6, T7
 site | CrestApps.OrchardCore.Omnichannel.Core | CrestApps.OrchardCore.Omnichannel.Core.Services.SmsProviderRouter | SendAsync | sms-provider | T8, T9, T10
 site | CrestApps.OrchardCore.Omnichannel.Messaging.Sms | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services.TwilioSmsMediaSender | SendAsync | carrier-http-client | T1, T2, T3, T4, T5
-site | CrestApps.OrchardCore.Telnyx | CrestApps.OrchardCore.Telnyx.Services.TelnyxSmsProvider | DispatchAsync | carrier-http-client | T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13
+site | CrestApps.OrchardCore.Telnyx | CrestApps.OrchardCore.Telnyx.Services.TelnyxSmsProvider | SendMessageAsync | carrier-http-client | T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13
+site | CrestApps.OrchardCore.OutboundRules.Core | CrestApps.OrchardCore.OutboundRules.Core.Texts.GuardedSmsProvider | SendAsync | sms-provider | T11, T12, T13
 site | CrestApps.OrchardCore.Dispatch | CrestApps.OrchardCore.Dispatch.Integrations.SmsVisitNoticeSender | SendAsync | sms-service | T11
 site | CrestApps.OrchardCore.AI.Agent | CrestApps.OrchardCore.AI.Agent.Communications.SendSmsTool | InvokeCoreAsync | sms-service | T12
 site | CrestApps.OrchardCore.AI.Agent | CrestApps.OrchardCore.AI.Agent.Communications.SendTestSmsTool | InvokeCoreAsync | sms-provider | T12

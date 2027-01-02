@@ -1,6 +1,5 @@
-using OrchardCore.Localization;
-using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Assets;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Dispatch.Controllers;
 using CrestApps.OrchardCore.Dispatch.Core.Indexes;
 using CrestApps.OrchardCore.Dispatch.Drivers;
@@ -12,6 +11,7 @@ using CrestApps.OrchardCore.Dispatch.ViewModels;
 using CrestApps.OrchardCore.Dispatch.Workflows;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Scheduling;
+using CrestApps.OrchardCore.Staff;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +22,7 @@ using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.ResourceManagement;
@@ -79,6 +80,12 @@ public sealed class SmsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IVisitNoticeSender, Integrations.SmsVisitNoticeSender>();
+        services.AddOutboundSource(Integrations.VisitNoticeTexts.SourceKey, source =>
+        {
+            source.Channel = ConsentChannels.Sms;
+            source.DefaultPurpose = ConsentPurposes.Transactional;
+            source.PermittedPurposes.Add(ConsentPurposes.Transactional);
+        });
     }
 }
 

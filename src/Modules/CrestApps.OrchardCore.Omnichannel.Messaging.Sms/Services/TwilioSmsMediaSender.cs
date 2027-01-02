@@ -5,6 +5,7 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
+using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Secrets;
@@ -60,9 +61,10 @@ public sealed class TwilioSmsMediaSender : ISmsMediaSender, IMessagingMediaReque
     public string ProviderName => TwilioSmsProvider.TechnicalName;
 
     /// <inheritdoc/>
-    public async Task<MessageDispatchResult> SendAsync(SmsMessage message, IReadOnlyList<string> mediaUrls, CancellationToken cancellationToken = default)
+    public async Task<MessageDispatchResult> SendAsync(SmsMessage message, OutboundPermit permit, IReadOnlyList<string> mediaUrls, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(permit);
 
         var (accountSid, authToken, defaultNumber) = await GetCredentialsAsync();
 

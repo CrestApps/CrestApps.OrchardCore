@@ -1,16 +1,18 @@
+using System.Globalization;
 using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core.Services;
-using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
-using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Omnichannel.Core.OutboundRules;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
+using CrestApps.OrchardCore.OutboundRules.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
@@ -30,10 +32,9 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
     private readonly ICatalog<OmnichannelCampaign> _campaignCatalog;
     private readonly ISubjectFlowSettingsService _subjectFlowSettingsService;
     private readonly ICatalog<OmnichannelChannelEndpoint> _channelEndpointCatalog;
-    private readonly ISmsProviderRouter _smsProviderRouter;
+    private readonly AutomatedTextSender _texts;
     private readonly IAIProfileTextRenderer _textRenderer;
     private readonly IContentManager _contentManager;
-    private readonly IConsentService _consentService;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
@@ -47,7 +48,7 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
     /// <param name="campaignCatalog">The campaign catalog.</param>
     /// <param name="subjectFlowSettingsService">The subject flow settings service.</param>
     /// <param name="channelEndpointCatalog">The channel endpoint catalog.</param>
-    /// <param name="smsProviderRouter">The router that sends through the provider owning the sending number.</param>
+    /// <param name="texts">Asks the outbound rules and sends.</param>
     /// <param name="textRenderer">Renders the opening message the profile's author wrote.</param>
     /// <param name="contentManager">The content manager.</param>
     /// <param name="clock">The clock.</param>
@@ -59,10 +60,9 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
         ICatalog<OmnichannelCampaign> campaignCatalog,
         ISubjectFlowSettingsService subjectFlowSettingsService,
         ICatalog<OmnichannelChannelEndpoint> channelEndpointCatalog,
-        ISmsProviderRouter smsProviderRouter,
+        AutomatedTextSender texts,
         IAIProfileTextRenderer textRenderer,
         IContentManager contentManager,
-        IConsentService consentService,
         IClock clock,
         IStringLocalizer<SmsOmnichannelProcessor> stringLocalizer)
     {
@@ -72,10 +72,9 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
         _campaignCatalog = campaignCatalog;
         _subjectFlowSettingsService = subjectFlowSettingsService;
         _channelEndpointCatalog = channelEndpointCatalog;
-        _smsProviderRouter = smsProviderRouter;
+        _texts = texts;
         _textRenderer = textRenderer;
         _contentManager = contentManager;
-        _consentService = consentService;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -97,6 +96,18 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
         try
         {
             result = await StartCoreAsync(activity, cancellationToken);
+        }
+        catch (OmnichannelActivityDeferredException)
+        {
+            result = MessagingTelemetry.ActivityStartResults.Deferred;
+
+            throw;
+        }
+        catch (OmnichannelActivityRefusedException)
+        {
+            result = MessagingTelemetry.ActivityStartResults.NotPermitted;
+
+            throw;
         }
         finally
         {
@@ -198,38 +209,26 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
             }
         }
 
-        // Asked here as well as in the pass that schedules this, because this is not the only way in: the
-        // "Place Call or Send Message" workflow task calls StartAsync directly and screens nothing, and a retry
-        // re-enters here too. This method is the last code before the carrier and it has already loaded the
-        // contact for the template, so the question costs nothing and asking it is what makes the guarantee hold
-        // for every caller rather than for one of them.
-        //
-        // Asked of everybody reachable at the number, not only this record: a person who said stop on one record
-        // is the same person on another that holds their number, and texting them there is the same violation.
-        if ((await _consentService.GetAsync(new ConsentQuery
+        // Asked right before the carrier, so it holds for every way in: the scheduler, a retry and the "Place Call or Send
+        // Message" workflow task. The text leaves through the provider that owns the activity's number, not the tenant
+        // default, so a number on a second carrier opens the conversation from the number the customer will reply to.
+        var sent = await _texts.SendAsync(activity, OmnichannelOutboundSources.AIText, GetAttemptKey(activity), message, cancellationToken);
+
+        if (sent.IsRefused)
         {
-            Channel = activity.Channel,
-            Address = activity.PreferredDestination,
-            ContactKind = ConsentContactKinds.Contact,
-            ContactId = contact?.ContentItemId,
-            Contact = contact,
-        }, cancellationToken)).HasOptedOut)
-        {
-            return MessagingTelemetry.ActivityStartResults.OptedOut;
+            throw sent.Decision.GetRetryUtc() is DateTime retryUtc
+                ? new OmnichannelActivityDeferredException(retryUtc, sent.Reason)
+                : new OmnichannelActivityRefusedException(sent.Decision.ReasonCode, sent.Reason);
         }
 
-        // Sent through the provider that owns the activity's number, not the tenant default, so a number on a second
-        // carrier opens the conversation from the number the customer will reply to.
-        var smsResult = await SmsAutomatedSend.SendAsync(_smsProviderRouter, message, cancellationToken);
-
-        if (smsResult.Succeeded)
+        if (sent.Succeeded || sent.WasSentBefore)
         {
             await _promptStore.CreateAsync(new AIChatSessionPrompt
             {
                 ItemId = UniqueId.GenerateId(),
                 SessionId = chatSession.SessionId,
                 Role = ChatRole.Assistant,
-                Content = initialPrompt,
+                Content = sent.Body,
                 // Stamp the opening message so it orders before the customer's first reply. Without a time it
                 // defaults to DateTime.MinValue and sorts ahead of every later message, corrupting the owed-reply
                 // scan and the transcript for the rest of the conversation.
@@ -257,6 +256,10 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
         // The caller throws, after the failed start is counted.
         return MessagingTelemetry.ActivityStartResults.SendFailed;
     }
+
+    // The same opening message keeps its key until it is recorded as sent, so an activity that is started twice texts once.
+    private static string GetAttemptKey(OmnichannelActivity activity)
+        => string.Create(CultureInfo.InvariantCulture, $"ai-text:{activity.ItemId}:{activity.ProcessingAttempts}");
 
     private async Task<SubjectFlowSettings> FindFlowSettingsAsync(
         string subjectContentType,

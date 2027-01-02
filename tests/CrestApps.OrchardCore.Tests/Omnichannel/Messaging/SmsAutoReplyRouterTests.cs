@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -40,7 +41,7 @@ public sealed class SmsAutoReplyRouterTests
 
         // Assert
         harness.Dispatcher.Verify(
-            dispatcher => dispatcher.SendAsync(It.Is<SmsMessage>(message => message.Body == "Thanks, we got your message."), It.IsAny<CancellationToken>()),
+            dispatcher => dispatcher.SendAsync(It.Is<SmsMessage>(message => message.Body == "Thanks, we got your message."), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -55,7 +56,7 @@ public sealed class SmsAutoReplyRouterTests
 
         // Assert
         harness.Dispatcher.Verify(
-            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()),
+            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -80,7 +81,7 @@ public sealed class SmsAutoReplyRouterTests
 
         // Assert
         harness.Dispatcher.Verify(
-            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()),
+            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -103,7 +104,7 @@ public sealed class SmsAutoReplyRouterTests
 
         // Assert
         harness.Dispatcher.Verify(
-            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()),
+            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()),
             Times.Once);
         Assert.Equal(_now, conversation.LastAutoReplyUtc);
     }
@@ -123,7 +124,7 @@ public sealed class SmsAutoReplyRouterTests
 
         // Assert
         harness.Dispatcher.Verify(
-            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()),
+            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -150,7 +151,7 @@ public sealed class SmsAutoReplyRouterTests
         Assert.Equal("+16502530001", optOut.Address);
         Assert.Equal(SmsKeywordInboundHandler.OptOutSource, optOut.Source);
         harness.Dispatcher.Verify(
-            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()),
+            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -199,7 +200,7 @@ public sealed class SmsAutoReplyRouterTests
 
         // Assert
         harness.Dispatcher.Verify(
-            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()),
+            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -215,7 +216,7 @@ public sealed class SmsAutoReplyRouterTests
 
         // Assert
         harness.Dispatcher.Verify(
-            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()),
+            dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -307,7 +308,7 @@ public sealed class SmsAutoReplyRouterTests
         // Arrange
         var harness = new Harness(autoReply: "Thanks, we got your message.");
         harness.Dispatcher
-            .Setup(dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
+            .Setup(dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(MessageDispatchResult.Failed("The provider is unreachable."));
 
         // Act
@@ -329,7 +330,7 @@ public sealed class SmsAutoReplyRouterTests
         var harness = new Harness(autoReply: "Thanks, we got your message.");
         var retryAfterUtc = _now.AddMinutes(2);
         harness.Dispatcher
-            .Setup(dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
+            .Setup(dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(MessageDispatchResult.Deferred(retryAfterUtc, new LocalizedString("Limit", "The number is at its sending limit.")));
 
         // Act
@@ -380,7 +381,7 @@ public sealed class SmsAutoReplyRouterTests
             };
 
             Dispatcher
-                .Setup(dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
+                .Setup(dispatcher => dispatcher.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(MessageDispatchResult.Success("provider-1"));
 
             ContentManager
@@ -398,7 +399,7 @@ public sealed class SmsAutoReplyRouterTests
             _router = new AutoReplyRouter(ContentManager.Object, Session.Object, clock.Object);
             _channel = MessagingTestChannels.Sms(Dispatcher.Object, optOutResolver: OptOutResolver);
             _keywordHandler = new SmsKeywordInboundHandler(
-                Dispatcher.Object,
+                TestTexts.Sender(Dispatcher.Object),
                 ContentManager.Object,
                 OptOutResolver,
                 Options.Create(new SmsKeywordReplySettings()),

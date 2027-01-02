@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.OutboundRules.Models;
 using CrestApps.OrchardCore.OutboundRules.Services;
 using Microsoft.Extensions.Localization;
@@ -48,8 +49,8 @@ public sealed class OutboundDecisionDescriber : IOutboundDecisionDescriber
         var now = await _localClock.GetLocalNowAsync();
 
         return local.Date == now.Date
-            ? S["{0} You can try again today from {1}.", reason, local.ToString("t")]
-            : S["{0} You can try again from {1}.", reason, local.ToString("g")];
+            ? S["{0} You can try again today from {1}.", reason, local.ToString("t", CultureInfo.CurrentCulture)]
+            : S["{0} You can try again from {1}.", reason, local.ToString("g", CultureInfo.CurrentCulture)];
     }
 
     /// <inheritdoc/>

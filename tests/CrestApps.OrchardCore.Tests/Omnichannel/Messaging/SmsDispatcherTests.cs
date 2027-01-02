@@ -1,3 +1,6 @@
+using CrestApps.OrchardCore.Tests.Omnichannel.Messaging;
+using CrestApps.OrchardCore.Tests.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
@@ -55,7 +58,7 @@ public class SmsDispatcherTests
             smsDefault: null,
             resolver: name => name == "Telnyx" ? provider.Object : null);
 
-        var result = await dispatcher.SendAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
+        var result = await dispatcher.SendPermittedAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
         provider.Verify(p => p.SendAsync(It.Is<SmsMessage>(m => m.From == "+15553334444"), It.IsAny<CancellationToken>()), Times.Once);
@@ -66,7 +69,7 @@ public class SmsDispatcherTests
     {
         var dispatcher = CreateDispatcher(endpointProvider: null, smsDefault: null);
 
-        var result = await dispatcher.SendAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
+        var result = await dispatcher.SendPermittedAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
 
         Assert.False(result.Succeeded);
     }
@@ -93,7 +96,7 @@ public class SmsDispatcherTests
         var dispatcher = CreateDispatcher("Twilio", smsDefault: null, name => provider.Object, contentManager, contactContentItemId: "contact-1");
 
         // Act
-        var result = await dispatcher.SendAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
+        var result = await dispatcher.SendPermittedAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
@@ -108,7 +111,7 @@ public class SmsDispatcherTests
         // Arrange
         var provider = new Mock<ISmsProvider>();
         provider.As<ISmsDispatchProvider>()
-            .Setup(p => p.DispatchAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
+            .Setup(p => p.DispatchAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new MessageDispatchResult { Succeeded = false, ErrorCode = OmnichannelConstants.SmsErrorCodes.RecipientOptedOut });
 
         var contact = new ContentItem { ContentItemId = "contact-1", ContentType = "Customer" };
@@ -118,7 +121,7 @@ public class SmsDispatcherTests
         var dispatcher = CreateDispatcher("Telnyx", smsDefault: null, name => provider.Object, contentManager, contactContentItemId: "contact-1");
 
         // Act
-        await dispatcher.SendAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
+        await dispatcher.SendPermittedAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(contact.TryGet<OmnichannelContactPart>(out var part) && part.DoNotSms);
@@ -131,14 +134,14 @@ public class SmsDispatcherTests
         // Bug: with no contact holding the number, the opt-out was only logged, so the number kept being texted.
         var provider = new Mock<ISmsProvider>();
         provider.As<ISmsDispatchProvider>()
-            .Setup(p => p.DispatchAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
+            .Setup(p => p.DispatchAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new MessageDispatchResult { Succeeded = false, ErrorCode = OmnichannelConstants.SmsErrorCodes.RecipientOptedOut });
 
         var optOutResolver = new CrestApps.OrchardCore.Tests.Modules.Omnichannel.Sms.SharedNumberOptOutResolver();
         var dispatcher = CreateDispatcher("Telnyx", smsDefault: null, name => provider.Object, optOutResolver: optOutResolver);
 
         // Act
-        await dispatcher.SendAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
+        await dispatcher.SendPermittedAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
 
         // Assert
         var optOut = Assert.Single(optOutResolver.AddressOptOuts);
@@ -159,7 +162,7 @@ public class SmsDispatcherTests
         var dispatcher = CreateDispatcher("Twilio", smsDefault: null, name => provider.Object, contentManager, contactContentItemId: "contact-1");
 
         // Act
-        var result = await dispatcher.SendAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
+        var result = await dispatcher.SendPermittedAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
@@ -177,7 +180,7 @@ public class SmsDispatcherTests
 
         var dispatcher = CreateDispatcher("Twilio", smsDefault: null, name => provider.Object);
 
-        var result = await dispatcher.SendAsync(
+        var result = await dispatcher.SendPermittedAsync(
             new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "here is the photo" },
             ["https://site.test/messaging/attachments/a/image.jpg"],
             TestContext.Current.CancellationToken);
@@ -193,12 +196,12 @@ public class SmsDispatcherTests
     {
         var provider = new Mock<ISmsProvider>();
         var media = provider.As<ISmsMediaDispatchProvider>();
-        media.Setup(p => p.DispatchAsync(It.IsAny<SmsMessage>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
+        media.Setup(p => p.DispatchAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(MessageDispatchResult.Success("provider-message-1"));
 
         var dispatcher = CreateDispatcher("Telnyx", smsDefault: null, name => provider.Object);
 
-        var result = await dispatcher.SendAsync(
+        var result = await dispatcher.SendPermittedAsync(
             new SmsMessage { From = "+15553334444", To = "+15551112222", Body = string.Empty },
             ["https://site.test/messaging/attachments/a/image.jpg"],
             TestContext.Current.CancellationToken);
@@ -206,7 +209,7 @@ public class SmsDispatcherTests
         Assert.True(result.Succeeded);
         media.Verify(
             p => p.DispatchAsync(
-                It.IsAny<SmsMessage>(),
+                It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(),
                 It.Is<IReadOnlyList<string>>(urls => urls.Count == 1 && urls[0] == "https://site.test/messaging/attachments/a/image.jpg"),
                 It.IsAny<CancellationToken>()),
             Times.Once);
@@ -227,7 +230,7 @@ public class SmsDispatcherTests
 
         var providerResolver = new Mock<ISmsProviderResolver>();
         providerResolver.Setup(r => r.GetAsync(It.IsAny<string>()))
-            .ReturnsAsync((string name) => resolver?.Invoke(name));
+            .ReturnsAsync((string name) => TestOutbound.Allowing.Guarded(resolver?.Invoke(name)));
 
         var site = new Mock<ISite>();
         site.Setup(s => s.GetOrCreate<SmsSettings>()).Returns(new SmsSettings { DefaultProviderName = smsDefault });

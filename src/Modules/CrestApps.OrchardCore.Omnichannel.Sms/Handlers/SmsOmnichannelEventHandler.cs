@@ -1,5 +1,4 @@
-﻿using CrestApps.Core.AI.Guardrails;
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -9,10 +8,11 @@ using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Clients;
 using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Deployments;
+using CrestApps.Core.AI.Guardrails;
 using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
-using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Orchestration;
+using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Resilience;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
@@ -41,8 +41,8 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Entities;
 using OrchardCore.Flows.Models;
-using OrchardCore.Locking;
 using OrchardCore.Json;
+using OrchardCore.Locking;
 using OrchardCore.Modules;
 using OrchardCore.Sms;
 using YesSql;
@@ -90,7 +90,7 @@ internal sealed partial class SmsOmnichannelEventHandler : IOmnichannelEventHand
     private readonly IClock _clock;
     private readonly ISession _session;
 
-    private readonly ISmsProviderRouter _smsProviderRouter;
+    private readonly AutomatedTextSender _texts;
 
     private readonly IOmnichannelActivityStore _omnichannelActivityStore;
     private readonly IEnumerable<IOmnichannelHandoffService> _handoffServices;
@@ -124,7 +124,7 @@ internal sealed partial class SmsOmnichannelEventHandler : IOmnichannelEventHand
     /// <param name="contentManager">The content manager.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="session">The session.</param>
-    /// <param name="smsProviderRouter">The router that sends through the provider owning the sending number.</param>
+    /// <param name="texts">Asks the outbound rules and sends.</param>
     /// <param name="omnichannelActivityStore">The omnichannel activity store.</param>
     /// <param name="jsonSerializerOptions">The json serializer options.</param>
     /// <param name="aiConversationStarters">Start an AI conversation for a text to a number routed to an AI agent.</param>
@@ -153,7 +153,7 @@ internal sealed partial class SmsOmnichannelEventHandler : IOmnichannelEventHand
         IContentManager contentManager,
         IClock clock,
         ISession session,
-        ISmsProviderRouter smsProviderRouter,
+        AutomatedTextSender texts,
         IOmnichannelActivityStore omnichannelActivityStore,
         IEnumerable<IOmnichannelHandoffService> handoffServices,
         ILocalLock localLock,
@@ -185,7 +185,7 @@ internal sealed partial class SmsOmnichannelEventHandler : IOmnichannelEventHand
         _contentManager = contentManager;
         _clock = clock;
         _session = session;
-        _smsProviderRouter = smsProviderRouter;
+        _texts = texts;
         _omnichannelActivityStore = omnichannelActivityStore;
         _handoffServices = handoffServices;
         _localLock = localLock;
@@ -654,20 +654,11 @@ internal sealed partial class SmsOmnichannelEventHandler : IOmnichannelEventHand
                     // stops and the newer turn sends the one consolidated reply that accounts for the whole history.
                     generationToken.ThrowIfCancellationRequested();
 
-                    bool sendSucceeded;
+                    string sentBody;
 
                     try
                     {
-                        // The reply leaves through the provider that owns the endpoint's number, which is the one
-                        // the customer texted; the tenant default may be a different carrier.
-                        var result = await SmsAutomatedSend.SendAsync(_smsProviderRouter, new SmsMessage
-                        {
-                            To = activity.PreferredDestination,
-                            From = endpoint.Value,
-                            Body = bestChoice,
-                        }, cancellationToken);
-
-                        sendSucceeded = result.Succeeded;
+                        sentBody = await SendReplyAsync(activity, endpoint, answeredPrompt?.ItemId ?? chatSession.SessionId, bestChoice, cancellationToken);
                     }
                     catch (Exception ex)
                     {
@@ -677,7 +668,7 @@ internal sealed partial class SmsOmnichannelEventHandler : IOmnichannelEventHand
                         break;
                     }
 
-                    if (!sendSucceeded)
+                    if (sentBody is null)
                     {
                         _logger.LogWarning("The SMS provider reported a failed send for Activity {ActivityId}; no reply was delivered this turn.", activity.ItemId.SanitizeLogValue());
                         turn.Complete(MessagingTelemetry.AITurnResults.SendFailed, CrestAppsOrchardCoreTelemetry.OutcomeError);
@@ -690,7 +681,7 @@ internal sealed partial class SmsOmnichannelEventHandler : IOmnichannelEventHand
                         ItemId = UniqueId.GenerateId(),
                         SessionId = chatSession.SessionId,
                         Role = ChatRole.Assistant,
-                        Content = bestChoice,
+                        Content = sentBody,
                         // Stamp the reply's time. Without this it defaults to DateTime.MinValue, so every assistant
                         // message sorts ahead of every timestamped customer message when the transcript is ordered
                         // by time: the owed-reply scan then sees every customer message as still unanswered (the

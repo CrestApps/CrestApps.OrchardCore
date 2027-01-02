@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
+using CrestApps.OrchardCore.OutboundRules;
 using OrchardCore.Sms;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services;
@@ -19,8 +20,9 @@ public interface ISmsMediaSender
     /// Sends the message with the pictures at the specified links.
     /// </summary>
     /// <param name="message">The message to send.</param>
+    /// <param name="permit">The permit of the text, which the outbound rules gave.</param>
     /// <param name="mediaUrls">The public links the provider downloads the pictures from.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The dispatch outcome, carrying the provider message identifier when the send was accepted.</returns>
-    Task<MessageDispatchResult> SendAsync(SmsMessage message, IReadOnlyList<string> mediaUrls, CancellationToken cancellationToken = default);
+    Task<MessageDispatchResult> SendAsync(SmsMessage message, OutboundPermit permit, IReadOnlyList<string> mediaUrls, CancellationToken cancellationToken = default);
 }

@@ -20,6 +20,12 @@ public sealed class MessageDispatchResult
     public string ProviderMessageId { get; set; }
 
     /// <summary>
+    /// Gets or sets the text as it was sent, when the channel had to add to it, such as the line that says how to stop.
+    /// <see langword="null"/> when it was sent as written.
+    /// </summary>
+    public string SentBody { get; set; }
+
+    /// <summary>
     /// Gets or sets the errors the provider reported when it refused the message.
     /// </summary>
     public IList<LocalizedString> Errors { get; set; } = [];

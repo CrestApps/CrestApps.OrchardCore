@@ -94,9 +94,14 @@ public static partial class MessagingTelemetry
         public const string OptedOut = "opted_out";
 
         /// <summary>
-        /// It is outside the campaign's business hours, or its calendar cannot be evaluated.
+        /// The nudge waits: it is outside the lawful hours or the campaign's own, or something it is judged by is unknown now.
         /// </summary>
         public const string OutsideHours = "outside_hours";
+
+        /// <summary>
+        /// The outbound rules refuse the contact.
+        /// </summary>
+        public const string NotPermitted = "not_permitted";
 
         /// <summary>
         /// A live reply holds the conversation, so the nudge waits for the next pass.
@@ -179,6 +184,16 @@ public static partial class MessagingTelemetry
         /// A starting workflow declined the conversation.
         /// </summary>
         public const string Declined = "declined";
+
+        /// <summary>
+        /// The outbound rules refuse the contact.
+        /// </summary>
+        public const string NotPermitted = "not_permitted";
+
+        /// <summary>
+        /// The outbound rules allow the contact later, so the activity waits until then.
+        /// </summary>
+        public const string Deferred = "deferred";
 
         /// <summary>
         /// The contact opted out, so nothing was sent.

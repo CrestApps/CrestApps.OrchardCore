@@ -1,4 +1,5 @@
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Infrastructure;
@@ -98,9 +99,10 @@ public sealed class SmsProviderRouter : ISmsProviderRouter
     }
 
     /// <inheritdoc/>
-    public async Task<Result> SendAsync(SmsMessage message, CancellationToken cancellationToken = default)
+    public async Task<Result> SendAsync(SmsMessage message, OutboundPermit permit, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(permit);
 
         var providerName = await ResolveProviderNameAsync(message.From, cancellationToken);
 
@@ -116,6 +118,17 @@ public sealed class SmsProviderRouter : ISmsProviderRouter
         if (provider is null)
         {
             return Failed($"The SMS provider '{providerName}' is not registered or enabled.");
+        }
+
+        try
+        {
+            provider = await provider.OpenAsync(message, permit, cancellationToken);
+        }
+        catch (OutboundPermitException exception)
+        {
+            _logger.LogError(exception, "A text isn't sent, because its permit can't be used: {Problem}.", exception.Problem);
+
+            return Failed("The permission to send this text can't be used any more.");
         }
 
         return await provider.SendAsync(message, cancellationToken);

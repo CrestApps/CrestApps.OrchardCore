@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
+using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.Extensions.Compliance.Redaction;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -69,19 +70,20 @@ public sealed class SmsDispatcher : ISmsDispatcher
     }
 
     /// <inheritdoc/>
-    public Task<MessageDispatchResult> SendAsync(SmsMessage message, CancellationToken cancellationToken = default)
-        => SendAsync(message, [], cancellationToken);
+    public Task<MessageDispatchResult> SendAsync(SmsMessage message, OutboundPermit permit, CancellationToken cancellationToken = default)
+        => SendAsync(message, permit, [], cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<MessageDispatchResult> SendAsync(SmsMessage message, IReadOnlyList<string> mediaUrls, CancellationToken cancellationToken = default)
+    public async Task<MessageDispatchResult> SendAsync(SmsMessage message, OutboundPermit permit, IReadOnlyList<string> mediaUrls, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(permit);
 
         using var telemetry = MessagingTelemetry.StartSend(OmnichannelConstants.Channels.Sms);
 
         try
         {
-            return await DispatchAsync(message, mediaUrls ?? [], telemetry, cancellationToken);
+            return await DispatchAsync(message, permit, mediaUrls ?? [], telemetry, cancellationToken);
         }
         catch (Exception ex) when (!telemetry.IsCompleted)
         {
@@ -93,6 +95,7 @@ public sealed class SmsDispatcher : ISmsDispatcher
 
     private async Task<MessageDispatchResult> DispatchAsync(
         SmsMessage message,
+        OutboundPermit permit,
         IReadOnlyList<string> mediaUrls,
         MessagingMeasurement telemetry,
         CancellationToken cancellationToken)
@@ -118,6 +121,21 @@ public sealed class SmsDispatcher : ISmsDispatcher
         }
 
         MessagingTelemetry.SetProvider(telemetry, providerName);
+
+        try
+        {
+            // The permit is used here, and what the provider can do besides texting shows from here on.
+            provider = await provider.OpenAsync(message, permit, cancellationToken);
+        }
+        catch (OutboundPermitException exception)
+        {
+            _logger.LogError(exception, "A text isn't sent, because its permit can't be used: {Problem}.", exception.Problem);
+
+            var withoutPermit = MessageDispatchResult.Failed("The permission to send this text can't be used any more.");
+            MessagingTelemetry.CompleteSend(telemetry, withoutPermit);
+
+            return withoutPermit;
+        }
 
         // Pictures only leave through a provider that can carry them. Sending the text alone would tell the customer
         // about a picture they never receive.
@@ -146,15 +164,15 @@ public sealed class SmsDispatcher : ISmsDispatcher
         // delivery receipt match this exact message instead of the newest one without an id.
         if (mediaUrls.Count > 0 && provider is ISmsMediaDispatchProvider mediaProvider)
         {
-            dispatch = await mediaProvider.DispatchAsync(message, mediaUrls, cancellationToken);
+            dispatch = await mediaProvider.DispatchAsync(message, permit, mediaUrls, cancellationToken);
         }
         else if (mediaSender is not null)
         {
-            dispatch = await mediaSender.SendAsync(message, mediaUrls, cancellationToken);
+            dispatch = await mediaSender.SendAsync(message, permit, mediaUrls, cancellationToken);
         }
         else if (provider is ISmsDispatchProvider dispatchProvider)
         {
-            dispatch = await dispatchProvider.DispatchAsync(message, cancellationToken);
+            dispatch = await dispatchProvider.DispatchAsync(message, permit, cancellationToken);
         }
         else
         {

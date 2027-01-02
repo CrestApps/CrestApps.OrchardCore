@@ -2,8 +2,8 @@ using CrestApps.OrchardCore.Attachments.Models;
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
-using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
@@ -11,7 +11,6 @@ using CrestApps.OrchardCore.PhoneNumbers;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Records;
-using OrchardCore.Sms;
 using YesSql;
 using YesSql.Services;
 
@@ -44,9 +43,9 @@ public sealed class SmsMessagingChannel : IMessagingChannel
     };
 
     // Lazy because the channel is built whenever the channel registry is, including while a channel endpoint is being
-    // saved (the endpoint address policy asks the registry), and the dispatcher itself reads endpoints: resolving it
+    // saved (the endpoint address policy asks the registry), and the sender itself reads endpoints: resolving it
     // eagerly closes a dependency cycle the container cannot report, and the scope deadlocks.
-    private readonly Lazy<ISmsDispatcher> _dispatcher;
+    private readonly Lazy<ISmsTextSender> _sender;
     private readonly IOmnichannelContactTypeProvider _contactTypeProvider;
     private readonly IOmnichannelContactPhoneLookup _phoneLookup;
     private readonly IPhoneNumberService _phoneNumberService;
@@ -58,7 +57,7 @@ public sealed class SmsMessagingChannel : IMessagingChannel
     /// <summary>
     /// Initializes a new instance of the <see cref="SmsMessagingChannel"/> class.
     /// </summary>
-    /// <param name="dispatcher">The dispatcher that routes a send to the provider owning the number, resolved on first send.</param>
+    /// <param name="sender">Asks the outbound rules and sends, resolved on first send.</param>
     /// <param name="session">The session the contact indexes are read from.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="contactTypeProvider">The provider of the content types that are contacts.</param>
@@ -67,7 +66,7 @@ public sealed class SmsMessagingChannel : IMessagingChannel
     /// <param name="phoneLookup">The lookup that finds a sender by any of a contact's numbers.</param>
     /// <param name="consentService">The consent service that decides whether a contact or a number has opted out of SMS.</param>
     public SmsMessagingChannel(
-        Lazy<ISmsDispatcher> dispatcher,
+        Lazy<ISmsTextSender> sender,
         ISession session,
         IStringLocalizer<SmsMessagingChannel> stringLocalizer,
         IOmnichannelContactTypeProvider contactTypeProvider,
@@ -76,7 +75,7 @@ public sealed class SmsMessagingChannel : IMessagingChannel
         IOmnichannelContactPhoneLookup phoneLookup,
         IConsentService consentService)
     {
-        _dispatcher = dispatcher;
+        _sender = sender;
         _session = session;
         S = stringLocalizer;
         _contactTypeProvider = contactTypeProvider;
@@ -149,18 +148,7 @@ public sealed class SmsMessagingChannel : IMessagingChannel
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        var sms = new SmsMessage
-        {
-            From = message.ServiceAddress,
-            To = message.ContactAddress,
-            Body = message.Body,
-        };
-
-        var mediaUrls = message.MediaUrls?.Where(url => !string.IsNullOrWhiteSpace(url)).ToArray() ?? [];
-
-        return mediaUrls.Length == 0
-            ? _dispatcher.Value.SendAsync(sms, cancellationToken)
-            : _dispatcher.Value.SendAsync(sms, mediaUrls, cancellationToken);
+        return _sender.Value.SendAsync(message, cancellationToken);
     }
 
     /// <inheritdoc/>

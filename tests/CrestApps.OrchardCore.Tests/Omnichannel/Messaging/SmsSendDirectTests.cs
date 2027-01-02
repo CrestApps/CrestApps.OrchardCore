@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
@@ -46,7 +47,7 @@ public class SmsSendDirectTests
         Assert.Equal(ConversationStatus.Open, existing.Status); // reopened
         Assert.Equal("conv-existing", result.Message.ConversationId);
         // Sends from the existing conversation's number, not the composed-from number.
-        dispatcher.Verify(d => d.SendAsync(It.Is<SmsMessage>(m => m.From == "+15553330000"), It.IsAny<CancellationToken>()), Times.Once);
+        dispatcher.Verify(d => d.SendAsync(It.Is<SmsMessage>(m => m.From == "+15553330000"), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -158,7 +159,7 @@ public class SmsSendDirectTests
         store.Setup(s => s.UpdateAsync(It.IsAny<MessagingConversation>(), It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
 
         var dispatcher = new Mock<ISmsDispatcher>();
-        dispatcher.Setup(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>())).ReturnsAsync(MessageDispatchResult.Success("provider-message-1"));
+        dispatcher.Setup(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>())).ReturnsAsync(MessageDispatchResult.Success("provider-message-1"));
 
         var contactResolver = new Mock<IMessagingContactResolver>();
         contactResolver.Setup(r => r.ResolveContactContentItemIdAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))

@@ -52,7 +52,10 @@ public sealed class Startup : StartupBase
         // shared with SMS Omnichannel Automation, which registers it too, so TryAdd keeps one registration.
         services.TryAddScoped<ISmsProviderRouter, SmsProviderRouter>();
         services.AddScoped<ISmsDispatcher, SmsDispatcher>();
-        services.AddScoped(sp => new Lazy<ISmsDispatcher>(sp.GetRequiredService<ISmsDispatcher>));
+        services.AddScoped<IRecentTexts, RecentTexts>();
+        services.AddScoped<ISmsTextSender, SmsTextSender>();
+        services.AddScoped(sp => new Lazy<ISmsTextSender>(sp.GetRequiredService<ISmsTextSender>));
+        services.AddMessagingOutboundRules();
 
         // OrchardCore's Twilio provider sends text only, so picture messages on a Twilio number go through this sender,
         // which also signs the download of a picture a customer sent to a Twilio number.

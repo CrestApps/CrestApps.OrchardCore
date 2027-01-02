@@ -52,6 +52,7 @@ public sealed class Startup : StartupBase
         // Automated texts leave through the provider that owns the sending number, picked exactly as the messaging
         // workspace picks it. The SMS Messaging Channel registers the same router, so TryAdd keeps one registration.
         services.TryAddScoped<ISmsProviderRouter, SmsProviderRouter>();
+        services.AddScoped<AutomatedTextSender>();
 
         // Re-drives automated SMS conversations whose in-memory reply generation was lost (for example on a restart),
         // so an owed reply is not left stranded and the no-response timeout does not wrongly fail the conversation.

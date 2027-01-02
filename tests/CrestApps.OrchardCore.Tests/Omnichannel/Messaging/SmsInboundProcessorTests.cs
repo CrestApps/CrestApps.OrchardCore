@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -269,7 +270,7 @@ public class SmsInboundProcessorTests
         Assert.NotNull(conversation);
         Assert.NotEqual(ConversationStatus.Closed, conversation.Status);
         harness.Dispatcher.Verify(
-            d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()),
+            d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -285,7 +286,7 @@ public class SmsInboundProcessorTests
         Assert.NotNull(conversation);
         Assert.Equal(ConversationStatus.Open, conversation.Status);
         harness.Dispatcher.Verify(
-            d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()),
+            d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -299,7 +300,7 @@ public class SmsInboundProcessorTests
         await harness.Processor.ProcessAsync(Harness.InboundMessage("STOP"), TestContext.Current.CancellationToken);
 
         harness.Dispatcher.Verify(
-            d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()),
+            d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -395,7 +396,7 @@ public class SmsInboundProcessorTests
         /// <summary>
         /// The dispatcher the keyword confirmations go through, so a test can assert one was (or was not) sent.
         /// </summary>
-        public Mock<ISmsDispatcher> Dispatcher { get; } = new();
+        public Mock<ISmsDispatcher> Dispatcher { get; } = MessagingTestChannels.AcceptingDispatcher();
 
         public Harness(
             MessagingInboundRouting routing,
@@ -493,7 +494,7 @@ public class SmsInboundProcessorTests
                 new NoOpSmsFirstResponseSlaService(),
                 [
                     new SmsKeywordInboundHandler(
-                        Dispatcher.Object,
+                        TestTexts.Sender(Dispatcher.Object),
                         contentManager.Object,
                         optOutResolver,
                         new OptionsWrapper<SmsKeywordReplySettings>(new SmsKeywordReplySettings()),

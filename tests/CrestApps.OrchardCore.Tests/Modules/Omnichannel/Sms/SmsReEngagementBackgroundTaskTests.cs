@@ -6,12 +6,15 @@ using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.BusinessHours.Models;
+using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Managements.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Sms.BackgroundTasks;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.Extensions.AI;
@@ -97,11 +100,10 @@ public sealed class SmsReEngagementBackgroundTaskTests
     }
 
     [Fact]
-    public async Task DoWorkAsync_WhenTheBusinessHoursGateReportsClosed_SendsNoNudge()
+    public async Task DoWorkAsync_OutsideTheBusinessHours_SendsNoNudge()
     {
         // Arrange
-        // This task is the only quiet-hours enforcement there is for a background-initiated text. Nothing further
-        // down the path — not the AI, not the SMS provider — will decline to deliver a message at midnight.
+        // Nothing but the outbound rules keeps a background text inside the hours: not the AI, and not the carrier.
         var databasePath = DatabasePath("closed");
         var store = await CreateStoreAsync(databasePath);
 
@@ -112,9 +114,14 @@ public sealed class SmsReEngagementBackgroundTaskTests
                 Cadence = DefinedMessageCadence(("Still interested?", 30)),
             };
 
-            scenario.BusinessHours.ForcedAnswer = false;
+            scenario.Hours.Add("sales-hours", HoursSchedule(openMinute: 6 * 60, closeMinute: 8 * 60));
 
-            var activity = await SeedAwaitingConversationAsync(store, scenario, _contactDestination, _now.AddMinutes(-45));
+            var activity = await SeedAwaitingConversationAsync(
+                store,
+                scenario,
+                _contactDestination,
+                _now.AddMinutes(-45),
+                configure: seeded => seeded.BusinessHoursCalendarId = "sales-hours");
 
             // Act
             await RunAsync(store, scenario);
@@ -148,13 +155,22 @@ public sealed class SmsReEngagementBackgroundTaskTests
                 Cadence = DefinedMessageCadence(("Still interested?", 30)),
             };
 
-            // Evaluate the window rather than forcing an answer, so the zone actually decides the outcome.
-            scenario.BusinessHours.ForcedAnswer = null;
+            scenario.Hours.Add("sales-hours", HoursSchedule(openMinute: 9 * 60, closeMinute: 18 * 60));
 
-            var afternoonActivity = await SeedAwaitingConversationAsync(store, scenario, "+15555550120", _now.AddMinutes(-45));
+            var afternoonActivity = await SeedAwaitingConversationAsync(
+                store,
+                scenario,
+                "+13055550120",
+                _now.AddMinutes(-45),
+                configure: seeded => seeded.BusinessHoursCalendarId = "sales-hours");
             SetContactTimeZone(scenario, afternoonActivity, _afternoonTimeZoneId);
 
-            var eveningActivity = await SeedAwaitingConversationAsync(store, scenario, "+15555550130", _now.AddMinutes(-45));
+            var eveningActivity = await SeedAwaitingConversationAsync(
+                store,
+                scenario,
+                "+13055550130",
+                _now.AddMinutes(-45),
+                configure: seeded => seeded.BusinessHoursCalendarId = "sales-hours");
             SetContactTimeZone(scenario, eveningActivity, _eveningTimeZoneId);
 
             // Act
@@ -163,13 +179,9 @@ public sealed class SmsReEngagementBackgroundTaskTests
             // Assert
             var message = Assert.Single(scenario.Sms.Sent);
 
-            Assert.Equal("+15555550120", message.To);
+            Assert.Equal("+13055550120", message.To);
             Assert.Equal(1, afternoonActivity.ReEngagementAttempts);
             Assert.Equal(0, eveningActivity.ReEngagementAttempts);
-
-            // Both conversations reached the gate, and each carried its own contact's zone rather than the server's.
-            Assert.Contains(scenario.BusinessHours.Evaluations, evaluation => evaluation.TimeZoneId == _afternoonTimeZoneId);
-            Assert.Contains(scenario.BusinessHours.Evaluations, evaluation => evaluation.TimeZoneId == _eveningTimeZoneId);
         }
         finally
         {
@@ -184,7 +196,6 @@ public sealed class SmsReEngagementBackgroundTaskTests
         // A calendar can vanish from under an activity: the business-hours feature is turned off, or the calendar is
         // deleted while conversations that snapshotted its id are still running. The gate then has nothing to answer
         // with, and answering "open" would send after-hours messages on the strength of a calendar nobody can read.
-        // The gate here is wired to say open, so only the missing-calendar check can stop the send.
         var databasePath = DatabasePath("missing-calendar");
         var store = await CreateStoreAsync(databasePath);
 
@@ -195,8 +206,7 @@ public sealed class SmsReEngagementBackgroundTaskTests
                 Cadence = DefinedMessageCadence(("Still interested?", 30)),
             };
 
-            scenario.BusinessHours.ForcedAnswer = true;
-            scenario.BusinessHours.Calendars.Add(new BusinessHoursCalendarOption("some-other-calendar", "Support hours"));
+            scenario.Hours.Add("some-other-calendar", HoursSchedule(openMinute: 0, closeMinute: 24 * 60));
 
             var activity = await SeedAwaitingConversationAsync(
                 store,
@@ -211,9 +221,6 @@ public sealed class SmsReEngagementBackgroundTaskTests
             // Assert
             Assert.Empty(scenario.Sms.Sent);
             Assert.Equal(0, activity.ReEngagementAttempts);
-
-            // Declined before the gate was ever asked to open: an unreadable calendar is not a question worth asking.
-            Assert.Empty(scenario.BusinessHours.Evaluations);
         }
         finally
         {
@@ -237,8 +244,7 @@ public sealed class SmsReEngagementBackgroundTaskTests
                 Cadence = DefinedMessageCadence(("Still interested?", 30)),
             };
 
-            scenario.BusinessHours.ForcedAnswer = true;
-            scenario.BusinessHours.Calendars.Add(new BusinessHoursCalendarOption("sales-hours", "Sales hours"));
+            scenario.Hours.Add("sales-hours", HoursSchedule(openMinute: 0, closeMinute: 24 * 60));
 
             var activity = await SeedAwaitingConversationAsync(
                 store,
@@ -253,10 +259,6 @@ public sealed class SmsReEngagementBackgroundTaskTests
             // Assert
             Assert.Single(scenario.Sms.Sent);
             Assert.Equal(1, activity.ReEngagementAttempts);
-
-            var evaluation = Assert.Single(scenario.BusinessHours.Evaluations);
-
-            Assert.Equal("sales-hours", evaluation.CalendarId);
         }
         finally
         {
@@ -703,9 +705,7 @@ public sealed class SmsReEngagementBackgroundTaskTests
         services.AddSingleton<IClock>(new StubClock(_now));
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
 
-        services.AddSingleton<ISmsProviderRouter>(scenario.Sms);
-        services.AddSingleton<IContactOptOutResolver>(scenario.OptOutResolver);
-        services.AddSingleton<IBusinessHoursGate>(scenario.BusinessHours);
+        services.AddSingleton(TestAutomatedTexts.Over(scenario.Sms, _now, scenario.OptOutResolver, ContentManager(scenario), schedules: scenario.Hours));
         services.AddSingleton<IAutomatedConversationGate>(scenario.ConversationGate);
         services.AddSingleton<ILocalLock>(new InProcessLocalLock());
         services.AddSingleton<IAICompletionContextBuilder>(new PassThroughCompletionContextBuilder());
@@ -948,6 +948,13 @@ public sealed class SmsReEngagementBackgroundTaskTests
         return activity;
     }
 
+    private static HoursSchedule HoursSchedule(int openMinute, int closeMinute)
+        => new()
+        {
+            TimeZoneId = "UTC",
+            Windows = [.. Enum.GetValues<DayOfWeek>().Select(day => new HoursWindow { Day = day, OpenMinute = openMinute, CloseMinute = closeMinute })],
+        };
+
     private static void SetContactTimeZone(ReEngagementScenario scenario, OmnichannelActivity activity, string timeZoneId)
     {
         scenario.Contacts[activity.ContactContentItemId]
@@ -1068,7 +1075,7 @@ public sealed class SmsReEngagementBackgroundTaskTests
 
         public RecordingSmsService Sms { get; } = new();
 
-        public StubBusinessHoursGate BusinessHours { get; } = new();
+        public StubHours Hours { get; } = new();
 
         public InMemoryAutomatedConversationGate ConversationGate { get; } = new();
 
@@ -1097,7 +1104,7 @@ public sealed class SmsReEngagementBackgroundTaskTests
         public Task<ISmsProvider> GetProviderAsync(string providerName, CancellationToken cancellationToken = default)
             => Task.FromResult<ISmsProvider>(null);
 
-        public Task<Result> SendAsync(SmsMessage message, CancellationToken cancellationToken = default)
+        public Task<Result> SendAsync(SmsMessage message, OutboundPermit permit, CancellationToken cancellationToken = default)
         {
             Sent.Add(message);
 
@@ -1106,46 +1113,20 @@ public sealed class SmsReEngagementBackgroundTaskTests
     }
 
     /// <summary>
-    /// A business-hours gate that either answers as told or evaluates a nine-to-six window in the contact's zone,
-    /// resolved from fixed offsets so the verdict does not depend on the machine's time-zone database.
+    /// The business hours a conversation can name.
     /// </summary>
-    private sealed class StubBusinessHoursGate : IBusinessHoursGate
+    private sealed class StubHours : IHoursScheduleSource
     {
-        private static readonly Dictionary<string, TimeSpan> _offsets = new(StringComparer.OrdinalIgnoreCase)
-        {
-            [_afternoonTimeZoneId] = TimeSpan.FromHours(-7),
-            [_eveningTimeZoneId] = TimeSpan.FromHours(2),
-        };
+        private readonly Dictionary<string, HoursSchedule> _schedules = new(StringComparer.Ordinal);
 
-        /// <summary>
-        /// Gets or sets the answer every evaluation returns; <see langword="null"/> evaluates the local window.
-        /// </summary>
-        public bool? ForcedAnswer { get; set; } = true;
+        public void Add(string id, HoursSchedule schedule)
+            => _schedules.Add(id, schedule);
 
-        public List<BusinessHoursCalendarOption> Calendars { get; } = [];
+        public Task<HoursSchedule> FindAsync(string scheduleId, CancellationToken cancellationToken = default)
+            => Task.FromResult(_schedules.GetValueOrDefault(scheduleId));
 
-        public List<(string CalendarId, string TimeZoneId)> Evaluations { get; } = [];
-
-        public Task<bool> IsOpenAsync(string calendarId, DateTime utcInstant, string timeZoneId, CancellationToken cancellationToken = default)
-        {
-            Evaluations.Add((calendarId, timeZoneId));
-
-            if (ForcedAnswer.HasValue)
-            {
-                return Task.FromResult(ForcedAnswer.Value);
-            }
-
-            var offset = timeZoneId is not null && _offsets.TryGetValue(timeZoneId, out var found)
-                ? found
-                : TimeSpan.Zero;
-
-            var localHour = utcInstant.Add(offset).Hour;
-
-            return Task.FromResult(localHour >= 9 && localHour < 18);
-        }
-
-        public Task<IReadOnlyList<BusinessHoursCalendarOption>> GetCalendarOptionsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<BusinessHoursCalendarOption>>(Calendars);
+        public Task<IReadOnlyList<HoursScheduleOption>> ListAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<HoursScheduleOption>>([.. _schedules.Keys.Select(id => new HoursScheduleOption(id, id))]);
     }
 
     /// <summary>

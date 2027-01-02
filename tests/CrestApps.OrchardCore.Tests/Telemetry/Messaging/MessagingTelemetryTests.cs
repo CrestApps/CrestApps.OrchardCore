@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -43,7 +45,7 @@ public sealed class MessagingTelemetryTests
         var dispatcher = CreateDispatcher(providerName, provider.Object);
 
         // Act
-        var result = await dispatcher.SendAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
+        var result = await dispatcher.SendPermittedAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.Succeeded);
@@ -66,13 +68,13 @@ public sealed class MessagingTelemetryTests
         var providerName = "Provider" + Guid.NewGuid().ToString("n");
         var provider = new Mock<ISmsProvider>();
         provider.As<ISmsDispatchProvider>()
-            .Setup(p => p.DispatchAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
+            .Setup(p => p.DispatchAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new MessageDispatchResult { Succeeded = false, ErrorCode = OmnichannelConstants.SmsErrorCodes.RecipientOptedOut });
 
         var dispatcher = CreateDispatcher(providerName, provider.Object);
 
         // Act
-        await dispatcher.SendAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
+        await dispatcher.SendPermittedAsync(new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "hi" }, TestContext.Current.CancellationToken);
 
         // Assert
         var duration = Assert.Single(capture.Find("crestapps.messaging.send.duration", CrestAppsOrchardCoreTelemetry.ProviderTag, providerName));
@@ -252,7 +254,7 @@ public sealed class MessagingTelemetryTests
 
         var providerResolver = new Mock<ISmsProviderResolver>();
         providerResolver.Setup(r => r.GetAsync(It.IsAny<string>()))
-            .ReturnsAsync((string name) => name == providerName ? provider : null);
+            .ReturnsAsync((string name) => name == providerName ? TestOutbound.Allowing.Guarded(provider) : null);
 
         var site = new Mock<ISite>();
         site.Setup(s => s.GetOrCreate<SmsSettings>()).Returns(new SmsSettings());

@@ -2,9 +2,11 @@ using CrestApps.OrchardCore.Assets;
 using CrestApps.OrchardCore.Assets.Core.Indexes;
 using CrestApps.OrchardCore.Assets.Core.Services;
 using CrestApps.OrchardCore.Assets.Models;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Dispatch.Core.Services;
 using CrestApps.OrchardCore.Dispatch.Services;
+using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
@@ -12,8 +14,8 @@ using OrchardCore.Email;
 using OrchardCore.Settings;
 using OrchardCore.Sms;
 using YesSql;
-using ISession = YesSql.ISession;
 using AssetRecord = CrestApps.OrchardCore.Assets.Models.Asset;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Dispatch.Integrations;
 
@@ -66,6 +68,9 @@ internal sealed class SmsVisitNoticeSender : IVisitNoticeSender
     public async Task<string> SendAsync(VisitNoticeMessage message, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
+
+        // A text about the visit the customer ordered, not an offer.
+        using var purpose = OutboundPurposeScope.Begin(ConsentPurposes.Transactional, VisitNoticeTexts.SourceKey);
 
         var result = await _smsService.SendAsync(new SmsMessage { To = message.Phone, Body = message.Text }, cancellationToken);
 

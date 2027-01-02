@@ -3,11 +3,14 @@ using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.OutboundRules.Core.Models;
 using CrestApps.OrchardCore.OutboundRules.Core.Services;
+using CrestApps.OrchardCore.OutboundRules.Core.Texts;
 using CrestApps.OrchardCore.OutboundRules.Facts;
 using CrestApps.OrchardCore.OutboundRules.Models;
 using CrestApps.OrchardCore.OutboundRules.Rules;
 using CrestApps.OrchardCore.OutboundRules.Services;
 using CrestApps.OrchardCore.PhoneNumbers;
+using CrestApps.OrchardCore.PhoneNumbers.Core.Services;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -16,6 +19,7 @@ using OrchardCore.Entities;
 using OrchardCore.Locking;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
+using OrchardCore.Sms;
 
 namespace CrestApps.OrchardCore.Tests.OutboundRules;
 
@@ -26,6 +30,7 @@ namespace CrestApps.OrchardCore.Tests.OutboundRules;
 internal sealed class TestOutbound
 {
     private const string SourceKey = "test";
+    private const string TextSourceKey = "test-text";
 
     public static readonly DateTime NowUtc = new(2026, 11, 10, 17, 0, 0, DateTimeKind.Utc);
 
@@ -39,10 +44,14 @@ internal sealed class TestOutbound
     public TestOutbound(
         IReadOnlyCollection<IOutboundRule> rules,
         IReadOnlyCollection<IOutboundFactSource> facts,
-        IReadOnlyCollection<IOutboundRefusalObserver> refusalObservers = null)
+        IReadOnlyCollection<IOutboundRefusalObserver> refusalObservers = null,
+        DateTime? nowUtc = null)
     {
-        var clock = Mock.Of<IClock>(item => item.UtcNow == NowUtc);
-        var siteSettings = new SiteSettings();
+        UtcNow = nowUtc ?? NowUtc;
+        var movingClock = new Mock<IClock>();
+        movingClock.SetupGet(item => item.UtcNow).Returns(() => UtcNow);
+        var clock = movingClock.Object;
+        var siteSettings = new SiteSettings { SiteName = "Acme" };
         var siteService = Mock.Of<ISiteService>(service => service.GetSiteSettingsAsync() == Task.FromResult<ISite>(siteSettings));
 
         Gate = new DefaultOutboundRulesGate(
@@ -63,12 +72,18 @@ internal sealed class TestOutbound
         Reporter = new OutboundAttemptReporter(_store, clock, NullLogger<OutboundAttemptReporter>.Instance);
         Legs = new OutboundLegs(Gate, Guard, Reporter, NullLogger<OutboundLegs>.Instance);
         Transfers = new OutboundTransfers(Gate, Describer);
+        Texts = new OutboundTexts(Gate, Reporter, Reporter, Describer, new DefaultPhoneNumberService(), siteService, new PassThroughStringLocalizer<OutboundTexts>());
     }
 
     /// <summary>
     /// Gets one that allows everything, for tests that only need a contact to be allowed.
     /// </summary>
     public static TestOutbound Allowing { get; } = new();
+
+    /// <summary>
+    /// Gets or sets the time.
+    /// </summary>
+    public DateTime UtcNow { get; set; }
 
     public IOutboundRulesGate Gate { get; }
 
@@ -80,6 +95,8 @@ internal sealed class TestOutbound
 
     public OutboundTransfers Transfers { get; }
 
+    public OutboundTexts Texts { get; }
+
     public IOutboundDecisionDescriber Describer { get; } = new CodeDescriber();
 
     public IReadOnlyCollection<OutboundDecisionRecord> Records => [.. _store.Records.Values];
@@ -90,6 +107,40 @@ internal sealed class TestOutbound
     /// <param name="reasonCode">The reason.</param>
     public static TestOutbound Refusing(string reasonCode)
         => new(new RefusingRule(reasonCode));
+
+    /// <summary>
+    /// Creates a gate that lets every contact wait until a time.
+    /// </summary>
+    /// <param name="notBeforeUtc">The time.</param>
+    public static TestOutbound Waiting(DateTime notBeforeUtc)
+        => new(new WaitingRule(notBeforeUtc));
+
+    /// <summary>
+    /// Creates a gate that allows every contact and asks something of it.
+    /// </summary>
+    /// <param name="kinds">What it asks.</param>
+    public static TestOutbound Asking(params string[] kinds)
+        => new(new AskingRule(kinds));
+
+    /// <summary>
+    /// Puts the gate in front of an SMS provider, as the product does with every one.
+    /// </summary>
+    /// <param name="provider">The provider, which may be missing.</param>
+    public ISmsProvider Guarded(ISmsProvider provider)
+        => provider is null ? null : new GuardedSmsProvider(provider, Guard, Texts, NullLogger<GuardedSmsProvider>.Instance);
+
+    /// <summary>
+    /// Asks the gate for a text and returns its permit.
+    /// </summary>
+    /// <param name="message">The text.</param>
+    public async Task<OutboundPermit> PermitAsync(SmsMessage message)
+        => (await Texts.AuthorizeAsync(
+            new OutboundContactRequest
+            {
+                SourceKey = TextSourceKey,
+                AttemptKey = Guid.NewGuid().ToString("N"),
+            },
+            message)).Permit;
 
     /// <summary>
     /// Asks the gate for a call to a number and returns its leg.
@@ -156,6 +207,9 @@ internal sealed class TestOutbound
             .AddContactCenterTransferRules()
             .AddContactCenterDialerRules()
             .AddOmnichannelOutboundRules()
+            .AddMessagingOutboundRules()
+            .AddOutboundSmsGuard()
+            .AddOutboundSource(TextSourceKey, source => source.Channel = ConsentChannels.Sms)
             .AddOutboundSource(SourceKey, source => source.Technology = OutboundTechnology.HumanDialed);
 
         using var provider = services.BuildServiceProvider();
@@ -194,6 +248,30 @@ internal sealed class TestOutbound
 
         public IEnumerable<OutboundRuleResult> Evaluate(OutboundRuleContext context)
             => [this.Refuse(reasonCode)];
+    }
+
+    private sealed class AskingRule(string[] kinds) : IOutboundRule
+    {
+        public string Name => "asking";
+
+        public string Family => OutboundRuleFamilies.Destination;
+
+        public IReadOnlyCollection<string> FactKeys => [];
+
+        public IEnumerable<OutboundRuleResult> Evaluate(OutboundRuleContext context)
+            => [this.Pass() with { Obligations = [.. kinds.Select(kind => new OutboundObligation(kind, null, Name))] }];
+    }
+
+    private sealed class WaitingRule(DateTime notBeforeUtc) : IOutboundRule
+    {
+        public string Name => "waiting";
+
+        public string Family => OutboundRuleFamilies.Destination;
+
+        public IReadOnlyCollection<string> FactKeys => [];
+
+        public IEnumerable<OutboundRuleResult> Evaluate(OutboundRuleContext context)
+            => [this.Wait(notBeforeUtc, OutboundReasonCodes.OutsideHours)];
     }
 
     private sealed class MemoryStore : IOutboundDecisionStore

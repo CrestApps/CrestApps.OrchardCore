@@ -13,6 +13,7 @@ namespace CrestApps.OrchardCore.Tests.Architecture.OutboundPaths;
 /// </summary>
 internal static class CompiledMethodReader
 {
+    private static readonly SignatureTypeNames _typeNames = new(TypeName);
     private static readonly Dictionary<int, OperandType> _operands = ReadOperandTypes();
 
     /// <summary>
@@ -52,7 +53,7 @@ internal static class CompiledMethodReader
                 (calledType, calledMethod) => calls.Add(new CompiledCallSite(assemblyName, typeName, methodName, calledType, calledMethod)),
                 texts.Add);
 
-            methods.Add(new CompiledMethod(assemblyName, typeName, methodName, calls, texts));
+            methods.Add(new CompiledMethod(assemblyName, typeName, methodName, calls, texts, [.. method.DecodeSignature(_typeNames, null).ParameterTypes]));
         }
 
         return methods;

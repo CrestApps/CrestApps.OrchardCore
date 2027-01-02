@@ -1,6 +1,8 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Communications;
+using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -35,5 +37,14 @@ public sealed class SmsToolsStartup : StartupBase
             .AsExternal()
             .RequirePermission(SmsPermissions.ManageSmsSettings)
             .Selectable();
+
+        // The person who checks the settings names the number, and the text is always the same.
+        services.AddOutboundSource(AIToolTexts.TestSourceKey, source =>
+        {
+            source.Channel = ConsentChannels.Sms;
+            source.Technology = OutboundTechnology.HumanDialed;
+            source.DefaultPurpose = ConsentPurposes.Transactional;
+            source.PermittedPurposes.Add(ConsentPurposes.Transactional);
+        });
     }
 }

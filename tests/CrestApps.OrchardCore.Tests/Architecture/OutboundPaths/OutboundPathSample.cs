@@ -1,9 +1,10 @@
+using CrestApps.OrchardCore.OutboundRules;
 using OrchardCore.Sms;
 
 namespace CrestApps.OrchardCore.Tests.Architecture.OutboundPaths;
 
 /// <summary>
-/// A text sent from an async lambda, which the inventory must report as <see cref="SendFromALambdaAsync"/>.
+/// Texts sent the wrong and the right way, which the tests of outbound paths must tell apart.
 /// </summary>
 internal static class OutboundPathSample
 {
@@ -18,4 +19,13 @@ internal static class OutboundPathSample
             await Task.Yield();
             await service.SendAsync(message);
         }));
+
+    /// <summary>
+    /// Sends a message with the permit it was given.
+    /// </summary>
+    /// <param name="provider">The SMS provider.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="permit">The permit.</param>
+    public static async Task SendWithAPermitAsync(ISmsProvider provider, SmsMessage message, OutboundPermit permit)
+        => await (await provider.OpenAsync(message, permit)).SendAsync(message);
 }

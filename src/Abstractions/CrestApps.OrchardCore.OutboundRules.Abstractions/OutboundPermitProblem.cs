@@ -26,6 +26,11 @@ public enum OutboundPermitProblem
     OtherChannel,
 
     /// <summary>
+    /// The permit is for another number.
+    /// </summary>
+    OtherDestination,
+
+    /// <summary>
     /// The adapter shows a number the permit doesn't allow.
     /// </summary>
     CallerIdNotPermitted,

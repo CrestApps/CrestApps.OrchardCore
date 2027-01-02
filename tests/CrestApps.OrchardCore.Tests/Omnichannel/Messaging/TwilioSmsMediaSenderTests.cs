@@ -2,6 +2,7 @@ using System.Net;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -27,8 +28,11 @@ public sealed class TwilioSmsMediaSenderTests
         var handler = new StubHttpMessageHandler(HttpStatusCode.Created, """{"sid":"MM123"}""");
         var sender = CreateSender(handler);
 
+        var message = new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "the form" };
+
         var result = await sender.SendAsync(
-            new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "the form" },
+            message,
+            await TestOutbound.Allowing.PermitAsync(message),
             ["https://site.test/a/image.jpg", "https://site.test/b/image.png"],
             TestContext.Current.CancellationToken);
 
@@ -46,8 +50,11 @@ public sealed class TwilioSmsMediaSenderTests
     {
         var handler = new StubHttpMessageHandler(HttpStatusCode.BadRequest, """{"code":21610,"message":"Attempt to send to unsubscribed recipient"}""");
 
+        var message = new SmsMessage { From = "+15553334444", To = "+15551112222", Body = "the form" };
+
         var result = await CreateSender(handler).SendAsync(
-            new SmsMessage { From = "+15553334444", To = "+15551112222" },
+            message,
+            await TestOutbound.Allowing.PermitAsync(message),
             ["https://site.test/a/image.jpg"],
             TestContext.Current.CancellationToken);
 

@@ -38,6 +38,32 @@ public sealed class MessagingOutboundMessage
     public MessagingOutboundPurpose Purpose { get; set; }
 
     /// <summary>
+    /// Gets or sets what the message is for, one of the consent purposes, when the sender knows it. A channel the
+    /// outbound rules guard takes the campaign's otherwise, and marketing when nobody said.
+    /// </summary>
+    public string ContactPurpose { get; set; }
+
+    /// <summary>
+    /// Gets or sets who said what the message is for.
+    /// </summary>
+    public string ContactPurposeSetBy { get; set; }
+
+    /// <summary>
+    /// Gets or sets the campaign the message is sent for.
+    /// </summary>
+    public string CampaignId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the contact's content item, when the sender knows it.
+    /// </summary>
+    public string ContactContentItemId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the key of this attempt, which stays the same when the same attempt is made again after a restart.
+    /// </summary>
+    public string AttemptKey { get; set; }
+
+    /// <summary>
     /// Gets or sets the subject line, on a channel that supports one. A channel may derive one when it is empty, as
     /// an email channel does from the conversation it replies on.
     /// </summary>

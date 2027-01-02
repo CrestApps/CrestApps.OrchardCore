@@ -119,6 +119,12 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
         var message = CreateOutboundMessage(conversation, subject, request.Body, request.ActingAgentId);
         message.MediaReferences = request.MediaUrls?.ToList() ?? [];
 
+        // Kept on the message, so a retry is judged for the same campaign.
+        if (!string.IsNullOrEmpty(conversation.CampaignId))
+        {
+            message.Put(new OutboundDeliveryState { CampaignId = conversation.CampaignId });
+        }
+
         if (attachments.Length > 0)
         {
             message.SetAttachments(attachments);
@@ -134,6 +140,9 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
                 ContactAddress = conversation.ContactAddress,
                 ConversationId = conversation.ItemId,
                 Purpose = MessagingOutboundPurpose.Reply,
+                CampaignId = conversation.CampaignId,
+                ContactContentItemId = conversation.ContactContentItemId,
+                AttemptKey = OutboundDeliveryState.GetAttemptKey(message.Id, 0),
                 Subject = subject,
                 Body = request.Body,
                 MediaUrls = mediaUrls,
@@ -243,22 +252,7 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
         {
             // Stored only once the message has gone out, and never for bulk mail. Until then it carries what the opt-out
             // check and the message read.
-            conversation = new MessagingConversation
-            {
-                ItemId = UniqueId.GenerateId(),
-                Channel = messagingChannel.Name,
-                ServiceAddress = serviceAddress,
-                ContactAddress = contactAddress,
-                Status = ConversationStatus.Open,
-                OwnerType = ConversationOwnerType.Personal,
-                OwnerId = actingAgentId,
-                AssignedAgentId = actingAgentId,
-                AssignmentStatus = string.IsNullOrEmpty(actingAgentId)
-                    ? ConversationAssignmentStatus.Unassigned
-                    : ConversationAssignmentStatus.Assigned,
-                CreatedUtc = _clock.UtcNow,
-                ContactContentItemId = await _contactResolver.ResolveContactContentItemIdAsync(messagingChannel.Name, contactAddress, cancellationToken),
-            };
+            conversation = await CreateOwnConversationAsync(messagingChannel, serviceAddress, contactAddress, actingAgentId, cancellationToken);
         }
 
         // The campaign the contact was last reached for, as an AI handoff records it: a text sent for another campaign
@@ -290,10 +284,14 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
         }
 
         // Kept on the message, so the outbox sends a held or retried message the same way.
-        if (!string.IsNullOrWhiteSpace(request.HtmlBody) || !string.IsNullOrWhiteSpace(request.UnsubscribeUrl))
+        message.Put(new OutboundDeliveryState
         {
-            message.Put(new OutboundDeliveryState { HtmlBody = request.HtmlBody, UnsubscribeUrl = request.UnsubscribeUrl });
-        }
+            HtmlBody = request.HtmlBody,
+            UnsubscribeUrl = request.UnsubscribeUrl,
+            ContactPurpose = request.ContactPurpose,
+            ContactPurposeSetBy = request.ContactPurposeSetBy,
+            CampaignId = conversation.CampaignId,
+        });
 
         var dispatch = await messagingChannel.SendAsync(new MessagingOutboundMessage
         {
@@ -301,6 +299,11 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
             ContactAddress = conversation.ContactAddress,
             ConversationId = isNew ? null : conversation.ItemId,
             Purpose = request.Purpose,
+            ContactPurpose = request.ContactPurpose,
+            ContactPurposeSetBy = request.ContactPurposeSetBy,
+            CampaignId = conversation.CampaignId,
+            ContactContentItemId = conversation.ContactContentItemId,
+            AttemptKey = OutboundDeliveryState.GetAttemptKey(message.Id, 0),
             Subject = subject,
             Body = body,
             HtmlBody = request.HtmlBody,
@@ -718,6 +721,9 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
 
         state.Purpose = purpose;
         state.IsHeld = dispatch.IsDeferred;
+
+        // The thread shows what the contact read, with whatever the channel had to add.
+        message.Content = dispatch.SentBody ?? message.Content;
 
         // Held back by the channel (the address is at its sending limit, or paused): queued for its turn, and the wait
         // is not one of the message's retries.

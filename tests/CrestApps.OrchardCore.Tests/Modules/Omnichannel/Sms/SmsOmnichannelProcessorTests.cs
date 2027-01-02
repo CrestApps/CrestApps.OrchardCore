@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Sms.Services;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Localization;
@@ -467,11 +468,11 @@ public sealed class SmsOmnichannelProcessorTests
         harness.Contacts[activity.ContactContentItemId] = CreateContact(activity.ContactContentItemId, doNotSms: true);
 
         // Act
-        // Refusing by throwing and refusing by returning quietly are both defensible; not sending is not optional.
-        _ = await Record.ExceptionAsync(
+        var refusal = await Assert.ThrowsAsync<OmnichannelActivityRefusedException>(
             () => harness.CreateProcessor().StartAsync(activity, TestContext.Current.CancellationToken));
 
         // Assert
+        Assert.Equal(OutboundReasonCodes.OptedOut, refusal.TerminalReasonCode);
         Assert.Empty(harness.Sms.Sent);
         Assert.Empty(harness.Prompts.Created);
         Assert.NotEqual(ActivityStatus.AwaitingCustomerAnswer, activity.Status);
@@ -488,7 +489,7 @@ public sealed class SmsOmnichannelProcessorTests
         harness.OptOutResolver.SomebodyAtTheNumberOptedOut = true;
 
         // Act
-        _ = await Record.ExceptionAsync(
+        await Assert.ThrowsAsync<OmnichannelActivityRefusedException>(
             () => harness.CreateProcessor().StartAsync(activity, TestContext.Current.CancellationToken));
 
         // Assert
@@ -629,10 +630,9 @@ public sealed class SmsOmnichannelProcessorTests
                 Campaigns,
                 FlowSettings,
                 Endpoints,
-                Sms,
+                TestAutomatedTexts.Over(Sms, _now, OptOutResolver, contentManager.Object, Campaigns),
                 Liquid,
                 contentManager.Object,
-                CrestApps.OrchardCore.Tests.Doubles.ConsentDoubles.Over(OptOutResolver, contentManager.Object),
                 new StubClock(_now),
                 new PassThroughStringLocalizer<SmsOmnichannelProcessor>());
         }
@@ -653,7 +653,7 @@ public sealed class SmsOmnichannelProcessorTests
         public Task<ISmsProvider> GetProviderAsync(string providerName, CancellationToken cancellationToken = default)
             => Task.FromResult<ISmsProvider>(null);
 
-        public Task<Result> SendAsync(SmsMessage message, CancellationToken cancellationToken = default)
+        public Task<Result> SendAsync(SmsMessage message, OutboundPermit permit, CancellationToken cancellationToken = default)
         {
             Sent.Add(message);
 

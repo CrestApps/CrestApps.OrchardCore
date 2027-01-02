@@ -60,6 +60,10 @@ public sealed class ActivityOutboundRequests
             SubjectKind = SubjectKind,
             SubjectId = activity.ItemId,
             Topic = activity.SubjectContentType,
+
+            // The calendar a batch of automated contacts was loaded with keeps the hours narrower, at the contact's place.
+            HoursScheduleId = activity.InteractionType == ActivityInteractionType.Automated ? activity.BusinessHoursCalendarId : null,
+            HoursScheduleAtPersonsPlace = true,
         };
     }
 }

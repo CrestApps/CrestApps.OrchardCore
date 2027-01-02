@@ -1,9 +1,15 @@
+using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.OutboundRules.Core.Facts;
 using CrestApps.OrchardCore.OutboundRules.Core.Rules;
 using CrestApps.OrchardCore.OutboundRules.Core.Services;
+using CrestApps.OrchardCore.OutboundRules.Core.Texts;
 using CrestApps.OrchardCore.OutboundRules.Services;
 using CrestApps.OrchardCore.Parties;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OrchardCore.Notifications;
+using OrchardCore.Sms;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -12,6 +18,8 @@ namespace Microsoft.Extensions.DependencyInjection;
 /// </summary>
 public static class OutboundRulesCoreServiceCollectionExtensions
 {
+    private const string SmsNotificationMethod = "SMS";
+
     /// <summary>
     /// Adds the gate without a rule or a source of facts, which refuses everything. <see cref="AddOutboundRules"/> adds
     /// them.
@@ -34,6 +42,7 @@ public static class OutboundRulesCoreServiceCollectionExtensions
         services.TryAddScoped<IOutboundObligationReporter>(provider => provider.GetRequiredService<OutboundAttemptReporter>());
         services.TryAddScoped<OutboundLegs>();
         services.TryAddScoped<OutboundTransfers>();
+        services.TryAddScoped<OutboundTexts>();
         services.TryAddScoped<IOutboundDecisionDescriber, OutboundDecisionDescriber>();
 
         return services;
@@ -80,5 +89,56 @@ public static class OutboundRulesCoreServiceCollectionExtensions
             .AddOutboundFactSource<CallerIdFactSource>()
             .AddOutboundFactSource<SenderRegistrationFactSource>()
             .AddOutboundFactSource<OwnHoursFactSource>();
+    }
+
+    /// <summary>
+    /// Puts the gate in front of every SMS provider, and tells it what Orchard Core's own texts are for. Call it from a
+    /// startup that runs after the one that registers the SMS service (<see cref="ServiceDecorators.Order"/>).
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddOutboundSmsGuard(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        ServiceDecorators.Decorate<ISmsProviderResolver>(services, (serviceProvider, inner) =>
+            ActivatorUtilities.CreateInstance<GuardedSmsProviderResolver>(serviceProvider, inner));
+
+        return services
+            .AddOutboundSource(OrchardTextSources.Service, source => source.Channel = ConsentChannels.Sms)
+            .AddOutboundSource(OrchardTextSources.SignIn, source =>
+            {
+                source.Channel = ConsentChannels.Sms;
+                source.DefaultPurpose = ConsentPurposes.SecurityCode;
+                source.PermittedPurposes.Add(ConsentPurposes.SecurityCode);
+            })
+            .AddOutboundSource(OrchardTextSources.Notification, source =>
+            {
+                source.Channel = ConsentChannels.Sms;
+                source.DefaultPurpose = ConsentPurposes.Transactional;
+                source.PermittedPurposes.Add(ConsentPurposes.Transactional);
+            })
+            .AddOutboundSource(OrchardTextSources.Test, source =>
+            {
+                source.Channel = ConsentChannels.Sms;
+                source.Technology = OutboundTechnology.HumanDialed;
+                source.DefaultPurpose = ConsentPurposes.Transactional;
+                source.PermittedPurposes.Add(ConsentPurposes.Transactional);
+            });
+    }
+
+    /// <summary>
+    /// Says what Orchard Core's notifications by text are for.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddOutboundSmsNotificationPurpose(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        ServiceDecorators.Decorate<INotificationMethodProvider>(services, (_, inner) =>
+            string.Equals(inner.Method, SmsNotificationMethod, StringComparison.OrdinalIgnoreCase)
+                ? new PurposeNotificationMethodProvider(inner)
+                : inner);
+
+        return services;
     }
 }

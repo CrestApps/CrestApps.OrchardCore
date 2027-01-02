@@ -187,25 +187,11 @@ public sealed class MessagingOutbox : IMessagingOutbox
             // A picture message is re-sent with fresh links: the ones the first attempt carried may have expired.
             var mediaUrls = await BuildMediaUrlsAsync(channel, message, cancellationToken);
 
-            // The retry carries everything the first attempt did, the subject and the thread included, so the
-            // contact receives the same message rather than a stripped-down copy of it.
             var dispatch = mediaUrls is null
                 ? MessageDispatchResult.Failed("The site has no public address the provider could download the pictures from. Set the site's base URL.")
-                : await channel.SendAsync(
-                    new MessagingOutboundMessage
-                    {
-                        ServiceAddress = message.ServiceAddress,
-                        ContactAddress = message.CustomerAddress,
-                        ConversationId = message.ConversationId,
-                        Purpose = state.Purpose,
-                        Subject = message.GetSubject(),
-                        Body = message.Content,
-                        HtmlBody = state.HtmlBody,
-                        UnsubscribeUrl = state.UnsubscribeUrl,
-                        MediaUrls = mediaUrls,
-                        Attachments = message.GetAttachments().ToList(),
-                    },
-                    cancellationToken);
+                : await channel.SendAsync(CreateRetry(message, state, mediaUrls), cancellationToken);
+
+            message.Content = dispatch.SentBody ?? message.Content;
 
             if (dispatch.IsDeferred)
             {
@@ -331,6 +317,27 @@ public sealed class MessagingOutbox : IMessagingOutbox
             await _session.SaveChangesAsync(cancellationToken);
         }
     }
+
+    // The retry carries everything the first attempt did, the subject and the thread included, so the contact receives the
+    // same message rather than a stripped-down copy of it.
+    private static MessagingOutboundMessage CreateRetry(OmnichannelMessage message, OutboundDeliveryState state, IList<string> mediaUrls)
+        => new()
+        {
+            ServiceAddress = message.ServiceAddress,
+            ContactAddress = message.CustomerAddress,
+            ConversationId = message.ConversationId,
+            Purpose = state.Purpose,
+            ContactPurpose = state.ContactPurpose,
+            ContactPurposeSetBy = state.ContactPurposeSetBy,
+            CampaignId = state.CampaignId,
+            AttemptKey = OutboundDeliveryState.GetAttemptKey(message.Id, state.Attempts),
+            Subject = message.GetSubject(),
+            Body = message.Content,
+            HtmlBody = state.HtmlBody,
+            UnsubscribeUrl = state.UnsubscribeUrl,
+            MediaUrls = mediaUrls,
+            Attachments = message.GetAttachments().ToList(),
+        };
 
     // Whether the conversation got an answer after the message: an outbound message written after it that is neither a
     // broadcast nor another acknowledgement.

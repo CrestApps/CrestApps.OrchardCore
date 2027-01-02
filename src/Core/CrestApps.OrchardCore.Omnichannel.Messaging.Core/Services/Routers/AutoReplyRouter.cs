@@ -103,6 +103,8 @@ public sealed class AutoReplyRouter : IMessagingInboundRouter
                 ConversationId = context.IsNewConversation ? null : conversation.ItemId,
                 ReplyTo = context.Message,
                 Purpose = MessagingOutboundPurpose.AutoReply,
+                ContactContentItemId = conversation.ContactContentItemId,
+                AttemptKey = $"auto-reply:{context.Message.Id}",
                 Body = routing.AutoReplyMessage,
             },
             cancellationToken);
@@ -135,7 +137,7 @@ public sealed class AutoReplyRouter : IMessagingInboundRouter
             Channel = conversation.Channel,
             CustomerAddress = conversation.ContactAddress,
             ServiceAddress = conversation.ServiceAddress,
-            Content = body,
+            Content = dispatch?.SentBody ?? body,
 
             // It answers the inbound message, so it never sorts above it, whichever clock stamped the inbound message.
             CreatedUtc = inbound.CreatedUtc >= utcNow ? inbound.CreatedUtc.AddTicks(1) : utcNow,

@@ -2,12 +2,15 @@ using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Consent.StopRequests;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Core.OutboundRules;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Models;
+using CrestApps.OrchardCore.OutboundRules.Models;
+using CrestApps.OrchardCore.Parties.Models;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
@@ -29,7 +32,7 @@ public sealed class SmsKeywordInboundHandler : IMessagingInboundHandler
     /// </summary>
     public const string OptOutSource = "SmsKeyword";
 
-    private readonly ISmsDispatcher _dispatcher;
+    private readonly ISmsTextSender _sender;
     private readonly IContentManager _contentManager;
     private readonly IContactOptOutResolver _optOutResolver;
     private readonly IConsentService _consentService;
@@ -39,21 +42,21 @@ public sealed class SmsKeywordInboundHandler : IMessagingInboundHandler
     /// <summary>
     /// Initializes a new instance of the <see cref="SmsKeywordInboundHandler"/> class.
     /// </summary>
-    /// <param name="dispatcher">The dispatcher the confirmation is sent through.</param>
+    /// <param name="sender">Asks the outbound rules and sends the confirmation.</param>
     /// <param name="contentManager">The content manager, used to read the contact's opt-out.</param>
     /// <param name="optOutResolver">The resolver that reads the opt-outs recorded against a number no contact holds.</param>
     /// <param name="keywordReplySettings">The tenant's keyword replies.</param>
     /// <param name="consentService">The consent service every opt-out and opt-in is recorded through.</param>
     /// <param name="stopRequests">Keeps a message that may be a stop for a person to read; empty when the site has no consent records.</param>
     public SmsKeywordInboundHandler(
-        ISmsDispatcher dispatcher,
+        ISmsTextSender sender,
         IContentManager contentManager,
         IContactOptOutResolver optOutResolver,
         IOptions<SmsKeywordReplySettings> keywordReplySettings,
         IConsentService consentService,
         IEnumerable<IStopRequestService> stopRequests)
     {
-        _dispatcher = dispatcher;
+        _sender = sender;
         _contentManager = contentManager;
         _optOutResolver = optOutResolver;
         _keywordReplySettings = keywordReplySettings.Value;
@@ -140,16 +143,27 @@ public sealed class SmsKeywordInboundHandler : IMessagingInboundHandler
             return;
         }
 
-        // Sent through the dispatcher rather than the conversation service, because the conversation service
-        // refuses to send to a contact who has opted out — and this confirmation is the one message that must
-        // still reach them.
-        await _dispatcher.SendAsync(
+        // Not sent through the conversation service, because that one refuses to send to a contact who has opted out, and
+        // this confirmation is the one message that must still reach them. The key is the text it answers, so a redelivered
+        // text gets one confirmation.
+        await _sender.SendAsync(
+            new OutboundContactRequest
+            {
+                SourceKey = OmnichannelOutboundSources.KeywordReply,
+                Purpose = ConsentPurposes.ComplianceReply,
+                Party = string.IsNullOrEmpty(conversation.ContactContentItemId)
+                    ? null
+                    : new PartyRef(PartyKinds.Contact, conversation.ContactContentItemId),
+                ConversationId = conversation.ItemId,
+                AttemptKey = $"keyword-reply:{context.Message.Id}",
+            },
             new SmsMessage
             {
                 To = conversation.ContactAddress,
                 From = conversation.ServiceAddress,
                 Body = reply,
             },
+            [],
             cancellationToken);
     }
 

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 
@@ -37,6 +38,22 @@ public sealed class OutboundDeliveryState
     /// Gets or sets why the message was sent, so a retry presents it to the channel the way the first attempt did.
     /// </summary>
     public MessagingOutboundPurpose Purpose { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the message is for, one of the consent purposes, when its sender said so. A retry is judged by
+    /// the same purpose.
+    /// </summary>
+    public string ContactPurpose { get; set; }
+
+    /// <summary>
+    /// Gets or sets who said what the message is for.
+    /// </summary>
+    public string ContactPurposeSetBy { get; set; }
+
+    /// <summary>
+    /// Gets or sets the campaign the message was sent for.
+    /// </summary>
+    public string CampaignId { get; set; }
 
     /// <summary>
     /// Gets or sets the ready-made HTML body the message was sent with, when it had one, so a retry sends the same HTML
@@ -80,7 +97,17 @@ public sealed class OutboundDeliveryState
         => CanRetry(attempts) &&
             !string.Equals(errorCode, OmnichannelConstants.SmsErrorCodes.RecipientOptedOut, StringComparison.Ordinal) &&
             !string.Equals(errorCode, OmnichannelConstants.SmsErrorCodes.MediaNotSupported, StringComparison.Ordinal) &&
+            !string.Equals(errorCode, OmnichannelConstants.MessagingErrorCodes.NotPermitted, StringComparison.Ordinal) &&
             !string.Equals(errorCode, OmnichannelConstants.MessagingErrorCodes.RecipientRejected, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Returns the key of the next attempt to send a message. The same attempt has the same key after a restart, so a
+    /// message that may have left is not sent twice.
+    /// </summary>
+    /// <param name="messageId">The message.</param>
+    /// <param name="attempts">How many times the provider was asked already.</param>
+    public static string GetAttemptKey(string messageId, int attempts)
+        => string.Create(CultureInfo.InvariantCulture, $"message:{messageId}:{attempts}");
 
     /// <summary>
     /// Gets the delay before the attempt that follows the given number of attempts.

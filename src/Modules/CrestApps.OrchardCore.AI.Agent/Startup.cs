@@ -2,9 +2,9 @@ using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Analytics;
 using CrestApps.OrchardCore.AI.Agent.Communications;
+using CrestApps.OrchardCore.AI.Agent.ContentTypes;
 using CrestApps.OrchardCore.AI.Agent.ContentTypes.Access;
 using CrestApps.OrchardCore.AI.Agent.Contents;
-using CrestApps.OrchardCore.AI.Agent.ContentTypes;
 using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using CrestApps.OrchardCore.AI.Agent.Features;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
@@ -17,6 +17,8 @@ using CrestApps.OrchardCore.AI.Agent.Users;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
 using CrestApps.OrchardCore.AI.Agent.Workflows.Access;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -572,6 +574,12 @@ public sealed class SmsStartup : StartupBase
         services.Configure<AIToolApprovalOptions>(options => options.RunWithoutAskingWhen(SendSmsTool.TheName, SendSmsRecipientRule.Instance.SendsOnlyToCustomerAsync));
 
         services.AddPermissionProvider<SendSmsToolPermissionProvider>();
+
+        services.AddOutboundSource(AIToolTexts.SourceKey, source =>
+        {
+            source.Channel = ConsentChannels.Sms;
+            source.Technology = OutboundTechnology.AutomatedDialing | OutboundTechnology.AIConversation;
+        });
     }
 }
 

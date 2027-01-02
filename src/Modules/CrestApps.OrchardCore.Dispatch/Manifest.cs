@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Dispatch;
 using CrestApps.OrchardCore.Geo;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.WorkOrders;
 using CrestApps.OrchardCore.Workforce;
 using OrchardCore.Modules.Manifest;
@@ -22,6 +23,7 @@ using OrchardCore.Modules.Manifest;
         WorkOrdersConstants.Features.WorkOrders,
         WorkforceConstants.Features.Workforce,
         GeoConstants.Features.Geo,
+        OutboundRulesConstants.FeatureId,
     ]
 )]
 

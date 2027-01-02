@@ -108,6 +108,17 @@ public sealed class MessagingDirectSendRequest
     public MessagingOutboundPurpose Purpose { get; set; }
 
     /// <summary>
+    /// Gets or sets what the message is for, one of the consent purposes, when the sender knows it (see
+    /// <see cref="MessagingOutboundMessage.ContactPurpose"/>).
+    /// </summary>
+    public string ContactPurpose { get; set; }
+
+    /// <summary>
+    /// Gets or sets who said what the message is for.
+    /// </summary>
+    public string ContactPurposeSetBy { get; set; }
+
+    /// <summary>
     /// Gets or sets the identifier a bulk message's outcome is counted under: the broadcast it is sent for, or, for a
     /// message another outreach run sends (a marketing campaign's), that run. The message carries it, so a message the
     /// channel holds back is counted there when it is sent, or fails, later.

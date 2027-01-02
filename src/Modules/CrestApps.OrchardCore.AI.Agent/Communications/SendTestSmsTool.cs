@@ -1,5 +1,7 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -120,6 +122,8 @@ public sealed class SendTestSmsTool : AIFunction
 
         try
         {
+            using var scope = OutboundPurposeScope.Begin(ConsentPurposes.Transactional, AIToolTexts.TestSourceKey);
+
             var result = await provider.SendAsync(message, cancellationToken);
 
             return AgentToolResults.Json(new

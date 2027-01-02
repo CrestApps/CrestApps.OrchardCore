@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
+using CrestApps.OrchardCore.OutboundRules;
 using OrchardCore.Sms;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services;
@@ -14,7 +15,8 @@ public interface ISmsDispatchProvider
     /// Sends the message and reports the provider's identifier for it.
     /// </summary>
     /// <param name="message">The message to send.</param>
+    /// <param name="permit">The permit of the text, which the outbound rules gave.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The dispatch outcome, carrying the provider message identifier when the send was accepted.</returns>
-    Task<MessageDispatchResult> DispatchAsync(SmsMessage message, CancellationToken cancellationToken = default);
+    Task<MessageDispatchResult> DispatchAsync(SmsMessage message, OutboundPermit permit, CancellationToken cancellationToken = default);
 }

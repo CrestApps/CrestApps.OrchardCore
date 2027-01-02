@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 using System.Security.Claims;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
@@ -63,7 +64,7 @@ public class SmsConversationServiceTests
         Assert.Equal(ConversationAssignmentStatus.Assigned, conversation.AssignmentStatus);
         Assert.True(conversation.IsRead);
 
-        dispatcher.Verify(d => d.SendAsync(It.Is<SmsMessage>(m => m.From == "+15553334444" && m.To == "+15551112222"), It.IsAny<CancellationToken>()), Times.Once);
+        dispatcher.Verify(d => d.SendAsync(It.Is<SmsMessage>(m => m.From == "+15553334444" && m.To == "+15551112222"), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -116,7 +117,7 @@ public class SmsConversationServiceTests
         var (service, dispatcher) = CreateService(conversation, dispatchSucceeds: false, onSave: m => saved = m);
         var refusal = MessageDispatchResult.Failed("Attempt to send to unsubscribed recipient");
         refusal.ErrorCode = OmnichannelConstants.SmsErrorCodes.RecipientOptedOut;
-        dispatcher.Setup(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>())).ReturnsAsync(refusal);
+        dispatcher.Setup(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>())).ReturnsAsync(refusal);
 
         // Act
         var result = await service.SendAsync(new MessagingSendRequest { ConversationId = "conv-1", Body = "x", ActingAgentId = "agent-7" }, TestContext.Current.CancellationToken);
@@ -175,7 +176,7 @@ public class SmsConversationServiceTests
         var result = await service.SendAsync(new MessagingSendRequest { ConversationId = "conv-1", Body = "hi", ActingAgentId = "agent-7" }, TestContext.Current.CancellationToken);
 
         Assert.False(result.Succeeded);
-        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()), Times.Never);
+        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -210,7 +211,7 @@ public class SmsConversationServiceTests
             TestContext.Current.CancellationToken);
 
         Assert.False(result.Succeeded);
-        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()), Times.Never);
+        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -239,7 +240,7 @@ public class SmsConversationServiceTests
             TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
-        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()), Times.Once);
+        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -268,7 +269,7 @@ public class SmsConversationServiceTests
         Assert.Equal(ConversationAssignmentStatus.Assigned, conversation.AssignmentStatus);
         Assert.Equal(ConversationOwnerType.Queue, conversation.OwnerType);
         Assert.Equal("queue-1", conversation.OwnerId); // the queue stays the owner, as with Claim
-        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()), Times.Once);
+        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()), Times.Once);
         notifier.Verify(
             n => n.ConversationAssignedAsync(It.Is<MessagingAssignmentNotification>(a => a.AssignedAgentId == "agent-7" && a.OwnerQueueId == "queue-1"), It.IsAny<CancellationToken>()),
             Times.Once);
@@ -293,7 +294,7 @@ public class SmsConversationServiceTests
         // Assert
         Assert.False(result.Succeeded);
         Assert.Equal("agent-owner", conversation.AssignedAgentId);
-        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()), Times.Never);
+        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -387,7 +388,7 @@ public class SmsConversationServiceTests
         Assert.Equal("out-1", Assert.Single(saved.GetAttachments()).Id);
         dispatcher.Verify(
             d => d.SendAsync(
-                It.IsAny<SmsMessage>(),
+                It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(),
                 It.Is<IReadOnlyList<string>>(urls => urls.Count == 1 && urls[0] == "https://site.test/messaging/attachments/out-1"),
                 It.IsAny<CancellationToken>()),
             Times.Once);
@@ -434,8 +435,8 @@ public class SmsConversationServiceTests
 
         Assert.False(result.Succeeded);
         Assert.NotEqual(MessageDeliveryStatus.Sent.ToString(), saved.DeliveryStatus);
-        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()), Times.Never);
-        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()), Times.Never);
+        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()), Times.Never);
+        dispatcher.Verify(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private static MessagingConversation PictureConversation()
@@ -466,11 +467,11 @@ public class SmsConversationServiceTests
             .Returns(ValueTask.CompletedTask);
 
         var dispatcher = new Mock<ISmsDispatcher>();
-        dispatcher.Setup(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
+        dispatcher.Setup(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(dispatchSucceeds
                 ? MessageDispatchResult.Success("provider-message-1")
                 : MessageDispatchResult.Failed("provider down"));
-        dispatcher.Setup(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
+        dispatcher.Setup(d => d.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(dispatchSucceeds
                 ? MessageDispatchResult.Success("provider-message-1")
                 : MessageDispatchResult.Failed("provider down"));

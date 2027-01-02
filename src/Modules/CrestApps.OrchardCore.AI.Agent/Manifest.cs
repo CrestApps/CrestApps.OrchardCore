@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Recipes.Core;
 using OrchardCore.Modules.Manifest;
 
@@ -15,5 +16,6 @@ using OrchardCore.Modules.Manifest;
     [
         AIFeatureIds.Area,
         CrestAppsRecipesConstants.Feature.Area,
+        OutboundRulesConstants.FeatureId,
     ]
 )]

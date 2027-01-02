@@ -36,7 +36,7 @@ public sealed class SmsMessagingChannelContactMatchTests
                 .Returns(() => ValueTask.FromResult<IReadOnlyCollection<string>>([ContactPhoneTestStore.LeadContentType]));
 
             var channel = new SmsMessagingChannel(
-                new Lazy<ISmsDispatcher>(() => throw new InvalidOperationException("No text is sent.")),
+                new Lazy<ISmsTextSender>(() => throw new InvalidOperationException("No text is sent.")),
                 session,
                 Mock.Of<IStringLocalizer<SmsMessagingChannel>>(),
                 contactTypes.Object,

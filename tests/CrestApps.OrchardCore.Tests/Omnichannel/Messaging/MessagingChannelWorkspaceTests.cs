@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels;
+using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.Extensions.Localization;
 using Moq;
 using OrchardCore.ContentFields.Fields;
@@ -210,7 +211,7 @@ public sealed class MessagingChannelWorkspaceTests
 
         Assert.True(result.Succeeded);
         dispatcher.Verify(
-            d => d.SendAsync(It.Is<SmsMessage>(m => m.From == "+15553334444" && m.To == "+15551112222" && m.Body == "hi"), It.IsAny<CancellationToken>()),
+            d => d.SendAsync(It.Is<SmsMessage>(m => m.From == "+15553334444" && m.To == "+15551112222" && m.Body == "hi"), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 

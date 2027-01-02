@@ -4,6 +4,7 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services;
+using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -52,7 +53,7 @@ public sealed class TelnyxSmsProvider : ISmsProvider, ISmsDispatchProvider, ISms
     /// <inheritdoc/>
     public async Task<Result> SendAsync(SmsMessage message, CancellationToken cancellationToken = default)
     {
-        var dispatch = await DispatchAsync(message, cancellationToken);
+        var dispatch = await SendMessageAsync(message, [], cancellationToken);
 
         return dispatch.Succeeded
             ? Result.Success()
@@ -60,11 +61,19 @@ public sealed class TelnyxSmsProvider : ISmsProvider, ISmsDispatchProvider, ISms
     }
 
     /// <inheritdoc/>
-    public Task<MessageDispatchResult> DispatchAsync(SmsMessage message, CancellationToken cancellationToken = default)
-        => DispatchAsync(message, [], cancellationToken);
+    public Task<MessageDispatchResult> DispatchAsync(SmsMessage message, OutboundPermit permit, CancellationToken cancellationToken = default)
+        => DispatchAsync(message, permit, [], cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<MessageDispatchResult> DispatchAsync(SmsMessage message, IReadOnlyList<string> mediaUrls, CancellationToken cancellationToken = default)
+    public Task<MessageDispatchResult> DispatchAsync(SmsMessage message, OutboundPermit permit, IReadOnlyList<string> mediaUrls, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(permit);
+
+        return SendMessageAsync(message, mediaUrls, cancellationToken);
+    }
+
+    // Every text ends here. Only the outbound rules' guard holds the provider, so the permit was used by now.
+    private async Task<MessageDispatchResult> SendMessageAsync(SmsMessage message, IReadOnlyList<string> mediaUrls, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(message);
 

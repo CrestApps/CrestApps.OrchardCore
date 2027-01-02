@@ -1,12 +1,15 @@
+using CrestApps.Core;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 
-// The lookups that tie outbound messages to their thread.
+// Starts threads, and looks up what ties outbound messages to theirs.
 public sealed partial class MessagingConversationService
 {
     /// <summary>
@@ -73,5 +76,30 @@ public sealed partial class MessagingConversationService
 
             await session.SaveAsync(message, collection: OmnichannelConstants.CollectionName, cancellationToken: cancellationToken);
         }
+    }
+
+    private async Task<MessagingConversation> CreateOwnConversationAsync(
+        IMessagingChannel channel,
+        string serviceAddress,
+        string contactAddress,
+        string actingAgentId,
+        CancellationToken cancellationToken)
+    {
+        return new MessagingConversation
+        {
+            ItemId = UniqueId.GenerateId(),
+            Channel = channel.Name,
+            ServiceAddress = serviceAddress,
+            ContactAddress = contactAddress,
+            Status = ConversationStatus.Open,
+            OwnerType = ConversationOwnerType.Personal,
+            OwnerId = actingAgentId,
+            AssignedAgentId = actingAgentId,
+            AssignmentStatus = string.IsNullOrEmpty(actingAgentId)
+                ? ConversationAssignmentStatus.Unassigned
+                : ConversationAssignmentStatus.Assigned,
+            CreatedUtc = _clock.UtcNow,
+            ContactContentItemId = await _contactResolver.ResolveContactContentItemIdAsync(channel.Name, contactAddress, cancellationToken),
+        };
     }
 }

@@ -21,8 +21,11 @@ using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Managements.Tools;
 using CrestApps.OrchardCore.Omnichannel.Sms.Handlers;
 using CrestApps.OrchardCore.Omnichannel.Sms.Services;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using ISession = YesSql.ISession;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,7 +38,6 @@ using OrchardCore.Infrastructure;
 using OrchardCore.Json;
 using OrchardCore.Locking;
 using OrchardCore.Sms;
-using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Omnichannel.Sms;
 
@@ -476,8 +478,8 @@ public sealed class SmsOmnichannelEventHandlerTests
 
             var smsProviderRouter = new Mock<ISmsProviderRouter>();
             smsProviderRouter
-                .Setup(router => router.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync((SmsMessage message, CancellationToken _) =>
+                .Setup(router => router.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<OutboundPermit>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((SmsMessage message, OutboundPermit _, CancellationToken _) =>
                 {
                     SentBeforeCommit |= uncommitted;
 
@@ -513,7 +515,7 @@ public sealed class SmsOmnichannelEventHandlerTests
                 Mock.Of<IContentManager>(),
                 new StubClock(),
                 session.Object,
-                smsProviderRouter.Object,
+                TestAutomatedTexts.Over(smsProviderRouter.Object, TestOutbound.NowUtc, new SharedNumberOptOutResolver(), Mock.Of<IContentManager>()),
                 activityStore.Object,
                 [handoffService.Object],
                 localLock.Object,
