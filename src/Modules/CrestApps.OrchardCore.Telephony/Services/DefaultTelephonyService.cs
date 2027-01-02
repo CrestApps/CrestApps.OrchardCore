@@ -66,18 +66,9 @@ public sealed class DefaultTelephonyService : ITelephonyService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        // The destination policy runs first and applies to every origination, including one typed on the soft
-        // phone keypad, so emergency and premium destinations cannot be reached from the platform at all.
-        var decision = _destinationPolicy.Evaluate(request.To, new DialDestinationContext
+        if (RefuseDestination(request.To) is { } refused)
         {
-            Operation = DialDestinationOperation.Dial,
-        });
-
-        if (!decision.IsAllowed)
-        {
-            TelephonyTelemetry.RecordDialScreening(TelephonyTelemetry.ScreeningStageDestinationPolicy, allowed: false, decision.Outcome.ToString());
-
-            return TelephonyResult.Failed(decision.Reason);
+            return refused;
         }
 
         // The rules are asked once the provider is known, because they judge the number the person will see too.
@@ -85,7 +76,33 @@ public sealed class DefaultTelephonyService : ITelephonyService
             TelephonyCapabilities.Dial,
             async (provider, token) =>
             {
-                var refusal = await AuthorizeDialAsync(request, provider, token);
+                var refusal = await AuthorizeDialAsync(request, TelephonyOutboundSources.SoftPhone, provider, token);
+
+                return refusal ?? await provider.DialAsync(request, token);
+            },
+            cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<TelephonyResult> DialAudioTestAsync(DialRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return await InvokeAsync<ITelephonyCallControlProvider>(
+            TelephonyCapabilities.Dial,
+            async (provider, token) =>
+            {
+                request.To = provider is IAudioTestProvider audioTest
+                    ? (await audioTest.GetAudioTestDestinationAsync(token))?.Trim()
+                    : null;
+
+                if (string.IsNullOrEmpty(request.To))
+                {
+                    return TelephonyResult.Failed(S["The provider's settings name no audio test destination."].Value);
+                }
+
+                var refusal = RefuseDestination(request.To) ??
+                    await AuthorizeDialAsync(request, TelephonyOutboundSources.AudioTest, provider, token);
 
                 return refusal ?? await provider.DialAsync(request, token);
             },
@@ -484,8 +501,31 @@ public sealed class DefaultTelephonyService : ITelephonyService
         return await operation(contract, cancellationToken);
     }
 
+    // The destination policy runs first and applies to every origination, including one typed on the soft phone keypad,
+    // so emergency and premium destinations cannot be reached from the platform at all. Returns the refusal, or null.
+    private TelephonyResult RefuseDestination(string to)
+    {
+        var decision = _destinationPolicy.Evaluate(to, new DialDestinationContext
+        {
+            Operation = DialDestinationOperation.Dial,
+        });
+
+        if (decision.IsAllowed)
+        {
+            return null;
+        }
+
+        TelephonyTelemetry.RecordDialScreening(TelephonyTelemetry.ScreeningStageDestinationPolicy, allowed: false, decision.Outcome.ToString());
+
+        return TelephonyResult.Failed(decision.Reason);
+    }
+
     // Asks the outbound rules for the call and puts the leg they allow on the request. Returns the refusal, or null.
-    private Task<TelephonyResult> AuthorizeDialAsync(DialRequest request, object provider, CancellationToken cancellationToken)
+    private Task<TelephonyResult> AuthorizeDialAsync(
+        DialRequest request,
+        string sourceKey,
+        object provider,
+        CancellationToken cancellationToken)
     {
         request.Leg = null;
 
@@ -508,7 +548,7 @@ public sealed class DefaultTelephonyService : ITelephonyService
         return AuthorizeAsync(
             new OutboundContactRequest
             {
-                SourceKey = TelephonyOutboundSources.SoftPhone,
+                SourceKey = sourceKey,
                 Destination = destination,
                 ActorUserId = userId,
                 AttemptKey = $"soft-phone:{userId}:{key}",

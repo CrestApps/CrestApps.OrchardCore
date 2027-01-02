@@ -116,7 +116,7 @@ public sealed class SoftPhoneBridgedDialTests : SoftPhoneBrowserTest
     }
 
     [Fact]
-    public async Task KeypadCall_ThePlatformCannotConnect_IsDialedFromTheBrowser_AndStillSaysItCannotBeTransferredOrMerged()
+    public async Task KeypadCall_WhenThePhoneCannotBeReached_IsNotPlaced_AndCanBeTriedAgain()
     {
         // Arrange
         Server.Provider.EnableBridgedDial(unavailable: true);
@@ -126,22 +126,91 @@ public sealed class SoftPhoneBridgedDialTests : SoftPhoneBrowserTest
         await page.FillAsync("[data-telephony-number]", "+17025550101");
         await page.ClickAsync("[data-telephony-dial]");
 
-        // Assert - asked first, then dialed here, once, with no error left on screen.
-        await page.WaitForFunctionAsync("() => window.fakeTelnyx.placedCount() === 1", null, new PageWaitForFunctionOptions { Timeout = 5000 });
+        // Assert - nothing was dialed by anybody, and the phone says so with a way on.
+        var error = page.Locator("[data-telephony-error]");
+        await error.WaitForAsync();
+        Assert.Contains("could not be reached", await error.InnerTextAsync());
         Assert.Equal(1, Server.Provider.GetDialRequestCount());
-        await page.WaitForFunctionAsync(
-            "() => window.telephonySoftPhone.getInstance().getActiveCalls().some(call => call.browserOriginated && call.state === 'Connected')",
-            null,
-            new PageWaitForFunctionOptions { Timeout = 10000 });
-        Assert.Equal(string.Empty, (await page.Locator("[data-telephony-error]").TextContentAsync() ?? string.Empty).Trim());
-        await WaitForAsync(() => Server.Provider.ClientDiagnosticCodes.Contains("bridged-dial-unavailable"));
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.fakeTelnyx.placedCount()"));
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.telephonySoftPhone.getInstance().getActiveCalls().length"));
+        await CaptureAsync(page, "phone-unreachable-try-again");
 
-        // Such a call has no call the platform can act on, and the phone still says so.
-        await page.ClickAsync("[data-telephony-transfer]");
-        var blocked = page.Locator("[data-telephony-transfer-blocked]");
-        await blocked.WaitForAsync();
-        Assert.Contains("cannot transfer it", await blocked.InnerTextAsync());
-        Assert.Equal(0, Server.Provider.GetTransferRequestCount());
+        // The phone is reachable again: the button places the call, as a request of its own.
+        var first = Server.Provider.GetLastDial().Metadata[TelephonyConstants.RequestMetadata.IdempotencyKey];
+        Server.Provider.EnableBridgedDial();
+        await page.ClickAsync("[data-telephony-error-action]");
+        await WaitForAsync(() => Server.Provider.GetDialRequestCount() == 2 && Server.Provider.GetLatestCall()?.To == "+17025550101");
+        Assert.True(await error.IsHiddenAsync());
+        Assert.NotEqual(first, Server.Provider.GetLastDial().Metadata[TelephonyConstants.RequestMetadata.IdempotencyKey]);
+    }
+
+    [Fact]
+    public async Task KeypadCall_TheOutboundRulesRefuse_SaysWhyAndFromWhen_AndPlacesNothing()
+    {
+        // Arrange
+        Server.Provider.RefuseDials("It's too late to call this person. You can try again from 9:00 AM.");
+        var page = await OpenTelnyxPhoneAsync();
+
+        // Act
+        await page.FillAsync("[data-telephony-number]", "+17025550101");
+        await page.ClickAsync("[data-telephony-dial]");
+
+        // Assert
+        var error = page.Locator("[data-telephony-error]");
+        await error.WaitForAsync();
+        Assert.Equal("It's too late to call this person. You can try again from 9:00 AM.", (await error.InnerTextAsync()).Trim());
+        Assert.Equal(0, await page.Locator("[data-telephony-error-action]").CountAsync());
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.fakeTelnyx.placedCount()"));
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.telephonySoftPhone.getInstance().getActiveCalls().length"));
+        Assert.Equal("+17025550101", Server.Provider.GetLastDial().To);
+        await CaptureAsync(page, "dial-refused-by-the-rules");
+    }
+
+    [Fact]
+    public async Task KeypadCall_ClickedTwice_AsksOnce()
+    {
+        // Arrange
+        var page = await OpenTelnyxPhoneAsync();
+        await page.FillAsync("[data-telephony-number]", "+17025550101");
+
+        // Act
+        await page.EvaluateAsync(
+            """
+            () => {
+                const button = document.querySelector('[data-telephony-dial]');
+                button.click();
+                button.click();
+            }
+            """);
+        await WaitForAsync(() => Server.Provider.GetLatestCall()?.To == "+17025550101");
+        await page.WaitForTimeoutAsync(300);
+
+        // Assert
+        Assert.Equal(1, Server.Provider.GetDialRequestCount());
+    }
+
+    [Fact]
+    public async Task AudioTest_CallsTheNumberOfTheSettings_ThroughThePlatform_AndHangsUp()
+    {
+        // Arrange
+        var page = await OpenTelnyxPhoneAsync();
+
+        // Act
+        await page.EvaluateAsync("() => document.querySelector('[data-telephony-diag-run]').click()");
+        await WaitForAsync(() => Server.Provider.GetLatestCall() is not null);
+        var callId = Server.Provider.GetLatestCall().CallId;
+        await page.EvaluateAsync("legId => window.fakeTelnyx.ringLeg(legId)", callId);
+        await page.WaitForFunctionAsync("legId => window.fakeTelnyx.byLeg(legId).state === 'active'", callId);
+        await PublishLatestCallStateAsync(page);
+
+        // Assert - the platform dialed, the phone answered its own leg, and the call is over once audio was measured.
+        Assert.Equal(InMemoryTelephonyProvider.AudioTestDestination, Server.Provider.GetLastDial().To);
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.fakeTelnyx.placedCount()"));
+        await page.WaitForFunctionAsync(
+            "() => /^Audio test (passed|failed)/.test(document.querySelector('[data-telephony-diag-status]').textContent)",
+            null,
+            new PageWaitForFunctionOptions { Timeout = 15000 });
+        await WaitForAsync(() => Server.Provider.HangupCommands.Contains(callId));
     }
 
     // Telnyx mutes a browser leg in the browser and keeps nothing, so every report of the call after the Mute said it was

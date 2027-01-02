@@ -137,10 +137,10 @@ import {
 } from './soft-phone/dial-target.js';
 import {
     BRIDGED_DIAL_LEG_CAPABILITY,
-    bridgedDialRequest,
+    dialRequest,
+    isPhoneUnreachable,
     planKeypadDial,
     sharedMicrophoneEnabled,
-    shouldDialFromBrowser,
 } from './soft-phone/keypad-dial.js';
 import {
     OFFER_CHANNEL_NAME,
@@ -252,26 +252,20 @@ import {
 } from './soft-phone/bridged-transfer.js';
 import { enhancePhoneInput, readPhoneInput } from './soft-phone/phone-input.js';
 import { showInAppConfirm } from './soft-phone/in-app-confirm.js';
+import { createAudioTest } from './soft-phone/audio-test.js';
+
 import {
     createCallNotifiers,
     deliverCallState,
     endAllCalls,
     findVanishedCalls,
     isCallTracked,
-    journalCallConnected,
-    journalCallEnded,
-    journalCallSettled,
-    journalCallStarted,
-    planCallHeartbeat,
-    planOwedCallEnds,
     planShownBrowserCalls,
-    readCallJournal,
     trackCall,
 } from './soft-phone/browser-calls.js';
 import {
     acquireRemoteElement,
     createRemoteElementPool,
-    rekeyRemoteElement,
     releaseAllRemoteElements,
     releaseRemoteElement,
     remoteElementFor,
@@ -623,94 +617,7 @@ import {
             return {
                 providerConfig: registrationConfig,
                 mediaCodecs: media.codecs || [],
-                // Whether the browser places its own outbound calls (Telnyx) instead of the server originating
-                // a leg to this registered client.
-                canOriginate: !!registrationConfig.clientOriginatesCalls,
                 outboundCallerId: registrationConfig.outboundCallerId || '',
-                // Places an outbound call from the registered browser client and returns a controller. The
-                // caller id, when supplied, is presented as the SIP P-Asserted-Identity (required by Telnyx).
-                // onState receives soft-phone state names: 'Ringing', 'Connected', 'Disconnected'.
-                originate: function (destination, callerId, onState) {
-                    var notify = typeof onState === 'function' ? onState : function () { };
-
-                    if (disposed) {
-                        notify('Disconnected');
-
-                        return null;
-                    }
-
-                    var atIndex = (signaling.sipUri || '').indexOf('@');
-                    var domain = atIndex >= 0
-                        ? signaling.sipUri.substring(atIndex + 1).replace(/[;>].*$/, '')
-                        : 'sip.telnyx.com';
-                    var targetUri = sip.UserAgent.makeURI('sip:' + destination + '@' + domain);
-
-                    if (!targetUri) {
-                        notify('Disconnected');
-
-                        return null;
-                    }
-
-                    var extraHeaders = [];
-
-                    if (callerId) {
-                        extraHeaders.push('P-Asserted-Identity: <sip:' + callerId + '@' + domain + '>');
-                    }
-
-                    var inviter = new sip.Inviter(userAgent, targetUri, {
-                        // Early media is intentionally off: negotiating media on a provisional (183) response
-                        // caused the session to terminate mid-ring. Media is set up from the 200 OK on answer.
-                        earlyMedia: false,
-                        sessionDescriptionHandlerOptions: {
-                            constraints: { audio: true, video: false }
-                        },
-                        extraHeaders: extraHeaders
-                    });
-
-                    wireSession(inviter);
-
-                    inviter.stateChange.addListener(function (state) {
-                        if (state === 'Established') {
-                            setMicrophoneEnabled(true);
-                            notify('Connected');
-                        } else if (state === 'Terminating' || state === 'Terminated') {
-                            notify('Disconnected');
-                        }
-                    });
-
-                    Promise.resolve(inviter.invite({
-                        requestDelegate: {
-                            onProgress: function () { notify('Ringing'); },
-                            onReject: function () { notify('Disconnected'); }
-                        }
-                    })).catch(function () {
-                        notify('Disconnected');
-                    });
-
-                    return {
-                        terminate: function () {
-                            var currentState = inviter.state;
-
-                            // An established call is ended with BYE; an INVITE that has not been answered yet
-                            // must be cancelled (CANCEL), which BYE cannot do.
-                            if (currentState === 'Established') {
-                                return Promise.resolve(inviter.bye()).catch(function () { });
-                            }
-
-                            if (currentState === 'Initial' || currentState === 'Establishing') {
-                                return Promise.resolve(inviter.cancel()).catch(function () { });
-                            }
-
-                            if (typeof inviter.dispose === 'function') {
-                                return Promise.resolve(inviter.dispose()).catch(function () { });
-                            }
-
-                            return Promise.resolve();
-                        },
-                        setHold: function (hold) { return requestHold(hold); },
-                        setMute: function (mute) { setMicrophoneEnabled(!mute); return Promise.resolve(); }
-                    };
-                },
                 handleCallState: function (call) {
                     var stateName = normalizeState(call && call.state);
 
@@ -851,7 +758,6 @@ import {
         // call never attaches its stream over a held call's.
         var remoteElement = context.remoteAudioElement;
         var remoteElements = createRemoteElementPool(remoteElement, createCallAudioElement, disposeCallAudioElement);
-        var pendingElementSequence = 0;
 
         function createCallAudioElement() {
             if (!remoteElement || !remoteElement.parentNode || typeof document === 'undefined') {
@@ -2496,15 +2402,11 @@ import {
                 // The signaling edge this registration is on, for the diagnostics readout. Empty means the
                 // provider's own geo-routing chose it and cannot tell us which one it picked.
                 signalingRegion: signalingRegion,
-                // The browser places its own outbound calls through the Telnyx SDK.
-                canOriginate: true,
                 // Reported to the server once registered: this client recognizes and holds the leg the platform
                 // rings for an offer that is still ringing, so the platform may ring it early.
                 // And it answers, without ringing, the leg the platform rings back to it for a number it dialed.
                 clientCapabilities: [OFFER_LEG_CAPABILITY, BRIDGED_DIAL_LEG_CAPABILITY].filter(Boolean),
                 outboundCallerId: registrationConfig.outboundCallerId || '',
-                // Optional echo/loopback destination for the diagnostics audio test (companion tooling).
-                echoTestDestination: registrationConfig.echoTestDestination || '',
                 // On-demand live diagnostics (SDP + getStats) for the diagnostics panel and the echo test.
                 getDiagnostics: getCallDiagnostics,
                 // Ends every call this browser placed that the SDK no longer has; the core asks on every refresh of its
@@ -2554,79 +2456,6 @@ import {
                 // Re-points the capture level probe at the track now being sent, once a mid-call microphone swap
                 // has been committed. A no-op when no call is being sampled.
                 refreshCaptureProbe: refreshCaptureProbe,
-                // Places an outbound call through the Telnyx SDK and returns a controller. onState receives
-                // soft-phone state names: 'Ringing', 'Connected', 'Disconnected'.
-                originate: function (destination, callerId, onState) {
-                    var notify = typeof onState === 'function' ? onState : function () { };
-
-                    if (disposed) {
-                        notify('Disconnected');
-
-                        return null;
-                    }
-
-                    var call;
-                    // The call has no id until the SDK makes it, so its audio element is claimed under a stand-in.
-                    var elementKey = 'pending-call-' + (++pendingElementSequence);
-
-                    try {
-                        var callOptions = {
-                            destinationNumber: destination,
-                            callerNumber: callerId || registrationConfig.outboundCallerId || '',
-                            // Reuse the microphone stream the soft phone already acquired so the SDK does not
-                            // open a second capture for outbound calls.
-                            localStream: context.localStream,
-                            remoteElement: acquireRemoteElement(remoteElements, elementKey),
-                            audio: true,
-                            video: false
-                        };
-
-                        if (preferredCodecs) {
-                            callOptions.preferred_codecs = preferredCodecs;
-                        }
-
-                        call = client.newCall(callOptions);
-                    } catch (error) {
-                        releaseRemoteElement(remoteElements, elementKey);
-                        context.showError(error && error.message ? error.message : String(error));
-                        notify('Disconnected');
-
-                        return null;
-                    }
-
-                    rekeyRemoteElement(remoteElements, elementKey, call.id);
-                    currentCall = call;
-                    noteBrowserLeg(legs, call);
-                    trackCall(callNotifiers, call.id, notify);
-
-                    return {
-                        terminate: function () {
-                            return terminateCall(call);
-                        },
-                        // Whether the SDK still has this call live. The core drops a call it shows once this says no.
-                        isLive: function () {
-                            return isBrowserCallLive(call);
-                        },
-                        setHold: function (hold) {
-                            try {
-                                return applyHold(call, hold);
-                            } catch (error) {
-                                return Promise.resolve();
-                            }
-                        },
-                        setMute: function (mute) {
-                            try {
-                                if (mute) {
-                                    call.muteAudio();
-                                } else {
-                                    call.unmuteAudio();
-                                }
-                            } catch (error) { /* best effort */ }
-
-                            return Promise.resolve();
-                        }
-                    };
-                },
                 // Applies the server's state for the call it tracks to the leg carrying that call's audio -- never to a
                 // call the browser placed itself. Such a call has no platform interaction behind it, so the platform
                 // reporting no active call is silence, not an instruction to hang up (manual dials were once dropped
@@ -3026,7 +2855,6 @@ import {
             diagStatus: rootElement.querySelector('[data-telephony-diag-status]'),
             diagReadout: rootElement.querySelector('[data-telephony-diag-readout]'),
             diagOutput: rootElement.querySelector('[data-telephony-diag-output]'),
-            diagEchoInput: rootElement.querySelector('[data-telephony-diag-echo-input]'),
             diagRun: rootElement.querySelector('[data-telephony-diag-run]'),
             diagDump: rootElement.querySelector('[data-telephony-diag-dump]'),
             diagWarnings: rootElement.querySelector('[data-telephony-diag-warnings]'),
@@ -3392,22 +3220,11 @@ import {
         // Whether the settings overlay (opened from the header gear) is showing. It holds the audio device
         // pickers off the keypad; it is an overlay, not a footer tab.
         var settingsOpen = false;
-        // Controllers for calls the browser originated itself (client-originated providers such as Telnyx),
+        // Controllers for the calls that run in the provider's SDK alone (a colleague's direct call the agent answered),
         // keyed by the synthetic call id. Server-tracked calls are not in this map.
         var browserCallControllers = {};
-        // The tab's session storage, where the phone journals each call it placed until the server has confirmed its
-        // end (see soft-phone/browser-calls.js). It outlives a reload of the page; it can be missing, or throw.
-        var browserCallStorage = (function () {
-            try {
-                return window.sessionStorage || null;
-            } catch (error) {
-                return null;
-            }
-        }());
-        // The calls whose end this page has reported, so each is reported once.
-        var reportedBrowserCallEnds = {};
-        var lastBrowserCallHeartbeatMs = 0;
-        // While the phone shows a call it placed itself, it checks that call every few seconds (see watchBrowserCalls).
+        // While the phone shows a colleague's direct call it answered, it checks that call every few seconds (see
+        // watchBrowserCalls).
         var BROWSER_CALL_WATCH_MS = 10 * 1000;
         var browserCallWatchTimer = null;
 
@@ -3429,7 +3246,14 @@ import {
         var diagnosticsEnabled = !!config.enableDiagnostics ||
             /(?:^|[?&])diag=1(?:&|$)/.test(window.location.search || '');
         var lastQualitySample = null;
-        var echoTestActive = false;
+        var audioTest = createAudioTest({
+            readInboundBytes: readInboundAudioBytes,
+            hangup: function (callId) {
+                return connection ? connection.invoke('Hangup', { callId: callId }) : Promise.resolve();
+            },
+            report: setDiagStatus,
+            strings: strings
+        });
 
         // A direct browser-inbound (extension) call that is ringing and awaiting the agent's Answer/Decline
         // choice: { callId, controller }. The controller is the media adapter's handle for answering, declining,
@@ -3718,7 +3542,8 @@ import {
             }
         }
 
-        function showError(message) {
+        // Shows what went wrong, with a button when there is something to do about it: action is { label, run }.
+        function showError(message, action) {
             if (!dom.error) {
                 return;
             }
@@ -3726,6 +3551,21 @@ import {
             if (message) {
                 dom.error.textContent = message;
                 dom.error.hidden = false;
+
+                if (action) {
+                    var button = document.createElement('button');
+
+                    button.type = 'button';
+                    button.className = 'btn btn-sm btn-outline-danger d-block mt-2';
+                    button.textContent = action.label;
+                    button.setAttribute('data-telephony-error-action', '');
+                    button.addEventListener('click', function () {
+                        showError(null);
+                        action.run();
+                    });
+                    dom.error.appendChild(button);
+                }
+
                 // Surface client-side errors to server telemetry (item 7), throttled/deduped. Kept at warning
                 // level so routine input validations do not escalate to error alerts.
                 reportDiagnostic('warning', 'client-error', message, null);
@@ -5903,14 +5743,18 @@ import {
             });
         }
 
-        // Places an outbound call. When the active provider delivers audio to this browser and expects the
-        // browser to originate its own calls (Telnyx), the call is dialed directly from the registered SIP
-        // client; otherwise the server places it over the hub as before.
+        // Places an outbound call. The server places every one, because it asks the outbound rules first: this browser
+        // never dials a number itself.
         function placeCall(number, isExtension) {
+            // A second click on the same button is the same call.
+            if (pendingDial) {
+                return Promise.resolve(null);
+            }
+
             // Show "Connecting" immediately so the placed call is visible during the round trip, rather than
             // leaving the status on "Ready" until the browser audio session and the server catch up. The real
-            // call state (browser-originated below, or the server's first CallStateChanged) takes over as soon
-            // as it arrives, and a failure clears it right away.
+            // call state (the server's first CallStateChanged) takes over as soon as it arrives, and a failure clears it
+            // right away.
             beginPendingDial(number);
             // The number to add has been dialed: the phone is back to its calls.
             addingCall = null;
@@ -5967,24 +5811,25 @@ import {
 
             // A provider that connects keypad dials itself rings this browser's own leg for the number, exactly as an
             // extension call does, so the call is one the platform can transfer and merge; the phone answers that leg
-            // without ringing. When the provider says it cannot -- and only then, because nothing was dialed -- the
-            // phone dials the number itself (see soft-phone/keypad-dial.js).
-            function placeBridgedCall(session) {
+            // without ringing. When the provider cannot reach this phone nothing was dialed: the phone says so and offers
+            // to try again (see soft-phone/keypad-dial.js).
+            function placeBridgedCall(request) {
                 armAutoAnswer(inboundAutoAnswer, EXTENSION_CALL_KEY, Date.now());
 
-                return invoke('Dial', bridgedDialRequest(number, browserAudioCredentialId(session))).then(function (result) {
-                    if (shouldDialFromBrowser(result, session)) {
-                        disarmAutoAnswer(inboundAutoAnswer, EXTENSION_CALL_KEY);
-                        showError(null);
-                        reportDiagnostic('warning', 'bridged-dial-unavailable',
-                            'The provider could not connect a keypad dial through this phone; it was dialed from the browser.', '');
-                        originateBrowserCall(session, number);
-
-                        return null;
-                    }
-
+                return invoke('Dial', request).then(function (result) {
                     if (!result || result.succeeded === false) {
                         disarmAutoAnswer(inboundAutoAnswer, EXTENSION_CALL_KEY);
+                    }
+
+                    if (isPhoneUnreachable(result)) {
+                        showError(strings.phoneUnreachable || 'Your phone could not be reached, so the call was not placed.', {
+                            label: strings.tryAgain || 'Try again',
+                            run: function () {
+                                // Registers again first, because the registration is what could not be reached.
+                                reregisterOnNextEnsure = true;
+                                placeCall(number, isExtension);
+                            }
+                        });
                     }
 
                     return settleDial(result);
@@ -5992,95 +5837,17 @@ import {
             }
 
             return ensureBrowserAudio().then(function (session) {
+                var credentialId = browserAudioCredentialId(session);
                 var route = planKeypadDial({
                     bridgedDial: has(CAPABILITIES.BridgedDial),
                     session: session,
-                    credentialId: browserAudioCredentialId(session)
+                    credentialId: credentialId
                 });
 
-                if (route === 'bridge') {
-                    return placeBridgedCall(session);
-                }
-
-                if (route === 'browser') {
-                    originateBrowserCall(session, number);
-
-                    return null;
-                }
-
-                return invoke('Dial', { to: number, isExtension: isExtension }).then(settleDial);
+                return route === 'bridge'
+                    ? placeBridgedCall(dialRequest(number, { credentialId: credentialId }))
+                    : invoke('Dial', dialRequest(number)).then(settleDial);
             }).catch(failDial);
-        }
-
-        function originateBrowserCall(session, number) {
-            var callId = 'browser-' + Date.now();
-            var call = {
-                callId: callId,
-                state: 'Connecting',
-                direction: 'Outbound',
-                to: number,
-                from: session.outboundCallerId || '',
-                startedUtc: new Date().toISOString(),
-                isMuted: false,
-                isOnHold: false,
-                browserOriginated: true,
-                metadata: {}
-            };
-
-            upsertActiveCall(call, true);
-            render();
-
-            var controller = session.originate(number, session.outboundCallerId, function (stateName) {
-                var existing = activeCalls[callId];
-
-                if (!existing) {
-                    return;
-                }
-
-                if (stateName === 'Connected') {
-                    existing.everConnected = true;
-                    journalCallConnected(browserCallStorage, callId);
-                }
-
-                // Preserve a local hold state (the SIP session has no distinct hold signal to the UI).
-                if (!(stateName === 'Connected' && existing.isOnHold)) {
-                    existing.state = stateName;
-                }
-
-                if (stateName === 'Disconnected') {
-                    reportBrowserCallEnded(callId, existing.everConnected);
-                    removeActiveCall(callId);
-                    delete browserCallControllers[callId];
-                    // The call ended; if the credential is at/near expiry (a call longer than its lifetime
-                    // deferred renewal), renew now rather than waiting for the next heartbeat tick (item 8).
-                    renewBrowserAudioIfNeeded();
-                } else {
-                    upsertActiveCall(existing, false);
-                }
-
-                render();
-            });
-
-            if (controller) {
-                browserCallControllers[callId] = controller;
-
-                // A browser-originated call is placed directly through the provider SDK and never passes through
-                // a server "Dial" action, so report it to the hub to record call history -- otherwise it would be
-                // missing from the Recent tab. Best-effort: history is not essential to the call itself. The call is
-                // journaled until the server has its end, so neither a reload nor a hub outage can lose that end.
-                journalCallStarted(browserCallStorage, callId);
-
-                if (connection) {
-                    connection.invoke('RecordBrowserCall', callId, call.to, call.from).catch(function () { });
-                }
-
-                // Checked from here on, and reported still up, until it ends.
-                watchBrowserCalls();
-            } else {
-                clearPendingDial();
-                removeActiveCall(callId);
-                render();
-            }
         }
 
         function currentBrowserController() {
@@ -6089,43 +5856,8 @@ import {
                 : null;
         }
 
-        // Tell the server a browser-originated call ended, so its history interaction is settled to a final
-        // outcome instead of lingering "in progress" (which would keep it out of completed history and let the
-        // reconciler delete it as an orphan). Each call's end is reported once; it stays in the journal until the
-        // server confirms it, so an end the hub could not take is sent again on the next connect.
-        function reportBrowserCallEnded(callId, connected) {
-            if (!callId || reportedBrowserCallEnds[callId]) {
-                return;
-            }
-
-            reportedBrowserCallEnds[callId] = true;
-            journalCallEnded(browserCallStorage, callId, connected);
-            sendBrowserCallEnded(callId, connected);
-        }
-
-        function sendBrowserCallEnded(callId, connected) {
-            if (!connection || !callId) {
-                return;
-            }
-
-            connection.invoke('RecordBrowserCallEnded', callId, !!connected).then(function () {
-                journalCallSettled(browserCallStorage, callId);
-            }).catch(function () { });
-        }
-
-        // Sends every end still owed: those a hub outage kept from landing, and the calls of a page that went away
-        // mid-call, whose sessions went with it.
-        function flushOwedBrowserCallEnds() {
-            var live = planShownBrowserCalls(getActiveCalls(), browserCallControllers).keep;
-
-            planOwedCallEnds(readCallJournal(browserCallStorage), live).forEach(function (owed) {
-                reportedBrowserCallEnds[owed.callId] = true;
-                sendBrowserCallEnded(owed.callId, owed.connected);
-            });
-        }
-
-        // Drops every browser-placed call the phone shows that has no live session behind it any more, and reports its
-        // end: the phone must never show a call that no longer exists. The media adapter first ends the calls its SDK
+        // Drops every call of the SDK's own the phone shows that has no live session behind it any more: the phone must
+        // never show a call that no longer exists. The media adapter first ends the calls its SDK
         // has lost, through each call's own callback. Returns whether any call was dropped.
         function reconcileShownBrowserCalls() {
             if (browserAudioSession && typeof browserAudioSession.reconcileCalls === 'function') {
@@ -6137,15 +5869,8 @@ import {
             var plan = planShownBrowserCalls(getActiveCalls(), browserCallControllers);
 
             plan.ended.forEach(function (callId) {
-                var call = activeCalls[callId];
-
                 reportDiagnostic('info', 'browser-call-reconciled',
                     'A call the phone showed had no live session behind it; it was ended.', callId);
-
-                // A colleague's call the agent answered is on the platform's own record; only a placed call is reported.
-                if (call && !call.browserInbound) {
-                    reportBrowserCallEnded(callId, !!call.everConnected);
-                }
 
                 removeActiveCall(callId);
                 delete browserCallControllers[callId];
@@ -6154,16 +5879,13 @@ import {
             return plan.ended.length > 0;
         }
 
-        // While the phone shows a call it placed itself, checks it every few seconds: a call whose session is gone is
-        // dropped (and its end reported), and the server is told which calls are still up. The hub's own call-list
-        // refresh runs only for calls the server tracks, and a call the SDK lost without a word would otherwise stay on
-        // screen for good. Stops by itself once no such call is shown.
+        // While the phone shows a call of the SDK's own, checks it every few seconds: a call whose session is gone is
+        // dropped. The hub's own call-list refresh runs only for calls the server tracks, and a call the SDK lost without
+        // a word would otherwise stay on screen for good. Stops by itself once no such call is shown.
         function watchBrowserCalls() {
             if (browserCallWatchTimer) {
                 return;
             }
-
-            reportBrowserCallsAlive();
 
             browserCallWatchTimer = window.setInterval(function () {
                 var shown = getActiveCalls().some(function (call) {
@@ -6180,22 +5902,7 @@ import {
                 if (reconcileShownBrowserCalls()) {
                     render();
                 }
-
-                reportBrowserCallsAlive();
             }, BROWSER_CALL_WATCH_MS);
-        }
-
-        // Tells the server which of the calls this browser placed are still up, so it can settle one the phone stopped
-        // reporting (a page that crashed, an app that was closed mid-call). Throttled; see planCallHeartbeat.
-        function reportBrowserCallsAlive() {
-            var plan = planCallHeartbeat(getActiveCalls(), lastBrowserCallHeartbeatMs, Date.now());
-
-            if (!plan || !connection) {
-                return;
-            }
-
-            lastBrowserCallHeartbeatMs = Date.now();
-            connection.invoke('ReportBrowserCallsAlive', plan.callIds, plan.connectedCallIds).catch(function () { });
         }
 
         // Forwards a browser-measured media-quality report (item 2) to the server for observability and
@@ -6563,22 +6270,10 @@ import {
             });
         }
 
-        // Runs the echo/loopback audio test: places a call to the configured echo destination and asserts that
-        // inbound audio flows back (bytesReceived > 0), so an agent can verify audio without a second person.
-        function runEchoTest() {
-            if (echoTestActive) {
-                return;
-            }
-
-            var dest = (browserAudioSession && browserAudioSession.echoTestDestination) || '';
-
-            if (dom.diagEchoInput && dom.diagEchoInput.value && dom.diagEchoInput.value.trim()) {
-                dest = dom.diagEchoInput.value.trim();
-            }
-
-            if (!dest) {
-                setDiagStatus(strings.echoTestNoDestination || 'Configure an audio test destination in the provider settings first.');
-
+        // Runs the audio test: the server calls the number of the settings, which plays back what it hears, and the phone
+        // checks that audio comes back (see soft-phone/audio-test.js). So an agent can check their audio alone.
+        function runAudioTest() {
+            if (audioTest.isRunning()) {
                 return;
             }
 
@@ -6588,91 +6283,34 @@ import {
                 return;
             }
 
-            echoTestActive = true;
-            setDiagStatus(strings.echoTestRunning || 'Running audio test...');
+            audioTest.start(ensureBrowserAudio().then(function (session) {
+                var credentialId = browserAudioCredentialId(session);
 
-            ensureBrowserAudio().then(function (session) {
-                if (!session || !session.canOriginate || typeof session.originate !== 'function') {
-                    echoTestActive = false;
-                    setDiagStatus(strings.echoTestUnavailable || 'The audio test is not available for this provider.');
+                // Its own leg rings back to this phone, which answers it without ringing.
+                armAutoAnswer(inboundAutoAnswer, EXTENSION_CALL_KEY, Date.now());
 
-                    return;
-                }
-
-                startEchoTestCall(session, dest);
-            }).catch(function (error) {
-                echoTestActive = false;
-                setDiagStatus((strings.echoTestFailed || 'Audio test failed.') + ' ' +
-                    (error && error.message ? error.message : String(error)));
-            });
-        }
-
-        function startEchoTestCall(session, dest) {
-            var settled = false;
-            var checkTimer = null;
-
-            function finish(pass, detail) {
-                if (settled) {
-                    return;
-                }
-
-                settled = true;
-
-                if (checkTimer) {
-                    window.clearTimeout(checkTimer);
-                }
-
-                echoTestActive = false;
-
-                try {
-                    if (controller) {
-                        controller.terminate();
+                return invoke('DialAudioTest', dialRequest('', { credentialId: credentialId })).then(function (result) {
+                    if (!result || result.succeeded === false) {
+                        disarmAutoAnswer(inboundAutoAnswer, EXTENSION_CALL_KEY);
                     }
-                } catch (error) { /* best effort */ }
 
-                var label = pass
-                    ? (strings.echoTestPass || 'Audio test passed')
-                    : (strings.echoTestFail || 'Audio test failed');
-                setDiagStatus(label + (detail ? ' — ' + detail : ''));
-            }
-
-            var controller = session.originate(dest, session.outboundCallerId, function (stateName) {
-                if (stateName === 'Connected' && !checkTimer) {
-                    setDiagStatus(strings.echoTestMeasuring || 'Connected. Measuring round-trip audio...');
-                    // Give media a few seconds to flow, then assert inbound audio is arriving.
-                    checkTimer = window.setTimeout(function () {
-                        checkEchoResult(session, finish);
-                    }, 6000);
-                } else if (stateName === 'Disconnected') {
-                    finish(false, strings.echoTestEndedEarly || 'the call ended before audio was confirmed');
-                }
-            });
-
-            if (!controller) {
-                finish(false, strings.echoTestNoPlace || 'could not place the test call');
-            }
-        }
-
-        function checkEchoResult(session, finish) {
-            if (typeof session.getDiagnostics !== 'function') {
-                // Connected but we cannot read stats: treat as an inconclusive pass (the call did connect).
-                finish(true, strings.echoTestConnectedNoStats || 'connected (stats unavailable)');
-
-                return;
-            }
-
-            session.getDiagnostics().then(function (diag) {
-                var bytes = 0;
-
-                (diag.stats || []).forEach(function (stat) {
-                    if (stat.type === 'inbound-rtp' && (stat.kind === 'audio' || stat.mediaType === 'audio')) {
-                        bytes = stat.bytesReceived || 0;
-                    }
+                    return result;
                 });
+            }));
+        }
 
-                finish(bytes > 0, 'bytesReceived=' + bytes);
-            }).catch(function () {
-                finish(false, strings.echoTestNoStats || 'could not read audio stats');
+        // The audio the phone has received on the current call, in bytes, or null when the browser cannot say.
+        function readInboundAudioBytes() {
+            if (!browserAudioSession || typeof browserAudioSession.getDiagnostics !== 'function') {
+                return Promise.resolve(null);
+            }
+
+            return browserAudioSession.getDiagnostics().then(function (diag) {
+                return (diag.stats || []).reduce(function (bytes, stat) {
+                    return stat.type === 'inbound-rtp' && (stat.kind === 'audio' || stat.mediaType === 'audio')
+                        ? bytes + (stat.bytesReceived || 0)
+                        : bytes;
+                }, 0);
             });
         }
 
@@ -7745,6 +7383,7 @@ import {
             }
 
             delete activeCalls[callId];
+            audioTest.callChanged(callId, 'Disconnected');
             delete conferenceSelections[callId];
             delete callConnectedAt[callId];
             rememberAgentHold(agentHolds, callId, false);
@@ -7904,6 +7543,7 @@ import {
             }
 
             activeCalls[call.callId] = call;
+            audioTest.callChanged(call.callId, stateName);
 
             if (select || !currentCall || currentCall.callId === call.callId) {
                 currentCall = call;
@@ -8879,10 +8519,8 @@ import {
                 return currentCall;
             }
 
-            // Before the browser-placed calls are carried over, drop any the SDK no longer has, and tell the server
-            // which are still up.
+            // Before the SDK's own calls are carried over, drop any it no longer has.
             reconcileShownBrowserCalls();
-            reportBrowserCallsAlive();
 
             var calls = result.calls || [];
             var previousCallId = currentCall ? currentCall.callId : null;
@@ -11429,13 +11067,10 @@ import {
                     return restoreActiveCall();
                 })
                 .then(function () {
-                    // Whatever happened while the hub was away -- a call the SDK lost, a call that ended with no hub
-                    // to tell, a page reloaded mid-call -- is settled now.
+                    // A call the SDK lost while the hub was away is dropped now.
                     if (reconcileShownBrowserCalls()) {
                         render();
                     }
-
-                    flushOwedBrowserCallEnds();
                 })
                 .then(function () {
                     if (activeTab === 'history') {
@@ -11613,7 +11248,7 @@ import {
             }
 
             if (dom.diagRun) {
-                dom.diagRun.addEventListener('click', runEchoTest);
+                dom.diagRun.addEventListener('click', runAudioTest);
             }
 
             if (dom.diagDump) {

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
     acquireRemoteElement,
     createRemoteElementPool,
-    rekeyRemoteElement,
     releaseAllRemoteElements,
     releaseRemoteElement,
     remoteElementFor,
@@ -71,16 +70,6 @@ describe('the remote element pool', () => {
     });
 
     // The element is claimed before the provider has given the call an id.
-    it('moves a claim made under a stand-in key to the call id', () => {
-        const { pool, primary } = createPool();
-        acquireRemoteElement(pool, 'pending-1');
-
-        rekeyRemoteElement(pool, 'pending-1', 'call-1');
-
-        expect(remoteElementFor(pool, 'call-1')).toBe(primary);
-        expect(remoteElementFor(pool, 'pending-1')).toBe(null);
-    });
-
     it('shares the page element when no element can be made, which is no worse than before', () => {
         const primary = { name: 'page element' };
         const pool = createRemoteElementPool(primary, () => null);

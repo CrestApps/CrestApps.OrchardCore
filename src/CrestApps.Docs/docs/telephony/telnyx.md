@@ -515,10 +515,10 @@ is sent to the dialed party's leg, read back from the agent leg's client state (
   moved into a conference is marked detached in its client state and no longer takes the other with it.
 
 If the credential cannot be rung (not live, not registered, a client that predates this) or Telnyx refuses the agent
-leg outright, nothing was dialed: the provider logs a warning with the reason and answers `bridge-unavailable`, and the
-phone dials the number from the browser as before. Such a call still cannot be transferred or merged, and the soft phone
-says so in the transfer panel and disables its checkbox in the active-call list. An agent leg Telnyx did not confirm
-(no answer within 10 seconds, or a lost one) is not dialed again from the browser: the result says that the outcome is
+leg outright, nothing was dialed: the provider logs a warning with the reason and answers `bridge-unavailable`. The phone
+says that it could not be reached and offers **Try again**, which registers the phone again first. The browser never
+dials a number itself, because the server asks the [outbound rules](../omnichannel/outbound-rules.md) before every call. An agent leg Telnyx did not confirm
+(no answer within 10 seconds, or a lost one) is not offered again: the result says that the outcome is
 unknown, as it does for a direct dial and for an extension added to a conference. A request that is known not to
 have left (the connection failed, or the circuit breaker was open) counts as refused. An attempt to connect that hangs
 for the 10 seconds counts as no answer, because the timeout doesn't tell the two apart.

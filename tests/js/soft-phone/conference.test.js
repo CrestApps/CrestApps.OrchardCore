@@ -69,7 +69,7 @@ describe('planMerge', () => {
         expect(planMerge([held, live], { a: true, gone: true })).toMatchObject({ canMerge: false, selectedCount: 1 });
     });
 
-    // A call dialed from this browser runs in the provider SDK alone, so the server cannot join it to anything.
+    // A colleague's direct call runs in the provider SDK alone, so the server cannot join it to anything.
     it('never counts a call this browser placed itself, and says why nothing can be merged', () => {
         const browserCall = { callId: 'x', state: 'Connected', browserOriginated: true };
 

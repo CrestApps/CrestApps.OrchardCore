@@ -3,61 +3,60 @@ import { describe, expect, it } from 'vitest';
 import {
     BRIDGED_DIAL_LEG_CAPABILITY,
     BRIDGE_UNAVAILABLE,
-    bridgedDialRequest,
+    dialRequest,
+    isPhoneUnreachable,
     planKeypadDial,
     sharedMicrophoneEnabled,
-    shouldDialFromBrowser,
 } from '../../../src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/soft-phone/keypad-dial.js';
 
-const browserSession = { canOriginate: true, originate: () => ({}) };
+const browserSession = {};
 
-// On Telnyx a number the browser dials itself is invisible to the platform, so it could be neither transferred nor
-// merged. A provider that connects keypad dials itself is now asked to; the browser dials only when it says it cannot.
+// The server places every call, because it asks the outbound rules first. The phone only says which leg of its own the
+// provider can connect the call through.
 describe('planKeypadDial', () => {
     it('asks a provider that connects keypad dials to connect this one, naming this phone', () => {
         expect(planKeypadDial({ bridgedDial: true, session: browserSession, credentialId: 'credential-1' })).toBe('bridge');
     });
 
-    it('dials from the browser on a provider that does not', () => {
-        expect(planKeypadDial({ bridgedDial: false, session: browserSession, credentialId: 'credential-1' })).toBe('browser');
-    });
-
-    // Without its credential the provider cannot know which of the agent's phones to ring.
-    it('dials from the browser when the phone does not know its own credential', () => {
-        expect(planKeypadDial({ bridgedDial: true, session: browserSession, credentialId: null })).toBe('browser');
-    });
-
-    it('places a plain server dial when the phone has no browser audio', () => {
+    it('asks the server for a plain dial in every other case, and never dials itself', () => {
+        expect(planKeypadDial({ bridgedDial: false, session: browserSession, credentialId: 'credential-1' })).toBe('server');
+        expect(planKeypadDial({ bridgedDial: true, session: browserSession, credentialId: null })).toBe('server');
         expect(planKeypadDial({ bridgedDial: true, session: null, credentialId: 'credential-1' })).toBe('server');
-        expect(planKeypadDial({ bridgedDial: false, session: {}, credentialId: 'credential-1' })).toBe('server');
+        expect(planKeypadDial()).toBe('server');
     });
 });
 
-describe('bridgedDialRequest', () => {
-    it('sends the number as a phone number, with the credential the phone is registered on', () => {
-        expect(bridgedDialRequest('+17025550101', 'credential-1')).toEqual({
+describe('dialRequest', () => {
+    it('sends the number with the credential the phone is registered on', () => {
+        expect(dialRequest('+17025550101', { credentialId: 'credential-1', requestKey: 'request-1' })).toEqual({
             to: '+17025550101',
             isExtension: false,
-            metadata: { softPhoneCredentialId: 'credential-1' },
+            metadata: { idempotencyKey: 'request-1', softPhoneCredentialId: 'credential-1' },
         });
+    });
+
+    it('names no credential when the provider is not asked to ring this phone', () => {
+        expect(dialRequest('+17025550101', { requestKey: 'request-1' }).metadata).toEqual({ idempotencyKey: 'request-1' });
+    });
+
+    // The server takes the same key twice for one call, so two calls must never share one.
+    it('gives every call a key of its own', () => {
+        expect(dialRequest('+17025550101').metadata.idempotencyKey).toBeTruthy();
+        expect(dialRequest('+17025550101').metadata.idempotencyKey).not.toBe(dialRequest('+17025550101').metadata.idempotencyKey);
     });
 });
 
-describe('shouldDialFromBrowser', () => {
-    it('dials from the browser when the provider says it could not connect the call and dialed nothing', () => {
-        expect(shouldDialFromBrowser({ succeeded: false, errorCode: BRIDGE_UNAVAILABLE }, browserSession)).toBe(true);
+describe('isPhoneUnreachable', () => {
+    it('recognizes the answer that the phone could not be reached and nothing was dialed', () => {
+        expect(isPhoneUnreachable({ succeeded: false, errorCode: BRIDGE_UNAVAILABLE })).toBe(true);
     });
 
-    // Dialing again after any other answer could reach the number twice, or reach a number the platform refused.
-    it('never dials a refused number, or one the provider may have placed', () => {
-        expect(shouldDialFromBrowser({ succeeded: false, error: 'Emergency numbers cannot be dialed.' }, browserSession)).toBe(false);
-        expect(shouldDialFromBrowser({ succeeded: false, outcomeUnknown: true }, browserSession)).toBe(false);
-        expect(shouldDialFromBrowser({ succeeded: true, call: { callId: 'agent-leg-1' } }, browserSession)).toBe(false);
-        expect(shouldDialFromBrowser(null, browserSession)).toBe(false);
-    });
-
-    it('cannot dial from a phone that cannot place calls itself', () => {
-        expect(shouldDialFromBrowser({ succeeded: false, errorCode: BRIDGE_UNAVAILABLE }, {})).toBe(false);
+    // Offering those again could reach the number twice, or invite the agent to repeat a call the rules refused.
+    it('is not about a refused number, or a call the provider may have placed', () => {
+        expect(isPhoneUnreachable({ succeeded: false, errorCode: 'not-allowed', error: 'The person asked not to be called.' })).toBe(false);
+        expect(isPhoneUnreachable({ succeeded: false, outcomeUnknown: true })).toBe(false);
+        expect(isPhoneUnreachable({ succeeded: true, call: { callId: 'agent-leg-1' } })).toBe(false);
+        expect(isPhoneUnreachable(null)).toBe(false);
     });
 
     it('names the capability the server checks for', () => {

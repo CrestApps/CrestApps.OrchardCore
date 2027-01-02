@@ -2,11 +2,10 @@
 /*
  * How a number typed on the keypad is placed, and how the phone's one microphone follows several calls at once.
  *
- * A call the browser dials itself through the provider's SDK is invisible to the platform on some providers (Telnyx: the
- * credential connection reports nothing), so it can be neither transferred nor merged. A provider that can connect the
- * dial on the server instead (TelephonyCapabilities.BridgedDial) is asked to: it rings this browser's own registered
- * credential, which the phone answers without ringing, and dials the number from there. When the provider says it
- * cannot -- and only then, because nothing was dialed -- the phone dials the number itself, as before.
+ * The server places every call, because it asks the outbound rules first. A provider that can connect the dial through
+ * this phone (TelephonyCapabilities.BridgedDial) rings the browser's own registered credential, which the phone answers
+ * without ringing, and dials the number from there, so the call can be transferred and merged. When the provider cannot
+ * reach the phone, nothing was dialed: the phone says so and offers to try again. It never dials a number itself.
  *
  * With calls placed that way the phone holds several calls the platform tracks, each on a leg of its own, all sending
  * the same microphone track. The track used to follow whichever call was reported last, so holding one call muted the
@@ -20,40 +19,47 @@
 export var BRIDGED_DIAL_LEG_CAPABILITY = 'bridged-dial-leg';
 export var BRIDGE_UNAVAILABLE = 'bridge-unavailable';
 var SOFT_PHONE_CREDENTIAL_ID = 'softPhoneCredentialId';
-
-function canOriginate(session) {
-    return !!(session && session.canOriginate && typeof session.originate === 'function');
-}
+var IDEMPOTENCY_KEY = 'idempotencyKey';
 
 // How to place a keypad dial:
 //   bridgedDial  - whether the provider connects keypad dials itself (the BridgedDial capability)
 //   session      - the browser audio session, or null when the phone has none
 //   credentialId - the credential this phone is registered on
-// Returns 'bridge' (ask the provider, naming this phone), 'browser' (dial it here) or 'server' (a plain Dial).
+// Returns 'bridge' (ask the provider, naming this phone) or 'server' (a plain Dial).
 export function planKeypadDial(options) {
     options = options || {};
 
-    if (options.bridgedDial && options.session && options.credentialId) {
-        return 'bridge';
-    }
-
-    return canOriginate(options.session) ? 'browser' : 'server';
+    return options.bridgedDial && options.session && options.credentialId ? 'bridge' : 'server';
 }
 
-// The Dial request that asks the provider to connect the number through this phone's own leg.
-export function bridgedDialRequest(number, credentialId) {
+// The Dial request for a number.
+//   credentialId - the credential of the phone the provider connects the call through, when it does
+//   requestKey   - names this one request, so that the same request sent twice is one call
+export function dialRequest(number, options) {
+    options = options || {};
+
     var metadata = {};
 
-    metadata[SOFT_PHONE_CREDENTIAL_ID] = credentialId;
+    metadata[IDEMPOTENCY_KEY] = options.requestKey || newRequestKey();
+
+    if (options.credentialId) {
+        metadata[SOFT_PHONE_CREDENTIAL_ID] = options.credentialId;
+    }
 
     return { to: number, isExtension: false, metadata: metadata };
 }
 
-// Whether the provider's answer to a bridged dial means the phone should dial the number itself: the provider said it
-// could not connect it and created no leg. Any other failure -- a refused number, a call the provider may have placed
-// -- is shown, never dialed a second time.
-export function shouldDialFromBrowser(result, session) {
-    return !!(result && result.succeeded === false && result.errorCode === BRIDGE_UNAVAILABLE && canOriginate(session));
+// Whether the provider said it could not reach this phone, and so dialed nothing. Any other failure (a refused number,
+// a call the provider may have placed) is shown as it is, and isn't offered again.
+export function isPhoneUnreachable(result) {
+    return !!(result && result.succeeded === false && result.errorCode === BRIDGE_UNAVAILABLE);
+}
+
+function newRequestKey() {
+    // Only missing where the page isn't served securely.
+    return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
 }
 
 // Whether the shared microphone track should be live after a report about one call.

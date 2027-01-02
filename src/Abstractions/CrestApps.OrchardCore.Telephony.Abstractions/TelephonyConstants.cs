@@ -63,7 +63,7 @@ public static class TelephonyConstants
     {
         /// <summary>
         /// The provider could not connect a keypad dial through the agent's own browser leg, and no leg of the call was
-        /// created, so the soft phone may place the call itself.
+        /// created, so the soft phone can offer to try again.
         /// </summary>
         public const string BridgeUnavailable = "bridge-unavailable";
 

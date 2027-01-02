@@ -100,12 +100,8 @@ public sealed class TelnyxSoftPhoneRegistrationConfigContributor : ISoftPhoneReg
                 InteractionId = credential.CredentialId,
                 ExpiresAtUtc = credential.ExpiresAtUtc,
             },
-            // Telnyx rejects a server-originated call placed to a registered WebRTC credential, so the browser
-            // places its own outbound calls through the Telnyx WebRTC SDK, presenting the agent's line (or the
-            // tenant caller id when they have none) as the newCall callerNumber.
-            ClientOriginatesCalls = true,
+            // The agent's line, or the tenant caller id when they have none.
             OutboundCallerId = string.IsNullOrWhiteSpace(line?.Number) ? _options.DefaultOutboundCallerId : line.Number,
-            EchoTestDestination = _options.EchoTestDestination,
         };
     }
 

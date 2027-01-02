@@ -109,7 +109,7 @@ public sealed class TelnyxBridgedDialTests
     [InlineData("unregistered")]
     [InlineData("old-client")]
     [InlineData("someone-else")]
-    public async Task KeypadDial_ThatCannotReachThePhone_DialsNothing_AndTellsThePhoneToDialItself(string scenario)
+    public async Task KeypadDial_ThatCannotReachThePhone_DialsNothing_AndSaysThePhoneCannotBeReached(string scenario)
     {
         // Arrange
         var credential = scenario switch
@@ -133,7 +133,7 @@ public sealed class TelnyxBridgedDialTests
     }
 
     [Fact]
-    public async Task KeypadDial_WhoseAgentLegTelnyxRefuses_TellsThePhoneToDialItself()
+    public async Task KeypadDial_WhoseAgentLegTelnyxRefuses_SaysThePhoneCannotBeReached()
     {
         // Arrange - a refusal creates no leg, so the phone dialing instead reaches the number once.
         var handler = new RecordingHttpMessageHandler().RespondWith(HttpStatusCode.UnprocessableEntity, """{"errors":[{"code":"90018"}]}""");

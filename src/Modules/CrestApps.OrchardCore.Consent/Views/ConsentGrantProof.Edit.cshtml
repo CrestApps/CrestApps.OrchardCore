@@ -69,15 +69,4 @@
     </div>
 </div>
 
-<script at="Foot">
-    (() => {
-        const kind = document.querySelector('[data-consent-kind]');
-        const show = () => {
-            const implied = kind.value === 'Implied';
-            document.querySelectorAll('[data-consent-implied]').forEach(row => row.hidden = !implied);
-            document.querySelectorAll('[data-consent-given]').forEach(row => row.hidden = implied);
-        };
-        kind.addEventListener('change', show);
-        show();
-    })();
-</script>
+<script asp-src="~/CrestApps.OrchardCore.Consent/scripts/consent-grant-editor.min.js" debug-src="~/CrestApps.OrchardCore.Consent/scripts/consent-grant-editor.js" at="Foot"></script>

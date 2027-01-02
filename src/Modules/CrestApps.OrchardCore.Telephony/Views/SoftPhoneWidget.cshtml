@@ -149,7 +149,7 @@
             ["transferExtensionPlaceholder"] = T["Search a name, or enter an extension"].Value,
             ["transferExtensionDestination"] = T["Extension to transfer to"].Value,
             ["transferToExtensionNumber"] = T["Transfer to extension {0}"].Value,
-            ["transferBrowserCall"] = T["This call was dialed straight from this phone, so the phone system cannot transfer it. Ask the other person to call the destination, or hang up and dial it."].Value,
+            ["transferBrowserCall"] = T["Your colleague called this phone directly, so the phone system cannot transfer the call. Ask them to call the destination, or hang up and dial it."].Value,
             ["transferOwnNumber"] = T["That is this phone system's own number. Choose who to transfer the call to."].Value,
             ["transferAgentUnavailable"] = T["That agent cannot take a call right now. Choose someone who is available."].Value,
             ["transferWarmQueue"] = T["A queue cannot be consulted. Choose an agent or a number, or send the call to the queue with a blind transfer."].Value,
@@ -201,7 +201,7 @@
             ["addToConference"] = T["Add to conference"].Value,
             ["addToConferenceSummary"] = T["Add {0} to the conference."].Value,
             ["selectAllCalls"] = T["Select all"].Value,
-            ["cannotMergeBrowserCall"] = T["A call dialed from this phone cannot be merged into a conference."].Value,
+            ["cannotMergeBrowserCall"] = T["A direct call from a colleague cannot be merged into a conference."].Value,
             ["cannotMergeUnanswered"] = T["Waiting for them to answer before this call can be merged."].Value,
             ["participant"] = T["Participant"].Value,
             ["caller"] = T["Caller"].Value,
@@ -315,18 +315,18 @@
             ["outputDeviceFailed"] = T["The selected speaker could not be applied. The call keeps its current output."].Value,
             ["diagUnavailable"] = T["Diagnostics are not available for this provider."].Value,
             ["diagCollecting"] = T["Collecting..."].Value,
-            ["echoTestNoDestination"] = T["Configure an audio test destination in the provider settings first."].Value,
+            ["phoneUnreachable"] = T["Your phone could not be reached, so the call was not placed."].Value,
+            ["tryAgain"] = T["Try again"].Value,
             ["echoTestBusy"] = T["End the current call before running the audio test."].Value,
             ["numberNotInService"] = T["The number you dialed is not in service."].Value,
             ["echoTestRunning"] = T["Running audio test..."].Value,
             ["echoTestMeasuring"] = T["Connected. Measuring round-trip audio..."].Value,
-            ["echoTestUnavailable"] = T["The audio test is not available for this provider."].Value,
-            ["echoTestFailed"] = T["Audio test failed."].Value,
             ["echoTestPass"] = T["Audio test passed"].Value,
             ["echoTestFail"] = T["Audio test failed"].Value,
             ["echoTestEndedEarly"] = T["the call ended before audio was confirmed"].Value,
             ["echoTestNoPlace"] = T["could not place the test call"].Value,
             ["echoTestConnectedNoStats"] = T["connected (stats unavailable)"].Value,
+            ["echoTestNoAudio"] = T["no audio came back"].Value,
             ["echoTestNoStats"] = T["could not read audio stats"].Value,
         },
     };
@@ -662,11 +662,7 @@
 
                 <div class="telephony-soft-phone__diag-section">
                     <div class="telephony-soft-phone__diag-label">@T["Audio test"]</div>
-                    <input type="text"
-                           class="form-control form-control-sm"
-                           data-telephony-diag-echo-input
-                           placeholder="@T["Audio test destination (optional)"]"
-                           aria-label="@T["Audio test destination"]" />
+                    <div class="telephony-soft-phone__diag-hint">@T["Calls the audio test destination of the provider's settings, and checks that your audio comes back."]</div>
                     <div class="telephony-soft-phone__diag-actions">
                         <button type="button" class="btn btn-sm btn-secondary" data-telephony-diag-run>@T["Run audio test"]</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" data-telephony-diag-dump>@T["Dump SDP/stats"]</button>

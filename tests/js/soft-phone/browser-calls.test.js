@@ -1,20 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    BROWSER_CALL_HEARTBEAT_INTERVAL_MS,
     createCallNotifiers,
     deliverCallState,
     endAllCalls,
     findVanishedCalls,
     isCallTracked,
-    journalCallConnected,
-    journalCallEnded,
-    journalCallSettled,
-    journalCallStarted,
-    planCallHeartbeat,
-    planOwedCallEnds,
     planShownBrowserCalls,
-    readCallJournal,
     trackCall,
     trackedCallIds,
 } from '../../../src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/soft-phone/browser-calls.js';
@@ -25,17 +17,6 @@ function recorder() {
     const states = [];
 
     return { states, notify: state => states.push(state) };
-}
-
-function memoryStorage() {
-    const items = {};
-
-    return {
-        items,
-        getItem: key => (Object.prototype.hasOwnProperty.call(items, key) ? items[key] : null),
-        setItem: (key, value) => { items[key] = String(value); },
-        removeItem: key => { delete items[key]; },
-    };
 }
 
 describe('per-call state callbacks', () => {
@@ -172,80 +153,5 @@ describe('planShownBrowserCalls', () => {
         const plan = planShownBrowserCalls([{ callId: 'call-1', state: 'Connected' }], {});
 
         expect(plan).toEqual({ keep: [], ended: [] });
-    });
-});
-
-describe('the end-report journal', () => {
-    it('owes the end of a call the server has not confirmed, with whether it connected', () => {
-        const storage = memoryStorage();
-        journalCallStarted(storage, 'browser-1');
-        journalCallConnected(storage, 'browser-1');
-        journalCallEnded(storage, 'browser-1', false);
-
-        expect(planOwedCallEnds(readCallJournal(storage), [])).toEqual([{ callId: 'browser-1', connected: true }]);
-    });
-
-    it('owes nothing once the server confirmed the end', () => {
-        const storage = memoryStorage();
-        journalCallStarted(storage, 'browser-1');
-        journalCallEnded(storage, 'browser-1', true);
-        journalCallSettled(storage, 'browser-1');
-
-        expect(planOwedCallEnds(readCallJournal(storage), [])).toEqual([]);
-        expect(storage.items).toEqual({});
-    });
-
-    // The page was reloaded mid-call: the call went with the old page, and the new one has no session for it.
-    it('owes the end of a call from before a reload, which this page is not running', () => {
-        const storage = memoryStorage();
-        journalCallStarted(storage, 'browser-old');
-        journalCallStarted(storage, 'browser-live');
-
-        expect(planOwedCallEnds(readCallJournal(storage), ['browser-live'])).toEqual([{ callId: 'browser-old', connected: false }]);
-    });
-
-    it('works without storage, and with storage that throws or holds garbage', () => {
-        const throwing = {
-            getItem() { throw new Error('blocked'); },
-            setItem() { throw new Error('blocked'); },
-            removeItem() { throw new Error('blocked'); },
-        };
-        const garbage = memoryStorage();
-        garbage.setItem('crestapps-soft-phone:browser-calls', '[1,2');
-
-        expect(() => journalCallStarted(null, 'browser-1')).not.toThrow();
-        expect(() => journalCallEnded(throwing, 'browser-1', true)).not.toThrow();
-        expect(readCallJournal(throwing)).toEqual({});
-        expect(readCallJournal(garbage)).toEqual({});
-    });
-});
-
-describe('planCallHeartbeat', () => {
-    const calls = [
-        { callId: 'browser-1', browserOriginated: true, state: 'OnHold', everConnected: true },
-        { callId: 'browser-2', browserOriginated: true, state: 'Ringing' },
-        { callId: 'browser-in-1', browserOriginated: true, browserInbound: true, state: 'Connected' },
-        { callId: 'call-1', state: 'Connected' },
-    ];
-
-    it('reports the placed calls that are up, and which of them connected', () => {
-        expect(planCallHeartbeat(calls, 0, 1000)).toEqual({
-            callIds: ['browser-1', 'browser-2'],
-            connectedCallIds: ['browser-1'],
-        });
-    });
-
-    it('waits out the interval between reports', () => {
-        expect(planCallHeartbeat(calls, 1000, 1000 + BROWSER_CALL_HEARTBEAT_INTERVAL_MS - 1)).toBe(null);
-        expect(planCallHeartbeat(calls, 1000, 1000 + BROWSER_CALL_HEARTBEAT_INTERVAL_MS)).not.toBe(null);
-    });
-
-    // The server settles a call the phone stopped reporting; the report has to come well inside that timeout.
-    it('reports well inside the five minutes the server waits', () => {
-        expect(BROWSER_CALL_HEARTBEAT_INTERVAL_MS).toBeLessThanOrEqual(60 * 1000);
-    });
-
-    it('sends nothing when there is no placed call', () => {
-        expect(planCallHeartbeat([{ callId: 'call-1', state: 'Connected' }], 0, 1000)).toBe(null);
     });
 });

@@ -89,13 +89,9 @@ public sealed partial class TelephonyHub : Hub<ITelephonyClient>
     /// <returns>A <see cref="TelephonyResult"/> describing the outcome.</returns>
     public Task<TelephonyResult> Dial(DialRequest request)
     {
-        if (request is not null && !string.IsNullOrEmpty(Context.UserIdentifier))
+        if (request is not null)
         {
-            // Stamp the caller's identity so a provider that delivers audio to a per-user browser endpoint
-            // (Telnyx WebRTC) can resolve this agent's live soft-phone registration and bridge the outbound
-            // call to their browser. Providers without browser audio ignore the key.
-            request.Metadata ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            request.Metadata[TelephonyConstants.RequestMetadata.SoftPhoneUserId] = Context.UserIdentifier;
+            StampUser(request);
         }
 
         return ExecuteAsync("Dial", () => DescribeDialRequest(request), (service, token) => service.DialAsync(request, token), preflight: (services, token) => StampOutboundLineAsync(services, request, token));
@@ -1140,9 +1136,8 @@ public sealed partial class TelephonyHub : Hub<ITelephonyClient>
         TelephonyCall call,
         CancellationToken cancellationToken)
     {
-        // Record outbound-producing actions in call history. Both a server-placed "Dial" and an internal
-        // "DialExtension" (and a browser-originated call the client reports through RecordBrowserCall, which
-        // also routes here as "Dial") return a Call that should appear in the Recent tab; so does a warm transfer's consult.
+        // Record outbound-producing actions in call history. A "Dial" and an internal "DialExtension" return a Call that
+        // should appear in the Recent tab; so does a warm transfer's consult.
         if (!PlacesNewCall(actionName, call) ||
             call is null ||
             string.IsNullOrEmpty(call.CallId))

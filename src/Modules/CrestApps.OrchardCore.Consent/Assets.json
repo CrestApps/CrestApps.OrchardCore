@@ -1,0 +1,8 @@
+[
+  {
+    "action": "vite",
+    "name": "consent-grant-editor.js",
+    "source": "Assets/js/consent-grant-editor.js",
+    "dest": "wwwroot/scripts/consent-grant-editor.js"
+  }
+]

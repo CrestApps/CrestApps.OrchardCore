@@ -251,7 +251,7 @@ var REFUSAL_MESSAGES = {
     'own-extension': ['ownExtension', 'That\'s your own extension.'],
     'several-match': ['transferSeveralMatch', 'More than one person matches. Choose one from the list.'],
     'no-match': ['directoryNoMatch', 'Nobody in the directory matches.'],
-    'browser-call': ['transferBrowserCall', 'This call was dialed straight from this phone, so the phone system cannot transfer it. Ask the other person to call the destination, or hang up and dial it.'],
+    'browser-call': ['transferBrowserCall', 'Your colleague called this phone directly, so the phone system cannot transfer the call. Ask them to call the destination, or hang up and dial it.'],
     'unavailable': ['transferAgentUnavailable', 'That agent cannot take a call right now. Choose someone who is available.'],
     'warm-queue': ['transferWarmQueue', 'A queue cannot be consulted. Choose an agent or a number, or send the call to the queue with a blind transfer.'],
     'external-not-allowed': ['transferNumberNotAllowed', 'Transfers to numbers that are not on the approved list are turned off. Choose from the list.']
@@ -267,7 +267,7 @@ export function transferRefusalMessage(strings, refused) {
     return typeof localized === 'string' && localized ? localized : message[1];
 }
 
-// Why the phone cannot transfer this call itself, or ''. A call dialed from this browser runs in the provider SDK
+// Why the phone cannot transfer this call itself, or ''. A colleague's direct call runs in the provider SDK
 // alone: the server holds no handle on it, so a transfer command for it can only fail. A transfer service that
 // carries the call's transfer (see soft-phone/transfer-service.js) is not bound by that.
 //   call           - the call to transfer.

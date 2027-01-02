@@ -91,7 +91,7 @@ public enum TelephonyCapabilities
     /// transferred, merged and sent digits like any server-placed call. A dial that asks for this names the soft
     /// phone's credential (<see cref="TelephonyConstants.RequestMetadata.SoftPhoneCredentialId"/>); a provider that
     /// cannot connect it that way answers <see cref="TelephonyConstants.ErrorCodes.BridgeUnavailable"/>, and the soft
-    /// phone places the call from the browser instead.
+    /// phone says so and offers to try again.
     /// </summary>
     BridgedDial = 1 << 14,
 }

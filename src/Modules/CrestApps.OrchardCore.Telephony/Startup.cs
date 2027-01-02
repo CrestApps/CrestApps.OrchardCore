@@ -137,7 +137,6 @@ public sealed class Startup : StartupBase
 
         services.AddScoped<ITelephonyInteractionStore, DefaultTelephonyInteractionStore>();
         services.AddScoped<ITelephonyInteractionSynchronizationService, TelephonyInteractionSynchronizationService>();
-        services.AddScoped<ClientRecordedCallRecorder>();
 
         // Internal extension registry: the provider-neutral system of record that maps a dialed extension
         // number to an on-platform user. Providers translate the resolved user into their own live endpoint.

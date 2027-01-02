@@ -1,23 +1,14 @@
 // @ts-check
 /*
- * Keeping track of the calls this browser placed itself.
+ * Keeping track of the calls that run in the provider SDK alone.
  *
- * A call dialed from the keypad (or a colleague's direct call the agent answered) runs entirely in the provider SDK.
- * The platform never sees it, so the phone's own reports are the only record it gets: the call was placed, it is
- * still up, it ended. Every one of those calls has to report its end exactly once, whatever happened to it.
- *
- * The media adapter used to keep a single state callback for "the" outbound call. Dialing a second number while the
- * first call was on hold handed that callback to the second call, so when the first call ended the phone was never
- * told: its end never reached the server (the history stayed "in progress" for good) and the phone went on showing
- * it in a call. The same happened to a call the SDK dropped across a socket reconnect without a word, and to a call
- * that was live when the page went away. These are the pure decisions that keep every call accounted for:
+ * A colleague's direct call the agent answered runs entirely in the SDK, so nothing but the SDK tells the phone that it
+ * is over. The SDK can drop such a call across a socket reconnect without a word, and the phone then went on showing it.
+ * These are the pure decisions that keep every call accounted for:
  *
  *   - per-call state callbacks, keyed by the provider's call id, which deliver the end once and then forget the call;
  *   - which tracked calls the SDK no longer has, so a reconnect can end them instead of leaving them on screen;
- *   - which of the calls on screen still have a live session behind them;
- *   - a small journal, kept in the tab's session storage, of calls whose end has not been confirmed to the server yet,
- *     so a reload or a hub outage cannot lose one;
- *   - when to tell the server which calls are still up, so it can settle one the phone stopped reporting.
+ *   - which of the calls on screen still have a live session behind them.
  *
  * Part of the soft phone: an ES module that soft-phone.js, or another of its helpers, imports, and that the unit tests
  * import directly.
@@ -95,7 +86,7 @@ export function endAllCalls(notifiers) {
 
 // ---- The calls on screen ----
 
-// Splits the browser-placed calls the phone shows into those that still have a live session behind them and those
+// Splits the SDK's own calls the phone shows into those that still have a live session behind them and those
 // that do not. A call is kept only while its controller exists and, when the controller can say, reports it live;
 // a controller that cannot say (a provider that has no such check) is believed. The rest are gone and must be
 // ended, or the phone shows a call that no longer exists. A colleague's call still ringing has no controller until
@@ -124,130 +115,3 @@ export function planShownBrowserCalls(calls, controllers) {
 
     return plan;
 }
-
-// ---- The end-report journal ----
-
-var JOURNAL_KEY = 'crestapps-soft-phone:browser-calls';
-
-// The journal: { [callId]: { connected, ended } }. Storage can be missing or throw (a private window, blocked site
-// data); the phone then works without it and the server's own sweep settles what it cannot.
-export function readCallJournal(storage) {
-    try {
-        var text = storage ? storage.getItem(JOURNAL_KEY) : null;
-        var journal = text ? JSON.parse(text) : null;
-
-        return journal && typeof journal === 'object' && !Array.isArray(journal) ? journal : {};
-    } catch (error) {
-        return {};
-    }
-}
-
-function writeCallJournal(storage, journal) {
-    try {
-        if (!storage) {
-            return;
-        }
-
-        if (!journal || !Object.keys(journal).length) {
-            storage.removeItem(JOURNAL_KEY);
-        } else {
-            storage.setItem(JOURNAL_KEY, JSON.stringify(journal));
-        }
-    } catch (error) { /* best effort */ }
-}
-
-function updateCallJournal(storage, callId, update) {
-    if (!callId) {
-        return;
-    }
-
-    var journal = readCallJournal(storage);
-
-    update(journal);
-    writeCallJournal(storage, journal);
-}
-
-export function journalCallStarted(storage, callId) {
-    updateCallJournal(storage, callId, function (journal) {
-        journal[callId] = journal[callId] || { connected: false, ended: false };
-    });
-}
-
-export function journalCallConnected(storage, callId) {
-    updateCallJournal(storage, callId, function (journal) {
-        var entry = journal[callId] = journal[callId] || { connected: false, ended: false };
-
-        entry.connected = true;
-    });
-}
-
-export function journalCallEnded(storage, callId, connected) {
-    updateCallJournal(storage, callId, function (journal) {
-        var entry = journal[callId] = journal[callId] || { connected: false, ended: false };
-
-        entry.connected = !!(entry.connected || connected);
-        entry.ended = true;
-    });
-}
-
-// The server confirmed the end: nothing is owed for the call any more.
-export function journalCallSettled(storage, callId) {
-    updateCallJournal(storage, callId, function (journal) {
-        delete journal[callId];
-    });
-}
-
-// The ends still owed to the server: every call whose end was not confirmed, and every call the journal holds that
-// this page is not running -- a call from before a reload, whose session went with the old page.
-//   liveCallIds - the calls this page still has a live session for.
-// Returns [{ callId, connected }].
-export function planOwedCallEnds(journal, liveCallIds) {
-    var live = {};
-
-    (liveCallIds || []).forEach(function (callId) {
-        live[callId] = true;
-    });
-
-    return Object.keys(journal || {}).filter(function (callId) {
-        var entry = journal[callId];
-
-        return !!entry && (entry.ended || !live[callId]);
-    }).map(function (callId) {
-        return { callId: callId, connected: !!journal[callId].connected };
-    });
-}
-
-// ---- Telling the server which calls are still up ----
-
-var HEARTBEAT_INTERVAL_MS = 30 * 1000;
-
-// Whether to tell the server now which calls are up, and what to tell it. The server settles a call the phone
-// stopped reporting, so the report has to come well inside its timeout, but not with every refresh of the call
-// list. Only calls the phone placed are reported: a colleague's call it answered is on the platform's own record.
-// Returns null when there is nothing to send yet.
-//   calls      - the calls shown ({ callId, browserOriginated, browserInbound, everConnected, state }).
-//   lastSentMs - when the last report went, or 0.
-export function planCallHeartbeat(calls, lastSentMs, nowMs, intervalMs) {
-    var interval = typeof intervalMs === 'number' && intervalMs > 0 ? intervalMs : HEARTBEAT_INTERVAL_MS;
-
-    if (lastSentMs && nowMs - lastSentMs < interval) {
-        return null;
-    }
-
-    var browserCalls = (calls || []).filter(function (call) {
-        return call && call.callId && call.browserOriginated && !call.browserInbound;
-    });
-
-    if (!browserCalls.length) {
-        return null;
-    }
-
-    return {
-        callIds: browserCalls.map(function (call) { return call.callId; }),
-        connectedCallIds: browserCalls.filter(function (call) {
-            return !!call.everConnected || call.state === 'Connected' || call.state === 'OnHold';
-        }).map(function (call) { return call.callId; })
-    };
-}
-
-export { HEARTBEAT_INTERVAL_MS as BROWSER_CALL_HEARTBEAT_INTERVAL_MS };

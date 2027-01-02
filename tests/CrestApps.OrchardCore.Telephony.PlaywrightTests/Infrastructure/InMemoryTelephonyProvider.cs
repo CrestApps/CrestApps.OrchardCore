@@ -24,6 +24,11 @@ public sealed class InMemoryTelephonyProvider :
     ITelephonyCallStateProvider,
     ITelephonyDirectoryProvider
 {
+    /// <summary>
+    /// The number the audio test calls, as the provider's settings would name it.
+    /// </summary>
+    public const string AudioTestDestination = "+17025550199";
+
     private readonly ConcurrentDictionary<string, TelephonyCall> _calls = new();
     private readonly ConcurrentDictionary<string, byte> _publishedCallIds = new();
     private TelephonyCall _latestCall;
@@ -40,6 +45,7 @@ public sealed class InMemoryTelephonyProvider :
     private volatile bool _attendedTransfer;
     private volatile bool _bridgedDial;
     private volatile bool _bridgeUnavailable;
+    private volatile string _dialRefusal;
     private volatile bool _muteIsLocal;
     private volatile bool _noDirectory;
     private int _extensionDirectoryRequestCount;
@@ -76,14 +82,21 @@ public sealed class InMemoryTelephonyProvider :
 
     /// <summary>
     /// Has the provider connect keypad dials itself, as Telnyx does: the phone asks it to, naming its credential, and
-    /// answers the leg the provider rings back to it. With <paramref name="unavailable"/> the provider says it cannot,
-    /// and the phone dials from the browser.
+    /// answers the leg the provider rings back to it. With <paramref name="unavailable"/> the provider says it cannot
+    /// reach the phone, and dials nothing.
     /// </summary>
     public void EnableBridgedDial(bool unavailable = false)
     {
         _bridgedDial = true;
         _bridgeUnavailable = unavailable;
     }
+
+    /// <summary>
+    /// Has the outbound rules refuse every dial, as the server answers it: nothing is dialed, and the answer says why.
+    /// </summary>
+    /// <param name="reason">Why, as the agent reads it.</param>
+    public void RefuseDials(string reason)
+        => _dialRefusal = reason;
 
     /// <summary>
     /// Has the provider mute the way Telnyx does for a call whose audio is in the browser: the Mute and Unmute commands
@@ -253,6 +266,11 @@ public sealed class InMemoryTelephonyProvider :
             request?.Metadata?.ContainsKey(TelephonyConstants.RequestMetadata.SoftPhoneCredentialId) == true)
         {
             return TelephonyResult.Failed("This call cannot be connected through the soft phone right now.", TelephonyConstants.ErrorCodes.BridgeUnavailable);
+        }
+
+        if (_dialRefusal is not null)
+        {
+            return TelephonyResult.Failed(_dialRefusal, TelephonyConstants.ErrorCodes.NotAllowed);
         }
 
         var delayMilliseconds = Volatile.Read(ref _dialDelayMilliseconds);

@@ -9,6 +9,10 @@ public sealed partial class TelnyxTelephonyProvider
     public ValueTask<string> GetDefaultCallerIdAsync(CancellationToken cancellationToken = default)
         => ValueTask.FromResult(_options.DefaultOutboundCallerId);
 
+    /// <inheritdoc/>
+    public ValueTask<string> GetAudioTestDestinationAsync(CancellationToken cancellationToken = default)
+        => ValueTask.FromResult(_options.EchoTestDestination);
+
     private Dictionary<string, object> CreateDialBody(DialRequest request, string callerId)
     {
         var body = new Dictionary<string, object>

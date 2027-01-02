@@ -60,7 +60,6 @@ public sealed class SoftPhoneTestServer : IAsyncDisposable
 
         builder.Services.AddSingleton<InMemoryTelephonyProvider>();
         builder.Services.AddSingleton<TestVoicemailInbox>();
-        builder.Services.AddSingleton<BrowserCallLog>();
         builder.Services.AddSingleton<TestTransferService>();
         builder.Services.AddSingleton<SupervisorHarness>();
         builder.Services
@@ -342,6 +341,8 @@ public sealed class SoftPhoneTestServer : IAsyncDisposable
                             <div data-telephony-extension-hint hidden></div>
                             <div class="telephony-soft-phone__keypad-results" data-telephony-keypad-results hidden></div>
                             <div data-telephony-error hidden></div>
+                            <button type="button" data-telephony-diag-run>Run audio test</button>
+                            <div data-telephony-diag-status></div>
                             <div class="telephony-soft-phone__active-calls" data-telephony-active-calls hidden>
                                 <div class="telephony-soft-phone__active-calls-list" data-telephony-active-calls-list></div>
                             </div>

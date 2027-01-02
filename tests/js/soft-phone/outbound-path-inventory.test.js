@@ -3,15 +3,9 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// The calls the soft phone's own script places through a provider SDK. They are rows V2 and V3 of table 2.2 of
-// docs/engineering/big-bets/07-call-simulation-and-calling-rules.md; OutboundPathInventoryTests keeps the same list for
-// the compiled code. Every call asks the outbound rules on the server first, so a new place that starts one is reviewed
-// before it is added here.
-const reviewed = [
-    { file: 'js/soft-phone.js', call: 'new Inviter', count: 1, rows: ['V2', 'V3'] },
-    { file: 'js/soft-phone.js', call: 'newCall', count: 1, rows: ['V2', 'V3'] },
-];
-
+// The soft phone's script places no call through a provider SDK: the server places every one, because it asks the
+// outbound rules first (rows V2 and V3 of table 2.2 of docs/engineering/big-bets/07-call-simulation-and-calling-rules.md).
+// OutboundPathInventoryTests keeps the list of the places that do for the compiled code.
 const assets = fileURLToPath(new URL('../../../src/Modules/CrestApps.OrchardCore.Telephony/Assets', import.meta.url));
 
 const patterns = [
@@ -42,7 +36,7 @@ function findCalls() {
 }
 
 describe('the calls the soft phone script places itself', () => {
-    it('are all reviewed', () => {
-        expect(findCalls()).toEqual(reviewed.map(({ file, call, count }) => ({ file, call, count })));
+    it('are none', () => {
+        expect(findCalls()).toEqual([]);
     });
 });

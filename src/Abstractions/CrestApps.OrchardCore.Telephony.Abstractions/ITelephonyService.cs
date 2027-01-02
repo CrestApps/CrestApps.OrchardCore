@@ -17,6 +17,15 @@ public interface ITelephonyService
     Task<TelephonyResult> DialAsync(DialRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Calls the number of the default provider's settings that plays back what it hears, so a person can check their
+    /// audio alone. Who is called is never up to the caller: <see cref="DialRequest.To"/> is replaced.
+    /// </summary>
+    /// <param name="request">The dial request, which says which soft phone to connect.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A <see cref="TelephonyResult"/> describing the placed call or the failure reason.</returns>
+    Task<TelephonyResult> DialAudioTestAsync(DialRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Ends an active call using the default provider.
     /// </summary>
     /// <param name="call">A reference to the call to end.</param>

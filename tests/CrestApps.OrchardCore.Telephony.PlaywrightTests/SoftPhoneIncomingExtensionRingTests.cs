@@ -159,6 +159,32 @@ public sealed class SoftPhoneIncomingExtensionRingTests : SoftPhoneBrowserTest
         Assert.Equal(0, await AnswersAsync(page, "ext-in-1"));
     }
 
+    // Bug: the SDK's socket dropped (the agent's Wi-Fi went away) and came back without the call; the SDK never sent a
+    // hang-up for it, so the phone showed "In call" for a call that no longer existed, indefinitely.
+    [Fact]
+    public async Task AColleaguesCall_TheSdkDropsAcrossAReconnect_LeavesThePhone()
+    {
+        // Arrange
+        var page = await OpenTelnyxPhoneAsync();
+        await RingAndAnswerAsync(page, "ringLeg", "ext-in-1");
+
+        // Act - the socket drops, the call vanishes from the SDK without a word, and the client logs back in.
+        await page.EvaluateAsync(
+            """
+            () => {
+                const client = window.fakeTelnyx.client;
+                client.emit('telnyx.socket.close', {});
+                client.calls = {};
+                client.emit('telnyx.socket.open', {});
+                client.emit('telnyx.ready', {});
+            }
+            """);
+
+        // Assert
+        await page.WaitForFunctionAsync("() => window.telephonySoftPhone.getInstance().getActiveCalls().length === 0");
+        await WaitForAsync(() => Server.Provider.ClientDiagnosticCodes.Contains("browser-call-vanished"));
+    }
+
     private static async Task RingAsync(IPage page, string ring, string leg)
         => await page.EvaluateAsync("([ring, leg]) => window.fakeTelnyx[ring](leg)", new[] { ring, leg });
 

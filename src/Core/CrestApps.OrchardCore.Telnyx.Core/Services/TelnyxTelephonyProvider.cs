@@ -37,7 +37,8 @@ public sealed partial class TelnyxTelephonyProvider :
     ITelephonyAudioProvider,
     ITelephonySoftPhoneCredentialsProvider,
     ITelephonyCallStateProvider,
-    IDefaultCallerIdProvider
+    IDefaultCallerIdProvider,
+    IAudioTestProvider
 {
     // The ring times Telnyx accepts for timeout_secs on a dial.
     private const int TelnyxMinimumRingTimeoutSeconds = 5;
@@ -164,7 +165,7 @@ public sealed partial class TelnyxTelephonyProvider :
         var callerId = string.IsNullOrWhiteSpace(request.From) ? _options.DefaultOutboundCallerId : request.From;
 
         // A number dialed on the soft phone's keypad, which names the credential the phone is registered on: ring that
-        // phone and connect it to the number here, or tell the phone to dial it itself.
+        // phone and connect it to the number here.
         var softPhoneCredentialId = TryGetMetadataValue(request.Metadata, TelephonyConstants.RequestMetadata.SoftPhoneCredentialId);
 
         if (softPhoneCredentialId is not null)

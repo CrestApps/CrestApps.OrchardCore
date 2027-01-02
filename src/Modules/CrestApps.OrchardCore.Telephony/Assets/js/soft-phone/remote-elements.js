@@ -60,16 +60,6 @@ export function remoteElementFor(pool, key) {
     return pool && key && pool.byKey[key] ? pool.byKey[key] : null;
 }
 
-// Moves a claim to another key: an element claimed before the provider gave the call its id.
-export function rekeyRemoteElement(pool, fromKey, toKey) {
-    if (!pool || !fromKey || !toKey || fromKey === toKey || !pool.byKey[fromKey]) {
-        return;
-    }
-
-    pool.byKey[toKey] = pool.byKey[fromKey];
-    delete pool.byKey[fromKey];
-}
-
 // Frees a call's element. One the pool created is disposed once no call uses it; the page's own is only freed.
 export function releaseRemoteElement(pool, key) {
     if (!pool || !key || !pool.byKey[key]) {

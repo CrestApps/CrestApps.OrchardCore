@@ -218,17 +218,18 @@ public sealed class SoftPhoneTransferDialModeTests : SoftPhoneBrowserTest
     }
 
     [Fact]
-    public async Task ACallDialedStraightFromThisBrowser_SaysItCannotBeTransferred_AndSendsNothing()
+    public async Task AColleaguesDirectCall_SaysItCannotBeTransferred_AndSendsNothing()
     {
-        // Arrange - on Telnyx a keypad call is placed by the browser's own SDK; the server has no handle on it.
+        // Arrange - on Telnyx a colleague's direct call runs in the browser's own SDK; the server has no handle on it.
         Server.Provider.BrowserMediaAdapterName = "telnyx-webrtc";
         var page = await Browser.NewPageAsync(new BrowserNewPageOptions { ViewportSize = DesktopAppViewport });
         await page.AddInitScriptAsync(FakeTelnyxSdk.Script);
         await page.GotoAsync(Server.BaseUrl + "?browserAudio=true&styled");
         await WaitForConnectedAsync(page);
         await page.ClickAsync("[data-telephony-toggle]");
-        await page.FillAsync("[data-telephony-number]", "+17024993350");
-        await page.ClickAsync("[data-telephony-dial]");
+        await page.WaitForFunctionAsync("() => window.fakeTelnyx.ready");
+        await page.EvaluateAsync("() => window.fakeTelnyx.ringLeg('ext-in-1')");
+        await page.ClickAsync("[data-telephony-incoming-answer]");
         await page.Locator("[data-telephony-transfer]").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10000 });
 
         // Act

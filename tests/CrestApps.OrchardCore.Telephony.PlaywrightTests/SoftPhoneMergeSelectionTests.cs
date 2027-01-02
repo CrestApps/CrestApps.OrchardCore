@@ -129,19 +129,20 @@ public sealed class SoftPhoneMergeSelectionTests : SoftPhoneBrowserTest
     }
 
     [Fact]
-    public async Task CallsDialedStraightFromThisBrowser_ShowADisabledCheckbox_AndSayWhyTheyCannotBeMerged()
+    public async Task ADirectCallFromAColleague_ShowsADisabledCheckbox_AndSaysWhyItCannotBeMerged()
     {
-        // Arrange - on Telnyx a keypad call is placed by the browser's own SDK; the server cannot conference it.
+        // Arrange - on Telnyx a colleague's direct call runs in the browser's own SDK; the server cannot conference it.
         Server.Provider.BrowserMediaAdapterName = "telnyx-webrtc";
         var page = await Browser.NewPageAsync(new BrowserNewPageOptions { ViewportSize = DesktopAppViewport });
         await page.AddInitScriptAsync(FakeTelnyxSdk.Script);
         await page.GotoAsync(Server.BaseUrl + "?browserAudio=true&styled");
         await WaitForConnectedAsync(page);
         await page.ClickAsync("[data-telephony-toggle]");
-        await DialInBrowserAsync(page, "+17024993350");
+        await page.WaitForFunctionAsync("() => window.fakeTelnyx.ready");
+        await AnswerColleagueAsync(page, "ext-in-1");
         await page.ClickAsync("[data-telephony-hold]");
         await page.Locator("[data-telephony-resume]").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible });
-        await DialInBrowserAsync(page, "+17025550142");
+        var dialed = await DialAsync(page, "+17025550142");
 
         // Act
         var note = page.Locator("[data-telephony-merge-blocked]");
@@ -150,8 +151,7 @@ public sealed class SoftPhoneMergeSelectionTests : SoftPhoneBrowserTest
         // Assert
         var checkboxes = page.Locator("[data-telephony-conference-call]");
         Assert.Equal(2, await checkboxes.CountAsync());
-        Assert.True(await checkboxes.Nth(0).IsDisabledAsync());
-        Assert.True(await checkboxes.Nth(1).IsDisabledAsync());
+        Assert.True(await page.Locator($"[data-telephony-conference-call]:not([data-telephony-conference-call=\"{dialed}\"])").IsDisabledAsync());
         Assert.Contains("cannot be merged", await note.InnerTextAsync());
         Assert.Equal(0, await page.Locator("[data-telephony-merge-calls]").CountAsync());
         await AssertFitsTheWindowAsync(page, "[data-telephony-active-calls]");
@@ -169,12 +169,12 @@ public sealed class SoftPhoneMergeSelectionTests : SoftPhoneBrowserTest
         return await GetCurrentCallIdAsync(page);
     }
 
-    private static async Task DialInBrowserAsync(IPage page, string number)
+    private static async Task AnswerColleagueAsync(IPage page, string legId)
     {
         var before = await page.EvaluateAsync<int>("() => window.telephonySoftPhone.getInstance().getActiveCalls().length");
 
-        await page.FillAsync("[data-telephony-number]", number);
-        await page.ClickAsync("[data-telephony-dial]");
+        await page.EvaluateAsync("legId => window.fakeTelnyx.ringLeg(legId)", legId);
+        await page.ClickAsync("[data-telephony-incoming-answer]");
         await page.WaitForFunctionAsync(
             "(count) => window.telephonySoftPhone.getInstance().getActiveCalls().filter(call => call.state === 'Connected').length > 0 && window.telephonySoftPhone.getInstance().getActiveCalls().length === count + 1",
             before,

@@ -241,7 +241,7 @@ describe('toInternationalNumber', () => {
 });
 
 describe('transferBlockedReason', () => {
-    // A call dialed from this browser runs in the provider SDK alone: the server has no handle on it, so a transfer it
+    // A colleague's direct call runs in the provider SDK alone: the server has no handle on it, so a transfer it
     // is asked for can only fail.
     it('refuses a call this browser placed itself, unless a transfer service carries the transfer', () => {
         expect(transferBlockedReason({ call: { callId: 'browser-1', browserOriginated: true } })).toBe('browser-call');

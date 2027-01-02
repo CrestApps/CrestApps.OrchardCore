@@ -2071,25 +2071,27 @@
 	// src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/soft-phone/keypad-dial.js
 	var BRIDGED_DIAL_LEG_CAPABILITY = "bridged-dial-leg";
 	var SOFT_PHONE_CREDENTIAL_ID = "softPhoneCredentialId";
-	function canOriginate(session) {
-		return !!(session && session.canOriginate && typeof session.originate === "function");
-	}
+	var IDEMPOTENCY_KEY = "idempotencyKey";
 	function planKeypadDial(options) {
 		options = options || {};
-		if (options.bridgedDial && options.session && options.credentialId) return "bridge";
-		return canOriginate(options.session) ? "browser" : "server";
+		return options.bridgedDial && options.session && options.credentialId ? "bridge" : "server";
 	}
-	function bridgedDialRequest(number, credentialId) {
+	function dialRequest(number, options) {
+		options = options || {};
 		var metadata = {};
-		metadata[SOFT_PHONE_CREDENTIAL_ID] = credentialId;
+		metadata[IDEMPOTENCY_KEY] = options.requestKey || newRequestKey();
+		if (options.credentialId) metadata[SOFT_PHONE_CREDENTIAL_ID] = options.credentialId;
 		return {
 			to: number,
 			isExtension: false,
 			metadata
 		};
 	}
-	function shouldDialFromBrowser(result, session) {
-		return !!(result && result.succeeded === false && result.errorCode === "bridge-unavailable" && canOriginate(session));
+	function isPhoneUnreachable(result) {
+		return !!(result && result.succeeded === false && result.errorCode === "bridge-unavailable");
+	}
+	function newRequestKey() {
+		return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
 	}
 	function sharedMicrophoneEnabled(reported, others, isHeld) {
 		var held = typeof isHeld === "function" ? isHeld : function() {
@@ -2598,7 +2600,7 @@
 		return String(template).replace("{0}", value);
 	}
 	function unselectableText(reason, strings) {
-		if (reason === "browser-call") return strings.cannotMergeBrowserCall || "A call dialed from this phone cannot be merged into a conference.";
+		if (reason === "browser-call") return strings.cannotMergeBrowserCall || "A direct call from a colleague cannot be merged into a conference.";
 		return reason === "not-answered" ? strings.cannotMergeUnanswered || "Waiting for them to answer before this call can be merged." : "";
 	}
 	function row(item, strings, escapeHtml, inConference, withCheck) {
@@ -3118,7 +3120,7 @@
 		"own-extension": ["ownExtension", "That's your own extension."],
 		"several-match": ["transferSeveralMatch", "More than one person matches. Choose one from the list."],
 		"no-match": ["directoryNoMatch", "Nobody in the directory matches."],
-		"browser-call": ["transferBrowserCall", "This call was dialed straight from this phone, so the phone system cannot transfer it. Ask the other person to call the destination, or hang up and dial it."],
+		"browser-call": ["transferBrowserCall", "Your colleague called this phone directly, so the phone system cannot transfer the call. Ask them to call the destination, or hang up and dial it."],
 		"unavailable": ["transferAgentUnavailable", "That agent cannot take a call right now. Choose someone who is available."],
 		"warm-queue": ["transferWarmQueue", "A queue cannot be consulted. Choose an agent or a number, or send the call to the queue with a blind transfer."],
 		"external-not-allowed": ["transferNumberNotAllowed", "Transfers to numbers that are not on the approved list are turned off. Choose from the list."]
@@ -4094,6 +4096,80 @@
 			(options.focusCancel ? cancel : confirm).focus();
 		});
 	}
+	// src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/soft-phone/audio-test.js
+	var AUDIO_TEST_MEASURE_MS = 6e3;
+	function createAudioTest(options) {
+		var strings = options.strings || {};
+		var setTimer = options.setTimer || function(run, delay) {
+			return window.setTimeout(run, delay);
+		};
+		var clearTimer = options.clearTimer || function(timer) {
+			window.clearTimeout(timer);
+		};
+		var running = false;
+		var callId = null;
+		var timer = null;
+		var early = {};
+		function finish(text, hangUp) {
+			var ended = callId;
+			if (timer) clearTimer(timer);
+			running = false;
+			callId = null;
+			timer = null;
+			early = {};
+			options.report(text);
+			if (hangUp && ended) Promise.resolve(options.hangup(ended)).catch(function() {});
+		}
+		function pass(detail) {
+			finish((strings.echoTestPass || "Audio test passed") + (detail ? ": " + detail : ""), true);
+		}
+		function fail(detail, hangUp) {
+			finish((strings.echoTestFail || "Audio test failed") + (detail ? ": " + detail : ""), hangUp);
+		}
+		function measure(measuredCallId) {
+			Promise.resolve(options.readInboundBytes()).then(function(bytes) {
+				if (callId !== measuredCallId) return;
+				if (bytes === null) pass(strings.echoTestConnectedNoStats || "connected (stats unavailable)");
+				else if (bytes > 0) pass("");
+				else fail(strings.echoTestNoAudio || "no audio came back", true);
+			}).catch(function() {
+				if (callId === measuredCallId) fail(strings.echoTestNoStats || "could not read audio stats", true);
+			});
+		}
+		function follow(state) {
+			if (state === "Connected" && !timer) {
+				options.report(strings.echoTestMeasuring || "Connected. Measuring round-trip audio...");
+				var measuredCallId = callId;
+				timer = setTimer(function() {
+					measure(measuredCallId);
+				}, AUDIO_TEST_MEASURE_MS);
+			} else if (state === "Disconnected" || state === "Failed") fail(strings.echoTestEndedEarly || "the call ended before audio was confirmed", false);
+		}
+		return {
+			isRunning: function() {
+				return running;
+			},
+			start: function(dialing) {
+				running = true;
+				options.report(strings.echoTestRunning || "Running audio test...");
+				return Promise.resolve(dialing).then(function(result) {
+					if (!result || result.succeeded === false || !result.call) {
+						fail(result && result.error || strings.echoTestNoPlace || "could not place the test call", false);
+						return;
+					}
+					callId = result.call.callId;
+					follow(early[callId] || result.call.state);
+				}).catch(function(error) {
+					fail(error && error.message ? error.message : String(error), false);
+				});
+			},
+			callChanged: function(changedCallId, state) {
+				if (!running) return;
+				if (!callId) early[changedCallId] = state;
+				else if (changedCallId === callId) follow(state);
+			}
+		};
+	}
 	// src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/soft-phone/browser-calls.js
 	function createCallNotifiers() {
 		return { entries: {} };
@@ -4148,95 +4224,6 @@
 		});
 		return plan;
 	}
-	var JOURNAL_KEY = "crestapps-soft-phone:browser-calls";
-	function readCallJournal(storage) {
-		try {
-			var text = storage ? storage.getItem(JOURNAL_KEY) : null;
-			var journal = text ? JSON.parse(text) : null;
-			return journal && typeof journal === "object" && !Array.isArray(journal) ? journal : {};
-		} catch (error) {
-			return {};
-		}
-	}
-	function writeCallJournal(storage, journal) {
-		try {
-			if (!storage) return;
-			if (!journal || !Object.keys(journal).length) storage.removeItem(JOURNAL_KEY);
-			else storage.setItem(JOURNAL_KEY, JSON.stringify(journal));
-		} catch (error) {}
-	}
-	function updateCallJournal(storage, callId, update) {
-		if (!callId) return;
-		var journal = readCallJournal(storage);
-		update(journal);
-		writeCallJournal(storage, journal);
-	}
-	function journalCallStarted(storage, callId) {
-		updateCallJournal(storage, callId, function(journal) {
-			journal[callId] = journal[callId] || {
-				connected: false,
-				ended: false
-			};
-		});
-	}
-	function journalCallConnected(storage, callId) {
-		updateCallJournal(storage, callId, function(journal) {
-			var entry = journal[callId] = journal[callId] || {
-				connected: false,
-				ended: false
-			};
-			entry.connected = true;
-		});
-	}
-	function journalCallEnded(storage, callId, connected) {
-		updateCallJournal(storage, callId, function(journal) {
-			var entry = journal[callId] = journal[callId] || {
-				connected: false,
-				ended: false
-			};
-			entry.connected = !!(entry.connected || connected);
-			entry.ended = true;
-		});
-	}
-	function journalCallSettled(storage, callId) {
-		updateCallJournal(storage, callId, function(journal) {
-			delete journal[callId];
-		});
-	}
-	function planOwedCallEnds(journal, liveCallIds) {
-		var live = {};
-		(liveCallIds || []).forEach(function(callId) {
-			live[callId] = true;
-		});
-		return Object.keys(journal || {}).filter(function(callId) {
-			var entry = journal[callId];
-			return !!entry && (entry.ended || !live[callId]);
-		}).map(function(callId) {
-			return {
-				callId,
-				connected: !!journal[callId].connected
-			};
-		});
-	}
-	var HEARTBEAT_INTERVAL_MS = 3e4;
-	function planCallHeartbeat(calls, lastSentMs, nowMs, intervalMs) {
-		var interval = typeof intervalMs === "number" && intervalMs > 0 ? intervalMs : HEARTBEAT_INTERVAL_MS;
-		if (lastSentMs && nowMs - lastSentMs < interval) return null;
-		var browserCalls = (calls || []).filter(function(call) {
-			return call && call.callId && call.browserOriginated && !call.browserInbound;
-		});
-		if (!browserCalls.length) return null;
-		return {
-			callIds: browserCalls.map(function(call) {
-				return call.callId;
-			}),
-			connectedCallIds: browserCalls.filter(function(call) {
-				return !!call.everConnected || call.state === "Connected" || call.state === "OnHold";
-			}).map(function(call) {
-				return call.callId;
-			})
-		};
-	}
 	// src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/soft-phone/remote-elements.js
 	function createRemoteElementPool(primary, createElement, disposeElement) {
 		return {
@@ -4262,11 +4249,6 @@
 	}
 	function remoteElementFor(pool, key) {
 		return pool && key && pool.byKey[key] ? pool.byKey[key] : null;
-	}
-	function rekeyRemoteElement(pool, fromKey, toKey) {
-		if (!pool || !fromKey || !toKey || fromKey === toKey || !pool.byKey[fromKey]) return;
-		pool.byKey[toKey] = pool.byKey[fromKey];
-		delete pool.byKey[fromKey];
 	}
 	function releaseRemoteElement(pool, key) {
 		if (!pool || !key || !pool.byKey[key]) return;
@@ -4939,65 +4921,7 @@
 				return {
 					providerConfig: registrationConfig,
 					mediaCodecs: media.codecs || [],
-					canOriginate: !!registrationConfig.clientOriginatesCalls,
 					outboundCallerId: registrationConfig.outboundCallerId || "",
-					originate: function(destination, callerId, onState) {
-						var notify = typeof onState === "function" ? onState : function() {};
-						if (disposed) {
-							notify("Disconnected");
-							return null;
-						}
-						var atIndex = (signaling.sipUri || "").indexOf("@");
-						var domain = atIndex >= 0 ? signaling.sipUri.substring(atIndex + 1).replace(/[;>].*$/, "") : "sip.telnyx.com";
-						var targetUri = sip.UserAgent.makeURI("sip:" + destination + "@" + domain);
-						if (!targetUri) {
-							notify("Disconnected");
-							return null;
-						}
-						var extraHeaders = [];
-						if (callerId) extraHeaders.push("P-Asserted-Identity: <sip:" + callerId + "@" + domain + ">");
-						var inviter = new sip.Inviter(userAgent, targetUri, {
-							earlyMedia: false,
-							sessionDescriptionHandlerOptions: { constraints: {
-								audio: true,
-								video: false
-							} },
-							extraHeaders
-						});
-						wireSession(inviter);
-						inviter.stateChange.addListener(function(state) {
-							if (state === "Established") {
-								setMicrophoneEnabled(true);
-								notify("Connected");
-							} else if (state === "Terminating" || state === "Terminated") notify("Disconnected");
-						});
-						Promise.resolve(inviter.invite({ requestDelegate: {
-							onProgress: function() {
-								notify("Ringing");
-							},
-							onReject: function() {
-								notify("Disconnected");
-							}
-						} })).catch(function() {
-							notify("Disconnected");
-						});
-						return {
-							terminate: function() {
-								var currentState = inviter.state;
-								if (currentState === "Established") return Promise.resolve(inviter.bye()).catch(function() {});
-								if (currentState === "Initial" || currentState === "Establishing") return Promise.resolve(inviter.cancel()).catch(function() {});
-								if (typeof inviter.dispose === "function") return Promise.resolve(inviter.dispose()).catch(function() {});
-								return Promise.resolve();
-							},
-							setHold: function(hold) {
-								return requestHold(hold);
-							},
-							setMute: function(mute) {
-								setMicrophoneEnabled(!mute);
-								return Promise.resolve();
-							}
-						};
-					},
 					handleCallState: function(call) {
 						var stateName = normalizeState(call && call.state);
 						if (stateName === "Disconnected" || stateName === "Failed" || !call) return terminateSession();
@@ -5063,7 +4987,6 @@
 			var preferredCodecs = buildPreferredCodecs(media.codecs);
 			var remoteElement = context.remoteAudioElement;
 			var remoteElements = createRemoteElementPool(remoteElement, createCallAudioElement, disposeCallAudioElement);
-			var pendingElementSequence = 0;
 			function createCallAudioElement() {
 				if (!remoteElement || !remoteElement.parentNode || typeof document === "undefined") return null;
 				try {
@@ -5896,10 +5819,8 @@
 					providerConfig: registrationConfig,
 					mediaCodecs: media.codecs || [],
 					signalingRegion,
-					canOriginate: true,
 					clientCapabilities: [OFFER_LEG_CAPABILITY, BRIDGED_DIAL_LEG_CAPABILITY].filter(Boolean),
 					outboundCallerId: registrationConfig.outboundCallerId || "",
-					echoTestDestination: registrationConfig.echoTestDestination || "",
 					getDiagnostics: getCallDiagnostics,
 					reconcileCalls: sweepVanishedCalls,
 					hasLiveCalls: function() {
@@ -5923,58 +5844,6 @@
 						});
 					},
 					refreshCaptureProbe,
-					originate: function(destination, callerId, onState) {
-						var notify = typeof onState === "function" ? onState : function() {};
-						if (disposed) {
-							notify("Disconnected");
-							return null;
-						}
-						var call;
-						var elementKey = "pending-call-" + ++pendingElementSequence;
-						try {
-							var callOptions = {
-								destinationNumber: destination,
-								callerNumber: callerId || registrationConfig.outboundCallerId || "",
-								localStream: context.localStream,
-								remoteElement: acquireRemoteElement(remoteElements, elementKey),
-								audio: true,
-								video: false
-							};
-							if (preferredCodecs) callOptions.preferred_codecs = preferredCodecs;
-							call = client.newCall(callOptions);
-						} catch (error) {
-							releaseRemoteElement(remoteElements, elementKey);
-							context.showError(error && error.message ? error.message : String(error));
-							notify("Disconnected");
-							return null;
-						}
-						rekeyRemoteElement(remoteElements, elementKey, call.id);
-						currentCall = call;
-						noteBrowserLeg(legs, call);
-						trackCall(callNotifiers, call.id, notify);
-						return {
-							terminate: function() {
-								return terminateCall(call);
-							},
-							isLive: function() {
-								return isBrowserCallLive(call);
-							},
-							setHold: function(hold) {
-								try {
-									return applyHold(call, hold);
-								} catch (error) {
-									return Promise.resolve();
-								}
-							},
-							setMute: function(mute) {
-								try {
-									if (mute) call.muteAudio();
-									else call.unmuteAudio();
-								} catch (error) {}
-								return Promise.resolve();
-							}
-						};
-					},
 					handleCallState: function(serverCall, view) {
 						var plan = planPlatformReport(legs, serverCall ? normalizeState(serverCall.state) : null, serverCall ? serverCall.callId : null, view);
 						var leg = plan.leg;
@@ -6229,7 +6098,6 @@
 				diagStatus: rootElement.querySelector("[data-telephony-diag-status]"),
 				diagReadout: rootElement.querySelector("[data-telephony-diag-readout]"),
 				diagOutput: rootElement.querySelector("[data-telephony-diag-output]"),
-				diagEchoInput: rootElement.querySelector("[data-telephony-diag-echo-input]"),
 				diagRun: rootElement.querySelector("[data-telephony-diag-run]"),
 				diagDump: rootElement.querySelector("[data-telephony-diag-dump]"),
 				diagWarnings: rootElement.querySelector("[data-telephony-diag-warnings]"),
@@ -6480,15 +6348,6 @@
 			var micPermissionState = null;
 			var settingsOpen = false;
 			var browserCallControllers = {};
-			var browserCallStorage = function() {
-				try {
-					return window.sessionStorage || null;
-				} catch (error) {
-					return null;
-				}
-			}();
-			var reportedBrowserCallEnds = {};
-			var lastBrowserCallHeartbeatMs = 0;
 			var BROWSER_CALL_WATCH_MS = 1e4;
 			var browserCallWatchTimer = null;
 			var connectionQualityPoor = false;
@@ -6496,7 +6355,14 @@
 			var mediaReconnecting = false;
 			var diagnosticsEnabled = !!config.enableDiagnostics || /(?:^|[?&])diag=1(?:&|$)/.test(window.location.search || "");
 			var lastQualitySample = null;
-			var echoTestActive = false;
+			var audioTest = createAudioTest({
+				readInboundBytes: readInboundAudioBytes,
+				hangup: function(callId) {
+					return connection ? connection.invoke("Hangup", { callId }) : Promise.resolve();
+				},
+				report: setDiagStatus,
+				strings
+			});
 			var browserInboundRing = null;
 			var inboundAutoAnswer = createAutoAnswerArm();
 			var predictiveStandby = typeof createPredictiveStandby === "function" ? createPredictiveStandby() : null;
@@ -6635,11 +6501,23 @@
 			function setStatus(text) {
 				if (dom.status) dom.status.textContent = text;
 			}
-			function showError(message) {
+			function showError(message, action) {
 				if (!dom.error) return;
 				if (message) {
 					dom.error.textContent = message;
 					dom.error.hidden = false;
+					if (action) {
+						var button = document.createElement("button");
+						button.type = "button";
+						button.className = "btn btn-sm btn-outline-danger d-block mt-2";
+						button.textContent = action.label;
+						button.setAttribute("data-telephony-error-action", "");
+						button.addEventListener("click", function() {
+							showError(null);
+							action.run();
+						});
+						dom.error.appendChild(button);
+					}
 					reportDiagnostic("warning", "client-error", message, null);
 				} else {
 					dom.error.textContent = "";
@@ -7735,6 +7613,7 @@
 				});
 			}
 			function placeCall(number, isExtension) {
+				if (pendingDial) return Promise.resolve(null);
 				beginPendingDial(number);
 				addingCall = null;
 				keypadOpen = false;
@@ -7764,101 +7643,31 @@
 						return failDial(error);
 					});
 				}
-				function placeBridgedCall(session) {
+				function placeBridgedCall(request) {
 					armAutoAnswer(inboundAutoAnswer, EXTENSION_CALL_KEY, Date.now());
-					return invoke("Dial", bridgedDialRequest(number, browserAudioCredentialId(session))).then(function(result) {
-						if (shouldDialFromBrowser(result, session)) {
-							disarmAutoAnswer(inboundAutoAnswer, EXTENSION_CALL_KEY);
-							showError(null);
-							reportDiagnostic("warning", "bridged-dial-unavailable", "The provider could not connect a keypad dial through this phone; it was dialed from the browser.", "");
-							originateBrowserCall(session, number);
-							return null;
-						}
+					return invoke("Dial", request).then(function(result) {
 						if (!result || result.succeeded === false) disarmAutoAnswer(inboundAutoAnswer, EXTENSION_CALL_KEY);
+						if (isPhoneUnreachable(result)) showError(strings.phoneUnreachable || "Your phone could not be reached, so the call was not placed.", {
+							label: strings.tryAgain || "Try again",
+							run: function() {
+								reregisterOnNextEnsure = true;
+								placeCall(number, isExtension);
+							}
+						});
 						return settleDial(result);
 					});
 				}
 				return ensureBrowserAudio().then(function(session) {
-					var route = planKeypadDial({
+					var credentialId = browserAudioCredentialId(session);
+					return planKeypadDial({
 						bridgedDial: has(CAPABILITIES.BridgedDial),
 						session,
-						credentialId: browserAudioCredentialId(session)
-					});
-					if (route === "bridge") return placeBridgedCall(session);
-					if (route === "browser") {
-						originateBrowserCall(session, number);
-						return null;
-					}
-					return invoke("Dial", {
-						to: number,
-						isExtension
-					}).then(settleDial);
+						credentialId
+					}) === "bridge" ? placeBridgedCall(dialRequest(number, { credentialId })) : invoke("Dial", dialRequest(number)).then(settleDial);
 				}).catch(failDial);
-			}
-			function originateBrowserCall(session, number) {
-				var callId = "browser-" + Date.now();
-				var call = {
-					callId,
-					state: "Connecting",
-					direction: "Outbound",
-					to: number,
-					from: session.outboundCallerId || "",
-					startedUtc: (/* @__PURE__ */ new Date()).toISOString(),
-					isMuted: false,
-					isOnHold: false,
-					browserOriginated: true,
-					metadata: {}
-				};
-				upsertActiveCall(call, true);
-				render();
-				var controller = session.originate(number, session.outboundCallerId, function(stateName) {
-					var existing = activeCalls[callId];
-					if (!existing) return;
-					if (stateName === "Connected") {
-						existing.everConnected = true;
-						journalCallConnected(browserCallStorage, callId);
-					}
-					if (!(stateName === "Connected" && existing.isOnHold)) existing.state = stateName;
-					if (stateName === "Disconnected") {
-						reportBrowserCallEnded(callId, existing.everConnected);
-						removeActiveCall(callId);
-						delete browserCallControllers[callId];
-						renewBrowserAudioIfNeeded();
-					} else upsertActiveCall(existing, false);
-					render();
-				});
-				if (controller) {
-					browserCallControllers[callId] = controller;
-					journalCallStarted(browserCallStorage, callId);
-					if (connection) connection.invoke("RecordBrowserCall", callId, call.to, call.from).catch(function() {});
-					watchBrowserCalls();
-				} else {
-					clearPendingDial();
-					removeActiveCall(callId);
-					render();
-				}
 			}
 			function currentBrowserController() {
 				return currentCall && currentCall.browserOriginated ? browserCallControllers[currentCall.callId] || null : null;
-			}
-			function reportBrowserCallEnded(callId, connected) {
-				if (!callId || reportedBrowserCallEnds[callId]) return;
-				reportedBrowserCallEnds[callId] = true;
-				journalCallEnded(browserCallStorage, callId, connected);
-				sendBrowserCallEnded(callId, connected);
-			}
-			function sendBrowserCallEnded(callId, connected) {
-				if (!connection || !callId) return;
-				connection.invoke("RecordBrowserCallEnded", callId, !!connected).then(function() {
-					journalCallSettled(browserCallStorage, callId);
-				}).catch(function() {});
-			}
-			function flushOwedBrowserCallEnds() {
-				var live = planShownBrowserCalls(getActiveCalls(), browserCallControllers).keep;
-				planOwedCallEnds(readCallJournal(browserCallStorage), live).forEach(function(owed) {
-					reportedBrowserCallEnds[owed.callId] = true;
-					sendBrowserCallEnded(owed.callId, owed.connected);
-				});
 			}
 			function reconcileShownBrowserCalls() {
 				if (browserAudioSession && typeof browserAudioSession.reconcileCalls === "function") try {
@@ -7866,9 +7675,7 @@
 				} catch (error) {}
 				var plan = planShownBrowserCalls(getActiveCalls(), browserCallControllers);
 				plan.ended.forEach(function(callId) {
-					var call = activeCalls[callId];
 					reportDiagnostic("info", "browser-call-reconciled", "A call the phone showed had no live session behind it; it was ended.", callId);
-					if (call && !call.browserInbound) reportBrowserCallEnded(callId, !!call.everConnected);
 					removeActiveCall(callId);
 					delete browserCallControllers[callId];
 				});
@@ -7876,7 +7683,6 @@
 			}
 			function watchBrowserCalls() {
 				if (browserCallWatchTimer) return;
-				reportBrowserCallsAlive();
 				browserCallWatchTimer = window.setInterval(function() {
 					if (!getActiveCalls().some(function(call) {
 						return call && call.browserOriginated;
@@ -7886,14 +7692,7 @@
 						return;
 					}
 					if (reconcileShownBrowserCalls()) render();
-					reportBrowserCallsAlive();
 				}, BROWSER_CALL_WATCH_MS);
-			}
-			function reportBrowserCallsAlive() {
-				var plan = planCallHeartbeat(getActiveCalls(), lastBrowserCallHeartbeatMs, Date.now());
-				if (!plan || !connection) return;
-				lastBrowserCallHeartbeatMs = Date.now();
-				connection.invoke("ReportBrowserCallsAlive", plan.callIds, plan.connectedCallIds).catch(function() {});
 			}
 			function reportCallQuality(payload) {
 				if (payload) {
@@ -8084,68 +7883,27 @@
 					dom.diagOutput.textContent = strings.diagUnavailable || "Diagnostics are not available.";
 				});
 			}
-			function runEchoTest() {
-				if (echoTestActive) return;
-				var dest = browserAudioSession && browserAudioSession.echoTestDestination || "";
-				if (dom.diagEchoInput && dom.diagEchoInput.value && dom.diagEchoInput.value.trim()) dest = dom.diagEchoInput.value.trim();
-				if (!dest) {
-					setDiagStatus(strings.echoTestNoDestination || "Configure an audio test destination in the provider settings first.");
-					return;
-				}
+			function runAudioTest() {
+				if (audioTest.isRunning()) return;
 				if (hasBlockingActiveCall()) {
 					setDiagStatus(strings.echoTestBusy || "End the current call before running the audio test.");
 					return;
 				}
-				echoTestActive = true;
-				setDiagStatus(strings.echoTestRunning || "Running audio test...");
-				ensureBrowserAudio().then(function(session) {
-					if (!session || !session.canOriginate || typeof session.originate !== "function") {
-						echoTestActive = false;
-						setDiagStatus(strings.echoTestUnavailable || "The audio test is not available for this provider.");
-						return;
-					}
-					startEchoTestCall(session, dest);
-				}).catch(function(error) {
-					echoTestActive = false;
-					setDiagStatus((strings.echoTestFailed || "Audio test failed.") + " " + (error && error.message ? error.message : String(error)));
-				});
-			}
-			function startEchoTestCall(session, dest) {
-				var settled = false;
-				var checkTimer = null;
-				function finish(pass, detail) {
-					if (settled) return;
-					settled = true;
-					if (checkTimer) window.clearTimeout(checkTimer);
-					echoTestActive = false;
-					try {
-						if (controller) controller.terminate();
-					} catch (error) {}
-					setDiagStatus((pass ? strings.echoTestPass || "Audio test passed" : strings.echoTestFail || "Audio test failed") + (detail ? " — " + detail : ""));
-				}
-				var controller = session.originate(dest, session.outboundCallerId, function(stateName) {
-					if (stateName === "Connected" && !checkTimer) {
-						setDiagStatus(strings.echoTestMeasuring || "Connected. Measuring round-trip audio...");
-						checkTimer = window.setTimeout(function() {
-							checkEchoResult(session, finish);
-						}, 6e3);
-					} else if (stateName === "Disconnected") finish(false, strings.echoTestEndedEarly || "the call ended before audio was confirmed");
-				});
-				if (!controller) finish(false, strings.echoTestNoPlace || "could not place the test call");
-			}
-			function checkEchoResult(session, finish) {
-				if (typeof session.getDiagnostics !== "function") {
-					finish(true, strings.echoTestConnectedNoStats || "connected (stats unavailable)");
-					return;
-				}
-				session.getDiagnostics().then(function(diag) {
-					var bytes = 0;
-					(diag.stats || []).forEach(function(stat) {
-						if (stat.type === "inbound-rtp" && (stat.kind === "audio" || stat.mediaType === "audio")) bytes = stat.bytesReceived || 0;
+				audioTest.start(ensureBrowserAudio().then(function(session) {
+					var credentialId = browserAudioCredentialId(session);
+					armAutoAnswer(inboundAutoAnswer, EXTENSION_CALL_KEY, Date.now());
+					return invoke("DialAudioTest", dialRequest("", { credentialId })).then(function(result) {
+						if (!result || result.succeeded === false) disarmAutoAnswer(inboundAutoAnswer, EXTENSION_CALL_KEY);
+						return result;
 					});
-					finish(bytes > 0, "bytesReceived=" + bytes);
-				}).catch(function() {
-					finish(false, strings.echoTestNoStats || "could not read audio stats");
+				}));
+			}
+			function readInboundAudioBytes() {
+				if (!browserAudioSession || typeof browserAudioSession.getDiagnostics !== "function") return Promise.resolve(null);
+				return browserAudioSession.getDiagnostics().then(function(diag) {
+					return (diag.stats || []).reduce(function(bytes, stat) {
+						return stat.type === "inbound-rtp" && (stat.kind === "audio" || stat.mediaType === "audio") ? bytes + (stat.bytesReceived || 0) : bytes;
+					}, 0);
 				});
 			}
 			function armInboundAutoAnswer(reservationId, acceptedUserId, ownUserId) {
@@ -8750,6 +8508,7 @@
 			function removeActiveCall(callId) {
 				if (!callId) return;
 				delete activeCalls[callId];
+				audioTest.callChanged(callId, "Disconnected");
 				delete conferenceSelections[callId];
 				delete callConnectedAt[callId];
 				rememberAgentHold(agentHolds, callId, false);
@@ -8836,11 +8595,13 @@
 				rememberExtensionCall(call);
 				carryCallContext(callContexts, call);
 				applyConferenceMemory(conferenceMemory, call);
-				if (!isActive(normalizeState(call.state))) {
+				var stateName = normalizeState(call.state);
+				if (!isActive(stateName)) {
 					removeActiveCall(call.callId);
 					return;
 				}
 				activeCalls[call.callId] = call;
+				audioTest.callChanged(call.callId, stateName);
 				if (select || !currentCall || currentCall.callId === call.callId) currentCall = call;
 			}
 			function loadLayout() {
@@ -9410,7 +9171,6 @@
 				if (!result || result.succeeded === false) return null;
 				if (expectedRevision !== callStateRevision) return currentCall;
 				reconcileShownBrowserCalls();
-				reportBrowserCallsAlive();
 				var calls = result.calls || [];
 				var previousCallId = currentCall ? currentCall.callId : null;
 				var preservedBrowserCalls = Object.keys(activeCalls).map(function(id) {
@@ -10844,7 +10604,6 @@
 					return restoreActiveCall();
 				}).then(function() {
 					if (reconcileShownBrowserCalls()) render();
-					flushOwedBrowserCallEnds();
 				}).then(function() {
 					if (activeTab === "history") loadHistory();
 					else if (activeTab === "voicemail") loadVoicemails();
@@ -10935,7 +10694,7 @@
 				if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === "function") navigator.mediaDevices.addEventListener("devicechange", function() {
 					populateDevicePickers();
 				});
-				if (dom.diagRun) dom.diagRun.addEventListener("click", runEchoTest);
+				if (dom.diagRun) dom.diagRun.addEventListener("click", runAudioTest);
 				if (dom.diagDump) dom.diagDump.addEventListener("click", dumpDiagnostics);
 				if (dom.dialModeToggle) dom.dialModeToggle.addEventListener("click", toggleDialMode);
 				if (dom.number) {

@@ -53,7 +53,7 @@ function canJoin(call) {
 //   conferenceName   - that conference's name, when the provider gave it one.
 //   eligibleCallIds  - every call that can be ticked, for Select all.
 //   allSelected      - every call that can be ticked is.
-//   blocked          - 'browser-call' when a call on screen cannot be merged because this browser placed it.
+//   blocked          - 'browser-call' when a call on screen cannot be merged because a colleague called this phone directly.
 export function planMerge(calls, selections, options) {
     options = options || {};
     selections = selections || {};
@@ -139,7 +139,7 @@ function format(template, value) {
 
 function unselectableText(reason, strings) {
     if (reason === 'browser-call') {
-        return strings.cannotMergeBrowserCall || 'A call dialed from this phone cannot be merged into a conference.';
+        return strings.cannotMergeBrowserCall || 'A direct call from a colleague cannot be merged into a conference.';
     }
 
     // A line still connecting or ringing: the provider refuses to join a call nobody has answered.

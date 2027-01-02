@@ -4,11 +4,5 @@
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 
 <div class="btn-group filter">
-    <select name="state" asp-items="Model.States" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Filter by state"]" data-dropdown-align-right="auto" data-stop-requests-filter aria-label="@T["State"]"></select>
+    <select name="state" asp-items="Model.States" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Filter by state"]" data-dropdown-align-right="auto" aria-label="@T["State"]"></select>
 </div>
-
-<script at="Foot">
-    document.querySelectorAll('[data-stop-requests-filter]').forEach(select => {
-        select.addEventListener('change', () => document.getElementById('submitFilter').click());
-    });
-</script>

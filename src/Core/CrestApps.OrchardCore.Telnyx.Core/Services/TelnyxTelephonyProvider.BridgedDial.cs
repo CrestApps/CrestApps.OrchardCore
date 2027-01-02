@@ -25,9 +25,9 @@ namespace CrestApps.OrchardCore.Telnyx.Services;
 /// </remarks>
 public sealed partial class TelnyxTelephonyProvider
 {
-    // Places a keypad dial through the dialing soft phone's own leg, or says it cannot so the phone dials it itself.
-    // Nothing is dialed before the answer here is known, so the phone dialing instead can never reach the number twice;
-    // an answer Telnyx did not give (a timeout) is not a refusal and is returned as it is.
+    // Places a keypad dial through the dialing soft phone's own leg, or says the phone can't be reached, so that it offers
+    // to try again. Nothing was dialed then, so trying again can never reach the number twice; an answer Telnyx did not
+    // give (a timeout) is not a refusal and is returned as it is.
     private async Task<TelephonyResult> DialThroughSoftPhoneAsync(
         DialRequest request,
         string callerId,
@@ -40,7 +40,7 @@ public sealed partial class TelnyxTelephonyProvider
         if (endpoint is null)
         {
             _logger.LogWarning(
-                "A number dialed from the soft phone of user '{UserId}' cannot be connected through the phone's own leg ({Reason}); the phone dials it from the browser instead, so it cannot be transferred or merged.",
+                "A number dialed from the soft phone of user '{UserId}' cannot be connected through the phone's own leg ({Reason}); the call isn't placed.",
                 userId.SanitizeLogValue(),
                 reason);
 
@@ -49,10 +49,11 @@ public sealed partial class TelnyxTelephonyProvider
 
         var result = await DialBrowserBridgeAsync(request, callerId, endpoint, cancellationToken);
 
-        if (!result.Succeeded && !result.OutcomeUnknown)
+        // A call the outbound rules stopped at the last moment is not one to offer again.
+        if (!result.Succeeded && !result.OutcomeUnknown && result.ErrorCode != TelephonyConstants.ErrorCodes.NotAllowed)
         {
             _logger.LogWarning(
-                "Telnyx refused the agent leg of a number dialed from the soft phone of user '{UserId}'; no leg was created, so the phone dials it from the browser instead.",
+                "Telnyx refused the agent leg of a number dialed from the soft phone of user '{UserId}'; no leg was created.",
                 userId.SanitizeLogValue());
 
             return BridgeUnavailable();
@@ -153,7 +154,7 @@ public sealed partial class TelnyxTelephonyProvider
 
     private TelephonyResult BridgeUnavailable()
         => TelephonyResult.Failed(
-            S["This call cannot be connected through the soft phone right now."].Value,
+            S["Your soft phone can't be reached right now, so the call wasn't placed."].Value,
             TelephonyConstants.ErrorCodes.BridgeUnavailable);
 
     /// <summary>

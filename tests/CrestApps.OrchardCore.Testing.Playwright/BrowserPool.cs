@@ -15,6 +15,11 @@ namespace CrestApps.OrchardCore.Testing.Playwright;
 public sealed class BrowserPool : IAsyncDisposable
 {
     /// <summary>
+    /// The environment variable that names a Chromium that is installed already, for a machine that can't download one.
+    /// </summary>
+    public const string ExecutableVariable = "CRESTAPPS_PLAYWRIGHT_CHROMIUM";
+
+    /// <summary>
     /// The environment variable that turns a missing browser into a failure instead of a skip.
     /// </summary>
     public const string RequiredVariable = "CRESTAPPS_PLAYWRIGHT_REQUIRED";
@@ -57,10 +62,18 @@ public sealed class BrowserPool : IAsyncDisposable
 
         try
         {
-            await InstallChromiumAsync();
+            launchOptions ??= new BrowserTypeLaunchOptions { Headless = true };
+
+            if (Environment.GetEnvironmentVariable(ExecutableVariable) is { Length: > 0 } executable)
+            {
+                launchOptions.ExecutablePath = executable;
+            }
+            else
+            {
+                await InstallChromiumAsync();
+            }
 
             pool._playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-            launchOptions ??= new BrowserTypeLaunchOptions { Headless = true };
 
             // One at a time, so a browser that launched before a failure is in the pool to be closed.
             for (var index = 0; index < count; index++)
