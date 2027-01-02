@@ -32,7 +32,7 @@ public sealed class SenderRegistrationFactSource : IOutboundFactSource
 
         if (string.Equals(context.Request.Channel, ConsentChannels.Sms, StringComparison.OrdinalIgnoreCase))
         {
-            foreach (var provider in _providers)
+            foreach (var provider in _providers.OrderBy(provider => provider.Order))
             {
                 if (await provider.FindAsync(context.Request.CallerId, cancellationToken) is { } registration)
                 {

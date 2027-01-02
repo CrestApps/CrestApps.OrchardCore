@@ -23,6 +23,7 @@ public static class OmnichannelOutboundRulesServiceCollectionExtensions
         return services
             .AddLocationEvidenceSource<ContactTimeZoneEvidenceSource>()
             .AddRelatedNumberSource<ContactRelatedNumberSource>()
+            .AddOutboundCallerIdSource<ChannelEndpointCallerIdSource>()
             .AddOutboundSource(OmnichannelOutboundSources.AIVoice, source => source.Technology = OutboundTechnology.AutomatedDialing | OutboundTechnology.AIConversation | OutboundTechnology.ArtificialVoice)
             .AddOutboundSource(OmnichannelOutboundSources.AIVoiceTransfer, source =>
             {

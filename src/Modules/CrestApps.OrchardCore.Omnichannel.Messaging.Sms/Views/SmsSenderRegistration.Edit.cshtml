@@ -1,0 +1,23 @@
+@model SmsSenderRegistrationViewModel
+
+<div data-address-capability="SMS">
+    <div class="ocat-wrapper">
+        <label asp-for="State" class="ocat-label">@T["Registration with the carriers"]</label>
+        <div class="ocat-end">
+            <select asp-for="State" class="form-select" asp-items="Model.States">
+                <option value="">@T["Not known"]</option>
+            </select>
+            <span class="hint">@T["Carriers in the United States block texts from a number that isn't registered with a brand and a campaign. Automated texts from a number that isn't registered aren't sent. A number of a carrier that can be asked, such as Telnyx, is checked there, whatever you choose here."]</span>
+            <span asp-validation-for="State" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label asp-for="CampaignId" class="ocat-label">@T["Registered campaign id"]</label>
+        <div class="ocat-end">
+            <input asp-for="CampaignId" class="form-control" maxlength="64" />
+            <span class="hint">@T["Optional. The campaign the carrier registered the number for, kept with the record of every text."]</span>
+            <span asp-validation-for="CampaignId" class="text-danger"></span>
+        </div>
+    </div>
+</div>

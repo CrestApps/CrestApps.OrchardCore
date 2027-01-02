@@ -18,6 +18,7 @@ public static class MessagingOutboundRulesServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         return services
+            .AddSenderRegistrationProvider<EndpointSenderRegistrationProvider>()
             .AddOutboundSource(MessagingOutboundSources.Reply, source =>
             {
                 source.Channel = ConsentChannels.Sms;

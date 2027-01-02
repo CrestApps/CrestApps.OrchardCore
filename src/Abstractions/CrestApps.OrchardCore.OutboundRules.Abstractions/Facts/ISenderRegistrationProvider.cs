@@ -9,6 +9,12 @@ namespace CrestApps.OrchardCore.OutboundRules.Facts;
 public interface ISenderRegistrationProvider
 {
     /// <summary>
+    /// Gets the order the provider is asked in. The first that knows the number answers, so what a carrier says comes
+    /// before what a person entered.
+    /// </summary>
+    int Order => 0;
+
+    /// <summary>
     /// Returns the registration of a number, or <see langword="null"/> when this provider doesn't know the number. An
     /// exception makes the answer unavailable.
     /// </summary>

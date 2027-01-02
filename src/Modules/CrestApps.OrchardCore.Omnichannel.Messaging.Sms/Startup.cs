@@ -94,6 +94,7 @@ public sealed class Startup : StartupBase
         });
 
         services.AddDisplayDriver<OmnichannelChannelEndpoint, SmsEndpointProviderDisplayDriver>();
+        services.AddDisplayDriver<OmnichannelChannelEndpoint, SmsSenderRegistrationDisplayDriver>();
 
         // Adds a "Send SMS" button next to phone-number fields on admin pages (mirrors the soft-phone dial button
         // and its PhoneFieldDialerShapeTableProvider). Injected from the phone field's own rendering via the shape

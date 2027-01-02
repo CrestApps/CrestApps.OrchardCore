@@ -22,6 +22,7 @@ public static class ContactCenterOutboundRulesServiceCollectionExtensions
         services.TryAddScoped<ContactCenterTransferLegs>();
 
         return services
+            .AddOutboundCallerIdSource<OwnNumberCallerIdSource>()
             .AddOutboundSource(ContactCenterOutboundSources.Transfer, source =>
             {
                 source.Technology = OutboundTechnology.HumanDialed;
