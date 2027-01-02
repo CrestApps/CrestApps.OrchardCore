@@ -418,6 +418,7 @@
     <Project Path="tests/CrestApps.OrchardCore.OutboundRules.Reference/CrestApps.OrchardCore.OutboundRules.Reference.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Testing.Simulation/CrestApps.OrchardCore.Testing.Simulation.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Testing.Simulation.Services/CrestApps.OrchardCore.Testing.Simulation.Services.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.Testing.Simulation.Triage/CrestApps.OrchardCore.Testing.Simulation.Triage.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/CrestApps.OrchardCore.Telephony.PlaywrightTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Tests/CrestApps.OrchardCore.Tests.csproj" />

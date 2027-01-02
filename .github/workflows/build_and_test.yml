@@ -271,6 +271,71 @@ jobs:
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.FollowUps.IntegrationTests/CrestApps.OrchardCore.FollowUps.IntegrationTests.csproj
 
+  # The call simulator runs the real contact center for hours of pretended calls and checks after every event that nobody
+  # was called who must not be, no answered call was left alone and no agent is stuck, and it compares the calling rules
+  # with a second reading of the laws (docs/engineering/testing/call-simulator.md). Its seed is fixed here, so a pull
+  # request only fails for what it changed; call_simulation.yml looks for new failures every night. It builds most of
+  # the solution, so it is skipped when a change can't reach it.
+  simulation:
+    name: Call simulation
+    if: contains(fromJSON(inputs.os), 'ubuntu-latest')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        # The merge commit of a pull request and its first parent show what the pull request changes.
+        fetch-depth: 2
+    - name: Look for changes to calling, texting or their rules
+      id: changes
+      shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+      run: |
+        set -euo pipefail
+        run=true
+
+        if [ "$EVENT" = "pull_request" ]; then
+          files=$(git diff --no-renames --name-only HEAD^1 HEAD)
+          pattern='(ContactCenter|Telephony|Omnichannel|OutboundRules|Consent|DncRegistry|Telnyx|Asterisk|BusinessHours|PhoneNumbers|Webhooks|Testing)|^(Directory\.|global\.json|NuGet\.config)|^tests/fixtures/call-simulation/|build_and_test\.yml$'
+          grep -Eq "$pattern" <<< "$files" || run=false
+        fi
+
+        echo "run=$run" >> "$GITHUB_OUTPUT"
+        echo "Runs the simulation: $run"
+    - uses: actions/setup-dotnet@v6
+      if: steps.changes.outputs.run == 'true'
+      with:
+        dotnet-version: |
+          11.0.x
+    - name: Cache NuGet packages
+      if: steps.changes.outputs.run == 'true'
+      uses: ./.github/actions/cache-nuget-packages
+    - name: Build
+      if: steps.changes.outputs.run == 'true'
+      run: dotnet build tests/CrestApps.OrchardCore.ContactCenter.Simulation/CrestApps.OrchardCore.ContactCenter.Simulation.csproj -c Release /p:RunAnalyzers=false
+    - name: Simulation tests
+      if: steps.changes.outputs.run == 'true'
+      env:
+        TMPDIR: /dev/shm
+      run: dotnet test -c Release --no-build tests/CrestApps.OrchardCore.ContactCenter.Simulation/CrestApps.OrchardCore.ContactCenter.Simulation.csproj
+    - name: Simulated calls
+      if: steps.changes.outputs.run == 'true'
+      env:
+        TMPDIR: /dev/shm
+      run: |
+        tests/CrestApps.OrchardCore.ContactCenter.Simulation/bin/Release/net11.0/CrestApps.OrchardCore.ContactCenter.Simulation \
+          run --seed v1:0000000000001738 --runs 16 --calls 30 --agents 5 --workers 4 --shrink yes \
+          --failures simulation-results/failures --results simulation-results/results.json --private simulation-private/private.json
+    - name: Upload the simulation results
+      if: always() && steps.changes.outputs.run == 'true'
+      uses: actions/upload-artifact@v7
+      with:
+        name: call-simulation
+        path: simulation-results/
+        if-no-files-found: ignore
+        retention-days: 14
+
   # The soft phone's arithmetic and state mapping - number formatting, the call-quality score, the Telnyx
   # call-state mapping, the reconnect schedule - now live in their own files with unit tests. A mistake in any
   # of them reaches an agent as a wrong number on screen, a quality indicator that never warns, or a call that

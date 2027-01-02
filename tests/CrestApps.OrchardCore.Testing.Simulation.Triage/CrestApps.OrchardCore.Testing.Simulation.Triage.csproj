@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Turns the results of every part of a nightly simulation into one report for each cause. It needs only the kit. -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../CrestApps.OrchardCore.Testing.Simulation/CrestApps.OrchardCore.Testing.Simulation.csproj" />
+  </ItemGroup>
+
+</Project>

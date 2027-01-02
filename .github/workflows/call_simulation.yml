@@ -1,0 +1,195 @@
+name: Call Simulation
+
+# Looks for failures of the contact center nobody has thought of: a new series of random scenarios every night, a longer
+# one every Sunday, and ten million contacts against the calling rules. See docs/engineering/testing/call-simulator.md.
+#
+# A night is split into parts that run side by side. The last job turns what they found into one issue for each cause,
+# with the label `simulator`, and none for a cause that already has an open issue. What may be a way to call people who
+# must not be called never shows up in a log, an artifact or an issue: each part encrypts it with the secret
+# SIMULATOR_ADVISORY_TOKEN, and the last job reports it as a draft security advisory with that token (a fine-grained token
+# with "Repository security advisories: write"). Without the secret, the summary says only how many there are, and a
+# maintainer finds them by running the seed of the night on their own machine.
+
+on:
+  schedule:
+    - cron: '23 3 * * 1-6'
+    - cron: '23 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: How many parts run side by side (1 to 20).
+        type: number
+        default: 4
+      runs:
+        description: How many runs of 30 calls all parts do together.
+        type: number
+        default: 1200
+      contacts:
+        description: How many contacts are compared with the second reading of the laws.
+        type: number
+        default: 10000000
+      seed:
+        description: The seed, such as v1:0000000000001738. Empty for a new one.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: call-simulation
+  cancel-in-progress: false
+
+env:
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  SIMULATOR: tests/CrestApps.OrchardCore.ContactCenter.Simulation/bin/Release/net11.0/CrestApps.OrchardCore.ContactCenter.Simulation
+
+jobs:
+  plan:
+    name: Plan
+    if: github.repository == 'CrestApps/CrestApps.OrchardCore'
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
+      count: ${{ steps.plan.outputs.count }}
+      runs: ${{ steps.plan.outputs.runs }}
+      contacts: ${{ steps.plan.outputs.contacts }}
+      seed: ${{ steps.plan.outputs.seed }}
+    steps:
+    - name: Plan the parts
+      id: plan
+      shell: bash
+      env:
+        SCHEDULE: ${{ github.event.schedule }}
+        PARTS: ${{ inputs.parts }}
+        RUNS: ${{ inputs.runs }}
+        CONTACTS: ${{ inputs.contacts }}
+        SEED: ${{ inputs.seed }}
+        RUN_ID: ${{ github.run_id }}
+      run: |
+        set -euo pipefail
+        parts=${PARTS:-4}; runs=${RUNS:-1200}; contacts=${CONTACTS:-10000000}
+
+        if [ "$SCHEDULE" = "23 3 * * 0" ]; then
+          parts=16; runs=8000
+        fi
+
+        [[ "$parts" =~ ^[0-9]+$ && "$runs" =~ ^[0-9]+$ && "$contacts" =~ ^[0-9]+$ ]] || { echo "::error::Parts, runs and contacts are whole numbers."; exit 1; }
+        (( parts >= 1 && parts <= 20 )) || { echo "::error::Between 1 and 20 parts."; exit 1; }
+
+        seed=${SEED:-$(printf 'v1:%016x' "$RUN_ID")}
+        [[ "$seed" =~ ^v1:[0-9a-f]{16}$ ]] || { echo "::error::A seed is v1: and 16 hexadecimal digits."; exit 1; }
+
+        {
+          echo "parts=[$(seq -s, 1 "$parts")]"
+          echo "count=$parts"
+          echo "runs=$runs"
+          echo "contacts=$contacts"
+          echo "seed=$seed"
+        } >> "$GITHUB_OUTPUT"
+        echo "$runs runs in $parts parts and $contacts contacts, from seed $seed." >> "$GITHUB_STEP_SUMMARY"
+
+  simulate:
+    name: Part ${{ matrix.part }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    env:
+      TMPDIR: /dev/shm
+      SEED: ${{ needs.plan.outputs.seed }}
+      RESULTS: simulation-results/part-${{ matrix.part }}
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: |
+          11.0.x
+    - name: Cache NuGet packages
+      uses: ./.github/actions/cache-nuget-packages
+    - name: Build
+      run: dotnet build tests/CrestApps.OrchardCore.ContactCenter.Simulation/CrestApps.OrchardCore.ContactCenter.Simulation.csproj -c Release /p:RunAnalyzers=false
+    - name: Compare the calling rules with the second reading of the laws
+      if: matrix.part == 1
+      env:
+        CONTACTS: ${{ needs.plan.outputs.contacts }}
+      # A failure is reported by the last job, so that one part that finds something doesn't hide the others.
+      run: $SIMULATOR rules --seed "$SEED" --contacts "$CONTACTS" --results "$RESULTS/results-rules.json" --private simulation-private/private-rules.json || [ $? -eq 1 ]
+    - name: Simulate calls
+      env:
+        RUNS: ${{ needs.plan.outputs.runs }}
+        PART: ${{ matrix.part }}/${{ needs.plan.outputs.count }}
+      run: |
+        $SIMULATOR run --seed "$SEED" --runs "$RUNS" --shard "$PART" --calls 30 --agents 5 --workers 4 --shrink yes \
+          --failures "$RESULTS/failures" --results "$RESULTS/results-calls.json" --private simulation-private/private-calls.json || [ $? -eq 1 ]
+    - name: Encrypt what is for the maintainers only
+      env:
+        ADVISORY_TOKEN: ${{ secrets.SIMULATOR_ADVISORY_TOKEN }}
+      shell: bash
+      run: |
+        if [ -d simulation-private ] && [ -n "$ADVISORY_TOKEN" ]; then
+          tar -C simulation-private -cz . | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:ADVISORY_TOKEN -out "$RESULTS/private.enc"
+        fi
+    - name: Upload the results
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: call-simulation-${{ matrix.part }}
+        path: simulation-results/
+        if-no-files-found: ignore
+        retention-days: 90
+
+  report:
+    name: Report
+    needs: [plan, simulate]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: |
+          11.0.x
+    - uses: actions/download-artifact@v7
+      with:
+        pattern: call-simulation-*
+        path: results
+        merge-multiple: true
+    - name: Decrypt what is for the maintainers only
+      env:
+        ADVISORY_TOKEN: ${{ secrets.SIMULATOR_ADVISORY_TOKEN }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        find results -name private.enc | while read -r file; do
+          [ -n "$ADVISORY_TOKEN" ] || continue
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:ADVISORY_TOKEN -in "$file" | tar -C "$(dirname "$file")" -xz
+        done
+    - name: Group the failures
+      env:
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      shell: bash
+      run: |
+        set -uo pipefail
+        dotnet run --project tests/CrestApps.OrchardCore.Testing.Simulation.Triage -c Release -- results triage "$RUN_URL"
+        code=$?
+        [ "$code" -le 1 ] || exit "$code"
+        cat triage/summary.md >> "$GITHUB_STEP_SUMMARY"
+    - name: Open one issue for each new cause
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: .github/scripts/report-simulator-failures.sh issues triage/issues.json
+    - name: Tell the maintainers what isn't for the public
+      env:
+        GH_TOKEN: ${{ secrets.SIMULATOR_ADVISORY_TOKEN }}
+      shell: bash
+      run: |
+        if [ -n "$GH_TOKEN" ]; then .github/scripts/report-simulator-failures.sh advisories triage/private.json; fi

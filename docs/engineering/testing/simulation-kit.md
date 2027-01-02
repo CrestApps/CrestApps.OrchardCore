@@ -14,6 +14,7 @@ A simulation runs real code against a pretend world: thousands of calls, payment
 | Two people or two servers at once | `SimulationScheduler`. Each actor runs alone until `SimulationActor.YieldAsync("what is about to be done")`, and the seed decides who goes on |
 | Something that goes wrong | `FaultInjector`. Ask it at each fault point; it draws by `FaultRate` or follows a `FaultPlan`. `Happened` is the plan that repeats what was drawn. Register the kinds of your boundary in `FaultKinds` |
 | A failure that can be repeated | `ScenarioRunner`, `ScenarioCheck` and `FailureFile`. The check runs scenarios, makes the first failing one small, writes its file and says how to repeat it |
+| One report for each cause of a night that ran in many parts | `SimulationSummary` and `SimulationFailure` as each part's result file, then `tests/CrestApps.OrchardCore.Testing.Simulation.Triage`, which groups them. `call_simulation.yml` shows the workflow |
 
 ## Rules
 
