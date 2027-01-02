@@ -121,11 +121,6 @@ public class DialerProfileViewModel
     public IList<SelectListItem> CallerIdOptions { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets a value indicating whether do-not-call and communication preferences are honored.
-    /// </summary>
-    public bool RespectDoNotCall { get; set; } = true;
-
-    /// <summary>
     /// Gets or sets a value indicating whether calls are restricted to the configured calling window.
     /// </summary>
     public bool EnforceCallingWindow { get; set; }

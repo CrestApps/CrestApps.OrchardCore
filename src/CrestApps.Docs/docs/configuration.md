@@ -1497,13 +1497,12 @@ See [Provider webhook ingress tuning](contact-center/production-support.md#provi
 
 | | |
 | --- | --- |
-| **Sections** | `CrestApps:ContactCenter:Compliance`, `CrestApps:ContactCenter:Compliance:ManualDialing` |
+| **Section** | `CrestApps:ContactCenter:Compliance` |
 | **Feature** | Contact Center Outbound Dialer |
-| **Controls** | The abandonment measurement window, and how soft-phone dials are screened |
+| **Controls** | The abandonment measurement window of a dialer profile |
 
-`Compliance` takes `AbandonmentRollingWindowMinutes` (default `30`, from `1` to `1440`). `ManualDialing`
-takes `RespectDoNotCall` (`true`), `EnforceCallingWindow` (`false`), `CallingCalendarId` and
-`DefaultRegionCode`.
+It takes `AbandonmentRollingWindowMinutes` (default `30`, from `1` to `1440`). Calls dialed by hand ask the
+[outbound rules](omnichannel/outbound-rules.md), which every site has and which are set on the site's settings page.
 
 ```json
 {
@@ -1511,11 +1510,7 @@ takes `RespectDoNotCall` (`true`), `EnforceCallingWindow` (`false`), `CallingCal
     "CrestApps": {
       "ContactCenter": {
         "Compliance": {
-          "AbandonmentRollingWindowMinutes": 60,
-          "ManualDialing": {
-            "EnforceCallingWindow": true,
-            "DefaultRegionCode": "US"
-          }
+          "AbandonmentRollingWindowMinutes": 60
         }
       }
     }
@@ -1525,11 +1520,9 @@ takes `RespectDoNotCall` (`true`), `EnforceCallingWindow` (`false`), `CallingCal
 
 ```text
 OrchardCore__CrestApps__ContactCenter__Compliance__AbandonmentRollingWindowMinutes=60
-OrchardCore__CrestApps__ContactCenter__Compliance__ManualDialing__RespectDoNotCall=true
 ```
 
-See [Outbound compliance gate](contact-center/agents-queues-dialer.md#outbound-compliance-gate) and
-[Manual soft-phone screening](contact-center/agents-queues-dialer.md#manual-soft-phone-screening).
+See [Outbound compliance gate](contact-center/agents-queues-dialer.md#outbound-compliance-gate).
 
 ### Dialer pacing
 

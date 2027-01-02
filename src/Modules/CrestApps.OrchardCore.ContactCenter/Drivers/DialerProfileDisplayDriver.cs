@@ -113,7 +113,6 @@ internal sealed class DialerProfileDisplayDriver : DisplayDriver<DialerProfile>
             CallerId = profile.CallerId,
             AlwaysUseCallerId = profile.AlwaysUseCallerId,
             DefaultRegionCode = profile.DefaultRegionCode,
-            RespectDoNotCall = profile.RespectDoNotCall,
             EnforceCallingWindow = profile.EnforceCallingWindow,
             CallingCalendarId = profile.CallingCalendarId,
             EnforceAbandonmentCap = profile.EnforceAbandonmentCap,
@@ -178,7 +177,6 @@ internal sealed class DialerProfileDisplayDriver : DisplayDriver<DialerProfile>
             model.DefaultRegionCode = viewModel.DefaultRegionCode;
             model.DefaultRegionOptions = viewModel.DefaultRegionOptions;
             model.CallerIdOptions = viewModel.CallerIdOptions;
-            model.RespectDoNotCall = viewModel.RespectDoNotCall;
             model.EnforceCallingWindow = viewModel.EnforceCallingWindow;
             model.CallingCalendarId = viewModel.CallingCalendarId;
             model.CallingCalendarOptions = viewModel.CallingCalendarOptions;
@@ -241,7 +239,6 @@ internal sealed class DialerProfileDisplayDriver : DisplayDriver<DialerProfile>
         profile.CallerId = model.CallerId?.Trim();
         profile.AlwaysUseCallerId = model.AlwaysUseCallerId;
         profile.DefaultRegionCode = model.DefaultRegionCode?.Trim().ToUpperInvariant();
-        profile.RespectDoNotCall = model.RespectDoNotCall;
         profile.EnforceCallingWindow = model.EnforceCallingWindow;
         profile.CallingCalendarId = string.IsNullOrWhiteSpace(model.CallingCalendarId)
             ? null

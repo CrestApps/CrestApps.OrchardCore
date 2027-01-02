@@ -3,16 +3,6 @@
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 
-<div class="ocat-wrapper" asp-validation-class-for="RespectDoNotCall">
-    <div class="ocat-end-offset">
-        <div class="form-check">
-            <input asp-for="RespectDoNotCall" class="form-check-input" />
-            <label asp-for="RespectDoNotCall" class="form-check-label">@T["Respect do-not-call and communication preferences"]</label>
-            <span class="hint dashed">@T["When enabled, contacts that opted out of phone calls and destinations listed on a national do-not-call registry are suppressed before dialing."]</span>
-        </div>
-    </div>
-</div>
-
 <div class="ocat-wrapper" asp-validation-class-for="EnforceCallingWindow">
     <div class="ocat-end-offset">
         <div class="form-check">

@@ -23,8 +23,8 @@ A **do-not-call list** holds phone numbers your company must not call. You can u
 <YouTube video="do-not-call-lists" title="Video of where the lists are checked" start={57} end={102} />
 
 - **Contact imports.** When you [import contacts or leads](import-and-export.md), you can check the file against the lists you choose. Your administrator can make some lists mandatory for every import (see [Check every import](#check-every-import)).
-- **The dialer.** When a [dialer profile](../dialer-profiles.md) has **Respect do-not-call and communication preferences** turned on, every connected list and registry is checked before each call. A number on a list is not called.
-- **Calls dialed by hand.** Depending on how your site is set up, calls agents dial themselves can be checked too.
+- **The dialer.** Every connected list and registry is checked before each call of a [dialer profile](../dialer-profiles.md). A number on a list is not called.
+- **Calls dialed by hand.** Calls agents dial themselves are checked the same way.
 
 A registry that cannot answer, for example because it is unreachable, never counts as "not listed". An import skips that row and says why, and the dialer tries the record again in a later cycle.
 

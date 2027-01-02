@@ -37,7 +37,6 @@ public static class QueueCallbackDialerProfile
             Enabled = true,
             CallsPerAgent = 1,
             MaxAttempts = 3,
-            RespectDoNotCall = false,
             EnforceCallingWindow = false,
         };
 }

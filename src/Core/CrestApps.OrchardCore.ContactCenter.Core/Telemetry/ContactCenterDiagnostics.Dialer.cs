@@ -72,11 +72,6 @@ public static partial class ContactCenterDiagnostics
         "{check}",
         "The number of dialer eligibility checks, by result and, for an ineligible record, the reason.");
 
-    private static readonly Histogram<double> _dncLookupDuration = CrestAppsOrchardCoreTelemetry.CreateDurationHistogram(
-        Meter,
-        "crestapps.contactcenter.dialer.dnc.lookup.duration",
-        "The time a do-not-call lookup took on the dial path, by result.");
-
     private static readonly Histogram<double> _providerCommandDuration = CrestAppsOrchardCoreTelemetry.CreateDurationHistogram(
         Meter,
         "crestapps.contactcenter.provider_command.dispatch.duration",
@@ -245,19 +240,6 @@ public static partial class ContactCenterDiagnostics
                 { CrestAppsOrchardCoreTelemetry.ResultTag, eligible ? "eligible" : "ineligible" },
                 { CrestAppsOrchardCoreTelemetry.ReasonTag, eligible ? "none" : reason ?? CrestAppsOrchardCoreTelemetry.Unknown },
             });
-        }
-    }
-
-    /// <summary>
-    /// Records how long a do-not-call lookup on the dial path took.
-    /// </summary>
-    /// <param name="elapsed">The time it took.</param>
-    /// <param name="result"><c>listed</c>, <c>clear</c> or <c>error</c>.</param>
-    internal static void RecordDncLookup(TimeSpan elapsed, string result)
-    {
-        if (_dncLookupDuration.Enabled)
-        {
-            Record(_dncLookupDuration, elapsed.TotalSeconds, new TagList { { CrestAppsOrchardCoreTelemetry.ResultTag, result } });
         }
     }
 

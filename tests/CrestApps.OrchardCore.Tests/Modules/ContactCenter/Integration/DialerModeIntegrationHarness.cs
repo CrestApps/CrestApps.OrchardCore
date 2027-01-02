@@ -415,7 +415,6 @@ internal sealed class DialerModeIntegrationHarness : IAsyncDisposable
             ProviderName = ProviderName,
             CallsPerAgent = callsPerAgent,
             Enabled = true,
-            RespectDoNotCall = false,
             EnforceCallingWindow = false,
             EnforceAbandonmentCap = false,
         };
@@ -699,6 +698,9 @@ internal sealed class DialerModeIntegrationHarness : IAsyncDisposable
         services.AddSingleton(CreateOpenDialerWorkGate());
         services.AddSingleton<IPredictivePacingStateStore, PredictivePacingStateStore>();
         services.AddSingleton<IPredictiveSystemDialAuthorizer, PredictiveSystemDialAuthorizer>();
+        services.AddSingleton(shared.CampaignAnswers);
+        services.AddSingleton<IDialerCampaignAnswerReader>(shared.CampaignAnswers);
+        services.AddSingleton<PredictiveAbandonmentReader>();
         services.AddSingleton<IPredictiveOverDialPacer, PredictiveOverDialPacer>();
         services.AddSingleton<IPredictiveAgentConnector, PredictiveAgentConnector>();
         services.AddSingleton<IDialerStrategy, PredictiveDialerStrategy>();

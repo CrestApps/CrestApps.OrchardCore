@@ -181,7 +181,6 @@ public sealed class ContactCenterCallCommandServiceTests
                 It.Is<DialerProfile>(profile =>
                     profile.ItemId == QueueCallbackDialerProfile.Id &&
                     profile.CallerId == null &&
-                    !profile.RespectDoNotCall &&
                     !profile.EnforceCallingWindow),
                 It.Is<ActivityReservation>(reservation => reservation.ItemId == "r1"),
                 It.IsAny<CancellationToken>()),

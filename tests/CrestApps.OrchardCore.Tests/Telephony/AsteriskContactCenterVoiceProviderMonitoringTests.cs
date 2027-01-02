@@ -28,6 +28,23 @@ public sealed class AsteriskContactCenterVoiceProviderMonitoringTests
     private static readonly string _snoopChannelId = AsteriskAriConstants.SupervisorSnoopPrefix + _stableKey;
 
     [Fact]
+    public async Task EngageAsync_WithATelephoneNumberAsTheSupervisorsPhone_RingsNobody()
+    {
+        // Arrange
+        var ariClient = new TestMonitoringAriClient();
+        var service = CreateService(ariClient, CreateConnectedBindingStore(), CreateSupervisorLeaseStore("+13055550101"));
+
+        // Act
+        var result = await service.EngageAsync(
+            CreateRequest(MonitorMode.Monitor),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Null(ariClient.OriginatedChannelId);
+    }
+
+    [Fact]
     public async Task EngageAsync_WhenMonitor_SnoopsAgentListenOnlyAndBridgesSupervisor()
     {
         // Arrange
@@ -447,12 +464,12 @@ public sealed class AsteriskContactCenterVoiceProviderMonitoringTests
         return store;
     }
 
-    private static FakeAsteriskPjsipCredentialLeaseStore CreateSupervisorLeaseStore()
+    private static FakeAsteriskPjsipCredentialLeaseStore CreateSupervisorLeaseStore(string authorizationUser = "super-endpoint")
     {
         return new FakeAsteriskPjsipCredentialLeaseStore(new AsteriskPjsipCredentialLease
         {
             UserId = _supervisorId,
-            AuthorizationUser = "super-endpoint",
+            AuthorizationUser = authorizationUser,
             IssuedUtc = _now,
         });
     }

@@ -8,6 +8,10 @@ namespace CrestApps.OrchardCore.Telephony;
 /// or calling-window enforcement) without the shared telephony boundary depending on it. A screener that
 /// denies an origination prevents the call from being placed.
 /// </summary>
+/// <remarks>
+/// The outbound rules ask the registered screeners with every call, so one that exists goes on working.
+/// </remarks>
+[Obsolete("Implement IOutboundRule and register it with AddOutboundRule<T>(): it is asked for texts too, before the work is assigned, and what it decides is kept. This interface is removed in a later release.")]
 public interface IOutboundCallScreener
 {
     /// <summary>

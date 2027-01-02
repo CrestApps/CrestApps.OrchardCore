@@ -42,7 +42,6 @@ public sealed class ContactCenterDialerProfileRecipeStep : IRecipeStep
                             ("CallerId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Caller identifier presented to the customer when supported.")),
                             ("AlwaysUseCallerId", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the caller identifier is presented even for an agent who has their own outbound line; when false, agents with a line call from it.")),
                             ("DefaultRegionCode", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("ISO 3166-1 alpha-2 region a destination is read in when it carries no country calling code.")),
-                            ("RespectDoNotCall", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether do-not-call and communication preferences suppress activities.")),
                             ("EnforceCallingWindow", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether calls are restricted by Business Hours schedules.")),
                             ("EnforceAbandonmentCap", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether outbound dialing is gated by a rolling abandonment-rate cap.")),
                             ("MaxAbandonmentRatePercent", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("Maximum tolerated rolling abandonment rate, expressed as a percentage of calls a live person answered.")),

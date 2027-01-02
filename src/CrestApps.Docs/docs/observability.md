@@ -589,7 +589,6 @@ These measure the delivery mechanism, so a redelivered event is a second dispatc
 | `crestapps.contactcenter.dialer.connect.duration` | Histogram (s) | | From a person answering a dialer call to an agent being connected. |
 | `crestapps.contactcenter.dialer.overdial` | Counter | | Calls predictive pacing placed beyond the agents free to take them. |
 | `crestapps.contactcenter.dialer.eligibility` | Counter | `result`, `reason` | Eligibility checks; `reason` is the `DialerSuppressionReason`. |
-| `crestapps.contactcenter.dialer.dnc.lookup.duration` | Histogram (s) | `result` (`listed`, `clear`, `error`) | National do-not-call lookups on the dial path. |
 
 #### Agents, recovery and deadlines
 
@@ -740,7 +739,7 @@ The Telnyx module starts no spans of its own: each webhook delivery puts its `cr
 | Instrument | Type | Unit | Tags | What it measures |
 |---|---|---|---|---|
 | `crestapps.telephony.command.duration` | Histogram | `s` | `command` (hub action name such as `Dial`, `Hold`; `unknown` when the caller did not name it), `provider` (when the caller names it), `outcome` (`ok`, `error`, `timeout` = provider outcome unknown, `cancelled` = host stopping after dispatch, `not_admitted` = host stopping before dispatch), `reason` (`unknown` for a result with `OutcomeUnknown`), `error.type` | A provider mutation run by `DefaultTelephonyCommandExecutor` under the server-owned deadline. |
-| `crestapps.telephony.dial.screenings` | Counter | `{dial}` | `stage` (`destination_policy`, `compliance`), `result` (`allowed`, `denied`), `reason` (on a denial: the `DialDestinationOutcome` or the screener's stable code, snake_cased, else `other`; `no_decision`) | Soft-phone dials screened in `DefaultTelephonyService.DialAsync`. Allowed dials are counted once, at the compliance stage. |
+| `crestapps.telephony.dial.screenings` | Counter | `{dial}` | `stage` (`destination_policy`, `outbound_rules`), `result` (`allowed`, `denied`), `reason` (on a denial: the `DialDestinationOutcome` or the reason of the outbound rules, snake_cased, else `other`; `no_decision`) | Soft-phone dials screened in `DefaultTelephonyService.DialAsync`. Allowed dials are counted once, at the `outbound_rules` stage. |
 | `crestapps.telephony.softphone.credentials` | Counter | `{credential}` | `provider`, `operation` (`issue`, `revoke`), `outcome` | Browser SIP credential issuance (Telnyx via `SoftPhoneHealthMetrics`, Asterisk PJSIP) and revocation (both providers' revokers). |
 | `crestapps.telephony.reconcile.corrections` | Counter | `{call}` | `provider`, `action` (`orphan_ended`) | Calls the Asterisk inbound channel sweep ended. Any steady rate means events are lost. (The Telnyx reconciler reports its corrections on `crestapps.background_task.items`.) |
 | `crestapps.telephony.recording.ingest.duration` | Histogram | `s` (long buckets) | `provider`, `result` (`stored`, `retry`, `cancelled`, `dead_lettered`, `error`), `outcome` | One recording ingest job attempt (Telnyx and Asterisk). |

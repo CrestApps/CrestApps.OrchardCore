@@ -247,7 +247,6 @@ public sealed class DialerProfileCloneTests
             CallerId = "+17025550100",
             AlwaysUseCallerId = true,
             DefaultRegionCode = "US",
-            RespectDoNotCall = false,
             EnforceCallingWindow = true,
             CallingCalendarId = "cal-us",
             RegionalCallingCalendarIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)

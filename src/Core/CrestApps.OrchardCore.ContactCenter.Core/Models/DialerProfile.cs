@@ -134,11 +134,6 @@ public sealed class DialerProfile : CatalogItem, INameAwareModel, IModifiedUtcAw
     public string DefaultRegionCode { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether do-not-call and communication preferences suppress activities.
-    /// </summary>
-    public bool RespectDoNotCall { get; set; } = true;
-
-    /// <summary>
     /// Gets or sets a value indicating whether calls are restricted by business-hours calendars.
     /// </summary>
     public bool EnforceCallingWindow { get; set; }

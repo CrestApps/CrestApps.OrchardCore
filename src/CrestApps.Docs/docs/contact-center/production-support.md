@@ -161,7 +161,6 @@ These measure the delivery mechanism, so a redelivered event is a second dispatc
 | `crestapps.contactcenter.dialer.connect.duration` | Histogram (s) | | From a person answering a dialer call to an agent being connected. |
 | `crestapps.contactcenter.dialer.overdial` | Counter | | Calls predictive pacing placed beyond the agents free to take them. |
 | `crestapps.contactcenter.dialer.eligibility` | Counter | `result`, `reason` | Eligibility checks; `reason` is the `DialerSuppressionReason`. |
-| `crestapps.contactcenter.dialer.dnc.lookup.duration` | Histogram (s) | `result` (`listed`, `clear`, `error`) | National do-not-call lookups on the dial path. |
 
 #### Agents, recovery and deadlines
 

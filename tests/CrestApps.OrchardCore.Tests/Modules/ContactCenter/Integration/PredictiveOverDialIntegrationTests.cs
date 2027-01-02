@@ -251,6 +251,28 @@ public sealed class PredictiveOverDialIntegrationTests
         Assert.Equal(0, await harness.CountInFlightAsync());
     }
 
+    [Theory]
+    [InlineData(DialerModeIntegrationHarness.CampaignId, PredictivePacingDecisionMode.ReservedFallback)]
+    [InlineData("campaign-2", PredictivePacingDecisionMode.OverDial)]
+    public async Task ACampaignOverTheCap_StopsOverDialing_AndTheOthersOfItsProfileGoOn(string campaignOverTheCap, PredictivePacingDecisionMode expected)
+    {
+        // Arrange
+        // The profile as a whole is fine, because the other campaign answers for most of its calls. The law counts each
+        // campaign on its own.
+        await using var harness = await DialerModeIntegrationHarness.CreateAsync(predictive: true);
+        await harness.SignInAgentsAsync(2);
+        await harness.SeedQueuedActivitiesAsync(5);
+        var profile = harness.CreateOverDialProfile();
+        harness.SeedPacingStats(answerRate: 0.1);
+        harness.Shared.CampaignAnswers.Seed(campaignOverTheCap, answered: 100, abandoned: 6);
+
+        // Act
+        await harness.RunPredictiveCycleAsync(profile);
+
+        // Assert
+        Assert.Equal(expected, (await GetStateAsync(harness)).LastDecision.Mode);
+    }
+
     [Fact]
     public async Task NoFreeAgent_PlacesNoCallWithoutAnAgent()
     {

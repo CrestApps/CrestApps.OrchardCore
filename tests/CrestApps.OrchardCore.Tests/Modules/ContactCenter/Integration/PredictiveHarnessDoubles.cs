@@ -36,6 +36,8 @@ internal sealed class HarnessShared
 
     public HarnessPredictiveStatistics Statistics { get; } = new();
 
+    public HarnessCampaignAnswers CampaignAnswers { get; } = new();
+
     public RecordingAbandonedCallMessages Treatment { get; } = new();
 
     public RecordingDeadlineScheduler Deadlines { get; } = new();

@@ -32,6 +32,24 @@ public sealed class TelnyxSupervisorMonitoringTests
     private const string SupervisorEndpoint = "sip:gencredSupervisor@sip.telnyx.com";
 
     [Theory]
+    [InlineData("+13055550101")]
+    [InlineData("sip:+13055550101@sip.telnyx.com")]
+    public async Task Engage_WithATelephoneNumberAsTheSupervisorsPhone_RingsNobody(string endpoint)
+    {
+        // Arrange
+        // A supervisor listens on their own soft phone. A telephone number would be a call the outbound rules never saw.
+        var api = new FakeTelnyxCallControl { NextLegId = Supervisor };
+        var provider = TelnyxContactCenterProviderFactory.Create(api, Resolver(endpoint));
+
+        // Act
+        var result = await provider.EngageAsync(Request(MonitorMode.Monitor), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Empty(api.Commands);
+    }
+
+    [Theory]
     [InlineData(MonitorMode.Monitor, "monitor")]
     [InlineData(MonitorMode.Whisper, "whisper")]
     [InlineData(MonitorMode.Barge, "barge")]
@@ -627,12 +645,12 @@ public sealed class TelnyxSupervisorMonitoringTests
             MonitorToken = "token-1",
         };
 
-    private static ITelnyxAgentEndpointResolver Resolver()
+    private static ITelnyxAgentEndpointResolver Resolver(string endpoint = SupervisorEndpoint)
     {
         var resolver = new Mock<ITelnyxAgentEndpointResolver>();
         resolver
             .Setup(value => value.ResolveAsync("supervisor-user", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(SupervisorEndpoint);
+            .ReturnsAsync(endpoint);
 
         return resolver.Object;
     }

@@ -11,6 +11,8 @@ using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Telephony;
 
+#pragma warning disable CS0618 // The screeners of other modules go on working.
+
 public sealed class OutboundCallScreeningTests
 {
     [Fact]

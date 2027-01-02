@@ -35,7 +35,7 @@ public sealed class PredictiveOverDialPacer : IPredictiveOverDialPacer
     private const int FallbackReservationTimeoutSeconds = 30;
 
     private readonly IDialerAbandonmentPolicyService _abandonmentPolicy;
-    private readonly IEnumerable<IDialerAbandonmentStatisticsProvider> _abandonmentStatisticsProviders;
+    private readonly PredictiveAbandonmentReader _abandonment;
     private readonly IDialerPacingStatisticsProvider _pacingStatisticsProvider;
     private readonly IAgentAvailabilityService _availabilityService;
     private readonly IAgentProfileManager _agentManager;
@@ -53,14 +53,13 @@ public sealed class PredictiveOverDialPacer : IPredictiveOverDialPacer
     private readonly ISession _session;
     private readonly IClock _clock;
     private readonly ContactCenterPredictiveDialingOptions _options;
-    private readonly ContactCenterComplianceOptions _complianceOptions;
     private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PredictiveOverDialPacer"/> class.
     /// </summary>
     /// <param name="abandonmentPolicy">The abandonment policy, which may forbid dialing at all.</param>
-    /// <param name="abandonmentStatisticsProviders">The abandonment statistics the cap is enforced on.</param>
+    /// <param name="abandonment">Reads the abandonment shares of the profile and the campaign.</param>
     /// <param name="pacingStatisticsProvider">The answer rate and timings the calls are sized from.</param>
     /// <param name="availabilityService">The authority on which agents may take work now.</param>
     /// <param name="agentManager">The agents, for the busy agents about to free up.</param>
@@ -78,11 +77,10 @@ public sealed class PredictiveOverDialPacer : IPredictiveOverDialPacer
     /// <param name="session">The YesSql session the cycle commits.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="options">The predictive dialing options.</param>
-    /// <param name="complianceOptions">The compliance options, for the rolling abandonment window.</param>
     /// <param name="logger">The logger.</param>
     public PredictiveOverDialPacer(
         IDialerAbandonmentPolicyService abandonmentPolicy,
-        IEnumerable<IDialerAbandonmentStatisticsProvider> abandonmentStatisticsProviders,
+        PredictiveAbandonmentReader abandonment,
         IDialerPacingStatisticsProvider pacingStatisticsProvider,
         IAgentAvailabilityService availabilityService,
         IAgentProfileManager agentManager,
@@ -100,11 +98,10 @@ public sealed class PredictiveOverDialPacer : IPredictiveOverDialPacer
         ISession session,
         IClock clock,
         IOptions<ContactCenterPredictiveDialingOptions> options,
-        IOptions<ContactCenterComplianceOptions> complianceOptions,
         ILogger<PredictiveOverDialPacer> logger)
     {
         _abandonmentPolicy = abandonmentPolicy;
-        _abandonmentStatisticsProviders = abandonmentStatisticsProviders;
+        _abandonment = abandonment;
         _pacingStatisticsProvider = pacingStatisticsProvider;
         _availabilityService = availabilityService;
         _agentManager = agentManager;
@@ -122,7 +119,6 @@ public sealed class PredictiveOverDialPacer : IPredictiveOverDialPacer
         _session = session;
         _clock = clock;
         _options = options.Value;
-        _complianceOptions = complianceOptions.Value;
         _logger = logger;
     }
 
@@ -206,12 +202,7 @@ public sealed class PredictiveOverDialPacer : IPredictiveOverDialPacer
         input.AnswerRate = pacing?.AnswerRate;
         input.AnswerRateSampleSize = pacing?.SettledAttempts ?? 0;
 
-        var rolling = await GetAbandonmentStatisticsAsync(profile.ItemId, TimeSpan.FromMinutes(Math.Max(1, _complianceOptions.AbandonmentRollingWindowMinutes)), cancellationToken);
-        input.AbandonmentRatePercent = RatePercent(rolling);
-        input.AbandonmentSampleSize = rolling?.LiveAnswers ?? 0;
-
-        var compliance = await GetAbandonmentStatisticsAsync(profile.ItemId, TimeSpan.FromDays(Math.Max(1, _options.ComplianceWindowDays)), cancellationToken);
-        input.ComplianceAbandonmentRatePercent = RatePercent(compliance);
+        await _abandonment.ReadAsync(input, profile.ItemId, queueId, cancellationToken);
 
         var available = (await _availabilityService.GetForQueueAsync(queueId, cancellationToken))
             .Where(candidate => candidate?.Agent is not null && string.IsNullOrWhiteSpace(candidate.Agent.ActiveReservationId))
@@ -492,24 +483,4 @@ public sealed class PredictiveOverDialPacer : IPredictiveOverDialPacer
             await _publisher.PublishAsync(modeChanged, cancellationToken);
         }
     }
-
-    private async Task<DialerAbandonmentStatistics> GetAbandonmentStatisticsAsync(string profileId, TimeSpan window, CancellationToken cancellationToken)
-    {
-        foreach (var provider in _abandonmentStatisticsProviders)
-        {
-            var statistics = await provider.GetStatisticsAsync(profileId, window, cancellationToken);
-
-            if (statistics is not null)
-            {
-                return statistics;
-            }
-        }
-
-        return null;
-    }
-
-    private static double? RatePercent(DialerAbandonmentStatistics statistics)
-        => statistics is null || statistics.LiveAnswers <= 0
-            ? null
-            : (double)statistics.AbandonedCalls / statistics.LiveAnswers * 100;
 }

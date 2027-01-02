@@ -30,7 +30,7 @@ public static class TelephonyTelemetry
 
     /// <summary>
     /// The tag that records the stage of dial screening that decided: <see cref="ScreeningStageDestinationPolicy"/>
-    /// or <see cref="ScreeningStageCompliance"/>.
+    /// or <see cref="ScreeningStageOutboundRules"/>.
     /// </summary>
     public const string ScreeningStageTag = "stage";
 
@@ -48,11 +48,6 @@ public static class TelephonyTelemetry
     /// The destination safety policy (emergency and premium numbers).
     /// </summary>
     public const string ScreeningStageDestinationPolicy = "destination_policy";
-
-    /// <summary>
-    /// The outbound compliance screeners (do-not-call lists, calling windows).
-    /// </summary>
-    public const string ScreeningStageCompliance = "compliance";
 
     /// <summary>
     /// The stage in which the outbound rules judge the call.
@@ -191,7 +186,7 @@ public static class TelephonyTelemetry
     /// <summary>
     /// Records one dial screening decision.
     /// </summary>
-    /// <param name="stage"><see cref="ScreeningStageDestinationPolicy"/> or <see cref="ScreeningStageCompliance"/>.</param>
+    /// <param name="stage"><see cref="ScreeningStageDestinationPolicy"/> or <see cref="ScreeningStageOutboundRules"/>.</param>
     /// <param name="allowed">Whether the dial may go on.</param>
     /// <param name="reason">The bounded reason of a denial, or <see langword="null"/>.</param>
     public static void RecordDialScreening(string stage, bool allowed, string reason = null)

@@ -343,7 +343,7 @@ Conventions used in every section below:
 | `getDialerProfile` | Read | no | `ManageContactCenterDialer` | Returns one dialer profile in full, including predictive pacing and calling-calendar settings. | ContactCenterSetupAgent |
 | `saveDialerProfile` | Security | yes | `ManageContactCenterDialer` | Creates, clones or updates a dialer profile. It controls how fast real customers are dialed and which compliance rules (do-not-call, calling window, abandonment cap) are enforced, so a change can have legal consequences. Paced modes need the Paced Dialing feature. | ContactCenterSetupAgent |
 
-**Implementation notes:** `IDialerProfileManager`, validation in `DialerProfileHandler.ValidatingAsync`, `DialerCampaignProfileGuard` (Omnichannel.Managements) for profile/campaign consistency. Kind is set to `Security` because the tool can switch off `RespectDoNotCall`, `EnforceCallingWindow` and `EnforceAbandonmentCap`; if that is judged too strict, split it: `Write` for everything else and approval only when a compliance switch is turned off (open question). No callback tools are proposed because no UI manages callbacks; see open questions.
+**Implementation notes:** `IDialerProfileManager`, validation in `DialerProfileHandler.ValidatingAsync`, `DialerCampaignProfileGuard` (Omnichannel.Managements) for profile/campaign consistency. Kind is set to `Security` because the tool can switch off `EnforceCallingWindow` and `EnforceAbandonmentCap`; if that is judged too strict, split it: `Write` for everything else and approval only when a compliance switch is turned off (open question). No callback tools are proposed because no UI manages callbacks; see open questions.
 
 **Test prompts:**
 

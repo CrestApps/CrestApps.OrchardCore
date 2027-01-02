@@ -56,7 +56,6 @@ public sealed class DialerProfileReportDataSet : ContactCenterReportDataSet<Dial
         AddField(nameof(DialerProfile.CreatedUtc), S["Created"], DataFieldType.DateTime, record => record.CreatedUtc, profile);
         AddField(nameof(DialerProfile.ModifiedUtc), S["Modified"], DataFieldType.DateTime, record => record.ModifiedUtc, profile);
 
-        AddField(nameof(DialerProfile.RespectDoNotCall), S["Respects do-not-call"], DataFieldType.Boolean, record => record.RespectDoNotCall, compliance);
         AddField(nameof(DialerProfile.EnforceCallingWindow), S["Enforces calling window"], DataFieldType.Boolean, record => record.EnforceCallingWindow, compliance);
         AddField(nameof(DialerProfile.EnforceAbandonmentCap), S["Enforces abandonment cap"], DataFieldType.Boolean, record => record.EnforceAbandonmentCap, compliance);
         AddField(nameof(DialerProfile.MaxAbandonmentRatePercent), S["Maximum abandonment rate (%)"], DataFieldType.Decimal, record => record.MaxAbandonmentRatePercent, compliance);

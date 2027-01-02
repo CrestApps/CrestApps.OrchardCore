@@ -116,7 +116,6 @@ internal static class ContactCenterRecordKinds
             callerId = profile.CallerId,
             alwaysUseCallerId = profile.AlwaysUseCallerId,
             defaultRegionCode = profile.DefaultRegionCode,
-            respectDoNotCall = profile.RespectDoNotCall,
             enforceCallingWindow = profile.EnforceCallingWindow,
             callingCalendarId = profile.CallingCalendarId,
             regionalCallingCalendarIds = profile.RegionalCallingCalendarIds is { Count: > 0 }
@@ -359,7 +358,7 @@ internal static class ContactCenterRecordKinds
         {
             result.Fail(new ValidationResult(
                 $"A dialer profile's compliance rules are not relaxed from the chat ({string.Join("; ", relaxed)}): the calls it would allow reach real customers and cannot be taken back, and this save cannot ask anyone to confirm it. A person makes this change on the Dialer profiles admin page; making the rules stricter is allowed here.",
-                [nameof(DialerProfile.RespectDoNotCall)]));
+                [nameof(DialerProfile.EnforceCallingWindow)]));
         }
 
         var callerId = profile.CallerId?.Trim();
@@ -401,9 +400,8 @@ internal static class ContactCenterRecordKinds
     }
 
     /// <summary>
-    /// Lists the compliance rules a save relaxes: do-not-call lists no longer respected, the calling window, the
-    /// abandonment cap or the abandoned-call message no longer enforced, or a higher abandonment cap. A new profile
-    /// relaxes only by ignoring the do-not-call lists, which a new profile respects by default.
+    /// Lists the compliance rules a save relaxes: the calling window, the abandonment cap or the abandoned-call
+    /// message no longer enforced, or a higher abandonment cap. A new profile relaxes nothing. Do-not-call lists and stops are kept for every call, so no profile can turn them off.
     /// </summary>
     /// <param name="before">The stored profile, or <see langword="null"/> for a new one.</param>
     /// <param name="after">The profile being saved.</param>
@@ -411,11 +409,6 @@ internal static class ContactCenterRecordKinds
     internal static List<string> GetRelaxedCompliance(DialerProfile before, DialerProfile after)
     {
         var relaxed = new List<string>();
-
-        if ((before?.RespectDoNotCall ?? true) && !after.RespectDoNotCall)
-        {
-            relaxed.Add("do-not-call lists no longer respected");
-        }
 
         if (before is null)
         {

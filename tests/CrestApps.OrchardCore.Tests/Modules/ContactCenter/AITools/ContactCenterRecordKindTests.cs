@@ -37,7 +37,6 @@ public sealed class ContactCenterRecordKindTests
             Name = "Evening predictive",
             Mode = DialerMode.Predictive,
             MaxAttempts = 5,
-            RespectDoNotCall = true,
             EnforceCallingWindow = true,
             CallingCalendarId = "window",
         });
@@ -328,7 +327,6 @@ public sealed class ContactCenterRecordKindTests
         // taken back, so the change stays on the admin page.
         var kind = (AIRecordKind<DialerProfile>)GetKinds(typeof(DialerAIToolsStartup))[ContactCenterRecordKinds.DialerProfileKind];
         var changed = kind.Copy(_harness.DialerProfiles.Entries.Single());
-        changed.RespectDoNotCall = false;
         changed.EnforceCallingWindow = false;
 
         // Act
@@ -337,28 +335,25 @@ public sealed class ContactCenterRecordKindTests
         // Assert
         Assert.False(result.Succeeded);
         var error = Assert.Single(result.Errors);
-        Assert.Contains("do-not-call lists no longer respected", error.ErrorMessage);
         Assert.Contains("the calling window no longer enforced", error.ErrorMessage);
         Assert.Contains("admin page", error.ErrorMessage);
     }
 
     [Fact]
-    public void DialerProfileKind_AllowsStricterRules_AndANewProfileThatRespectsDoNotCall()
+    public void DialerProfileKind_AllowsStricterRules_AndANewProfile()
     {
         // Arrange
-        var before = new DialerProfile { RespectDoNotCall = true, EnforceAbandonmentCap = true, MaxAbandonmentRatePercent = 3 };
+        var before = new DialerProfile { EnforceAbandonmentCap = true, MaxAbandonmentRatePercent = 3 };
 
         // Act
-        var stricter = ContactCenterRecordKinds.GetRelaxedCompliance(before, new DialerProfile { RespectDoNotCall = true, EnforceAbandonmentCap = true, MaxAbandonmentRatePercent = 2, EnforceCallingWindow = true });
-        var higherCap = ContactCenterRecordKinds.GetRelaxedCompliance(before, new DialerProfile { RespectDoNotCall = true, EnforceAbandonmentCap = true, MaxAbandonmentRatePercent = 5 });
-        var newProfile = ContactCenterRecordKinds.GetRelaxedCompliance(null, new DialerProfile { RespectDoNotCall = true });
-        var newWithoutDoNotCall = ContactCenterRecordKinds.GetRelaxedCompliance(null, new DialerProfile { RespectDoNotCall = false });
+        var stricter = ContactCenterRecordKinds.GetRelaxedCompliance(before, new DialerProfile { EnforceAbandonmentCap = true, MaxAbandonmentRatePercent = 2, EnforceCallingWindow = true });
+        var higherCap = ContactCenterRecordKinds.GetRelaxedCompliance(before, new DialerProfile { EnforceAbandonmentCap = true, MaxAbandonmentRatePercent = 5 });
+        var newProfile = ContactCenterRecordKinds.GetRelaxedCompliance(null, new DialerProfile());
 
         // Assert
         Assert.Empty(stricter);
         Assert.Equal("a higher abandonment rate cap", Assert.Single(higherCap));
         Assert.Empty(newProfile);
-        Assert.Equal("do-not-call lists no longer respected", Assert.Single(newWithoutDoNotCall));
     }
 
     [Fact]

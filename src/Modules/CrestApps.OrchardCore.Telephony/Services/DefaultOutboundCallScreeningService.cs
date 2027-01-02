@@ -2,6 +2,8 @@ using CrestApps.OrchardCore.Telephony.Models;
 
 namespace CrestApps.OrchardCore.Telephony.Services;
 
+#pragma warning disable CS0618 // The screeners of other modules go on working.
+
 /// <summary>
 /// Default <see cref="IOutboundCallScreeningService"/> implementation. It evaluates every registered
 /// <see cref="IOutboundCallScreener"/> and fails closed on the first denial. When no screener is

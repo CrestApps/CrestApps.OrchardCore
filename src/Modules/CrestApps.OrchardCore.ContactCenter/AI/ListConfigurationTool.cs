@@ -147,7 +147,6 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
                         calendar = profile.CallingCalendarId is null ? null : calendars.GetValueOrDefault(profile.CallingCalendarId) ?? profile.CallingCalendarId,
                         regionalCalendars = profile.RegionalCallingCalendarIds?.Count ?? 0,
                     },
-                    respectDoNotCall = profile.RespectDoNotCall,
                     answeringMachineDetection = profile.AnsweringMachineDetection.ToString(),
                     provider = profile.ProviderName,
                     note = profile.Enabled ? null : "Turned off: records stamped with this profile are held back.",

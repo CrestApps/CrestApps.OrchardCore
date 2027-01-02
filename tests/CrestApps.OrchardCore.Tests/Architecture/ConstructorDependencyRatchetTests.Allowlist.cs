@@ -21,7 +21,7 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/DialerAttemptService.cs: DialerAttemptService"] = 20,
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/IvrCallRouter.cs: IvrCallRouter"] = 16,
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/PredictiveAgentConnector.cs: PredictiveAgentConnector"] = 22,
-        ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/PredictiveOverDialPacer.cs: PredictiveOverDialPacer"] = 21,
+        ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/PredictiveOverDialPacer.cs: PredictiveOverDialPacer"] = 20,
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ProviderVoiceEventService.cs: ProviderVoiceEventService"] = 17,
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/QueueCallbackOfferResponder.cs: QueueCallbackOfferResponder"] = 13,
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/StaleAgentWorkService.cs: StaleAgentWorkService"] = 17,

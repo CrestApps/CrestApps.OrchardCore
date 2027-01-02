@@ -102,11 +102,10 @@ The form is made of cards: **General**, **Dialing**, **Caller ID**, **Compliance
    | **Show each dial to the agent** | Power, Progressive, Predictive | The agent is *Reserved* while the dialer calls for them, and on a call once a person answers and they are connected. **On**: the agent's screens also show who is being dialed and each step (dialing, screening for a machine, connecting). **Off** (default): they show only that the agent is waiting for a connected call. |
 
 4. On **Caller ID**, pick the **Caller ID** number customers see from your [Omnichannel Addresses](channel-endpoints.md) used for **Voice calls** (**Provider default** uses the provider's caller ID). A **Dial from** number picked when activities are loaded is shown instead for that load's calls, unless **Always show this caller ID** is ticked, and pick the **Default calling region** used for numbers written without a country code (**Auto-detect from the number** by default). A number that still cannot be read is skipped, because it cannot be checked against a do-not-call registry. A number typed before caller IDs were picked stays selected until you change it.
-5. On **Compliance**:
+5. On **Compliance** (contacts who opted out and numbers on a do-not-call list are never dialed, whatever a profile says):
 
    | Field | What it does |
    | --- | --- |
-   | **Respect do-not-call and communication preferences** | Skips contacts who opted out of calls and numbers on a national do-not-call registry. On by default. |
    | **Enforce a calling window** | Dials only while the chosen hours are open, checked in the **contact's** time zone. |
    | **Outbound calling hours** | The [business hours schedule](business-hours.md) for the calling window. Required when the window is enforced. |
 

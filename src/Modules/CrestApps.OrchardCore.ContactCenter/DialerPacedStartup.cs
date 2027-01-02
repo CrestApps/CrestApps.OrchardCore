@@ -111,6 +111,7 @@ public sealed class DialerPacedStartup : StartupBase
         // Predictive profile on the over-dial pacing model uses any of it, and validation holds such a profile to an
         // enforced abandonment cap, the abandoned-call message and a target below the cap.
         services
+            .AddScoped<PredictiveAbandonmentReader>()
             .AddScoped<IPredictiveOverDialPacer, PredictiveOverDialPacer>()
             .AddScoped<IPredictiveAgentConnector, PredictiveAgentConnector>()
             .AddScoped<IPredictiveSystemDialAuthorizer, PredictiveSystemDialAuthorizer>()
