@@ -38,7 +38,7 @@ This is especially useful when recipes are generated programmatically (e.g., by 
 
 At runtime the feature can compose all known step schemas into a single "recipe" schema for an object with a `steps` array.
 
-The repository's `CrestApps.OrchardCore.RecipeSchemaExporter` utility now instantiates both parameterless and service-backed `IRecipeStep` implementations, including steps that depend on registered option snapshots such as `AIDeployment` and `AIProviderConnections`, so exported reference schemas stay aligned with the runtime schema providers.
+The repository's `CrestApps.OrchardCore.RecipeSchemaExporter` utility now instantiates both parameterless and service-backed `IRecipeStep` implementations, including steps that depend on registered option snapshots such as `AIDeployment` and `AIProviderConnections`, so exported reference schemas stay aligned with the runtime schema providers. It writes one file for each step, and a small `recipe.schema.json` that points to those files with `$ref`, so a tool or an AI agent loads only the steps it needs. The schema the feature composes at runtime still holds every step in one document.
 
 ## AI profile creation from templates
 

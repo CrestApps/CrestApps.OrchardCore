@@ -142,9 +142,13 @@ internal sealed class Program
             indexEntries.Add(new RecipeSchemaIndexEntry(recipeStep.Name, fileName));
         }
 
-        await WriteSchemaAsync(
+        var recipeSchema = RecipeSchemaSplitter.ReferenceStepFiles(
+            await schemaService.GetRecipeSchemaAsync(CancellationToken.None),
+            indexEntries.ToDictionary(entry => entry.Name, entry => entry.File, StringComparer.OrdinalIgnoreCase));
+
+        await File.WriteAllTextAsync(
             Path.Combine(outputPath, "recipe.schema.json"),
-            await schemaService.GetRecipeSchemaAsync(CancellationToken.None));
+            recipeSchema.ToJsonString(_jsonSerializerOptions));
 
         var indexPath = Path.Combine(outputPath, "index.json");
         var indexDocument = new RecipeSchemaIndexDocument(
