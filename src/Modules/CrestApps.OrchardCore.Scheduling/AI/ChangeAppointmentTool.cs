@@ -25,11 +25,11 @@ public sealed class ChangeAppointmentTool : SchedulingAIToolBase
       "type": "object",
       "properties": {
         "appointmentId": { "type": "string" },
-        "proof": { "type": "string", "description": "The manage code the customer got when they booked. Staff who manage appointments may give the customer's email or phone number on the appointment instead." },
+        "proof": { "type": "string", "description": "A customer who changes their own appointment: the manage code they got when they booked. Staff who manage appointments leave it out, or give the customer's email or phone number to make sure that the appointment is theirs." },
         "action": { "type": "string", "enum": ["cancel", "move"] },
-        "newStartUtc": { "type": "string", "description": "For a move: the startUtc of an open time." }
+        "newStartUtc": { "type": "string", "description": "For a move: the startUtc findAppointmentSlots returned for the new time." }
       },
-      "required": ["appointmentId", "proof", "action"],
+      "required": ["appointmentId", "action"],
       "additionalProperties": false
     }
     """);
@@ -54,19 +54,35 @@ public sealed class ChangeAppointmentTool : SchedulingAIToolBase
         var managesAppointments = await ManagesAppointmentsAsync(arguments.Services);
 
         // The proof ties the change to the appointment's own customer. A customer needs the manage code, as on the public
-        // manage page; an email or a phone number is not a secret.
-        if (appointment is null || !(managesAppointments ? Matches(appointment, proof) : AppointmentManageToken.Matches(appointment, proof)))
+        // manage page; an email or a phone number is not a secret. Staff change every appointment on its own page, so they
+        // need none, but one they give has to be right.
+        if (appointment is null || !(managesAppointments ? proof is null || Matches(appointment, proof) : AppointmentManageToken.Matches(appointment, proof)))
         {
-            return "No appointment matches that id and proof.";
+            return proof is null && !managesAppointments
+                ? "Nothing was changed: give the manage code from the booking as proof."
+                : "No appointment matches that id and proof.";
         }
 
         // A customer's change keeps to the type's cancel and reschedule notice, as on the public manage page.
         var selfService = !managesAppointments;
-        var result = Read(arguments, "action") == "move" && DateTimeOffset.TryParse(Read(arguments, "newStartUtc"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var start)
+        var start = DateTimeOffset.MinValue;
+        var result = Read(arguments, "action") == "move" && DateTimeOffset.TryParse(Read(arguments, "newStartUtc"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out start)
             ? await service.RescheduleAsync(appointment, start.UtcDateTime, actor: "AI", selfService: selfService, cancellationToken: cancellationToken)
             : Read(arguments, "action") == "cancel" ? await service.CancelAsync(appointment, "Cancelled through the AI assistant.", "AI", selfService: selfService, cancellationToken: cancellationToken) : null;
 
-        return result is null ? "Say cancel, or move with a newStartUtc." : result.Succeeded ? "Done." : "Not changed: " + string.Join(" ", result.Errors);
+        if (result is null)
+        {
+            return "Say cancel, or move with a newStartUtc.";
+        }
+
+        if (!result.Succeeded)
+        {
+            return "Not changed: " + string.Join(" ", result.Errors);
+        }
+
+        return Read(arguments, "action") == "cancel"
+            ? "The appointment is cancelled."
+            : $"The appointment is moved to {await LocalAsync(arguments.Services, start.UtcDateTime)}.";
     }
 
     internal static bool Matches(Appointment appointment, string proof)

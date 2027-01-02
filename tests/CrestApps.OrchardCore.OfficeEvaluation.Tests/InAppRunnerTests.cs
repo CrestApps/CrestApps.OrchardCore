@@ -50,9 +50,10 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
         Assert.NotEmpty(result.ModelCalls);
         Assert.All(result.ModelCalls, call => Assert.True(call is { Model: ScriptedModel.AnswersAs, InputTokens: > 0, OutputTokens: > 0 }));
 
-        // The model is told the date of the company, not the one of the machine.
-        var first = _fixture.Requests.Skip(asked).First(request => ScriptedModel.GetToolNames(request).Length > 0);
-        Assert.Contains("Today is Monday, 2026-12-07.", ScriptedModel.GetInstructions(first), StringComparison.Ordinal);
+        // The model is told the date of the company, not the one of the machine, in the assistant and in its agents.
+        var withTools = _fixture.Requests.Skip(asked).Where(request => ScriptedModel.GetToolNames(request).Length > 0).ToList();
+        Assert.Contains(withTools, request => ScriptedModel.GetToolNames(request).Contains("refundOrder"));
+        Assert.All(withTools, request => Assert.Contains("Today is Monday, 2026-12-07.", ScriptedModel.GetInstructions(request), StringComparison.Ordinal));
 
         // A provider only takes what it read before from its cache while the tools keep their order.
         var lists = _fixture.Requests.Skip(asked).Select(ScriptedModel.GetToolNames).Where(names => names.Length > 0).GroupBy(names => names.Contains("refundOrder")).ToList();

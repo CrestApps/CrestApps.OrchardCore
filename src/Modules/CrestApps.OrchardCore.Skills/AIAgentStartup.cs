@@ -44,7 +44,7 @@ public sealed class AIAgentStartup : StartupBase
                 - A skill that requires a certification does not count until the person holds a valid certificate of it; saveSkillAssignment says whether it counts today.
                 - A new certificate from saveCertificate stays pending until setCertificateStatus verifies it. Revoke with setCertificateStatus rather than deleteCertificate to keep the history; a certificate the site issued can only be withdrawn that way.
                 - While people still hold a skill or certificates of a type exist, disable it with saveSkill or saveCertificationType instead of deleting it.
-                - Use findSkillHolders for who can do something.
+                - Use findSkillHolders for who can do something, and listCertificates with expiringWithinDays, and without a person, for whose certificates run out.
                 """;
 
             agent.AddTools(

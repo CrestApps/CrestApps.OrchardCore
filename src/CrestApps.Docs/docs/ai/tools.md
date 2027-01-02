@@ -1436,11 +1436,11 @@ These tools are meant for customer-facing assistants. Anyone may call them, visi
 | Function | Description |
 | --- | --- |
 | `listAppointmentTypes` | Lists the kinds of appointments that can be booked. |
-| `findAppointmentSlots` | Finds open times for an appointment. |
+| `findAppointmentSlots` | Finds open times for an appointment between two days or times in the site's time zone. |
 | `bookAppointment` | Books an appointment for the customer at a time `findAppointmentSlots` returned, and says which staff, rooms and equipment it is with. |
-| `changeAppointment` | Cancels or moves a customer's appointment. The customer proves it is theirs with the manage code, or the email or phone number on the appointment. |
+| `changeAppointment` | Cancels or moves a customer's appointment. The customer proves it is theirs with the manage code. |
 
-`changeAppointment` still needs proof (the manage code, the customer's email or phone) from everyone, staff included.
+Staff with **Manage appointments** change an appointment without a proof, as on its page. When they give one, such as the customer's email, it has to be right.
 
 ### Ticket tools
 
@@ -1595,7 +1595,7 @@ Its caller needs **Manage media**, and to be allowed to edit that user. The file
 
 | Function | Description |
 | --- | --- |
-| `findParty` | Finds people and organizations by name across every party kind (users, customers, business accounts, CRM contacts, staff) in one search, and says which kind each one is. Filter with `kind`. |
+| `findParty` | Finds people and organizations by name across every party kind (users, customers, business accounts, CRM contacts, staff) in one search, and says which kind each one is. Filter with `kind`. When nobody of that kind is found, the answer says to search every kind, since a business is an account and not a customer. |
 
 The tool searches the party directory the owner pickers of other modules use; each kind is there only when its feature is on (Customers, Accounts, Assets for contacts, Staff). The caller needs the permission to search each kind the call asks for: **Search users in user pickers** for users, **View customers** for customers, **View staff** for staff, and **List content** for business accounts and CRM contacts. Without `kind` a call searches every kind; someone who lacks one of these permissions names a kind they may search. Each kind returns at most 25 matches (10 by default).
 
@@ -1815,7 +1815,7 @@ The teams themselves are the `team` kind of the [generic record tools](#generic-
 | `getSubjectSkills` | Returns the skills a person holds (proficiency, effective dates and whether each counts today) and their certificates, for a user or a staff member. |
 | `saveSkillAssignment` | Gives a user or staff member a skill, changes its proficiency (1 to 5) and effective dates, or with `remove` takes the skill away (a skill held through a linked user or staff record is removed there). A skill that requires a certification does not count until the person holds a valid certificate of it; the result says whether it counts today. |
 | `findSkillHolders` | Finds the people who hold a skill at or above a proficiency on a date. |
-| `listCertificates` | Lists the certificates people hold, filtered by person, certification type, status or expiring within a number of days, with paging. |
+| `listCertificates` | Lists the certificates people hold, filtered by person, certification type, status or expiring within a number of days, with paging. Without a person it lists everyone's. |
 | `saveCertificate` | Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates and notes. It can't attach the copy of the certificate, which is a private file attached on the certificate's page. A new certificate is pending. A certificate the site issued can't be changed; withdraw it with `setCertificateStatus`. |
 | `setCertificateStatus` | Verifies a pending certificate, rejects a pending one with a reason its holder is told, or revokes one with a reason. |
 | `deleteCertificate` | Deletes a certificate record. Use revoke instead to keep the history. A certificate the site issued can't be deleted; withdraw it with `setCertificateStatus`. Asks for approval. |
@@ -2145,7 +2145,7 @@ The description of each tool names the permission it needs, the one the matching
 
 | Function | Description |
 | --- | --- |
-| `findInvoices` | Finds invoices by state (draft, open, overdue, paid, void, uncollectible, pendingApproval) or by part of the number, customer name or reference, newest first. Each comes with its total, the amount still due, its dates, and whether it is overdue. Needs **View invoices**. |
+| `findInvoices` | Finds invoices by state (draft, open, overdue, paid, void, uncollectible, pendingApproval) or by words of the number, customer name or reference in any order, newest first. Each comes with its total, the amount still due, its dates, and whether it is overdue. Needs **View invoices**. |
 | `summarizeReceivables` | Sums what customers still owe on open invoices, per currency. Gives the total, the amount overdue, aging by days past due (each part of an invoice paid in parts by its own due date), and the five customers who owe most. Needs **View invoices**. |
 | `draftInvoice` | Drafts an invoice for a customer from lines. Staff check it and issue it. Needs **Create invoices and change drafts**. |
 | `updateDraftInvoice` | Changes a draft: who it bills, its lines, currency, issue date, payment term, reference, purchase order number and notes. Only what is given changes. `lines` replaces all lines; a line given with its id from `getInvoice` keeps what the tool doesn't show, such as its tax category and the work it bills. An issued invoice is refused, with the way to correct it. Needs **Create invoices and change drafts**. |
@@ -2729,7 +2729,7 @@ The scheduling resources (staff, rooms and equipment that take appointments) are
 
 | Function | Description |
 | --- | --- |
-| `listAppointments` | Lists appointments in start time order, filtered by status, a search on the customer's name, email or phone, and a first day, with paging. |
+| `listAppointments` | Lists appointments in start time order, filtered by status, words of the customer's name, email or phone in any order, and a first day, with paging. |
 | `getAppointment` | Gets one appointment: type, time, status, resources, customer, notes, cancel reason and the calendar event it sits on. |
 | `setAppointmentStatus` | Confirms a held or requested appointment, or marks a booked one completed or no-show. Confirming updates the customer's calendar invitation and every change can start workflows that message the customer, so it asks for approval. |
 | `getAppointmentType` | Gets an appointment type in full: timing, limits, notice rules, capacity, resource groups with their assignment rules, self-service and its public booking address. |

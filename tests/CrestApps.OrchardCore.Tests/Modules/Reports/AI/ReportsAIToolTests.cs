@@ -308,6 +308,23 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
         Assert.Equal("salesTest-20260301-to-20260310.csv", json.GetProperty("fileName").GetString());
     }
 
+    [Theory]
+    [InlineData("https://www.example.com/app/shop/", "/app/shop/Admin/")]
+    [InlineData("https://www.example.com", "/shop/Admin/")]
+    public async Task ExportReport_WithoutARequest_ReturnsTheAddressUnderTheSitesBaseUrl(string baseUrl, string expected)
+    {
+        // Arrange: an application below the root of its host, as the site's base URL says.
+        var services = _harness.Build(true, _viewSales);
+        services.GetRequiredService<IHttpContextAccessor>().HttpContext = null;
+        _harness.BaseUrl = baseUrl;
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ExportReportTool.TheName, services, new() { ["id"] = SalesTestReport.Name }));
+
+        // Assert
+        Assert.StartsWith(expected, json.GetProperty("downloadUrl").GetString(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ExportReport_WithoutARequest_ReturnsTheAddressUnderTheTenantsPrefix()
     {

@@ -64,7 +64,7 @@
                                 </td>
                                 <td>@line.Reason</td>
                                 <td class="text-end">@line.Quantity</td>
-                                <td class="text-end text-nowrap">@ProductPriceFormatter.Format(line.UnitPrice * line.Quantity, orderReturn.Currency)</td>
+                                <td class="text-end text-nowrap">@ProductPriceFormatter.Format(OrderReturnPolicy.GetLineValue(line), orderReturn.Currency)</td>
                             </tr>
                         }
                     </tbody>

@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 /// <summary>
 /// Tells whether a person opted out of a channel at a number or address, by asking <see cref="IConsentService"/>, the
 /// owner of "may we reach them?" that every send, dial and campaign asks: the contact's do-not-call, do-not-text and
-/// do-not-e-mail flags (followed to every record that shares the number), the opt-outs recorded against the address and
+/// do-not-e-mail flags (followed to every record that shares the number or email address), the opt-outs recorded against the address and
 /// the site's do-not-call lists. The tool never reads a do-not-call list or a contact flag itself. Consent records only
 /// opt-outs, so a person may be contacted unless one is found.
 /// </summary>

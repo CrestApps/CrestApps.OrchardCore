@@ -81,8 +81,8 @@ public static class InvoiceLifecycle
     }
 
     /// <summary>
-    /// Returns whether an invoice is overdue on a local date: issued, not paid in full, and due before that date. Overdue
-    /// is never stored.
+    /// Returns whether an invoice is overdue on a local date: issued, not paid in full, and due before that date. One
+    /// issued in parts is overdue once a part that is still owed is. Overdue is never stored.
     /// </summary>
     /// <param name="invoice">The invoice.</param>
     /// <param name="today">The local date in the site's time zone.</param>
@@ -93,7 +93,7 @@ public static class InvoiceLifecycle
 
         return invoice.Status == InvoiceStatus.Open &&
             invoice.Settlement != InvoiceSettlement.Paid &&
-            invoice.DueDate is { } due &&
+            InvoiceAging.DueDate(invoice) is { } due &&
             due < today;
     }
 

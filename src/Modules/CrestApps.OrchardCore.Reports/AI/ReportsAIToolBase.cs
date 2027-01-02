@@ -12,6 +12,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Reports.AI;
 
@@ -364,7 +365,7 @@ public abstract class ReportsAIToolBase : AIFunction
     /// <param name="values">The route values, such as the report's id.</param>
     /// <param name="query">Values added to the query string, in order; a name may repeat.</param>
     /// <returns>The path, or <see langword="null"/> when the route is unknown.</returns>
-    protected static string GetRoutePath(IServiceProvider services, string routeName, object values = null, IEnumerable<KeyValuePair<string, string>> query = null)
+    protected static async Task<string> GetRoutePathAsync(IServiceProvider services, string routeName, object values = null, IEnumerable<KeyValuePair<string, string>> query = null)
     {
         var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
         var linkGenerator = services.GetService<LinkGenerator>();
@@ -374,10 +375,10 @@ public abstract class ReportsAIToolBase : AIFunction
             return null;
         }
 
-        // A chat can run without a request, such as one that goes on in the background. The tenant's settings then know the
-        // prefix its pages are under.
+        // A chat can run without a request, such as one that goes on in the background. The site's base
+        // URL or the tenant's settings then know what its pages are under.
         var path = httpContext is null
-            ? linkGenerator.GetPathByRouteValues(routeName, values, TenantPathBase(services))
+            ? linkGenerator.GetPathByRouteValues(routeName, values, await GetPathBaseAsync(services))
             : linkGenerator.GetPathByRouteValues(httpContext, routeName, values);
 
         if (path is null)
@@ -390,10 +391,22 @@ public abstract class ReportsAIToolBase : AIFunction
         return path + queryString.ToUriComponent();
     }
 
-    private static PathString TenantPathBase(IServiceProvider services)
-        => services.GetService<ShellSettings>()?.RequestUrlPrefix?.Trim('/') is { Length: > 0 } prefix
+    // As Orchard Core does for a background task: the path of the site's base URL, which has the path of the application and
+    // the tenant's prefix, and only the prefix where the base URL has none.
+    private static async Task<PathString> GetPathBaseAsync(IServiceProvider services)
+    {
+        if (services.GetService<ISiteService>() is { } siteService &&
+            Uri.TryCreate((await siteService.GetSiteSettingsAsync()).BaseUrl, UriKind.Absolute, out var baseUrl) &&
+            (baseUrl.Scheme == Uri.UriSchemeHttp || baseUrl.Scheme == Uri.UriSchemeHttps) &&
+            baseUrl.AbsolutePath.TrimEnd('/') is { Length: > 0 } path)
+        {
+            return PathString.FromUriComponent(path);
+        }
+
+        return services.GetService<ShellSettings>()?.RequestUrlPrefix?.Trim('/') is { Length: > 0 } prefix
             ? new PathString($"/{prefix}")
             : PathString.Empty;
+    }
 
     private static List<string> ToStrings(JsonElement element)
         => element.ValueKind switch

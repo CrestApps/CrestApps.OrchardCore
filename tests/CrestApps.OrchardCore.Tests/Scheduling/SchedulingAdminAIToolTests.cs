@@ -102,6 +102,8 @@ public sealed class SchedulingAdminAIToolTests
         // Act
         var all = Parse(await InvokeAsync(harness, viewer, ListAppointmentsTool.ToolName, new() { ["status"] = "Requested", ["fromDate"] = "2026-11-03" }));
         var search = Parse(await InvokeAsync(harness, viewer, ListAppointmentsTool.ToolName, new() { ["search"] = "Maria" }));
+        var byWords = Parse(await InvokeAsync(harness, viewer, ListAppointmentsTool.ToolName, new() { ["search"] = "contoso Lopez maria" }));
+        var ofTwoPeople = Parse(await InvokeAsync(harness, viewer, ListAppointmentsTool.ToolName, new() { ["search"] = "Maria Reed" }));
         var later = Parse(await InvokeAsync(harness, viewer, ListAppointmentsTool.ToolName, new() { ["fromDate"] = "2026-11-04" }));
         var badStatus = await InvokeAsync(harness, viewer, ListAppointmentsTool.ToolName, new() { ["status"] = "Pending" });
         var badDate = await InvokeAsync(harness, viewer, ListAppointmentsTool.ToolName, new() { ["fromDate"] = "3 November" });
@@ -118,6 +120,8 @@ public sealed class SchedulingAdminAIToolTests
         Assert.Equal("America/New_York", all.GetProperty("items")[0].GetProperty("timeZoneId").GetString());
         Assert.Equal("Consultation", all.GetProperty("items")[0].GetProperty("appointmentType").GetString());
         Assert.Equal("Maria Lopez", Assert.Single(search.GetProperty("items").EnumerateArray()).GetProperty("customerName").GetString());
+        Assert.Equal("Maria Lopez", Assert.Single(byWords.GetProperty("items").EnumerateArray()).GetProperty("customerName").GetString());
+        Assert.Equal(0, ofTwoPeople.GetProperty("total").GetInt32());
         Assert.Equal(0, later.GetProperty("total").GetInt32());
         Assert.StartsWith("The status must be", Assert.IsType<string>(badStatus), StringComparison.Ordinal);
         Assert.StartsWith("The fromDate must be", Assert.IsType<string>(badDate), StringComparison.Ordinal);
@@ -180,7 +184,7 @@ public sealed class SchedulingAdminAIToolTests
         var stored = await harness.RunAsync(services => services.GetRequiredService<IAppointmentService>().FindByIdAsync(booked.Appointment.ItemId), commit: false);
 
         // Assert
-        Assert.Equal("Done.", result);
+        Assert.Equal("The appointment is cancelled.", result);
         Assert.Equal(AppointmentStatus.Cancelled, stored.Status);
     }
 

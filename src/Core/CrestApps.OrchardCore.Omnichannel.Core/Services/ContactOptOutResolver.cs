@@ -14,10 +14,10 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Services;
 /// </summary>
 /// <remarks>
 /// Phone and text messages share the number they reach, so a request to stop on either is honoured at every record
-/// that holds one of the same numbers, whatever type each record saved the number as. Email is decided by the
-/// contact's own preference, because the index holds nothing that would tie two records to the same address.
+/// that holds one of the same numbers, whatever type each record saved the number as. An opt-out of
+/// email is honoured at every record that holds the same email address.
 /// An opt-out recorded against an address that no contact held (a STOP from an unknown number) is honoured for every
-/// record that later holds that number.
+/// record that later holds that number or email address.
 /// </remarks>
 public sealed class ContactOptOutResolver : IContactOptOutResolver
 {

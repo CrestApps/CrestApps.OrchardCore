@@ -25,8 +25,8 @@ public sealed class FindAppointmentSlotsTool : SchedulingAIToolBase
       "type": "object",
       "properties": {
         "appointmentTypeId": { "type": "string" },
-        "from": { "type": "string", "description": "ISO 8601 time with an offset." },
-        "to": { "type": "string", "description": "ISO 8601 time with an offset. At most 14 days after from." }
+        "from": { "type": "string", "description": "The first day or time, as yyyy-MM-dd or yyyy-MM-ddTHH:mm in the site's time zone." },
+        "to": { "type": "string", "description": "The last day or time, in the same form; a day counts to its end. At most 14 days after from." }
       },
       "required": ["appointmentTypeId", "from", "to"],
       "additionalProperties": false
@@ -49,12 +49,18 @@ public sealed class FindAppointmentSlotsTool : SchedulingAIToolBase
 
         var type = await FindTypeAsync(arguments.Services, Read(arguments, "appointmentTypeId"), await ManagesAppointmentsAsync(arguments.Services));
 
-        if (type is null || !DateTimeOffset.TryParse(Read(arguments, "from"), out var from) || !DateTimeOffset.TryParse(Read(arguments, "to"), out var to))
+        if (type is null)
         {
-            return "Give a bookable appointmentTypeId and from and to as ISO 8601 times.";
+            return "Give the id of a kind of appointment that can be booked, from listAppointmentTypes.";
         }
 
-        var slots = await arguments.Services.GetRequiredService<ISchedulingAvailabilityService>().FindSlotsAsync(type, from.UtcDateTime, to > from.AddDays(14) ? from.UtcDateTime.AddDays(14) : to.UtcDateTime, maxResults: 20, cancellationToken: cancellationToken);
+        if (await ReadTimeAsync(arguments.Services, Read(arguments, "from"), endOfDay: false) is not { } from ||
+            await ReadTimeAsync(arguments.Services, Read(arguments, "to"), endOfDay: true) is not { } to)
+        {
+            return "Give from and to as days (yyyy-MM-dd) or times (yyyy-MM-ddTHH:mm) in the site's time zone.";
+        }
+
+        var slots = await arguments.Services.GetRequiredService<ISchedulingAvailabilityService>().FindSlotsAsync(type, from, to > from.AddDays(14) ? from.AddDays(14) : to, maxResults: 20, cancellationToken: cancellationToken);
         var result = new List<object>();
 
         foreach (var slot in slots)

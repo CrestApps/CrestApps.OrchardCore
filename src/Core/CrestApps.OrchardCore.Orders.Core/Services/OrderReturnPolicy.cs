@@ -43,7 +43,32 @@ public static class OrderReturnPolicy
     /// Gets what the returned units were paid, before tax and shipping.
     /// </summary>
     public static decimal GetItemsValue(OrderReturn orderReturn)
-        => orderReturn.Lines?.Sum(line => line.PaidAmount ?? line.UnitPrice * line.Quantity) ?? 0m;
+        => orderReturn.Lines?.Sum(GetLineValue) ?? 0m;
+
+    /// <summary>
+    /// Gets what the units of one line of a return were paid, before tax and shipping.
+    /// </summary>
+    /// <param name="line">The return's line.</param>
+    /// <returns>The amount. A return from before its lines kept it has the unit price times the units.</returns>
+    public static decimal GetLineValue(OrderReturnLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+
+        return line.PaidAmount ?? line.UnitPrice * line.Quantity;
+    }
+
+    /// <summary>
+    /// Gets what the units covered by an order's returns were paid, by order line id. Returns that were declined or withdrawn
+    /// cover nothing.
+    /// </summary>
+    /// <param name="returns">The order's returns.</param>
+    /// <returns>The amounts by line id.</returns>
+    public static IReadOnlyDictionary<string, decimal> GetReturnedAmounts(IEnumerable<OrderReturn> returns)
+        => (returns ?? [])
+            .Where(orderReturn => orderReturn.IsActive)
+            .SelectMany(orderReturn => orderReturn.Lines)
+            .GroupBy(line => line.LineId)
+            .ToDictionary(group => group.Key, group => group.Sum(GetLineValue), StringComparer.Ordinal);
 
     /// <summary>
     /// Gets the refund to suggest for a return: what its items were paid, less what was already refunded for it, up to
@@ -79,30 +104,29 @@ public static class OrderReturnPolicy
     }
 
     /// <summary>
-    /// Gets what some units of an order line were paid together. The parts of a cent a discount leaves on one unit are
-    /// shared out over the line's units, so returning all of them, at once or one by one, comes to what was paid.
+    /// Gets what some units of an order line were paid together: their share of what earlier returns leave of the line. The
+    /// parts of a cent a discount leaves on one unit are shared out over the units, so returning all of them, at once or one
+    /// by one, comes to what was paid, also after a return was declined.
     /// </summary>
     /// <param name="order">The order.</param>
     /// <param name="line">The order line.</param>
-    /// <param name="returned">How many units other returns cover already.</param>
-    /// <param name="quantity">How many units come back.</param>
+    /// <param name="left">How many units no other return covers.</param>
+    /// <param name="returnedAmount">What the other returns say the units they cover were paid.</param>
+    /// <param name="quantity">How many units come back, at most <paramref name="left"/>.</param>
     /// <returns>The amount, rounded to the currency's precision.</returns>
-    public static decimal PaidAmountOf(Order order, OrderLine line, int returned, int quantity)
+    public static decimal PaidAmountOf(Order order, OrderLine line, int left, decimal returnedAmount, int quantity)
     {
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(line);
 
-        if (line.Quantity <= 0)
+        if (line.Quantity <= 0 || left <= 0)
         {
             return line.UnitPrice * quantity;
         }
 
-        var paid = PaidFor(order, line);
+        var unreturned = Math.Max(0m, Money.Round(PaidFor(order, line), order.Currency) - returnedAmount);
 
-        return UpTo(returned + quantity) - UpTo(returned);
-
-        decimal UpTo(int units)
-            => Money.Round(paid * units / line.Quantity, order.Currency);
+        return Money.Round(unreturned * quantity / left, order.Currency);
     }
 
     private static decimal PaidFor(Order order, OrderLine line)

@@ -44,6 +44,8 @@ In Orchard Core, agent profiles are useful when you want:
 - locally hosted agents that can be exposed through [A2A Host](a2a/host.md)
 - Orchard-aware AI automation over content, tenants, recipes, roles, users, and workflows
 
+Every agent, one a feature adds and one you make, is also told today's date in the time zone of the user or the site, at the end of its instructions (the prompt template `agent-current-date`). It sees only the job it was handed, and no model knows the date by itself. An agent whose instructions already have the date, for example with `{{ "now" | date: "%A, %Y-%m-%d" }}`, doesn't get it twice.
+
 ## Agent tools and permissions
 
 An agent profile runs its own tools, ticked on its **Capabilities** tab, only when **Let this agent use its tools** is on. That box stores `AgentMetadata.AllowToolInvocation`. When it is off, `AgentProxyTool` in CrestApps.Core runs the agent as a single completion with no tools, whatever is ticked. An agent called by another agent never delegates further, so delegation is one level deep.

@@ -323,8 +323,11 @@ public sealed class SkillToolTests
         var revoked = AgentToolTestContext.ReadJson(await InvokeAsync(harness, new SetCertificateStatusTool(), new() { ["certificateId"] = soon, ["action"] = "revoke", ["reason"] = "Failed the refresher." }));
         var afterRevoke = AgentToolTestContext.ReadJson(await InvokeAsync(harness, new ListCertificatesTool(), new() { ["expiringWithinDays"] = 30 }));
         var byPerson = AgentToolTestContext.ReadJson(await InvokeAsync(harness, new ListCertificatesTool(), new() { ["subjectKind"] = "User", ["subjectId"] = "luis" }));
+        var byKindAlone = AgentToolTestContext.ReadJson(await InvokeAsync(harness, new ListCertificatesTool(), new() { ["subjectKind"] = "Staff" }));
 
         // Assert
+        Assert.Equal(2, byKindAlone.GetProperty("total").GetInt32());
+        Assert.StartsWith("These are the certificates of everyone", byKindAlone.GetProperty("note").GetString(), StringComparison.Ordinal);
         Assert.Equal("A-1", Assert.Single(expiring.GetProperty("items").EnumerateArray()).GetProperty("number").GetString());
         Assert.Equal("Revoked", revoked.GetProperty("certificate").GetProperty("status").GetString());
         Assert.Equal("Failed the refresher.", revoked.GetProperty("certificate").GetProperty("revokedReason").GetString());

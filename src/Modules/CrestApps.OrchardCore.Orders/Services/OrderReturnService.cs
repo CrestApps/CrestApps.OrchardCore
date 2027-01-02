@@ -125,6 +125,9 @@ public sealed class OrderReturnService
         var problems = new List<string>();
         var lines = new List<OrderReturnLine>();
 
+        // What is left of each line, counted down as the request takes it: a request can name a line more than once.
+        var leftByLine = new Dictionary<string, int>(returnable, StringComparer.Ordinal);
+
         if (returnable.Count == 0)
         {
             problems.Add(S["This order can no longer be returned online. Contact us and we'll help."]);
@@ -132,11 +135,13 @@ public sealed class OrderReturnService
             return (null, problems);
         }
 
+        var returnedAmounts = new Dictionary<string, decimal>(OrderReturnPolicy.GetReturnedAmounts(await _returns.ListByOrderAsync(order.ItemId, cancellationToken)), StringComparer.Ordinal);
+
         foreach (var (lineId, quantity, reason) in request.Lines.Where(line => line.Quantity > 0))
         {
             var line = order.Lines.FirstOrDefault(entry => entry.LineId == lineId);
 
-            if (line is null || !returnable.TryGetValue(lineId, out var left))
+            if (line is null || !leftByLine.TryGetValue(lineId, out var left))
             {
                 continue;
             }
@@ -155,6 +160,12 @@ public sealed class OrderReturnService
                 continue;
             }
 
+            var returnedAmount = returnedAmounts.GetValueOrDefault(lineId);
+            var paidAmount = OrderReturnPolicy.PaidAmountOf(order, line, left, returnedAmount, quantity);
+
+            leftByLine[lineId] = left - quantity;
+            returnedAmounts[lineId] = returnedAmount + paidAmount;
+
             lines.Add(new OrderReturnLine
             {
                 LineId = line.LineId,
@@ -162,7 +173,7 @@ public sealed class OrderReturnService
                 Sku = line.Sku,
                 Quantity = quantity,
                 UnitPrice = OrderReturnPolicy.UnitPriceOf(order, line),
-                PaidAmount = OrderReturnPolicy.PaidAmountOf(order, line, line.Quantity - left, quantity),
+                PaidAmount = paidAmount,
                 Reason = reason.Trim(),
             });
         }

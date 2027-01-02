@@ -51,6 +51,7 @@ public sealed class OfficeAssistantTemplateTests
             "workforce-planning-agent",
         ],
         ["designs reports, which the reports agent then runs"] = ["report-builder-agent"],
+        ["works with the store's bookable products, which a store that sells them adds"] = ["bookings-agent"],
         ["plans technicians' routes, which no office task covers"] = ["dispatch-agent"],
         ["sets up statuses and sources and runs campaigns, while the sales agent does the daily work with leads"] = ["crm-agent"],
         ["does marketing, which no office task covers"] = ["marketing-agent"],

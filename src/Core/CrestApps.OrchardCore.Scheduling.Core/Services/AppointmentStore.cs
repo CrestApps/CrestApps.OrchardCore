@@ -86,7 +86,7 @@ public sealed class AppointmentStore : DocumentCatalog<Appointment, AppointmentI
     /// Lists a page of appointments.
     /// </summary>
     /// <param name="status">The state to match, or <see langword="null"/>.</param>
-    /// <param name="search">Text the customer's name or email must contain.</param>
+    /// <param name="search">Words that the customer's name, email or phone number must contain, in any order.</param>
     /// <param name="fromUtc">The earliest start to match, or <see langword="null"/>.</param>
     /// <param name="skip">How many to skip.</param>
     /// <param name="take">How many to return.</param>
@@ -102,12 +102,11 @@ public sealed class AppointmentStore : DocumentCatalog<Appointment, AppointmentI
             query = query.Where(index => index.Status == value);
         }
 
-        if (!string.IsNullOrWhiteSpace(search))
+        foreach (var word in SearchWords.SplitAsTyped(search))
         {
-            var text = search.Trim();
-            var lower = text.ToLowerInvariant();
+            var lower = word.ToLowerInvariant();
 
-            query = query.Where(index => index.CustomerName.Contains(text) || index.CustomerEmail.Contains(lower) || index.CustomerPhone.Contains(text));
+            query = query.Where(index => index.CustomerName.Contains(word) || index.CustomerEmail.Contains(lower) || index.CustomerPhone.Contains(word));
         }
 
         if (fromUtc.HasValue)

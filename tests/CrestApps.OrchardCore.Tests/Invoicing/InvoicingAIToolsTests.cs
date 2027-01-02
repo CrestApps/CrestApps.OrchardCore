@@ -17,6 +17,23 @@ namespace CrestApps.OrchardCore.Tests.Invoicing;
 /// </summary>
 public sealed class InvoicingAIToolsTests
 {
+    [Theory]
+    [InlineData("Ltd. fabrikam", 1)]
+    [InlineData("PO-77 Fabrikam", 1)]
+    [InlineData("Fabrikam Contoso", 0)]
+    public async Task FindInvoices_FindsWordsOfTheNameAndTheReference_InAnyOrder(string search, int count)
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        await harness.CreateDraftAsync(invoice => invoice.Reference = "PO-77");
+
+        // Act
+        using var found = JsonDocument.Parse(await InvokeAsync(harness, new FindInvoicesTool(), new() { ["search"] = search }));
+
+        // Assert
+        Assert.Equal(count, found.RootElement.GetProperty("count").GetInt32());
+    }
+
     [Fact]
     public async Task FindAndSummarize_ListTheOverdueInvoice_AndAgeWhatIsOwed()
     {

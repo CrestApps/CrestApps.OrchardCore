@@ -53,7 +53,7 @@ internal sealed class FindPartyTool : UsersAIToolBase
         "kind": {
           "type": "string",
           "enum": ["User", "Customer", "Account", "Contact", "Staff"],
-          "description": "Only this kind of party: User (a site user), Customer (a store customer), Account (a business account), Contact (a CRM contact) or Staff (a person who works for the business). Leave it out to search every kind."
+          "description": "Only when you are sure of the kind: User (a site user), Customer (a person who shops in the store, never a business), Account (a business), Contact (a person at a business, in the CRM) or Staff (a person who works for this business). Leave it out to search every kind."
         },
         "limit": {
           "type": "integer",
@@ -152,7 +152,7 @@ internal sealed class FindPartyTool : UsersAIToolBase
             searchedKinds = searched,
             notAvailableKinds = requested is not null && notAvailable.Count > 0 ? notAvailable : null,
             message = items.Count == 0
-                ? $"Nobody matching '{query}' was found among the {string.Join(", ", searched)} records."
+                ? $"Nobody matching '{query}' was found among the {string.Join(", ", searched)} records.{(requested is null ? null : " Search again without kind: a business is an Account and the people at it are Contacts, not Customers.")}"
                 : truncated
                     ? $"Only the first {limit} matches of a kind are shown; give more of the name to narrow it."
                     : null,

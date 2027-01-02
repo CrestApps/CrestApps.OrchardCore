@@ -16,8 +16,7 @@ namespace CrestApps.OrchardCore.Scheduling.AI;
 /// A scheduling AI tool for customers. Anyone may call it, a visitor included, and it does what the public booking pages
 /// allow: only the appointment types customers may book themselves, the self-service limits, and a change only with the
 /// appointment's manage code, inside the type's cancel and reschedule notice. A caller with the <b>Manage appointments</b>
-/// permission works as the admin pages do: every enabled type, no self-service limits, and a change with the manage code
-/// or the customer's email or phone on the appointment.
+/// permission works as the admin pages do: every enabled type, no self-service limits, and a change without any code.
 /// </summary>
 public abstract class SchedulingAIToolBase : AIFunction
 {
@@ -89,6 +88,39 @@ public abstract class SchedulingAIToolBase : AIFunction
     }
 
     /// <summary>
+    /// Reads a day or a time. One without an offset is in the site's time zone, as the times the tools return.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="text">The day or the time.</param>
+    /// <param name="endOfDay">Whether a day without a time means its end.</param>
+    /// <returns>The time in UTC, or <see langword="null"/> when it can't be read.</returns>
+    protected static async Task<DateTime?> ReadTimeAsync(IServiceProvider services, string text, bool endOfDay)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        // DateTime keeps the kind: a text with an offset or a Z becomes UTC, and one without stays unspecified.
+        if (!DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var time))
+        {
+            return null;
+        }
+
+        if (time.Kind != DateTimeKind.Unspecified)
+        {
+            return time.ToUniversalTime();
+        }
+
+        if (endOfDay && text.Length == "yyyy-MM-dd".Length && time.Date < DateTime.MaxValue.Date)
+        {
+            time = time.AddDays(1);
+        }
+
+        return CalendarTime.ToUtc(time, await GetZoneIdAsync(services));
+    }
+
+    /// <summary>
     /// Formats a time in the site's time zone, for the AI to read back.
     /// </summary>
     /// <param name="services">The request's services.</param>
@@ -96,12 +128,15 @@ public abstract class SchedulingAIToolBase : AIFunction
     /// <returns>The time, ISO 8601 with its offset.</returns>
     protected static async Task<string> LocalAsync(IServiceProvider services, DateTime utc)
     {
-        var zone = CalendarTime.NormalizeZoneId((await services.GetRequiredService<ISiteService>().GetSiteSettingsAsync()).TimeZoneId) ?? "UTC";
+        var zone = await GetZoneIdAsync(services);
         var local = CalendarTime.ToLocal(utc, zone);
         var offset = local - DateTime.SpecifyKind(utc, DateTimeKind.Unspecified);
 
         return new DateTimeOffset(local, offset).ToString("yyyy-MM-dd'T'HH:mmzzz", CultureInfo.InvariantCulture);
     }
+
+    private static async Task<string> GetZoneIdAsync(IServiceProvider services)
+        => CalendarTime.NormalizeZoneId((await services.GetRequiredService<ISiteService>().GetSiteSettingsAsync()).TimeZoneId) ?? "UTC";
 
     /// <summary>
     /// Parses a JSON schema.

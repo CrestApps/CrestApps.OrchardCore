@@ -431,7 +431,52 @@ public sealed class SchedulingCustomerAIToolTests
 
         // Assert
         Assert.Equal("No appointment matches that id and proof.", customer);
-        Assert.Equal("Done.", staff);
+        Assert.Equal("The appointment is cancelled.", staff);
+    }
+
+    [Fact]
+    public async Task ChangeAppointment_WithoutAProof_IsForStaffWhoManageAppointments()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var type = await AddOnlineTypeAsync(harness);
+        var booked = await BookAsync(harness, Request(type, Day.AddHours(10)));
+        var move = new Dictionary<string, object> { ["appointmentId"] = booked.Appointment.ItemId, ["action"] = "move", ["newStartUtc"] = Utc(Day.AddHours(14)).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) };
+
+        // Act
+        var visitor = await InvokeAsync(harness, _visitor, new ChangeAppointmentTool(), new(move));
+        var wrongProof = await InvokeAsync(harness, _staff, new ChangeAppointmentTool(), new(move) { ["proof"] = "maria@contoso.com" });
+        var unchanged = await harness.RunAsync(services => services.GetRequiredService<IAppointmentService>().FindByIdAsync(booked.Appointment.ItemId), commit: false);
+        var staff = await InvokeAsync(harness, _staff, new ChangeAppointmentTool(), new(move));
+        var moved = await harness.RunAsync(services => services.GetRequiredService<IAppointmentService>().FindByIdAsync(booked.Appointment.ItemId), commit: false);
+
+        // Assert
+        Assert.Equal("Nothing was changed: give the manage code from the booking as proof.", visitor);
+        Assert.Equal("No appointment matches that id and proof.", wrongProof);
+        Assert.Equal(Utc(Day.AddHours(10)), unchanged.StartUtc);
+        Assert.Equal("The appointment is moved to 2026-11-03T14:00-05:00.", staff);
+        Assert.Equal(Utc(Day.AddHours(14)), moved.StartUtc);
+    }
+
+    [Fact]
+    public async Task FindAppointmentSlots_ReadsDaysInTheSitesTimeZone_TheLastOneToItsEnd()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var type = await AddOnlineTypeAsync(harness);
+        var day = Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        // Act
+        var wholeDay = JsonElement.Parse(Assert.IsType<string>(await InvokeAsync(harness, _staff, new FindAppointmentSlotsTool(), new() { ["appointmentTypeId"] = type.ItemId, ["from"] = day, ["to"] = day })));
+        var afternoon = JsonElement.Parse(Assert.IsType<string>(await InvokeAsync(harness, _staff, new FindAppointmentSlotsTool(), new() { ["appointmentTypeId"] = type.ItemId, ["from"] = day + "T14:00", ["to"] = day })));
+        var unreadable = await InvokeAsync(harness, _staff, new FindAppointmentSlotsTool(), new() { ["appointmentTypeId"] = type.ItemId, ["from"] = "next Tuesday", ["to"] = day });
+        var starts = wholeDay.EnumerateArray().Select(slot => slot.GetProperty("startUtc").GetString()).ToArray();
+
+        // Assert
+        Assert.NotEmpty(starts);
+        Assert.All(starts, start => Assert.Equal(Day.Date, TimeZoneInfo.ConvertTimeFromUtc(DateTime.Parse(start, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal), TimeZoneInfo.FindSystemTimeZoneById("America/New_York")).Date));
+        Assert.Equal(Utc(Day.AddHours(14)), DateTime.Parse(afternoon[0].GetProperty("startUtc").GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal));
+        Assert.StartsWith("Give from and to as days", Assert.IsType<string>(unreadable), StringComparison.Ordinal);
     }
 
     [Fact]

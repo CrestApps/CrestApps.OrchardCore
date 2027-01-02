@@ -15,8 +15,9 @@ public static class InvoiceAging
     public const int BucketCount = 5;
 
     /// <summary>
-    /// Splits what an invoice still owes by the day it is due on, the oldest first. The money received and the credits pay the
-    /// earliest parts, so what is left is owed for the last ones; anything above the parts is owed with the first of those.
+    /// Splits what an invoice still owes by the day it is due on, the oldest first. Each part owes what its own
+    /// ledger payment does. Where that isn't known, the money received and the credits pay the earliest parts. Anything above
+    /// the parts is owed with the first of those left.
     /// </summary>
     /// <param name="invoice">The open invoice.</param>
     /// <param name="today">The day it is counted on, used when the invoice has no due date and no issue date.</param>
@@ -27,15 +28,22 @@ public static class InvoiceAging
 
         var owed = new List<(DateOnly Due, decimal Amount)>();
         var left = invoice.AmountDue;
+        var parts = (invoice.Schedule ?? []).Where(part => part.IssuedAmount > 0m).OrderByDescending(part => part.DueDate).ToArray();
+        var areFollowed = parts.All(part => part.OutstandingAmount.HasValue);
 
-        foreach (var part in (invoice.Schedule ?? []).Where(part => part.IssuedAmount > 0m).OrderByDescending(part => part.DueDate))
+        foreach (var part in parts)
         {
             if (left <= 0m)
             {
                 break;
             }
 
-            var amount = Math.Min(left, part.IssuedAmount);
+            var amount = Math.Min(left, areFollowed ? part.OutstandingAmount.Value : part.IssuedAmount);
+
+            if (amount <= 0m)
+            {
+                continue;
+            }
 
             owed.Insert(0, (part.DueDate, amount));
             left -= amount;
@@ -54,6 +62,20 @@ public static class InvoiceAging
         }
 
         return owed;
+    }
+
+    /// <summary>
+    /// Returns the day an invoice falls due on: of one issued in parts, the day of the oldest part still owed.
+    /// </summary>
+    /// <param name="invoice">The invoice.</param>
+    /// <returns>The day, or <see langword="null"/> when the invoice has no due date.</returns>
+    public static DateOnly? DueDate(Invoice invoice)
+    {
+        ArgumentNullException.ThrowIfNull(invoice);
+
+        return invoice.AmountDue > 0m && invoice.Schedule?.Any(part => part.IssuedAmount > 0m) == true
+            ? OwedByDay(invoice, default)[0].Due
+            : invoice.DueDate;
     }
 
     /// <summary>

@@ -155,6 +155,11 @@ public static class InvoicingConstants
         public const string AmountDueValueName = "AmountDue";
 
         /// <summary>
+        /// On a reminder of an invoice paid in parts: what is due after the parts the reminder asks for, with its currency.
+        /// </summary>
+        public const string AmountDueLaterValueName = "AmountDueLater";
+
+        /// <summary>
         /// The day an invoice is due.
         /// </summary>
         public const string DueDateValueName = "DueDate";

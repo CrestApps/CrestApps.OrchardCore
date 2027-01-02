@@ -21,7 +21,7 @@ internal sealed class ListAppointmentsTool : SchedulingAdminToolBase
       "type": "object",
       "properties": {
         "status": { "type": "string", "enum": ["Held", "Requested", "Confirmed", "Completed", "NoShow", "Cancelled", "Expired"], "description": "Only appointments in this state. Leave it out for every state." },
-        "search": { "type": "string", "description": "Text the customer's name, email or phone number must contain." },
+        "search": { "type": "string", "description": "Words of the customer's name, email or phone number, in any order. A word of their organization is often in the email." },
         "fromDate": { "type": "string", "description": "Only appointments that start on or after this day, as yyyy-MM-dd in the site's time zone." },
         "page": { "type": "integer", "minimum": 1, "description": "The page to return, from 1." },
         "pageSize": { "type": "integer", "minimum": 1, "maximum": 50, "description": "How many appointments per page, at most 50. Defaults to 20." }

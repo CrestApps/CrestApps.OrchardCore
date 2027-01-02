@@ -36,7 +36,7 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Reports agent"];
-            agent.Description = S["Works with the site's reports: finds the report that answers a question, describes its filters, runs it for a period and returns its numbers and tables, exports it as CSV, Excel or PDF, and lists, creates, changes, sends and deletes the scheduled report emails. When no report fits, it looks up the data sets and runs an ad hoc query over them. Hand it any job about reports, report numbers, report exports or scheduled report emails. Pass the report name, the period, the filter values, the export format and the email addresses the user gave."];
+            agent.Description = S["Works with the site's reports: finds the report that answers a question, describes its filters, runs it for a period and returns its numbers and tables, exports it as CSV, Excel or PDF, and lists, creates, changes, sends and deletes the scheduled report emails. When no report fits, it looks up the data sets and runs an ad hoc query over them. What customers owe or is past due on invoices today is the invoicing agent's to sum. Hand it any job about reports, report numbers, report exports or scheduled report emails. Pass the report name, the period, the filter values, the export format and the email addresses the user gave."];
             agent.Instructions = """
                 You work with the site's reports and the scheduled report emails.
                 - Find the report with listReports and read its filters, allowed values and export formats with getReport before you run or export it.

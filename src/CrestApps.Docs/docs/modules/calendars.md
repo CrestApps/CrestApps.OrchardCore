@@ -412,7 +412,7 @@ The user search behind the calendar user pickers (`users/search`, route name `Ca
 
 <YouTube video="ai-agents-calendars-and-appointments" title="Video of the Calendar Agent finding a free time and booking it" start={134} end={187} />
 
-The **Calendar agent** carries these tools, and the **Calendar setup agent** makes calendars and appointment types; the **Calendar agent** profile template still works, but tick these agents instead on a site that has both. Each needs its own **Access AI agent** permission.
+The **Calendar agent** carries these tools for events on staff calendars. Customers' appointments have an agent of their own, the **Appointments agent** of [Scheduling](scheduling.md#ai-tools). The **Calendar setup agent** makes calendars and appointment types; the **Calendar agent** profile template still works, but tick these agents instead on a site that has both. Each needs its own **Access AI agent** permission.
 
 With `CrestApps.OrchardCore.AI` enabled, Calendars registers these tools in the **Calendar** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They need **Use calendars** (`AccessCalendars`) and work on the calendars of the person signed in to the chat. Which calendars and events the person reaches is still decided by `ICalendarAccessService`, the calendar access rules the calendar pages use.
 

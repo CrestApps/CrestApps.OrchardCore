@@ -90,16 +90,16 @@
 @if (Model.Document is not null)
 {
     <div class="card mb-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span>@Model.PartyName</span>
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2">
                 @if (Model.CanPrint)
                 {
                     <a class="btn btn-sm btn-outline-secondary" asp-action="Pdf" asp-all-route-data="route">@T["Download PDF"]</a>
                 }
-                <form asp-action="Send" asp-all-route-data="route" method="post" class="d-flex gap-2">
+                <form asp-action="Send" asp-all-route-data="route" method="post" class="d-flex flex-fill gap-2">
                     <input name="SendTo" type="email" class="form-control form-control-sm" placeholder="@(Model.Statement?.Recipient?.Contact?.Email ?? T["E-mail address"].Value)" aria-label="@T["E-mail address"]" />
-                    <button type="submit" class="btn btn-sm btn-secondary">@T["E-mail"]</button>
+                    <button type="submit" class="btn btn-sm btn-secondary text-nowrap">@T["E-mail"]</button>
                 </form>
             </div>
         </div>

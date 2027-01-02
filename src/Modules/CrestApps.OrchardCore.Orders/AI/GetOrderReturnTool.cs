@@ -92,7 +92,7 @@ internal sealed class GetOrderReturnTool : OrdersAIToolBase
                 sku = line.Sku,
                 quantity = line.Quantity,
                 unitPrice = line.UnitPrice,
-                paidAmount = line.PaidAmount ?? line.UnitPrice * line.Quantity,
+                paidAmount = OrderReturnPolicy.GetLineValue(line),
                 reason = line.Reason,
                 restocked = line.Restocked,
             }),

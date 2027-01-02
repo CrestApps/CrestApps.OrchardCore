@@ -7,8 +7,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Services;
 
 /// <summary>
 /// The CRM's consent source: a contact's do-not-call, do-not-text and do-not-e-mail flags, followed to every record that
-/// holds the same number (<see cref="IContactOptOutResolver"/>), and the opt-outs recorded against an address no contact
-/// held. A change for a contact sets or clears the contact's flag; an opt-out for an address no contact holds is
+/// holds the same number or email address (<see cref="IContactOptOutResolver"/>), and the opt-outs recorded against an
+/// address no contact held. A change for a contact sets or clears the contact's flag; an opt-out for an address no contact holds is
 /// recorded against the address, and an opt-in lifts it.
 /// </summary>
 /// <remarks>

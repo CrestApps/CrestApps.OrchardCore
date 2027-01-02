@@ -174,10 +174,9 @@ public sealed class InvoiceStore : DocumentCatalog<Invoice, InvoiceIndex>, IInvo
             records = records.Where(predicate);
         }
 
-        if (!string.IsNullOrWhiteSpace(query.Search))
+        foreach (var word in SearchWords.SplitAsTyped(query.Search))
         {
-            var search = query.Search.Trim();
-            records = records.Where(index => index.Number.Contains(search) || index.BillToName.Contains(search) || index.Reference.Contains(search));
+            records = records.Where(index => index.Number.Contains(word) || index.BillToName.Contains(word) || index.Reference.Contains(word));
         }
 
         var ordered = records

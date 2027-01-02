@@ -41,7 +41,7 @@ public sealed partial class AIAgentRosterTests
     public void TheFeatures_AddEveryAgentOfTheRoster()
     {
         // Every module that adds an agent is loaded here, so a missing agent means a module was left out of the check.
-        Assert.Equal(65, RegisteredAgentNames.Count);
+        Assert.Equal(66, RegisteredAgentNames.Count);
     }
 
     [Fact]

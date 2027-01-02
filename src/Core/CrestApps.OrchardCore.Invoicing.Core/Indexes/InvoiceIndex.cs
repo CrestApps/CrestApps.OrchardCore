@@ -63,7 +63,7 @@ public sealed class InvoiceIndex : CatalogItemIndex
     public decimal AmountDue { get; set; }
 
     /// <summary>
-    /// Gets or sets the due date, as midnight of that date.
+    /// Gets or sets the day it falls due on. Of an invoice issued in parts, the day of the oldest part still owed.
     /// </summary>
     public DateTime? DueDate { get; set; }
 

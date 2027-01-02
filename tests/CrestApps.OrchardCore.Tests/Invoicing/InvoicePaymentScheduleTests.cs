@@ -89,11 +89,66 @@ public sealed class InvoicePaymentScheduleTests
             Currency = invoice.Currency,
         }, TestContext.Current.CancellationToken));
 
-        // Assert
+        var activity = await harness.InScopeAsync(services => services.GetRequiredService<IInvoiceStatementService>().BuildAsync(new InvoiceStatementRequest
+        {
+            Party = customer,
+            Kind = InvoiceStatementKind.Activity,
+            From = _today.AddDays(-5),
+            To = _today.AddDays(43),
+            Currency = invoice.Currency,
+        }, TestContext.Current.CancellationToken));
+
+        // Assert: what was charged and paid has the payment of the part, and not the debt that the parts replaced.
+        Assert.Equal([(120m, 0m, 120m), (0m, 40m, 80m)], activity.Lines.Select(line => (line.Charge, line.Credit, line.Balance)));
+        Assert.Equal(80m, activity.ClosingBalance);
+
         var item = Assert.Single(statement.OpenItems);
         Assert.Equal((_today.AddDays(30), 13), (item.DueDate, item.DaysOverdue));
         Assert.Equal([40m, 40m, 0m, 0m, 0m], statement.Aging);
         Assert.Equal(80m, statement.ClosingBalance);
+    }
+
+    [Fact]
+    public async Task ALaterPartPaidOnItsOwn_LeavesTheEarlierOneLate()
+    {
+        // Arrange: three parts of $40. The charge of the first one failed, and the last one is paid.
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddScoped<IInstallmentPlanService, FakeSchedulePlanService>());
+        var draft = await harness.CreateDraftAsync(invoice =>
+        {
+            invoice.BillTo = new DocumentParty { Party = new PartyRef(PartyKinds.User, "u-parts"), Contact = new ContactInfo { Name = "Fabrikam Ltd.", Email = "ap@fabrikam.example" } };
+            invoice.Lines[0].Quantity = 1m;
+            invoice.Lines[0].UnitPrice = 120m;
+            invoice.Schedule = [new() { DueDate = _today, Amount = 40m }, new() { DueDate = _today.AddDays(30), Amount = 40m }, new() { DueDate = _today.AddDays(60), Amount = 40m }];
+        });
+        var issued = await harness.RunAsync(commands => commands.IssueAsync(draft.ItemId, TestContext.Current.CancellationToken));
+        Assert.True(issued.Succeeded, string.Join(" ", issued.Errors));
+        var invoice = await harness.FindInvoiceAsync(draft.ItemId);
+
+        // Act
+        await harness.OnLedgerAsync(ledger => ledger.RecordOfflinePaymentAsync(invoice.Schedule[2].TransactionId, 40m, "check", null, TestContext.Current.CancellationToken));
+        invoice = await harness.FindInvoiceAsync(draft.ItemId);
+        var overdueToday = await FindOverdueAsync(_today);
+        var overdueTomorrow = await FindOverdueAsync(_today.AddDays(1));
+        var reminded = await harness.InScopeAsync(services => services.GetRequiredService<IInvoiceSender>().SendAsync(new InvoiceSendRequest { InvoiceId = draft.ItemId, IsReminder = true }, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal([40m, 40m, 0m], invoice.Schedule.Select(part => part.OutstandingAmount.Value));
+        Assert.Equal([(_today, 40m), (_today.AddDays(30), 40m)], InvoiceAging.OwedByDay(invoice, _today));
+        Assert.Equal(_today, InvoiceAging.DueDate(invoice));
+        Assert.False(InvoiceLifecycle.IsOverdue(invoice, _today));
+        Assert.True(InvoiceLifecycle.IsOverdue(invoice, _today.AddDays(1)));
+        Assert.Equal(0, overdueToday);
+        Assert.Equal(1, overdueTomorrow);
+
+        // The reminder asks for the part that is due, not for the one that isn't yet.
+        Assert.True(reminded.Succeeded, string.Join(" ", reminded.Errors));
+        var text = harness.Emails[^1].Content.Text;
+        Assert.Contains($"{invoice.Currency} 40.00 of invoice {invoice.Number} is still to be paid", text, StringComparison.Ordinal);
+        Assert.Contains($"Due date: {_today:d}.", text, StringComparison.Ordinal);
+        Assert.Contains($"{invoice.Currency} 40.00 of the invoice is due later.", text, StringComparison.Ordinal);
+
+        async Task<int> FindOverdueAsync(DateOnly day)
+            => (await harness.InScopeAsync(services => services.GetRequiredService<IInvoiceStore>().PageAsync(1, 10, new InvoiceQuery { OverdueOn = day }, TestContext.Current.CancellationToken))).Count;
     }
 
     [Fact]
@@ -488,6 +543,7 @@ public sealed class InvoicePaymentScheduleTests
             }
 
             source.Status = TransactionStatus.Canceled;
+            source.Events.Add(new TransactionEvent { Id = Guid.NewGuid().ToString("N"), Type = TransactionEventType.Canceled, CreatedUtc = InvoicingTestHarness.Now, Reason = "Split into payments" });
             await _transactions.UpdateAsync(source, cancellationToken: cancellationToken);
             _plans[plan.ItemId] = ids;
 

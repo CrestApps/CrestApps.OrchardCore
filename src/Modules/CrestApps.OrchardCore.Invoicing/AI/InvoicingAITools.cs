@@ -183,7 +183,7 @@ public sealed class FindInvoicesTool : InvoicingToolBase
           "type": "object",
           "properties": {
             "status": { "type": "string", "enum": ["draft", "open", "overdue", "paid", "void", "uncollectible", "pendingApproval"], "description": "Only invoices in this state." },
-            "search": { "type": "string", "description": "Part of the invoice number, the customer's name or the reference." },
+            "search": { "type": "string", "description": "Words of the customer's name, the invoice number or the reference, in any order." },
             "take": { "type": "integer", "description": "How many to return, 1 to 25; 10 when not given." }
           },
           "additionalProperties": false

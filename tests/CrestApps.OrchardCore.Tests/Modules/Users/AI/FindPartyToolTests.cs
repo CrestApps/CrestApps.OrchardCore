@@ -52,6 +52,16 @@ public sealed class FindPartyToolTests
     }
 
     [Fact]
+    public async Task FindParty_ThatFindsNobodyOfAKind_SaysToSearchEveryKind()
+    {
+        // Act
+        var ofAKind = await AgentToolTestContext.InvokeAsync(new FindPartyTool(), CreateServices(), new() { ["query"] = "north", ["kind"] = "Staff" });
+
+        // Assert
+        Assert.Contains("Nobody matching 'north' was found among the Staff records. Search again without kind: a business is an Account", ofAKind, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task FindParty_RefusesAnUnknownKind_AndAKindNoFeatureProvides()
     {
         // Arrange

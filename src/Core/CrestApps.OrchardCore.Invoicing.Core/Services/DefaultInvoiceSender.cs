@@ -151,6 +151,11 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
         var pdf = await _pdf.GetAsync(invoice, cancellationToken);
         var values = await GetValuesAsync(invoice, cancellationToken);
 
+        if (request.IsReminder)
+        {
+            await AskForLatePartsAsync(invoice, values);
+        }
+
         var sent = await _email.SendWithResultAsync(new CommerceEmail
         {
             Kind = request.IsReminder ? InvoicingConstants.EmailKinds.InvoiceReminder : InvoicingConstants.EmailKinds.InvoiceIssued,
@@ -272,6 +277,28 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
         return values;
     }
 
+    // A reminder of an invoice paid in parts asks for the parts that are late, or for the next one when none is, never for
+    // money that isn't due yet.
+    private async Task AskForLatePartsAsync(Invoice invoice, Dictionary<string, string> values)
+    {
+        if (invoice.Schedule?.Any(part => part.IssuedAmount > 0m) != true)
+        {
+            return;
+        }
+
+        var today = DateOnly.FromDateTime((await _serviceProvider.GetRequiredService<ILocalClock>().GetLocalNowAsync()).DateTime);
+        var owed = InvoiceAging.OwedByDay(invoice, today);
+        var asked = Math.Max(owed[0].Amount, owed.Where(part => part.Due < today).Sum(part => part.Amount));
+
+        values[InvoicingConstants.EmailKinds.AmountDueValueName] = CurrencyFormat.WithCode(asked, invoice.Currency);
+        values[InvoicingConstants.EmailKinds.DueDateValueName] = owed[0].Due.ToString("d", CultureInfo.CurrentCulture);
+
+        if (invoice.AmountDue > asked)
+        {
+            values[InvoicingConstants.EmailKinds.AmountDueLaterValueName] = CurrencyFormat.WithCode(invoice.AmountDue - asked, invoice.Currency);
+        }
+    }
+
     // The message the e-mail kind sends when the site has not changed its template.
     private CommerceEmailContent BuildContent(Dictionary<string, string> values, InvoicePdf pdf, bool isReminder)
     {
@@ -300,6 +327,11 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
             if (!string.IsNullOrEmpty(dueDate))
             {
                 lines.Add(S["Due date: {0}.", dueDate].Value);
+            }
+
+            if (values.TryGetValue(InvoicingConstants.EmailKinds.AmountDueLaterValueName, out var later))
+            {
+                lines.Add(S["The other {0} of the invoice is due later.", later].Value);
             }
 
             lines.Add(S["If you have paid it already, thank you: no more is needed."].Value);

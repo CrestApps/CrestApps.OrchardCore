@@ -1,12 +1,14 @@
 using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Commerce.Emails;
+using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Moq;
+using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Orders;
@@ -115,13 +117,68 @@ public sealed class OrderReturnTests
         var line = new OrderLine { LineId = "mug", Quantity = 3, LineTotal = 30m, DiscountShare = 10m };
         var order = new Order { Currency = "USD", Lines = [line] };
 
-        var together = OrderReturnPolicy.PaidAmountOf(order, line, returned: 0, quantity: 3);
-        var oneByOne = Enumerable.Range(0, 3).Select(returned => OrderReturnPolicy.PaidAmountOf(order, line, returned, quantity: 1)).ToArray();
+        var together = OrderReturnPolicy.PaidAmountOf(order, line, left: 3, returnedAmount: 0m, quantity: 3);
+        var first = OrderReturnPolicy.PaidAmountOf(order, line, left: 3, returnedAmount: 0m, quantity: 1);
+        var second = OrderReturnPolicy.PaidAmountOf(order, line, left: 2, returnedAmount: first, quantity: 1);
+        var third = OrderReturnPolicy.PaidAmountOf(order, line, left: 1, returnedAmount: first + second, quantity: 1);
+
+        // The first return is declined, so its unit comes back again after the others.
+        var firstAgain = OrderReturnPolicy.PaidAmountOf(order, line, left: 1, returnedAmount: second + third, quantity: 1);
         var value = OrderReturnPolicy.GetItemsValue(new OrderReturn { Lines = [new() { Quantity = 3, UnitPrice = 6.67m, PaidAmount = together }] });
 
         Assert.Equal(20m, together);
-        Assert.Equal([6.67m, 6.66m, 6.67m], oneByOne);
+        Assert.Equal(20m, first + second + third);
+        Assert.Equal(20m, firstAgain + second + third);
+        Assert.All([first, second, third, firstAgain], amount => Assert.InRange(amount, 6.66m, 6.67m));
         Assert.Equal(20m, value);
+    }
+
+    [Theory]
+    [InlineData(2, 2, "Only 1 of Mug can be returned.")]
+    [InlineData(3, 1, "Only 0 of Mug can be returned.")]
+    [InlineData(2, 1, null)]
+    public async Task ARequest_ThatNamesALineTwice_ReturnsNoMoreThanWasBought(int first, int second, string problem)
+    {
+        // Arrange: three mugs were bought for $30.
+        var site = new Mock<ISite>();
+        site.Setup(value => value.GetOrCreate<ReturnSettings>()).Returns(new ReturnSettings { Reasons = ["Damaged"] });
+        var siteService = new Mock<ISiteService>();
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site.Object);
+        var returns = new Mock<IOrderReturnStore>();
+        returns.Setup(store => store.ListByOrderAsync(_order.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var service = new OrderReturnService(
+            returns.Object,
+            null,
+            Mock.Of<IOrderService>(),
+            [],
+            null,
+            null,
+            Mock.Of<INumberSequence>(),
+            siteService.Object,
+            Mock.Of<IClock>(clock => clock.UtcNow == _paid.AddDays(3)),
+            null,
+            null,
+            new PassThroughStringLocalizer<OrderReturnService>());
+
+        // Act
+        var (created, problems) = await service.RequestAsync(_order, new OrderReturnRequest
+        {
+            Lines = [("mug", first, "Damaged"), ("mug", second, "Damaged")],
+            StaffName = "Jane",
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        if (problem is null)
+        {
+            Assert.Empty(problems);
+            Assert.Equal(3, created.Lines.Sum(line => line.Quantity));
+            Assert.Equal(30m, OrderReturnPolicy.GetItemsValue(created));
+        }
+        else
+        {
+            Assert.Null(created);
+            Assert.Equal(problem, Assert.Single(problems));
+        }
     }
 
     [Theory]
